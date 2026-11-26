@@ -194,54 +194,33 @@ function InsightBody() {
             title={blockTitle(f.complaints, layoutCopy.details)}
           >
             <Card title={f.complaints}>
-              {
-                <div
-                  className="table-scroll"
-                tabIndex={0}
-                role="region"
-                aria-label={f.complaints}
+              <TableRows
+                emptyState={<EmptyState title={f.noData} reason={data.reason ?? f.analyticsHint} />}
+                tableId="feedback.complaints"
+                caption={f.complaints}
+                columnKinds={["longtext", "number", "longtext"]}
+                headings={
+                  <tr>
+                    <th scope="col">{f.product}</th>
+                    <th scope="col">{f.count}</th>
+                    <th scope="col">{f.themes}</th>
+                  </tr>
+                }
               >
-                <TableRows
-                    emptyState={
-                      <EmptyState
-                        title={f.noData}
-                reason={data.reason ?? f.analyticsHint}
-                      />
-                    }
-                    tableId="feedback.complaints" caption={f.complaints}
-                    headings={
-                      <>
-                        <tr>
-                      <th scope="col">{f.product}</th>
-                      <th scope="col">{f.count}</th>
-                      <th scope="col">{f.themes}</th>
-                    </tr>
-                      </>
-                    }
-                  >
-                    {data.products.map((p, i) => (
-                      <tr key={String(p.sku_id ?? i)}>
-                        <th scope="row">{String(p.name ?? f.noData)}</th>
-                        <td className="numeric">
-                          {String(p.count ?? f.unknown)}
-                        </td>
-                        <td>
-                          {p.themes &&
-                          typeof p.themes === "object" &&
-                          !Array.isArray(p.themes)
-                            ? Object.entries(p.themes)
-                                .map(
-                                  ([k, v]) =>
-                                    `${f.themeNames[k] ?? k}: ${String(v)}`,
-                                )
-                                .join(" · ") || f.unknown
-                            : f.unknown}
-                        </td>
-                      </tr>
-                    ))}
-                  </TableRows>
-                </div>
-              }
+                {data.products.map((p, i) => (
+                  <tr key={String(p.sku_id ?? i)}>
+                    <th scope="row">{String(p.name ?? f.noData)}</th>
+                    <td className="numeric">{String(p.count ?? f.unknown)}</td>
+                    <td>
+                      {p.themes && typeof p.themes === "object" && !Array.isArray(p.themes)
+                        ? Object.entries(p.themes)
+                            .map(([k, v]) => `${f.themeNames[k] ?? k}: ${String(v)}`)
+                            .join(" · ") || f.unknown
+                        : f.unknown}
+                    </td>
+                  </tr>
+                ))}
+              </TableRows>
             </Card>
           </ScreenBlock>
           {data.reason && <p className="section-note">{data.reason}</p>}

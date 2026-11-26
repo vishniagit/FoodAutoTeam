@@ -375,7 +375,8 @@ async function sweepCombo(role, theme, widths, onState, routesForRole, preparePa
           if (req.resourceType() === 'image') return r.fulfill({contentType:'image/svg+xml', body:'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'});
           return r.abort();
         }
-        if (url.pathname === '/api/v3/events' && !REAL_LOCAL_EVENTS) return r.fulfill({contentType:'text/event-stream', body:': visual sweep\n\n'});
+        // The in-page mock handles EventSource. Block any request that bypasses it.
+        if (url.pathname === '/api/v3/events' && !REAL_LOCAL_EVENTS) return r.abort();
         if (['PATCH','POST'].includes(req.method()) && /\/tables\/[^/]+\/views/.test(url.pathname)) {
           const shadow = shadowView(req.method(), url.pathname, req.postDataJSON());
           if (shadow) return r.fulfill({json:shadow});
@@ -406,10 +407,9 @@ async function sweepCombo(role, theme, widths, onState, routesForRole, preparePa
       });
       if (V20) await page.routeWebSocket('**/*', socket => socket.close());
       await preparePage?.({page, role, theme});
-      if (V20) await page.addInitScript(() => {
+      if (!REAL_LOCAL_EVENTS) await page.addInitScript(() => {
         const NativeEventSource = window.EventSource;
-        // Live events are out of scope. Simulate the initial handshake so an
-        // audit-induced offline toast does not obscure the stand's controls.
+        // Simulate an open platform stream, including its initial handshake.
         window.EventSource = class extends NativeEventSource {
           constructor(url, options) {
             if (new URL(url, location.href).pathname !== '/api/v3/events') {

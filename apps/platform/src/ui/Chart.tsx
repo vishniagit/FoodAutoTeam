@@ -97,6 +97,7 @@ export type ChartProps = {
   onPointClick?: (point: ChartPoint) => void;
   pointAttention?: (point: ChartPoint) => import("../explain/model").Attention | null | undefined;
   valueLabels?: "all" | "maximum";
+  hideCompactValueLabels?: boolean;
   basis?: string;
   reason?: string;
   partial?: boolean;
@@ -360,7 +361,12 @@ export default function Chart(props: ChartProps) {
             chart.getWidth(),
             context?.chartPatterns ?? false,
             guidance,
-            { endLabels: props.endLabels, pointAttention: props.pointAttention, metric: props.metricId },
+            {
+              endLabels: props.endLabels,
+              hideCompactValueLabels: props.hideCompactValueLabels,
+              pointAttention: props.pointAttention,
+              metric: props.metricId,
+            },
           ),
         ),
         true,
@@ -426,7 +432,7 @@ export default function Chart(props: ChartProps) {
       chart.dispose();
       instance.current = null;
     };
-  }, [data, effective, view, empty, context?.chartPatterns, guidance, props.endLabels, props.metricId, props.pointAttention]);
+  }, [data, effective, view, empty, context?.chartPatterns, guidance, props.endLabels, props.hideCompactValueLabels, props.metricId, props.pointAttention]);
   async function action(task: () => void | Promise<void>) {
     setError("");
     setBusy(true);

@@ -372,6 +372,7 @@ export default function MarketplaceSummary({
             comparison={comparing ? compare : "none"}
             basis={t.basis}
             endLabels
+            hideCompactValueLabels
             initialSettings={DAILY_SETTINGS}
             series={withData.map((s) => {
               const before = previous.get(s.provider);

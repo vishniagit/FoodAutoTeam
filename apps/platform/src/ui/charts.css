@@ -237,7 +237,7 @@
   flex: none;
   margin-inline-start: auto;
 }
-.chart-panel .chart-table th:first-child {
+.chart-panel .chart-table th {
   white-space: normal;
   overflow-wrap: anywhere;
 }

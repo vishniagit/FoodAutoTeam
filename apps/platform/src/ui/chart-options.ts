@@ -87,6 +87,7 @@ export function chartOptions(
   /** H18: name each line at its last point (≤ 4 series, legend stays). */
   options: {
     endLabels?: boolean;
+    hideCompactValueLabels?: boolean;
     metric?: string;
     pointAttention?: (point: ChartPoint) => import("../explain/model").Attention | null | undefined;
   } = {},
@@ -229,7 +230,7 @@ export function chartOptions(
       label:
         !line && !stacked
           ? {
-              show: true,
+              show: !compact || !options.hideCompactValueLabels,
               position: horizontal ? "right" : "top",
               color: color("--text"),
               fontSize,

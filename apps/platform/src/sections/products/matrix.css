@@ -1,5 +1,4 @@
-.mx-actions,
-.mx-row-actions {
+.mx-actions {
   flex-wrap: wrap;
 }
 .mx-filters {
@@ -40,6 +39,8 @@
 }
 .mx-row-actions {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
   margin-top: var(--s1);
 }
 .mx-id {
@@ -129,8 +130,5 @@
     margin-left: -8rem;
     color: var(--muted);
     overflow-wrap: normal;
-  }
-  .mx-row-actions {
-    flex-wrap: wrap;
   }
 }

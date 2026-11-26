@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { shell as s } from "../i18n/shell";
 import { actionNotice, eventKeys, retryDelay } from "./model";
 
+const OFFLINE_DELAY = 15_000;
+
 export function tableNotice(payload: Record<string, unknown>, subject: string, pathname: string) {
   const match = /^\/tables\/([^/]+)$/.exec(pathname);
   return !!match && decodeURIComponent(match[1]) === payload.table_id && typeof payload.actor === "string" && payload.actor !== subject;
@@ -14,42 +16,60 @@ export function useLiveEvents(subject: string, pathname = location.pathname) {
   const client = useQueryClient();
   const [connection, setConnection] = useState<
     "connected" | "connecting" | "offline"
-  >("connecting");
+  >(() => navigator.onLine ? "connecting" : "offline");
   useEffect(() => {
     let source: EventSource | undefined,
       timer: ReturnType<typeof setTimeout> | undefined,
+      offlineTimer: ReturnType<typeof setTimeout> | undefined,
       snapshotTimer: ReturnType<typeof setTimeout> | undefined,
       tableTimer: ReturnType<typeof setTimeout> | undefined;
-    let stopped = false,
-      attempt = 0,
+    let failures = 0,
+      offlineDelayElapsed = false,
       connectedOnce = false;
     const seen = new Set<string>();
     let foreignTables = new Set<string>();
     const snapshotQueries = new Set<string>();
+    function closeStream() {
+      source?.close();
+      source = undefined;
+    }
+    function resetFailures() {
+      clearTimeout(offlineTimer);
+      failures = 0;
+      offlineDelayElapsed = false;
+    }
+    function stopStream() {
+      clearTimeout(timer);
+      closeStream();
+      resetFailures();
+    }
+    function updateFailureStatus() {
+      setConnection(!navigator.onLine || (failures >= 2 && offlineDelayElapsed) ? "offline" : "connecting");
+    }
     function connect() {
-      if (stopped || document.hidden) return;
-      if (!navigator.onLine) {
-        setConnection("offline");
-        return;
-      }
-      setConnection("connecting");
-      source = new EventSource("/api/v3/events", { withCredentials: true });
-      source.addEventListener("ready", () => {
-        attempt = 0;
+      if (document.hidden || !navigator.onLine) return;
+      const stream = new EventSource("/api/v3/events", { withCredentials: true });
+      source = stream;
+      stream.addEventListener("ready", () => {
+        if (source !== stream) return;
+        resetFailures();
         setConnection("connected");
         if (connectedOnce) void client.refetchQueries({ type: "active", stale: true,
           predicate: query => Date.now() - Math.max(query.state.dataUpdatedAt, query.state.errorUpdatedAt) >= 60_000,
         }, { cancelRefetch: false });
         connectedOnce = true;
       });
-      source.addEventListener("auth_required", () => {
-        source?.close();
+      stream.addEventListener("auth_required", () => {
+        if (source !== stream) return;
+        stopStream();
+        updateFailureStatus();
         window.dispatchEvent(
           new CustomEvent("platform:auth-check", { detail: 401 }),
         );
       });
       for (const kind of Object.keys(eventKeys) as (keyof typeof eventKeys)[]) {
-        source.addEventListener(kind, (event: MessageEvent<string>) => {
+        stream.addEventListener(kind, (event: MessageEvent<string>) => {
+          if (source !== stream) return;
           let payload: Record<string, unknown>;
           try {
             payload = JSON.parse(event.data) as Record<string, unknown>;
@@ -120,36 +140,35 @@ export function useLiveEvents(subject: string, pathname = location.pathname) {
 
         });
       }
-      source.onerror = () => {
-        source?.close();
-        setConnection("offline");
-        timer = setTimeout(connect, retryDelay(attempt++));
+      stream.onerror = () => {
+        if (source !== stream) return;
+        closeStream();
+        if (failures === 0) {
+          offlineTimer = setTimeout(() => {
+            offlineDelayElapsed = true;
+            updateFailureStatus();
+          }, OFFLINE_DELAY);
+        }
+        timer = setTimeout(connect, retryDelay(failures++));
+        updateFailureStatus();
       };
     }
-    const online = () => {
-      clearTimeout(timer);
-      source?.close();
+    const resume = () => {
+      stopStream();
+      updateFailureStatus();
       connect();
     };
-    const offline = () => {
-      clearTimeout(timer);
-      source?.close();
-      setConnection("offline");
-    };
-    const visibility = () => document.hidden ? offline() : online();
-    document.addEventListener("visibilitychange", visibility);
-    window.addEventListener("online", online);
-    window.addEventListener("offline", offline);
-    connect();
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("online", resume);
+    window.addEventListener("offline", resume);
+    resume();
     return () => {
-      stopped = true;
-      clearTimeout(timer);
+      stopStream();
       clearTimeout(tableTimer);
       clearTimeout(snapshotTimer);
-      source?.close();
-      document.removeEventListener("visibilitychange", visibility);
-      window.removeEventListener("online", online);
-      window.removeEventListener("offline", offline);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("online", resume);
+      window.removeEventListener("offline", resume);
     };
   }, [client, subject]);
   return connection;

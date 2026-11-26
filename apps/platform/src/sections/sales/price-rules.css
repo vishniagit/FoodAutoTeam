@@ -40,6 +40,21 @@
   margin-top: var(--s1);
 }
 
+[data-table-id="sales.promo-economics"] .table-scroll td.col-longtext > .data-table-cell {
+  min-width: 12rem;
+  overflow-wrap: anywhere;
+}
+.promo-items [data-table-id="sales.promo-economics"] :is(.col-fit > .data-table-cell, .data-card dd) .promo-items-reason {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+[data-table-id="sales.promo-economics"] .table-scroll td[data-column="margin"] .promo-items-reason {
+  min-width: 10rem;
+}
+.promo-items [data-table-id="sales.promo-economics"] .data-card dl > .col-fit:has(.promo-items-reason) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
 @container (max-width: 650px) {
   .promo-items .select-field {
     min-inline-size: 0;

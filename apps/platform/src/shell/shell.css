@@ -145,7 +145,7 @@
   letter-spacing: var(--type-footnote-tracking);
 }
 .connection-banner {
-  padding: 12px 24px;
+  padding: var(--s3) var(--s4);
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }

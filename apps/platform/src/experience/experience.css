@@ -361,14 +361,3 @@
 [data-screen-active="false"] {
   animation: none !important;
 }
-
-.live-shell .connection-banner {
-  position: fixed;
-  right: var(--s4);
-  bottom: var(--s4);
-  z-index: 40;
-  max-width: min(420px, calc(100% - 32px));
-  border: 1px solid var(--border);
-  border-radius: var(--r2);
-  box-shadow: var(--shadow-overlay);
-}

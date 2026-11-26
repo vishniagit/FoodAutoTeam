@@ -28,6 +28,74 @@ afterEach(() => {
   vi.restoreAllMocks();
   Source.instances = [];
 });
+
+it("reconnects silently after a brief stream failure", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("EventSource", Source);
+  const { result } = renderHook(() => useLiveEvents("person"));
+  const first = Source.instances[0];
+  act(() => first.dispatchEvent(new Event("ready")));
+  expect(result.current).toBe("connected");
+
+  act(() => first.onerror?.());
+  expect(result.current).toBe("connecting");
+  act(() => vi.advanceTimersByTime(1_000));
+  act(() => Source.instances[1].dispatchEvent(new Event("ready")));
+  act(() => vi.advanceTimersByTime(15_000));
+  expect(result.current).toBe("connected");
+});
+
+it("reports offline only after two distinct failures and 15 seconds", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("EventSource", Source);
+  const { result } = renderHook(() => useLiveEvents("person"));
+  act(() => Source.instances[0].onerror?.());
+  act(() => vi.advanceTimersByTime(1_000));
+  act(() => Source.instances[1].onerror?.());
+  act(() => vi.advanceTimersByTime(13_999));
+  expect(result.current).toBe("connecting");
+  act(() => vi.advanceTimersByTime(1));
+  expect(result.current).toBe("offline");
+
+  act(() => Source.instances[2].dispatchEvent(new Event("ready")));
+  expect(result.current).toBe("connected");
+  act(() => Source.instances[2].onerror?.());
+  expect(result.current).toBe("connecting");
+});
+
+it("waits for a second failed attempt when the first retry is still pending at 15 seconds", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("EventSource", Source);
+  const { result } = renderHook(() => useLiveEvents("person"));
+  act(() => {
+    Source.instances[0].onerror?.();
+    Source.instances[0].onerror?.();
+    vi.advanceTimersByTime(15_000);
+  });
+  expect(result.current).toBe("connecting");
+  act(() => Source.instances[1].onerror?.());
+  expect(result.current).toBe("offline");
+});
+
+it("reports a lost browser network immediately and retries silently when it returns", () => {
+  vi.stubGlobal("EventSource", Source);
+  const network = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  const { result } = renderHook(() => useLiveEvents("person"));
+  expect(result.current).toBe("offline");
+  expect(Source.instances).toHaveLength(0);
+
+  network.mockReturnValue(true);
+  act(() => window.dispatchEvent(new Event("online")));
+  expect(result.current).toBe("connecting");
+  act(() => Source.instances[0].dispatchEvent(new Event("ready")));
+  expect(result.current).toBe("connected");
+
+  network.mockReturnValue(false);
+  act(() => window.dispatchEvent(new Event("offline")));
+  expect(result.current).toBe("offline");
+  expect(Source.instances[0].close).toHaveBeenCalled();
+});
+
 it("coalesces a bulk SSE table change into one cursor cache refresh", async () => {
   vi.useFakeTimers();
   vi.stubGlobal("EventSource", Source);
@@ -91,6 +159,7 @@ it("does not invalidate all screens on ready, coalesces snapshots and pauses hid
   hidden = true;
   act(() => document.dispatchEvent(new Event("visibilitychange")));
   expect(source.close).toHaveBeenCalled();
+  expect(hook.result.current).toBe("connecting");
   await act(async () => vi.advanceTimersByTime(120_000));
   expect(Source.instances).toHaveLength(1);
   hidden = false;
