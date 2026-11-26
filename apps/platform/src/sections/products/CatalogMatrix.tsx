@@ -1,3 +1,5 @@
+import { FieldHelp } from "../../help/FieldHelp";
+import { fieldHelp } from "../../help/field-copy";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -526,6 +528,7 @@ function ImportPreview({
               <summary>
                 {t.groups[kind]} ({items.length})
               </summary>
+              {kind === "status_differs" && <FieldHelp title={t.groups.status_differs} text={fieldHelp.matrixStatus} />}
               <ul className="mx-list stack">
                 {items.map((item) => (
                   <li key={item.id}>

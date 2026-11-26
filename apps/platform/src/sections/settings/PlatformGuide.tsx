@@ -1,35 +1,45 @@
-import { Fragment, type ReactNode } from "react";
-import { Card } from "../../ui/primitives";
+import { Fragment, useEffect, useRef, type ReactNode } from "react";
+import { Button, Card } from "../../ui/primitives";
 import { effectiveRoles, type Me } from "../../shell/model";
 import { guideCopy as g, visibleSteps, type GuideBlock } from "./guide-content";
+import { useScreenAddress, useScreenActive } from "../../experience/address";
+import { InstructionLink, RichText } from "../../help/RichText";
 import "./platform-guide.css";
 
 /** «Настройки → Инструкция»: пошаговая инструкция по платформе для любой роли. */
 export default function PlatformGuide({ me }: { me: Pick<Me, "sections" | "roles"> & Partial<Pick<Me, "effective_roles">> }) {
   const steps = visibleSteps(me.sections, effectiveRoles(me));
-  const go = (id: string) =>
-    document.getElementById(`guide-${id}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  const root = useRef<HTMLDivElement>(null);
+  const anchor = new URL(useScreenAddress(), "https://platform.invalid").hash.slice(1);
+  const active = useScreenActive();
+  useEffect(() => {
+    if (!anchor.startsWith("guide-") || !active) return;
+    const target = root.current?.querySelector<HTMLElement>(`#${CSS.escape(anchor)}`);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "start" });
+  }, [anchor, active]);
   return (
-    <div className="platform-guide" lang="ru">
-      <Card title={g.title} subtitle={g.updated}>
+    <div className="platform-guide" ref={root} lang="ru">
+      <Card title={g.title} subtitle={g.updated} aside={<Button onClick={() => window.print()}>{g.print}</Button>}>
         <p>{g.lead}</p>
+        <p><InstructionLink href="/help">{g.articles}</InstructionLink></p>
         <nav aria-label={g.contents} className="platform-guide-contents">
           <ol>
             {steps.map((step) => (
               <li key={step.id}>
-                <button type="button" className="text-link" onClick={() => go(step.id)}>
+                <InstructionLink href={`/settings?tab=guide#guide-${step.id}`} className="text-link">
                   {step.title}
-                </button>
+                </InstructionLink>
               </li>
             ))}
           </ol>
         </nav>
       </Card>
       {steps.map((step) => (
-        <div key={step.id} id={`guide-${step.id}`} className="platform-guide-step">
+        <div key={step.id} id={`guide-${step.id}`} className="platform-guide-step" tabIndex={-1}>
           <Card
             title={step.title}
-            aside={step.link && <a className="text-link" href={step.link.href}>{g.open}: {step.link.label}</a>}
+            aside={step.link && <InstructionLink className="text-link" href={step.link.href}>{g.open}: {step.link.label}</InstructionLink>}
           >
             <div className="platform-guide-body">
               {step.blocks.map((block, index) => (
@@ -43,11 +53,8 @@ export default function PlatformGuide({ me }: { me: Pick<Me, "sections" | "roles
   );
 }
 
-/** «**слово**» → жирное слово; остальной текст как есть. */
 export function rich(text: string): ReactNode {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
-    part.startsWith("**") && part.endsWith("**") ? <strong key={index}>{part.slice(2, -2)}</strong> : part,
-  );
+  return <RichText text={text} />;
 }
 
 function renderBlock(block: GuideBlock): ReactNode {
@@ -66,8 +73,8 @@ function renderBlock(block: GuideBlock): ReactNode {
           <tbody>
             {block.rows.map(([name, value]) => (
               <tr key={name}>
-                <td className="platform-guide-name">{name}</td>
-                <td>{value}</td>
+                <td className="platform-guide-name">{rich(name)}</td>
+                <td>{rich(value)}</td>
               </tr>
             ))}
           </tbody>

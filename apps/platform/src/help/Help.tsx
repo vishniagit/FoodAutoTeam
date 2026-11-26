@@ -1,16 +1,9 @@
-import { useScreenParams } from "../experience/Navigation";
+import { useScreenActive, useScreenAddress } from "../experience/address";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CircleHelp, Info } from "lucide-react";
+import { CircleHelp } from "lucide-react";
+import { useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
-import {
-  Button,
-  Card,
-  IconButton,
-  Input,
-  Select,
-  Tooltip,
-} from "../ui/primitives";
-import { SidePanel } from "../ui/SidePanel";
+import { Button, Card, IconButton, Input, Select } from "../ui/primitives";
 import { Dialog } from "../ui/overlays";
 import { p23 as t } from "../i18n/p23";
 import { useExperience } from "../experience/context";
@@ -18,181 +11,374 @@ import {
   guides,
   permittedGuides,
   searchGuides,
+  helpQuery,
   shellSteps,
-  whatsNew,
   type HelpStep,
 } from "./content";
-import type { Article } from "./tables-article";
-export function FieldHelp({
-  title,
-  text,
-  example,
-}: {
-  title: string;
-  text: string;
-  example?: string;
-}) {
-  return (
-    <Tooltip text={`${text}${example ? ` ${example}` : ""}`}>
-      <IconButton label={`${t.help}: ${title}`}>
-        <Info size={14} />
-      </IconButton>
-    </Tooltip>
-  );
+import { helpAddress, topicText, type Article, type Topic } from "./article";
+import { activeHelpTopic, canOpenTopic, helpTopic } from "./access";
+import { instructionCopy as copy } from "./copy";
+import { InstructionLink, RichText } from "./RichText";
+import type { Me } from "../shell/model";
+import type { RefObject } from "react";
+import "./articles.css";
+function visibleArticleGuides(sections: readonly string[], me: Me) {
+  return permittedGuides(sections, me.permissions).map((guide) => ({
+    ...guide,
+    article: guide.article && {
+      ...guide.article,
+      topics: guide.article.topics?.filter((topic) =>
+        canOpenTopic(guide.id, topic, me),
+      ),
+    },
+  }));
 }
+
+function matchingTopic(article: Article | undefined, query: string) {
+  return query
+    ? article?.topics?.find((topic) =>
+        helpQuery(topicText(topic)).includes(query),
+      )
+    : undefined;
+}
+
 export function helpCommands(
   sections: string[],
-  permissions: string[],
+  me: Me,
   go: (path: string) => void,
+  query: string,
 ) {
+  const normalized = helpQuery(query);
+  const prefix = helpQuery(t.help) + ":";
+  const term = normalized.startsWith(prefix)
+    ? normalized.slice(prefix.length).trim()
+    : normalized;
+  const available = visibleArticleGuides(sections, me);
   return [
-    { id: "help", label: t.help, action: () => go("/help") },
-    ...permittedGuides(sections, permissions).map((g) => ({
-      id: `help-${g.id}`,
-      label: `${t.help}: ${g.title}`,
-      action: () => go(`/help?section=${g.id}`),
-    })),
+    ...(!normalized || helpQuery(t.help).includes(normalized)
+      ? [{ id: "help", label: t.help, action: () => go("/help") }]
+      : []),
+    ...searchGuides(available, term).map((guide) => {
+      const topic = helpQuery(guide.title).includes(term)
+        ? undefined
+        : matchingTopic(guide.article, term);
+      return {
+        id: `help-${guide.id}`,
+        label: `${t.help}: ${guide.title}${topic && !helpQuery(guide.title).includes(term) ? ` · ${topic.title}` : ""}`,
+        action: () => go(helpAddress(guide.id, topic ? topic.id : undefined)),
+      };
+    }),
   ];
 }
+
 export function HelpCenter() {
   const context = useExperience();
   const [query, setQuery] = useState(""),
     [role, setRole] = useState("all");
-  const section = useScreenParams().get("section");
+  const address = new URL(useScreenAddress(), "https://platform.invalid");
+  const active = useScreenActive();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const section = address.searchParams.get("section");
+  const anchor = address.hash.slice(1);
+  useEffect(() => {
+    if (!anchor || !active) return;
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "start" });
+  }, [anchor, active]);
   if (!context) return null;
-  const available = permittedGuides(
-    context.me.sections,
-    context.me.permissions,
-  );
-  const results = searchGuides(
-    available.filter((g) => !section || section === g.id),
-    query,
-    role,
+  const me = context.me;
+  const available = visibleArticleGuides(me.sections, me);
+  const selected = available.find((guide) => guide.id === section);
+  const results = searchGuides(available, query, role);
+  const article = selected?.article;
+  const current = article?.topics?.find(
+    (topic) => `${section}-${topic.id}` === anchor,
   );
   return (
     <div className="p23-help">
-      <div className="p23-inline-actions">
-        <Input
-          label={t.searchHelp}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <Select
-          label={t.roles}
-          value={role}
-          onChange={setRole}
-          options={[
-            { value: "all", label: t.allRoles },
-            ...(["head", "marketplace_manager", "designer"] as const).map(
-              (value) => ({ value, label: t[value] }),
-            ),
-          ]}
-        />
-        {section && (
-          <Button onClick={() => context.go("/help")}>{t.help}</Button>
-        )}
-      </div>
-      {results.map((g) => (
-        <Card title={g.title} key={g.id}>
-          {g.article && (
-            <ArticleView article={g.article} open={section === g.id} />
-          )}
-          <Steps steps={g.steps} />
-        </Card>
-      ))}
-      {!results.length && <p role="status">{t.noHelp}</p>}
-      <Card title={t.news}>
-        <ul>
-          {whatsNew.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </Card>
+      {selected && article ? (
+        <>
+          <InstructionLink href="/help" className="text-link">
+            {copy.allArticles}
+          </InstructionLink>
+          <Card title={article.title}>
+            <ArticleView
+              article={article}
+              section={selected.id}
+              current={current}
+              heading={heading}
+            />
+            {selected.steps.length > 0 && (
+              <details className="p23-help-tour">
+                <summary>{copy.tours}</summary>
+                <Steps steps={selected.steps} />
+                <InstructionLink
+                  href={withTour(
+                    current?.href ??
+                      article.topics?.[0]?.href ??
+                      `/${selected.id}`,
+                    selected.id,
+                  )}
+                >
+                  {t.tour}
+                </InstructionLink>
+                {" · "}
+                <InstructionLink
+                  href={withTour(
+                    current?.href ??
+                      article.topics?.[0]?.href ??
+                      `/${selected.id}`,
+                    "shell",
+                  )}
+                >
+                  {t.shellTour}
+                </InstructionLink>
+              </details>
+            )}
+          </Card>
+        </>
+      ) : (
+        <>
+          <div className="p23-inline-actions">
+            <Input
+              label={t.searchHelp}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <Select
+              label={t.roles}
+              value={role}
+              onChange={setRole}
+              options={[
+                { value: "all", label: t.allRoles },
+                ...(["head", "marketplace_manager", "designer"] as const).map(
+                  (value) => ({ value, label: t[value] }),
+                ),
+              ]}
+            />
+          </div>
+          <ul className="p23-article-list">
+            {results.map((guide) => {
+              const match = matchingTopic(guide.article, helpQuery(query));
+              return (
+                <li key={guide.id}>
+                  <InstructionLink
+                    href={helpAddress(guide.id, match ? match.id : undefined)}
+                  >
+                    {guide.title}
+                    {match ? ` · ${match.title}` : ""}
+                  </InstructionLink>
+                </li>
+              );
+            })}
+          </ul>
+          {!results.length && <p role="status">{t.noHelp}</p>}
+        </>
+      )}
     </div>
   );
 }
-function ArticleView({ article, open }: { article: Article; open: boolean }) {
+
+function withTour(href: string, tour: string) {
+  const url = new URL(href, "https://platform.invalid");
+  url.searchParams.set("help_tour", tour);
+  return url.pathname + url.search;
+}
+
+function ArticleView({
+  article,
+  section,
+  current,
+  heading,
+}: {
+  article: Article;
+  section: string;
+  current?: Topic;
+  heading: RefObject<HTMLHeadingElement | null>;
+}) {
   return (
-    <details
-      className="p23-help-article"
-      open={open}
-      data-testid="help-article"
-    >
-      <summary>{article.title}</summary>
-      <p>{article.lead}</p>
-      {article.sections.map((section) => (
-        <section key={section.heading}>
-          <h3>{section.heading}</h3>
-          {section.paragraphs?.map((text) => (
-            <p key={text}>{text}</p>
+    <article className="p23-help-article" data-testid="help-article">
+      <p>
+        <RichText text={article.lead} />
+      </p>
+      <nav aria-label={copy.contents}>
+        <ul className="p23-help-contents">
+          {article.topics?.map((topic) => (
+            <li key={topic.id}>
+              <InstructionLink href={helpAddress(section, topic.id)}>
+                {topic.title}
+              </InstructionLink>
+            </li>
           ))}
-          {section.table && (
-            <div className="p23-help-table" role="region" aria-label={section.heading} tabIndex={0}>
-              <table>
-                <thead>
-                  <tr>
-                    {section.table.head.map((cell) => (
-                      <th key={cell} scope="col">
-                        {cell}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {section.table.rows.map((row) => (
-                    <tr key={row[0]}>
-                      {row.map((cell, i) => (
-                        <td key={i}>{cell}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {section.items && (
-            <ul>
-              {section.items.map((text) => (
-                <li key={text}>{text}</li>
-              ))}
-            </ul>
-          )}
+        </ul>
+      </nav>
+      {(current ? [current] : (article.topics ?? [])).map((topic) => (
+        <section key={topic.id} className="p23-help-topic">
+          <h3
+            ref={topic === current ? heading : undefined}
+            id={`${section}-${topic.id}`}
+            tabIndex={-1}
+          >
+            {topic.title}
+          </h3>
+          <InstructionLink href={topic.href} className="text-link">
+            {topic.href.includes("?tab=") ? copy.openTab : copy.openScreen}
+          </InstructionLink>
+          <h4>{copy.audience}</h4>
+          <p>
+            <RichText text={topic.audience} />
+          </p>
+          <h4>{copy.source}</h4>
+          <p>
+            <RichText text={topic.source} />
+          </p>
+          <h4>{copy.fields}</h4>
+          <HelpTable
+            heading={copy.fields}
+            head={[copy.field, copy.meaning]}
+            rows={topic.fields}
+          />
+          <h4>{copy.scenarios}</h4>
+          {topic.scenarios.map((scenario) => (
+            <section
+              key={scenario.id}
+              id={scenario.id}
+              className="p23-help-scenario"
+            >
+              <h5>{scenario.title}</h5>
+              <ol>
+                {scenario.steps.map((step, index) => (
+                  <li key={index}>
+                    <RichText text={step} />
+                  </li>
+                ))}
+              </ol>
+              {scenario.shot && (
+                <figure>
+                  <img
+                    loading="lazy"
+                    width={1440}
+                    height={900}
+                    src={`/help/${scenario.id}.webp`}
+                    alt={scenario.shot.target}
+                  />
+                  <figcaption>{scenario.shot.caption}</figcaption>
+                </figure>
+              )}
+            </section>
+          ))}
+          <h4>{copy.settings}</h4>
+          <p>
+            <RichText text={topic.settings} />
+          </p>
+          <h4>{copy.faq}</h4>
+          <p>
+            <RichText text={topic.faq} />
+          </p>
+          <h4>{copy.permissions}</h4>
+          <p>
+            <RichText text={topic.permissions} />
+          </p>
         </section>
       ))}
-    </details>
+      {(!current || section === "tables") &&
+        article.sections.map((part) => (
+          <section key={part.heading}>
+            <h3>{part.heading}</h3>
+            {part.paragraphs?.map((text) => (
+              <p key={text}>
+                <RichText text={text} />
+              </p>
+            ))}
+            {part.table && <HelpTable heading={part.heading} {...part.table} />}
+            {part.items && (
+              <ul>
+                {part.items.map((text) => (
+                  <li key={text}>
+                    <RichText text={text} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+    </article>
   );
 }
-function Steps({
-  steps,
-  show,
+
+function HelpTable({
+  heading,
+  head,
+  rows,
 }: {
-  steps: HelpStep[];
-  show?: (step: HelpStep) => void;
+  heading: string;
+  head: readonly string[];
+  rows: readonly (readonly string[])[];
 }) {
-  const context = useExperience();
+  return (
+    <div
+      className="p23-help-table"
+      role="region"
+      aria-label={heading}
+      tabIndex={0}
+    >
+      <table>
+        <thead>
+          <tr>
+            {head.map((cell) => (
+              <th key={cell} scope="col">
+                {cell}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={index}>
+              {row.map((cell, i) => (
+                <td key={i}>
+                  <RichText text={cell} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Steps({ steps }: { steps: HelpStep[] }) {
   return (
     <ol className="p23-help-steps">
-      {steps.map((s, i) => (
-        <li key={i}>
-          <strong>{s.title}</strong>
-          <p>{s.text}</p>
-          <Button onClick={() => (show ? show(s) : context?.go(s.path))}>
-            {t.showOnScreen}
-          </Button>
+      {steps.map((step) => (
+        <li key={step.title}>
+          <strong>{step.title}</strong>
+          <p>{step.text}</p>
+          <InstructionLink href={step.path}>{t.showOnScreen}</InstructionLink>
         </li>
       ))}
     </ol>
   );
 }
-export function SectionHelp({ section }: { section: string }) {
+
+export function SectionHelp({
+  section,
+  address = "/",
+}: {
+  section: string;
+  address?: string;
+}) {
   const context = useExperience();
-  const [open, setOpen] = useState(false),
-    [tour, setTour] = useState<string | null>(null),
+  const [tour, setTour] = useState<string | null>(null),
     [index, setIndex] = useState(0);
+  const router = useRouter({ warn: false });
   const highlighted = useRef<HTMLElement | null>(null);
   const timers = useRef(new Set<number>());
   const suppress = useRef(new Set<string>());
   const guide = guides.find((g) => g.id === section);
+  const target = context ? helpTopic(section, address, context.me) : null;
+  const articleHref = helpAddress(target?.section ?? section, target?.tab);
   const steps =
     tour === "shell"
       ? shellSteps
@@ -202,8 +388,22 @@ export function SectionHelp({ section }: { section: string }) {
     [context?.me.prefs.help_progress],
   );
   useEffect(() => {
-    if (!context || !guide || tour || open || suppress.current.has(section))
-      return;
+    if (!context || !guide || tour) return;
+    const url = new URL(address, "https://platform.invalid");
+    const requestedTour = url.searchParams.get("help_tour");
+    if (
+      requestedTour &&
+      (requestedTour === "shell" || requestedTour === section)
+    ) {
+      const timer = setTimeout(() => {
+        setTour(requestedTour);
+        setIndex(0);
+        url.searchParams.delete("help_tour");
+        router?.history.replace(url.pathname + url.search + url.hash);
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+    if (suppress.current.has(section) || !guide.steps.length) return;
     const key = !progress["shell-v1"]
       ? "shell"
       : !progress[`${section}-v${guide.version ?? 1}`]
@@ -217,7 +417,7 @@ export function SectionHelp({ section }: { section: string }) {
       }
     }, 600);
     return () => clearTimeout(timer);
-  }, [context, guide, section, progress, tour, open]);
+  }, [context, guide, section, address, progress, router, tour]);
   useEffect(() => {
     const scheduled = timers.current;
     return () => {
@@ -229,7 +429,6 @@ export function SectionHelp({ section }: { section: string }) {
     };
   }, []);
   const show = (step: HelpStep) => {
-    setOpen(false);
     context?.go(step.path);
     highlighted.current?.classList.remove("p23-highlight");
     let attempts = 0;
@@ -274,48 +473,20 @@ export function SectionHelp({ section }: { section: string }) {
       <div className="p23-help-trigger">
         <IconButton
           label={`${t.sectionHelp}: ${guide.title}`}
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            const screen = document.querySelector(".p23-route:not([hidden])");
+            const selected = activeHelpTopic(
+              section,
+              address,
+              context.me,
+              screen,
+            );
+            context.go(helpAddress(selected.section, selected.tab));
+          }}
         >
           <CircleHelp size={18} />
         </IconButton>
       </div>
-      <SidePanel
-        open={open}
-        close={() => setOpen(false)}
-        title={t.how}
-        description={guide.title}
-        className="p23-help-panel"
-      >
-        <Steps steps={guide.steps} show={show} />
-        <div className="stack">
-          <Button
-            onClick={() => {
-              setOpen(false);
-              setTour(section);
-              setIndex(0);
-            }}
-          >
-            {t.tour}
-          </Button>
-          <Button
-            onClick={() => {
-              setOpen(false);
-              setTour("shell");
-              setIndex(0);
-            }}
-          >
-            {t.shellTour}
-          </Button>
-          <Button
-            onClick={() => {
-              setOpen(false);
-              context.go("/help");
-            }}
-          >
-            {t.help}
-          </Button>
-        </div>
-      </SidePanel>
       <Dialog
         open={!!tour}
         onOpenChange={(value) => {
@@ -340,6 +511,25 @@ export function SectionHelp({ section }: { section: string }) {
             >
               {t.showOnScreen}
             </Button>
+            {index === steps.length - 1 && (
+              <a
+                href={articleHref}
+                onClick={(event) => {
+                  if (
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
+                    return;
+                  event.preventDefault();
+                  finish("done");
+                  context.go(articleHref);
+                }}
+              >
+                {copy.detailed}
+              </a>
+            )}
             <div className="p23-tour-progress">
               <Button onClick={() => finish("skipped")}>{t.skip}</Button>
               <Button

@@ -1,15 +1,5 @@
 /** «ИИ-таблицы: как пользоваться» — long-form help for /help?section=tables (T21). */
-export type ArticleSection = {
-  heading: string;
-  paragraphs?: string[];
-  items?: string[];
-  table?: { head: string[]; rows: string[][] };
-};
-export type Article = {
-  title: string;
-  lead: string;
-  sections: ArticleSection[];
-};
+import type { Article } from "./article";
 
 export const tablesArticle: Article = {
   title: "ИИ-таблицы: как пользоваться",
@@ -208,16 +198,3 @@ export const tablesArticle: Article = {
     },
   ],
 };
-
-export function articleText(article: Article) {
-  return [
-    article.title,
-    article.lead,
-    ...article.sections.flatMap((s) => [
-      s.heading,
-      ...(s.paragraphs ?? []),
-      ...(s.items ?? []),
-      ...(s.table?.rows.flat() ?? []),
-    ]),
-  ].join(" ");
-}

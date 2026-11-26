@@ -1,0 +1,104 @@
+.p23-help {
+  max-width: 72rem;
+  overflow-wrap: anywhere;
+}
+
+.p23-article-list,
+.p23-help .p23-help-contents {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--s2) var(--s5);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.p23-help a,
+.platform-guide a {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.p23-help-topic {
+  display: grid;
+  gap: var(--s2);
+  padding-block-start: var(--s3);
+  border-block-start: 1px solid var(--border);
+}
+
+.p23-help-topic h3,
+.p23-help-topic h4,
+.p23-help-topic h5,
+.p23-help-topic p,
+.p23-help-topic ol,
+.p23-help-topic figure {
+  margin: 0;
+}
+
+.p23-help-topic h3 {
+  scroll-margin-block-start: var(--s16);
+}
+
+.p23-help-topic h3:focus {
+  outline: none;
+}
+
+.p23-help-topic h4 {
+  margin-block-start: var(--s2);
+}
+
+.p23-help-topic ol {
+  list-style: decimal;
+  padding-inline-start: var(--s6);
+}
+
+.p23-help-scenario {
+  display: grid;
+  gap: var(--s2);
+}
+
+.p23-help-scenario img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.p23-help-scenario figcaption {
+  margin-block-start: var(--s1);
+  color: var(--muted);
+}
+
+.p23-help .p23-help-table table {
+  min-width: 0;
+}
+
+.p23-help .p23-help-table th:first-child {
+  width: 33%;
+}
+
+.p23-help-tour {
+  margin-block-start: var(--s3);
+}
+
+/* Root block menus occupy the same header corner as contextual help. */
+.live-shell
+  main:has(
+    > .p23-screen-cache
+      > .p23-route:not([hidden])
+      > .block-menu-host
+      > .block-menu-trigger
+  )
+  > .p23-help-trigger {
+  inset-inline-end: calc(var(--page-inset) + var(--s12));
+}
+
+.live-shell
+  main:has(> .p23-help-trigger)
+  > .p23-screen-cache
+  > .p23-route:not([hidden])
+  > .block-menu-host:has(> .block-menu-trigger)
+  > .page-header {
+  padding-inline-end: calc(2 * var(--s12));
+}

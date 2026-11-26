@@ -121,7 +121,7 @@ describe("T21 AI columns", () => {
 describe("help article «ИИ-таблицы: как пользоваться»", () => {
   it("is attached to the tables guide, searchable and re-shows the tour", () => {
     const guide = guides.find((g) => g.id === "tables");
-    expect(guide?.article).toBe(tablesArticle);
+    expect(guide?.article?.sections).toEqual(tablesArticle.sections);
     expect(guide?.version).toBe(2);
     expect(
       searchGuides(guides, "маскируются").length +

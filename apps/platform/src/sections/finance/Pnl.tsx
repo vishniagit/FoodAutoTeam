@@ -8,7 +8,7 @@ import { monthPeriod, type ExplainRequest } from "../../explain/model";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { FormSection } from "../../ui/primitives";
-import { FieldHelp } from "../../help/Help";
+import { FieldHelp } from "../../help/FieldHelp";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";

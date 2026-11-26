@@ -123,11 +123,12 @@ test("first login: skip, persist, repeat the shell and section tours", async ({
   await page
     .getByRole("button", { name: `${t.sectionHelp}: Мой день`, exact: true })
     .click();
-  const help = page.getByRole("dialog", { name: t.how, exact: true });
-  await expect(help).toContainText("Начните с показателей");
+  const help = page.locator(".p23-route:not([hidden]) .p23-help");
+  await expect(help.getByRole("heading", { name: "Рабочий день" })).toBeVisible();
   await snap(page, "section-help");
-  await audit(page, ".p23-help-panel", "section-help");
-  await help.getByRole("button", { name: t.tour, exact: true }).click();
+  await audit(page, ".p23-help", "section-help");
+  await help.locator("summary").click();
+  await help.getByRole("link", { name: t.tour, exact: true }).click();
   const mini = page.getByRole("dialog", {
     name: `${t.tour}: Мой день`,
     exact: true,
@@ -317,11 +318,11 @@ test("help center: each permitted section has factual steps; search, roles and C
   await page.goto("/help");
   await settle(page);
   await expect(
-    page.getByRole("heading", { name: t.news, exact: true }),
+    page.getByRole("textbox", { name: t.searchHelp }),
   ).toBeVisible();
   await page.getByRole("textbox", { name: t.searchHelp }).fill("сопоставление");
   await expect(
-    page.getByRole("heading", { name: "Товары и сопоставление", exact: true }),
+    page.getByRole("link", { name: /^Товары и сопоставление/ }),
   ).toBeVisible();
   await snap(page, "help-search");
   await page.getByRole("textbox", { name: t.searchHelp }).clear();
@@ -348,8 +349,8 @@ test("help center: each permitted section has factual steps; search, roles and C
         exact: true,
       })
       .click();
-    const panel = page.getByRole("dialog", { name: t.how, exact: true });
-    await expect(panel.locator("ol > li")).toHaveCount(guide.steps.length);
+    const article = page.locator(".p23-route:not([hidden]) [data-testid=help-article]");
+    await expect(article).toBeVisible();
     visited.push(guide.id);
   }
   writeFileSync(

@@ -1,3 +1,5 @@
+import { FieldHelp } from "../../help/FieldHelp";
+import { fieldHelp } from "../../help/field-copy";
 import { useState } from "react";
 import { Pause } from "lucide-react";
 import type { Me } from "../../shell/model";
@@ -168,7 +170,7 @@ function SwitchOffForm({
           retry={() => void reasons.refetch()}
         />
         <Select
-          label={s.reason}
+          label={s.reason} labelAside={<FieldHelp title={s.reason} text={fieldHelp.pauseReason} />}
           value={form.reason || "__choose"}
           onChange={(reason) =>
             patch({ reason: reason === "__choose" ? "" : reason })
@@ -196,7 +198,7 @@ function SwitchOffForm({
               value={form.resume_on}
               onChange={(resume_on) => patch({ resume_on })}
             />
-            <small className="muted">{s.resumeHint}</small>
+            <div className="field-label-with-help"><small className="muted">{s.resumeHint}</small><FieldHelp title={s.resume} text={fieldHelp.resumeDate} /></div>
             <div className="sku-quick-dates">
               {s.quick.map((label, i) => (
                 <Button

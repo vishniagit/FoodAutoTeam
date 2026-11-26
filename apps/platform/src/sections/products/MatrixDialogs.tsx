@@ -1,3 +1,5 @@
+import { FieldHelp } from "../../help/FieldHelp";
+import { fieldHelp } from "../../help/field-copy";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -154,15 +156,15 @@ function Create({ close }: { close: () => void }) {
       error={mutation.error}
       submit={mutation.mutate}
     >
-      <Input name="code" label={t.code} required minLength={2} maxLength={64} />
+      <Input name="code" label={t.code} labelAside={<FieldHelp title={t.code} text={fieldHelp.matrixCode} />} required minLength={2} maxLength={64} />
       <Input
         name="name"
-        label={t.name}
+        label={t.name} labelAside={<FieldHelp title={t.name} text={fieldHelp.matrixName} />}
         required
         minLength={3}
         maxLength={200}
       />
-      <Input name="ean" label={t.barcode} inputMode="numeric" maxLength={13} />
+      <Input name="ean" label={t.barcode} labelAside={<FieldHelp title={t.barcode} text={fieldHelp.matrixBarcode} />} inputMode="numeric" maxLength={13} />
       <Select
         label={t.kind}
         value={kind}
@@ -203,7 +205,7 @@ function EditCode({ sku, close }: { sku: MatrixSKU; close: () => void }) {
       <CopySkuId id={sku.id} />
       <Input
         name="code"
-        label={t.code}
+        label={t.code} labelAside={<FieldHelp title={t.code} text={fieldHelp.matrixCode} />}
         defaultValue={sku.code}
         required
         minLength={2}
@@ -402,7 +404,7 @@ function Cards({ sku, close }: { sku: MatrixSKU; close: () => void }) {
               )}
             </div>
             <Select
-              label={t.packing}
+              label={t.packing} labelAside={<FieldHelp title={t.packing} text={fieldHelp.packaging} />}
               value={packaging}
               onChange={(value) =>
                 setPackaging(value as keyof typeof t.packings)
@@ -412,7 +414,7 @@ function Cards({ sku, close }: { sku: MatrixSKU; close: () => void }) {
             {packaging !== "bundle" && (
               <Input
                 type="number"
-                label={t.factor}
+                label={t.factor} labelAside={<FieldHelp title={t.factor} text={fieldHelp.multiple} />}
                 min={1}
                 max={10000}
                 value={factor || ""}
@@ -520,7 +522,7 @@ function Bundle({ sku, close }: { sku: MatrixSKU; close: () => void }) {
               }
             />
             <Input
-              label={t.quantity}
+              label={t.quantity} labelAside={<FieldHelp title={t.quantity} text={fieldHelp.component} />}
               type="number"
               min={1}
               max={10000}

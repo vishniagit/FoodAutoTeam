@@ -191,7 +191,7 @@ test("P23: block layout persists and help opens after merged section headers", a
   await expect(summary.first()).toHaveAttribute("data-collapsed", "true");
   await expect(summary.first().getByRole("button", { name: /^Развернуть:/ })).toBeVisible();
   await page.getByRole("button", { name: /^Справка по разделу:/ }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByTestId("help-article")).toBeVisible();
 });
 
 test("all sections: axe, one heading and ui-check in light/dark at 1440/390", async ({ context, page }) => {
