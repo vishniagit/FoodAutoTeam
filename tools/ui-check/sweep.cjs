@@ -36,6 +36,10 @@ const {interactionGeometry, hoverDefects, focusDefects} = require('./interaction
 
 const BASE = process.env.BASE || 'http://127.0.0.1:13110';
 const BASE_ORIGIN = new URL(BASE).origin;
+const ENTRY_ROUTE = process.env.SWEEP_ENTRY_ROUTE || '/';
+// On a disposable local stand the native SSE keeps connection status realistic.
+const REAL_LOCAL_EVENTS = process.env.SWEEP_LOCAL_EVENTS === '1' &&
+  ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(BASE).hostname);
 const ROLES = (process.env.ROLES || 'head').split(',').filter(Boolean);
 const WIDTHS = (process.env.WIDTHS || '1440,1920,390').split(',').map(Number);
 const THEMES = (process.env.THEMES || 'light,dark').split(',');
@@ -371,7 +375,7 @@ async function sweepCombo(role, theme, widths, onState, routesForRole, preparePa
           if (req.resourceType() === 'image') return r.fulfill({contentType:'image/svg+xml', body:'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'});
           return r.abort();
         }
-        if (url.pathname === '/api/v3/events') return r.fulfill({contentType:'text/event-stream', body:': visual sweep\n\n'});
+        if (url.pathname === '/api/v3/events' && !REAL_LOCAL_EVENTS) return r.fulfill({contentType:'text/event-stream', body:': visual sweep\n\n'});
         if (['PATCH','POST'].includes(req.method()) && /\/tables\/[^/]+\/views/.test(url.pathname)) {
           const shadow = shadowView(req.method(), url.pathname, req.postDataJSON());
           if (shadow) return r.fulfill({json:shadow});
@@ -459,8 +463,8 @@ async function sweepCombo(role, theme, widths, onState, routesForRole, preparePa
         if (!await authenticated() || unauthorized) throw new Error(`stand session ${role} is not available after reauthentication`);
         errors.length = 0;
       }
-      await page.goto(BASE + '/', {waitUntil:'domcontentloaded'}); await settle(page);
-      await restoreSession('/');
+      await page.goto(BASE + ENTRY_ROUTE, {waitUntil:'domcontentloaded'}); await settle(page);
+      await restoreSession(ENTRY_ROUTE);
       const read = async route => {
         const response = await page.request.get(BASE + route, {maxRedirects:0});
         return response.ok() ? response.json() : null;

@@ -1,3 +1,4 @@
+import { FieldHelp } from "../../help/FieldHelp";
 import { Textarea } from "../../ui/primitives";
 import { p20 } from "../../i18n/p20";
 import { useState, type ReactNode } from "react";
@@ -25,6 +26,7 @@ export type Field = {
   max?: number;
   step?: string;
   hint?: string;
+  help?: string;
   maxLength?: number;
 };
 export function Fields({
@@ -95,6 +97,7 @@ export function Fields({
             max={f.max}
             step={f.step ?? (f.type === "number" ? "1" : undefined)}
             hint={f.hint}
+            labelAside={f.help ? <FieldHelp title={f.label} text={f.help} /> : undefined}
           />
         );
       })}

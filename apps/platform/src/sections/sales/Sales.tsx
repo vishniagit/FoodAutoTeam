@@ -12,7 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
 import { useMemo, useState } from "react";
-import { FieldHelp } from "../../help/Help";
+import { FieldHelp } from "../../help/FieldHelp";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { chartDestination } from "../../experience/chart-destination";
 import {

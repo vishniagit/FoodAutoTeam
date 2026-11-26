@@ -1,5 +1,6 @@
 import { n8 } from "../sections/finance/n8-copy";
-import { articleText, tablesArticle, type Article } from "./tables-article";
+import { articleText, type Article } from "./article";
+import { articles, type ArticleId } from "./articles";
 export type HelpStep = {
   title: string;
   text: string;
@@ -23,7 +24,7 @@ const step = (
   path: string,
   selector = "main#content",
 ): HelpStep => ({ title, text, path, selector });
-export const guides: Guide[] = [
+const tours: Guide[] = [
   {
     id: "home",
     title: "Мой день",
@@ -284,7 +285,6 @@ export const guides: Guide[] = [
     title: "ИИ-таблицы",
     roles: ["head", "marketplace_manager"],
     version: 2,
-    article: tablesArticle,
     steps: [
       step(
         "Выберите источник",
@@ -449,6 +449,29 @@ export const guides: Guide[] = [
     ],
   },
 ];
+export const guides: Guide[] = (
+  Object.entries(articles) as [ArticleId, Article][]
+).map(([id, article]) => {
+  const tour = tours.find((entry) => entry.id === id);
+  const roles =
+    id === "finance" || id === "autopilot"
+      ? ["head"]
+      : id === "sales" ||
+          id === "marketing" ||
+          id === "advertising" ||
+          id === "feedback"
+        ? ["head", "marketplace_manager"]
+        : all;
+  return {
+    id,
+    title: tour?.title ?? article.title,
+    roles: tour?.roles ?? roles,
+    steps: tour?.steps ?? [],
+    version: tour?.version,
+    article,
+  };
+});
+
 export const shellSteps: HelpStep[] = [
   step(
     "Разделы всегда под рукой",
@@ -481,35 +504,48 @@ export const shellSteps: HelpStep[] = [
     ".p23-help-trigger",
   ),
 ];
-export const whatsNew = [
-  "Расходы и ДДС: ввод, подтверждения, платёжный календарь и сверка выплат.",
-  "Товары: сопоставление артикулов, упаковок и справочника; документы и импорт.",
-  "Задачи: правила, календарь, загрузка, согласования и вложения.",
-  "Закупки: потребность, поставщики, договоры, заказы, приёмка и партии.",
-  "Исследование рынка, конкуренты, досье нового продукта и упаковка.",
-  "Выгрузки и печать: проверьте доступность кнопки в нужном разделе и условия выбранного периода.",
-  "Личная раскладка экранов, переходы к деталям, справка и режим «Меньше движения».",
-];
-export function permittedGuides(sections: string[], permissions: string[]) {
+export function permittedGuides(
+  sections: readonly string[],
+  permissions: readonly string[],
+) {
+  const has = (right: string) => permissions.includes(right);
   return guides.filter(
     (g) =>
       sections.includes(g.id) ||
-      permissions.includes(`${g.id}.read`) ||
-      (g.id === "factory" && permissions.includes("mp_actions.read")) ||
+      ((g.id === "reports" || g.id === "insights") && has("reports.read")) ||
+      (g.id === "tables" && has("tables.read")) ||
+      (g.id === "factory" && has("mp_actions.read")) ||
       (g.id === "editor" &&
-        (permissions.includes("design.read") ||
-          ["sales.read", "mp_actions.read"].every((p) =>
-            permissions.includes(p),
-          ))),
+        (has("design.read") ||
+          (has("sales.read") && has("mp_actions.read")))) ||
+      (g.id === "marketing" && has("marketing.read")) ||
+      (g.id === "advertising" && has("sales.read")) ||
+      (g.id === "ai" && has("notifications.read")) ||
+      (g.id === "imports" &&
+        [
+          "catalog.write",
+          "finance.write",
+          "procurement.write",
+          "tables.write",
+        ].some(has)),
   );
 }
+
+export function helpQuery(value: string) {
+  return value
+    .toLocaleLowerCase("ru")
+    .replaceAll("ё", "е")
+    .replace(/[«»*]/g, "")
+    .trim();
+}
+
 export function searchGuides(items: Guide[], query: string, role = "all") {
-  const q = query.trim().toLocaleLowerCase("ru");
+  const q = helpQuery(query);
   return items.filter(
     (g) =>
       (role === "all" || g.roles.includes(role)) &&
-      `${g.title} ${g.steps.map((s) => s.title + " " + s.text).join(" ")} ${g.article ? articleText(g.article) : ""}`
-        .toLocaleLowerCase("ru")
-        .includes(q),
+      helpQuery(
+        `${g.title} ${g.steps.map((s) => s.title + " " + s.text).join(" ")} ${g.article ? articleText(g.article) : ""}`,
+      ).includes(q),
   );
 }

@@ -49,8 +49,7 @@ export function Commands({
       result(api.GET("/v3/search", { params: { query: { q: term } } })),
   });
   const question = commandQuestion(text);
-  const commands = [
-    ...helpCommands(sections, me.permissions, go),
+  const commands = [...helpCommands(sections, me, go, text), ...[
     ...(["catalog.write", "finance.write", "procurement.write", "tables.write"].some((p) => me.permissions.includes(p)) ? [{ id: "import-data", label: x14.title, action: () => go("/settings?tab=import") }] : []),
     ...(sections.includes("editor")
       ? [
@@ -99,7 +98,7 @@ export function Commands({
       })),
   ].filter((item) =>
     item.label.toLocaleLowerCase("ru").includes(text.toLocaleLowerCase("ru")),
-  );
+  )];
   return (
     <>
       <Dialog

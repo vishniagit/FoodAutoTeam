@@ -1,0 +1,18 @@
+export const instructionCopy = {
+  detailed: "Подробная инструкция",
+  openTab: "Открыть вкладку",
+  openScreen: "Открыть экран",
+  allArticles: "Все статьи",
+  contents: "В этой статье",
+  audience: "Для чего и кому",
+  source: "Откуда данные и как часто обновляются",
+  fields: "Что на экране",
+  field: "Поле или показатель",
+  meaning: "Как читать",
+  scenarios: "Как сделать",
+  settings: "Какие настройки влияют",
+  faq: "Частые вопросы",
+  permissions: "Права",
+  tours: "Экскурсия",
+  print: "Печать",
+};

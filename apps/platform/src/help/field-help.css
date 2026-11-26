@@ -1,0 +1,18 @@
+.field-label-with-help {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.field-label-with-help > button {
+  flex: none;
+}
+
+.field-help-popover {
+  max-width: min(24rem, calc(100vw - 2rem));
+}
+
+.field-help-popover p {
+  margin-block: var(--s2);
+  white-space: normal;
+}

@@ -848,7 +848,7 @@ function Workspace({
               <main id="content" tabIndex={-1}>
                 <ScrollMemory />
                 <Breadcrumbs />
-                {permitted && <SectionHelp section={section} />}
+                {permitted && <SectionHelp section={section} address={address} />}
                 <ScreenCache
                   screen={address}
                   identity={`${me.id}:${me.permissions.join(",")}`}

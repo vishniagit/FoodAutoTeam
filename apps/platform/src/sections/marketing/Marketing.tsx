@@ -73,7 +73,7 @@ function MarketingTabs({ me, campaigns, tab, setTab }: {
   }[tab];
   const failed = dependencies.find(q => q.error);
   const tabs = marketingTabs.filter(key => key !== "campaigns" || me.permissions.includes("sales.read"));
-  return <div className="m19-marketing">
+  return <div className="m19-marketing" data-help-marketing={tab}>
     <Tabs label={m.title} value={tab} onChange={key => setTab(key as Tab)} items={tabs.map(key => ({
       value: key, label: m[key], content: key === tab ?
         <MarketingState loading={dependencies.some(q => q.isPending)} error={failed?.error ?? null}

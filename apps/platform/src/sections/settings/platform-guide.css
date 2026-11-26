@@ -47,18 +47,8 @@
   gap: var(--s1);
 }
 
-.platform-guide-contents button {
-  border: 0;
-  background: none;
-  padding: 0;
-  cursor: pointer;
-  text-align: start;
-  color: inherit;
-  text-decoration: underline;
-}
-
 .platform-guide-step {
-  scroll-margin-top: var(--s20);
+  scroll-margin-block-start: var(--s16);
 }
 
 .platform-guide-table {
@@ -103,5 +93,65 @@
 
   .platform-guide-table :is(th, td) {
     padding: var(--s2);
+  }
+}
+
+@page guide-print {
+  size: A4 portrait;
+  margin: 14mm;
+}
+
+@media print {
+  .platform-guide { page: guide-print; }
+
+  body:has(.p23-route:not([hidden]) .platform-guide) {
+    background: white;
+    color: black;
+  }
+
+  body:has(.p23-route:not([hidden]) .platform-guide) :is(.live-shell, .main-shell, main#content, .p23-screen-cache, .p23-route:not([hidden]), .p12-settings, .p12-tabs, [data-p12-settings="guide"]) {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+  }
+
+  body:has(.p23-route:not([hidden]) .platform-guide) :is(
+    .live-shell > :not(:has(.platform-guide)),
+    .main-shell > :not(:has(.platform-guide)),
+    main#content > :not(:has(.platform-guide)),
+    .p12-tabs [role="tablist"],
+    .platform-guide button,
+    .platform-guide-contents,
+    .p23-route[hidden]
+  ) {
+    display: none !important;
+  }
+
+  .platform-guide,
+  .platform-guide .card {
+    display: block;
+    max-width: none;
+    background: white;
+    color: black;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .platform-guide :is(h2, h3, thead) {
+    break-after: avoid;
+  }
+
+  .platform-guide tr {
+    break-inside: avoid;
+  }
+
+  .platform-guide-table {
+    overflow: visible;
   }
 }

@@ -144,6 +144,7 @@ export function IconButton({
 export function Field({
   label,
   hint,
+  labelAside,
   error,
   id: suppliedId,
   children,
@@ -151,6 +152,7 @@ export function Field({
 }: {
   label: string;
   hint?: string;
+  labelAside?: ReactNode;
   error?: string;
   id?: string;
   children: ReactElement<HTMLAttributes<HTMLElement>>;
@@ -166,11 +168,10 @@ export function Field({
     ]
       .filter(Boolean)
       .join(" ") || undefined;
+  const name = <label id={`${id}-label`} htmlFor={id} title={label}>{label}</label>;
   return (
     <div className={`field ${className}`}>
-      <label id={`${id}-label`} htmlFor={id} title={label}>
-        {label}
-      </label>
+      {labelAside ? <div className="field-label-with-help">{name}{labelAside}</div> : name}
       {cloneElement(children, {
         id,
         "aria-labelledby":
@@ -210,12 +211,14 @@ export function FormSection({
 export function Input({
   label,
   hint,
+  labelAside,
   error,
   placeholder,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   hint?: string;
+  labelAside?: ReactNode;
   error?: string;
 }) {
   if (props.type === "file")
@@ -223,7 +226,7 @@ export function Input({
   const fallback = !placeholder?.trim() &&
     (!props.type || ["text", "search", "tel", "url", "email", "password", "number"].includes(props.type));
   return (
-    <Field label={label} hint={hint} error={error} id={props.id}>
+    <Field label={label} labelAside={labelAside} hint={hint} error={error} id={props.id}>
       <input {...props} placeholder={fallback ? label : placeholder}
         data-fallback-placeholder={fallback || undefined} />
     </Field>
@@ -357,11 +360,13 @@ export function Select({
   onChange,
   options,
   hint,
+  labelAside,
   error,
   required,
   disabled,
 }: {
   hint?: string;
+  labelAside?: ReactNode;
   error?: string;
   required?: boolean;
   disabled?: boolean;
@@ -378,7 +383,7 @@ export function Select({
       required={required}
       disabled={disabled}
     >
-      <Field label={label} hint={hint} error={error} className="select-field">
+      <Field label={label} labelAside={labelAside} hint={hint} error={error} className="select-field">
         <Dropdown.Trigger
           className="select"
           aria-label={accessibleLabel ?? label}

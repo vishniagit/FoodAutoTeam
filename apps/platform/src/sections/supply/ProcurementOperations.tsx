@@ -1,3 +1,4 @@
+import { fieldHelp } from "../../help/field-copy";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { TableRows } from "../../ui/TableRows";
@@ -1185,6 +1186,7 @@ function ConditionForm({
               {
                 key: "lead_days",
                 label: p20.copy028,
+                help: fieldHelp.supplierLead,
                 type: "number",
                 min: 0,
                 required: false,
@@ -1192,6 +1194,7 @@ function ConditionForm({
               {
                 key: "moq",
                 label: p20.copy029,
+                help: fieldHelp.supplierMinimum,
                 type: "number",
                 min: 1,
                 required: false,
@@ -1199,6 +1202,7 @@ function ConditionForm({
               {
                 key: "pack_units",
                 label: p20.copy030,
+                help: fieldHelp.supplierPack,
                 type: "number",
                 min: 1,
                 required: false,

@@ -1,3 +1,5 @@
+import { FieldHelp } from "../../help/FieldHelp";
+import { fieldHelp } from "../../help/field-copy";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
@@ -82,7 +84,7 @@ function ThresholdForm({ data }: { data: View }) {
           </label>
         </div>
       ))}
-      <PageHeader level={2} subtitle="" title={t.targets} />
+      <PageHeader level={2} subtitle="" title={t.targets} action={<FieldHelp title={t.settings} text={fieldHelp.thresholds} />} />
       <div className="explain-settings-fields">
         <Input type="number" min={0} max={100} step="any" label={t.drrDefault} value={targets.drr ?? ""}
           disabled={!data.can_write} onChange={(event) => setTargets({ ...targets, drr: event.target.value || null })} />

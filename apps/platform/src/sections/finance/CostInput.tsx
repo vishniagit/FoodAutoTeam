@@ -1,3 +1,5 @@
+import { FieldHelp } from "../../help/FieldHelp";
+import { fieldHelp } from "../../help/field-copy";
 import { ImportLaunch } from "../imports/Wizard";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -108,9 +110,9 @@ function CostForm({ row, me, done }: { row: Cost; me: Me; done: () => void }) {
       )}
       {me.permissions.includes("finance.write") && (
         <div className="p6-editor">
-          <strong>{t.newCost}</strong>
+          <div className="field-label-with-help"><strong>{t.newCost}</strong><FieldHelp title={t.newCost} text={fieldHelp.costVersion} /></div>
           <Input
-            label={f.unitCost}
+            label={f.unitCost} labelAside={<FieldHelp title={f.unitCost} text={fieldHelp.cost} />}
             inputMode="decimal"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}

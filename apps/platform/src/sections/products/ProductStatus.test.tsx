@@ -28,7 +28,8 @@ vi.mock("../../api/client", () => ({ api: { GET: vi.fn(), POST: vi.fn() } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // Native select and dialog keep these tests focused on the form and mutation.
 // Real Radix interactions, focus, responsive layout and axe are covered by u7.spec.
-vi.mock("../../ui/overlays", () => ({
+vi.mock("../../ui/overlays", async (original) => ({
+  ...(await original<typeof import("../../ui/overlays")>()),
   Dialog: ({ title, children }: { title: string; children: ReactNode }) => (
     <div role="dialog" aria-label={title}>
       {children}

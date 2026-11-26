@@ -1,3 +1,5 @@
+import { FieldHelp } from "../../help/FieldHelp";
+import { fieldHelp } from "../../help/field-copy";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { FormSection } from "../../ui/primitives";
@@ -380,13 +382,13 @@ function OfferAction({
               }
             />
             <Select
-              label={c.packaging}
+              label={c.packaging} labelAside={<FieldHelp title={c.packaging} text={fieldHelp.packaging} />}
               value={packaging}
               onChange={setPackaging}
               options={[...c.packOptions]}
             />
             <Input
-              label={c.factor}
+              label={c.factor} labelAside={<FieldHelp title={c.factor} text={fieldHelp.multiple} />}
               type="number"
               min={1}
               max={10000}

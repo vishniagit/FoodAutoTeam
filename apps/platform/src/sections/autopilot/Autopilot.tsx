@@ -1,3 +1,5 @@
+import { FieldHelp } from "../../help/FieldHelp";
+import { fieldHelp } from "../../help/field-copy";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { countRequest } from "../../explain/operational";
 import { AttentionFilter } from "../../explain/AttentionFilter";
@@ -467,7 +469,7 @@ function RuleForm({ rule, close, accountOptions, campaignOptions, editBids, orga
             )}
             {(kind === "price" && !buyerMode || kind === "promo") && (
               <Input
-                label={t.margin}
+                label={t.margin} labelAside={<FieldHelp title={t.margin} text={fieldHelp.margin} />}
                 inputMode="decimal"
                 value={currentMargin}
                 onChange={(event) => (kind === "promo" ? setPromoMargin : setMargin)(event.target.value)}
@@ -492,7 +494,7 @@ function RuleForm({ rule, close, accountOptions, campaignOptions, editBids, orga
             <p className="small muted">{t.scopeHint}</p>
           </>
         )}
-        <Switch label={t.enabled} checked={enabled} onChange={setEnabled} />
+        <div className="field-label-with-help"><Switch label={t.enabled} checked={enabled} onChange={setEnabled} /><FieldHelp title={t.enabled} text={fieldHelp.rule} /></div>
         <Failure error={save.error} />
         <Button
           variant="primary"
