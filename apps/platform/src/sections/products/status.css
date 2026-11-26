@@ -6,7 +6,7 @@
   white-space: normal;
 }
 .p4-products [data-column="status"] {
-  min-width: 184px;
+  min-width: 144px;
 }
 .p4-products
   .data-table[data-table-wrap]

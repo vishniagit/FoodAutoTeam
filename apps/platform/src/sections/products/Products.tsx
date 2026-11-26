@@ -114,7 +114,7 @@ const COLUMN_SIZES: Record<string, number> = {
   lost_revenue: 148,
   trend: 104,
   channels: 112,
-  status: 128,
+  status: 144,
 };
 
 export default function Products({
