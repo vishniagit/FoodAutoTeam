@@ -29,7 +29,7 @@ MONTHS = ('январь', 'февраль', 'март', 'апрель', 'май'
 AI_TASKS = {
     'day_summary': ('ИИ пишет сводку дня', 'Сводка дня', '/home'),
     'anomaly_explain': ('ИИ объясняет резкие скачки и падения', 'Объяснение резких скачков и падений', '/insights?tab=anomalies'),
-    'block_explain': ('ИИ объясняет блок', 'Объяснение блока', None),
+    'block_explain': ('ИИ объясняет блок', 'Объяснение блока', '?ai_answer={job}'),
     'change_explain': ('ИИ объясняет изменение продаж', 'Объяснение изменения продаж', '/insights'),
     'table_ai_cell': ('ИИ размечает {rows} в таблице «{name}»', 'Разметка {rows} в таблице «{name}»', '/tables/{id}'),
     'report_summary': ('ИИ пишет вывод по отчёту «{name}»', 'Вывод по отчёту «{name}»', '/reports/{id}'),
@@ -183,7 +183,7 @@ def _subject(db, job):
 def describe_ai(db, job):
     """(label, result title, href) of an AI job."""
     doing, what, href = AI_TASKS.get(job.task_code, UNKNOWN_AI)
-    values = {'name': '', 'rows': '', 'month': '', **_subject(db, job)}
+    values = {'name': '', 'rows': '', 'month': '', 'job': job.id, **_subject(db, job)}
     if href and '{id}' in href and not values.get('id'):
         href = href.split('?')[0].replace('/{id}', '')  # a lost subject still opens its section
     values['id'] = quote(str(values.get('id') or ''), safe='')

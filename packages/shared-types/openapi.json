@@ -66051,6 +66051,21 @@
               "default": 0,
               "title": "Offset"
             }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "unlinked",
+                "linked"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "State"
+            }
           }
         ],
         "responses": {

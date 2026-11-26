@@ -19,8 +19,10 @@ def choices(q: str = Query('', max_length=120), offset: int = Query(0, ge=0, le=
 
 
 @router.get('/offers', response_model=s.Offers)
-def offers(q: str = Query('', max_length=120), offset: int = Query(0, ge=0, le=100000), user=Depends(require('catalog.read')), db=Depends(db_session)):
-    return service.offers(db, user, q, offset)
+def offers(q: str = Query('', max_length=120), offset: int = Query(0, ge=0, le=100000),
+           state: Literal['all', 'unlinked', 'linked'] = 'all',
+           user=Depends(require('catalog.read')), db=Depends(db_session)):
+    return service.offers(db, user, q, offset, state)
 
 
 @router.put('/offers/mapping')

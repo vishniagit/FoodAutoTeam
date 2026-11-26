@@ -366,3 +366,20 @@ def test_anomalies_cache_reuses_until_inputs_change(client, seeded, monkeypatch)
     app.dependency_overrides[actor] = lambda: user(role='marketplace_manager', identity='local:i12-manager')
     assert client.get('/v3/insights/anomalies').status_code == 200
     assert calls == [28, 28, 28]
+
+
+def test_snapshot_worker_keeps_ai_block_context(client, seeded):
+    """Prod 26.11: the read-snapshot worker refreshed AI block contexts as snapshots, failed the
+    ACL key check and deleted them ~100 s later, so finished explanations answered 404."""
+    from apps.api.services import platform_snapshots
+    ctx = context(client).json()['id']
+    job = enqueue(client, 'block_explain', ctx).json()['id']
+    assert run(seeded, job, EXPLANATION)['status'] == 'done'
+    with Session(seeded) as db:
+        row = db.get(PlatformReadSnapshot, ('p9', block_ai.KIND, ctx))
+        row.computed_at = now() - timedelta(hours=2); db.commit()
+    platform_snapshots.tick(seeded)
+    assert platform_snapshots.refresh(seeded, ('p9', block_ai.KIND, ctx)) is False
+    with Session(seeded) as db:
+        assert db.get(PlatformReadSnapshot, ('p9', block_ai.KIND, ctx)) is not None
+    assert client.get('/v3/ai/jobs/'+job).json()['result'] == EXPLANATION

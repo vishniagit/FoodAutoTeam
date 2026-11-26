@@ -30,8 +30,8 @@ def choices(db, user, q='', offset=0):
             'has_more': len(rows) > 100}
 
 
-def offers(db, user, q='', offset=0):
-    page = marketplace_work.read_offers(db, user, q=q, offset=offset)
+def offers(db, user, q='', offset=0, state='all'):
+    page = marketplace_work.read_offers(db, user, q=q, offset=offset, state=state)
     ids = {s['id'] for row in page['items'] for s in row['suggestions']}
     versions = dict(db.execute(select(SKU.id, SKU.version).where(SKU.tenant_id == user['tenant_id'], SKU.id.in_(ids))).all())
     for row in page['items']:

@@ -106,6 +106,10 @@ it("выбор сам по себе не подтверждает; отправ�
 });
 
 it("переключение вкладки очищает выбор и редактирование сохраняет состав", async () => {
+  // jsdom lacks pointer capture; the status select (Radix) needs it to open.
+  window.HTMLElement.prototype.scrollIntoView = vi.fn();
+  window.HTMLElement.prototype.hasPointerCapture = () => false;
+  window.HTMLElement.prototype.releasePointerCapture = vi.fn();
   mount();
   const user = userEvent.setup();
   await user.click(
@@ -119,6 +123,11 @@ it("переключение вкладки очищает выбор и ред�
       }) as HTMLButtonElement
     ).disabled,
   ).toBe(true);
+  // Confirmed kits are hidden until the person asks for all statuses.
+  expect(screen.getByText(t.allDone)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: t.edit })).toBeNull();
+  await user.click(screen.getByRole("combobox", { name: t.status }));
+  await user.click(screen.getByRole("option", { name: t.allStatuses }));
   await user.click(screen.getByRole("button", { name: t.edit }));
   const dialog = screen.getByRole("dialog");
   const count = within(dialog).getByRole("spinbutton", {

@@ -182,9 +182,12 @@ def offers(q: str = Query('', max_length=120), account_id: str | None = None, of
     return read_offers(db, user, q, account_id, offset)
 
 
-def read_offers(db, user, q='', account_id=None, offset=0):
+def read_offers(db, user, q='', account_id=None, offset=0, state='all'):
     query = select(Offer, Account).join(Account, (Account.id == Offer.account_id)&(Account.tenant_id == Offer.tenant_id)).where(Offer.tenant_id == user['tenant_id'])
     if account_id: query = query.where(Offer.account_id == account_id)
+    # Linked offers can be hidden so the screen shows only what still needs a decision.
+    if state == 'unlinked': query = query.where(Offer.sku_id.is_(None))
+    elif state == 'linked': query = query.where(Offer.sku_id.is_not(None))
     if q:
         from sqlalchemy import or_
         query = query.where(or_(Offer.name.ilike('%'+q+'%'), Offer.article.ilike('%'+q+'%'), Offer.external_sku.ilike('%'+q+'%')))

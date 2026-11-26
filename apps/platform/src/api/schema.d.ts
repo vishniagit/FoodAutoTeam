@@ -51751,6 +51751,7 @@ export interface operations {
             query?: {
                 q?: string;
                 offset?: number;
+                state?: "all" | "unlinked" | "linked";
             };
             header?: never;
             path?: never;

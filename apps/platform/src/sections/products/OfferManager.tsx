@@ -23,6 +23,8 @@ import { ChoicePicker, useCatalogMutation } from "./catalog-shared";
 import { date } from "../../lib/format";
 export function OfferManager({ me }: { me: Me }) {
   const [q, setQ] = useState("");
+  // Linked offers are hidden by default: the screen opens on what still needs a decision.
+  const [state, setState] = useState<"unlinked" | "all" | "linked">("unlinked");
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState<{
@@ -30,11 +32,11 @@ export function OfferManager({ me }: { me: Me }) {
     rows: CatalogOffer[];
   } | null>(null);
   const query = useQuery({
-    queryKey: ["platform", "products", "catalog", "offers", q, offset],
+    queryKey: ["platform", "products", "catalog", "offers", q, state, offset],
     queryFn: () =>
       catalogResult(
         api.GET("/v3/products/catalog/offers", {
-          params: { query: { q, offset } },
+          params: { query: { q, offset, state } },
         }),
       ),
     staleTime: 60_000,
@@ -57,6 +59,16 @@ export function OfferManager({ me }: { me: Me }) {
             setOffset(0);
             setSelected([]);
           }}
+        />
+        <Select
+          label={c.show}
+          value={state}
+          onChange={(v) => {
+            setState(v as typeof state);
+            setOffset(0);
+            setSelected([]);
+          }}
+          options={[...c.states]}
         />
         {write && (
           <Button
@@ -188,7 +200,9 @@ export function OfferManager({ me }: { me: Me }) {
             ))}
           </TableRows>
       </div>
-      {query.data?.items.length === 0 && <p>{c.noOffers}</p>}
+      {query.data?.items.length === 0 && (
+        <p>{state === "unlinked" && !q && offset === 0 ? c.allLinked : c.noOffers}</p>
+      )}
       <div className="inline">
         {offset > 0 && (
           <Button

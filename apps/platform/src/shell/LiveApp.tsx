@@ -8,6 +8,7 @@ import { NavIcon, type NavId } from "../ui/NavIcon";
 import { v6 } from "../i18n/v6";
 import { navPins, panelWidth, type NavPin } from "./nav-prefs";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
+import AIAnswerHost from "../sections/ai/AIAnswer";
 import { SlowRequest, SectionRequestNotice } from "./SlowRequest";
 import { loadWithRetry, lazyWithRetry as lazy } from "../ui/lazyWithRetry";
 import { ObjectTabs } from "../ui/ObjectTabs";
@@ -138,7 +139,12 @@ export default function LiveApp() {
     retry: false,
     staleTime: 60_000,
   });
-  const go = useCallback((path: string) => router.history.push(path), [router]);
+  const go = useCallback((path: string) => {
+    if (!path.startsWith("?")) return router.history.push(path);
+    const params = new URLSearchParams(location.search);
+    new URLSearchParams(path.slice(1)).forEach((value, key) => params.set(key, value));
+    router.history.push(`${location.pathname}?${params}`);
+  }, [router]);
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
     window.addEventListener("online", sync);
@@ -244,6 +250,7 @@ export default function LiveApp() {
       )}
       <Toaster richColors closeButton position="bottom-right" />
       {me.data && <InteractionHost me={me.data} go={go} />}
+      {me.data && <AIAnswerHost />}
     </MotionConfig>
   );
 }

@@ -26,7 +26,8 @@ export default function UnitArticles({ me }: { me: Me }) {
   const [history, setHistory] = useState<Row>();
   const [saved, setSaved] = useState(false);
   const [search, setSearch] = useState(""),
-    [status, setStatus] = useState("all"),
+    // Confirmed links are hidden by default: the list opens on what still needs a decision.
+    [status, setStatus] = useState("pending"),
     [page, setPage] = useState(0);
   const products = rows(query.data?.products);
   const filtered = rows(query.data?.items).filter(
@@ -99,7 +100,7 @@ export default function UnitArticles({ me }: { me: Me }) {
       </div>
       {query.data && !rows(query.data.items).length && <p>{t.noArticles}</p>}
       {query.data && !!rows(query.data.items).length && !filtered.length && (
-        <p>{ff.empty}</p>
+        <p>{status === "pending" && !search ? ff.allDone : ff.empty}</p>
       )}
       <div className="ff-list">
         {filtered.slice(page * 20, (page + 1) * 20).map((row) => (

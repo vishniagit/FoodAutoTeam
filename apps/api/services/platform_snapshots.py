@@ -229,6 +229,8 @@ def compute(db, user, kind, params):
 
 def refresh(engine, pk, *, at=None):
     """Atomic cross-process claim; disconnected reads; publish after ACL/source checks."""
+    if pk[1] not in PERMISSIONS:
+        return False  # foreign row kinds (AI block contexts) are not ours to refresh or delete
     at = at or now()
     token = str(uuid4())
     with Session(engine) as db:
@@ -341,7 +343,9 @@ def tick(engine, *, at=None, months=None):
         except HTTPException:
             continue
     with Session(engine) as db:
-        rows = list(db.scalars(select(Snapshot).options(defer(Snapshot.payload))))
+        # The table also stores rows owned by other services (e.g. AI block contexts,
+        # kind 'ai_block_context'). They are not snapshots: never refresh or discard them here.
+        rows = list(db.scalars(select(Snapshot).where(Snapshot.kind.in_(tuple(PERMISSIONS))).options(defer(Snapshot.payload))))
         versions = {(r.tenant_id, r.kind): watermark(db, r.tenant_id, r.kind) for r in rows if (r.tenant_id, r.kind) not in versions} | versions
         pending = [(r.tenant_id, r.kind, r.key) for r in rows if
                    (r.lease_until is None or aware(r.lease_until) <= at) and

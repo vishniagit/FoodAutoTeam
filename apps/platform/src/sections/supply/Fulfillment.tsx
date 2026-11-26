@@ -78,7 +78,8 @@ export default function Fulfillment({ me }: { me: Me }) {
     enabled: canReadProcurement,
   });
   const [selectedKind, setKind] = useState(canReadProcurement ? "article" : "unit"),
-    [status, setStatus] = useState(""),
+    // Confirmed decisions are hidden by default: the screen opens on what still needs a decision.
+    [status, setStatus] = useState("pending"),
     [confidence, setConfidence] = useState(""),
     [search, setSearch] = useState("");
   const kind = !canReadProcurement ? "unit" : selectedKind === "unit" && !canReadUnit ? "article" : selectedKind;
@@ -196,7 +197,9 @@ export default function Fulfillment({ me }: { me: Me }) {
             <State query={query} />
             <Failure error={save.error} />
             {save.isSuccess && <p role="status">{t.done}</p>}
-            {!query.isPending && !shown.length && <p>{t.empty}</p>}
+            {!query.isPending && !shown.length && (
+              <p>{status === "pending" && !search && !confidence ? t.allDone : t.empty}</p>
+            )}
             <div className="ff-list">
               {shown.map((row) => (
                 <article
