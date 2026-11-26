@@ -5,11 +5,12 @@ from uuid import uuid4
 from fastapi import HTTPException
 from sqlalchemy import select, text
 from ..models import SKU, Approval, ApprovalTemplate, Notification, now
-from ..workspace_models import ProductPolicy
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceOffer as Offer
+from ..workspace_models import ProductPolicy, Review
 from ..workspace_models import Employee
 from ..workspace_v2_models import WorkspaceProductDetail
 from ..change_models import PriceChange
-from . import approval_gates as gates, approval_objects, change_reviews
+from . import approval_gates as gates, approval_objects, change_reviews, product_names
 from .audit import log
 from . import marketplace_price_rules as price_rules, price_economics
 
@@ -191,12 +192,49 @@ def confirm_price(db, user, action):
         if required['enabled']: raise HTTPException(409, 'Политика требует согласования цены. Создайте новый черновик')
 
 
-def display_product(db, tenant, subject, payload, provider):
+def display_product(db, tenant, subject, payload, provider, kind=None, *, with_photo=True, card_title=None):
+    identity = payload.get('sku_id') or (payload.get('factory') or {}).get('sku_id')
+    account_id = payload.get('account_id')
+    source_id = payload.get('source_id') or subject
     cache=db.info.setdefault('f3_action_products',{})
-    key=(tenant,provider,subject,str(payload.get('sku_id') or ''),str(payload.get('external_sku') or payload.get('offer_id') or ''))
+    key = (tenant, provider, kind, subject, identity, account_id, source_id,
+           payload.get('external_sku'), payload.get('offer_id'), with_photo, card_title)
     if key in cache: return cache[key]
-    sku = product(db, tenant, subject, payload, provider)
-    if not sku: return {'name': 'Нет данных: товар не связан с действием', 'photo_url': None}
+    raw = {}
+    offers = []
+    if kind in ('review_reply', 'question_answer'):
+        query = select(Fact, Offer).join(Account, (Account.id == Fact.account_id) & (Account.tenant_id == tenant)).outerjoin(
+            Offer, (Offer.account_id == Fact.account_id) & (Offer.external_sku == Fact.external_sku) & (Offer.tenant_id == tenant)
+        ).where(Fact.tenant_id == tenant, Account.provider == provider, Fact.source_id == source_id,
+                Fact.kind == ('reviews' if kind == 'review_reply' else 'questions'))
+        if account_id:
+            query = query.where(Account.id == account_id)
+        rows = db.execute(query.limit(2)).all()
+        if len(rows) == 1:
+            fact, offer = rows[0]
+            raw = fact.raw
+            if offer:
+                offers = [offer]
+        if not identity and not any(offer.sku_id for offer in offers) and len(rows) <= 1 and kind == 'review_reply':
+            identity = db.scalar(select(Review.sku_id).where(Review.tenant_id == tenant,
+                Review.channel.in_({'wb': ('WB',), 'ozon': ('Ozon',), 'ym': ('ЯМ', 'Яндекс Маркет')}.get(provider, ())),
+                Review.source_id == source_id))
+    else:
+        offers = price_rules.linked_offers(db, tenant, provider, payload)
+        if account_id:
+            offers = [offer for offer in offers if offer.account_id == account_id]
+    linked = {offer.sku_id for offer in offers if offer.sku_id}
+    identity = identity or (next(iter(linked)) if len(linked) == 1 else subject)
+    sku = db.scalar(select(SKU).where(SKU.tenant_id == tenant, SKU.id == identity))
+    if not sku:
+        card = payload.get('card') or raw
+        fallback = product_names.fact_title(card)
+        title = offers[0].name if len(offers) == 1 else None
+        cache[key] = {'name': product_names.display(None, title, fallback, card_title), 'photo_url': None}
+        return cache[key]
+    if not with_photo:
+        cache[key] = {'name': sku.name, 'photo_url': None}
+        return cache[key]
     detail = db.scalar(select(WorkspaceProductDetail).where(WorkspaceProductDetail.tenant_id == tenant, WorkspaceProductDetail.sku_id == sku.id))
     photo=detail.photo_url if detail else None
     if not photo:

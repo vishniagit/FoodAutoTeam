@@ -90,14 +90,13 @@ def proposals(db, user, policy, settings, cursor, at, limit):
     if settings.account_ids:
         query = query.where(Fact.account_id.in_(settings.account_ids))
     if settings.sku_ids:
-        from ..marketplace_work_models import MarketplaceOffer
-        query = query.where(MarketplaceOffer.sku_id.in_(settings.sku_ids))
+        query = query.where(SKU.id.in_(settings.sku_ids))
     triggers = [(row, [stems(word) for word in row.words]) for row in settings.reply_triggers]
     stop_words = [stems(word) for row in settings.reply_triggers for word in row.stop_words]
     templates = {row.code: row for row in review_replies_v2.templates(db, policy.tenant_id) if row.active}
     counts, results, last = Counter(), [], ''
-    for fact, provider, sku, sku_id, review, account_key in db.execute(query.order_by(Fact.day, Fact.id).execution_options(yield_per=200)):
-        item = platform_feedback.normalized(fact, provider, sku, sku_id, fact.account_id, review)
+    for fact, provider, sku, sku_id, review, offer_name, account_key in db.execute(query.order_by(Fact.day, Fact.id).execution_options(yield_per=200)):
+        item = platform_feedback.normalized(fact, provider, sku, sku_id, fact.account_id, review, offer_name=offer_name)
         if item['answered'] or item['status'] not in platform_feedback.OPEN:
             continue
         raw = fact.raw or {}

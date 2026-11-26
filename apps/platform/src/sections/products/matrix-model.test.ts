@@ -28,6 +28,7 @@ it("selects only explicitly recommended applicable issues", () => {
     initialSelection([
       issue("safe", true, true),
       issue("manual", true, false),
+      { ...issue("status", true, false), kind: "status_differs" },
       issue("invalid", false, true),
     ]),
   ).toEqual(["safe"]);

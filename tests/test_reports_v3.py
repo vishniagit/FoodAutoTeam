@@ -1,10 +1,14 @@
 """P9 unit/HTTP contracts. Network and real Codex are forbidden."""
 import asyncio
+from base64 import b64decode
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from hashlib import sha256
+from io import BytesIO
+from types import SimpleNamespace
 from uuid import uuid4
 import pytest
+from openpyxl import load_workbook
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select, func
@@ -101,6 +105,24 @@ def test_query_every_dimension(client,engine,dimension):
     assert Decimal(r.json()['totals']['metrics']['revenue']['value'])==Decimal('200.02')
     assert r.json()['rows']
     if dimension=='warehouse': assert r.json()['rows'][0]['dimensions']['warehouse'] is None
+
+
+def test_catalog_name_in_report_workbooks_and_telegram(client, engine):
+    with Session(engine) as db:
+        fixture_facts(db)
+        db.get(SKU, 'sku').name = 'Название из матрицы'
+        db.commit()
+    payload = body(dimensions=['provider', 'sku'])
+    result = client.post('/v3/reports/query', json=payload).json()
+    assert any(row['dimensions']['sku'] == 'sku' for row in result['rows'])
+    assert result['sku_names'] == {'sku': 'Название из матрицы'}
+    for view in ('', '?view=table', '?view=pivot'):
+        response = client.post('/v3/reports/export' + view, json=payload)
+        assert response.is_success, response.text
+        workbook = load_workbook(BytesIO(b64decode(response.json()['content_base64'])), read_only=True)
+        assert any('Название из матрицы' in str(value) for row in workbook.worksheets[0].values for value in row)
+        workbook.close()
+    assert 'Название из матрицы' in schedules.message(SimpleNamespace(id='report', name='Продажи'), result)
 
 
 def test_previous_period_year_and_derived_weighted_aggregates(engine):

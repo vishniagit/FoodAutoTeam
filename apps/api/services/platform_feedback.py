@@ -14,7 +14,7 @@ from ..workspace_models import Review
 from ..workspace_v2_models import WorkspaceReplyTemplate as Template
 from ..workspace_v2_models import WorkspaceProductDetail
 from ..security import permissions
-from . import pagination, review_insights_v2
+from . import pagination, product_names, review_insights_v2
 from .audit import log
 from .operations import claim
 from .access_scope_guard import context_for_actor, sku_predicates
@@ -62,7 +62,7 @@ def legacy_feedback_state(status, draft, created):
                 created_at=pagination.utc(created), deadline=None, overdue=False)
 
 
-def normalized(row, provider, sku=None, sku_id=None, account=None, review=None, *, instant=None):
+def normalized(row, provider, sku=None, sku_id=None, account=None, review=None, *, offer_name=None, instant=None):
     raw = {} if isinstance(row, Review) else row.raw or {}
     if isinstance(row, Review):
         state = legacy_feedback_state(row.status, row.draft, row.created_at)
@@ -89,16 +89,20 @@ def normalized(row, provider, sku=None, sku_id=None, account=None, review=None, 
     return {'id': identity, 'source_id': source_id, 'account_id': account, 'provider': provider,
         'kind': 'review' if isinstance(row, Review) or row.kind == 'reviews' else 'question',
         'sku_id': sku_id or (row.sku_id if isinstance(row, Review) else None), 'external_sku': external_sku,
-        'name': sku.name if sku else 'Товар не связан', 'text': text, 'rating': rating,
+        'name': product_names.display(sku.name if sku else None, offer_name, product_names.fact_title(raw)),
+        'text': text, 'rating': rating,
         **state, 'version': version, '_sort_at': sort_at}
 
 
 def fact_query(user, db=None):
     tenant = user['tenant_id']
-    query = select(Fact, Account.provider, SKU, Offer.sku_id, Review).join(Account, and_(Account.id == Fact.account_id, Account.tenant_id == tenant)).outerjoin(
-        Offer, and_(Offer.tenant_id == tenant, Offer.account_id == Fact.account_id, Offer.external_sku == Fact.external_sku)).outerjoin(
-        SKU, and_(SKU.tenant_id == tenant, SKU.id == Offer.sku_id)).outerjoin(Review, and_(Review.tenant_id == tenant,
+    sku_id = func.coalesce(Offer.sku_id, func.nullif(Review.sku_id, ''))
+    query = select(Fact, Account.provider, SKU, sku_id, Review, Offer.name).join(
+        Account, and_(Account.id == Fact.account_id, Account.tenant_id == tenant)).outerjoin(
+        Offer, and_(Offer.tenant_id == tenant, Offer.account_id == Fact.account_id, Offer.external_sku == Fact.external_sku)
+        ).outerjoin(Review, and_(Review.tenant_id == tenant,
             Review.source_id == Fact.source_id, Fact.kind == 'reviews', Review.channel == case((Account.provider == 'wb', 'WB'), (Account.provider == 'ozon', 'Ozon'), else_='ЯМ'))
+        ).outerjoin(SKU, and_(SKU.tenant_id == tenant, SKU.id == sku_id)
         ).where(Fact.tenant_id == tenant, Fact.kind.in_(('reviews', 'questions')))
     context = context_for_actor(user)
     if db is not None and (context.blocked or context.brands.mode != 'all' or context.categories.mode != 'all'):
@@ -125,8 +129,8 @@ def get(db, user, identity):
     if prefix == 'fact':
         entry = db.execute(fact_query(user, db).where(Fact.id == key)).first()
         if entry:
-            row, provider, sku, sku_id, review = entry
-            return normalized(row, provider, sku, sku_id, row.account_id, review)
+            row, provider, sku, sku_id, review, name = entry
+            return normalized(row, provider, sku, sku_id, row.account_id, review, offer_name=name)
     elif prefix == 'review':
         entry = db.execute(legacy_query(user, db).where(Review.id == key)).first()
         if entry:
@@ -186,7 +190,7 @@ def listing(db, user, *, provider=None, kind=None, rating=None, product=None, un
         fq = fq.where(Fact.kind == 'reviews', Fact.quantity == rating)
         lq = lq.where(Review.rating == rating)
     if product:
-        fq = fq.where(or_(Offer.sku_id == product, Fact.external_sku == product))
+        fq = fq.where(or_(SKU.id == product, Fact.external_sku == product))
         lq = lq.where(Review.sku_id == product)
     source_waiting = and_(Fact.category == 'review', or_(Review.status.in_(OPEN), and_(Review.id.is_(None),
         or_(Fact.raw['state'].as_string().is_(None), Fact.raw['state'].as_string() == 'none'))))
@@ -226,7 +230,8 @@ def listing(db, user, *, provider=None, kind=None, rating=None, product=None, un
                       or_(Fact.day < day, and_(Fact.day == day, 'fact:' + Fact.id < identity)))
         lq = lq.where(or_(Review.created_at < bookmark.created_at,
             and_(Review.created_at == bookmark.created_at, 'review:' + Review.id < identity)))
-    facts = [normalized(row, p, sku, sku_id, row.account_id, review, instant=as_of) for row, p, sku, sku_id, review in db.execute(
+    facts = [normalized(row, p, sku, sku_id, row.account_id, review, offer_name=name, instant=as_of)
+             for row, p, sku, sku_id, review, name in db.execute(
         fq.order_by(Fact.day.desc(), Fact.id.desc()).limit(limit + 1))]
     legacy = [normalized(row, p, sku) for row, p, sku in db.execute(
         lq.order_by(Review.created_at.desc(), Review.id.desc()).limit(limit + 1))]

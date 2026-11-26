@@ -144,7 +144,7 @@ export function OfferManager({ me }: { me: Me }) {
                 <td>{r.article || r.external_sku}</td>
                 <td>{r.name || c.missing}</td>
                 <td>
-                  {r.sku_name || c.missing}
+                  {r.sku_id ? r.sku_name || c.missing : c.unlinked}
                   {r.suggestions.map((s) => (
                     <div key={s.id}>
                       <small title={c.suggestion}>

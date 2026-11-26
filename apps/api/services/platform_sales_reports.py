@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy import select
 from ..models import SKU, now
 from ..domains.marketplace_reports import account_tenant, period as valid_period, linked
-from . import attention_rules, marketplace_work, platform_core, sales_decision_metrics, signals_v2
+from . import attention_rules, marketplace_work, platform_core, product_names, sales_decision_metrics, signals_v2
 
 
 def returns_share(row):
@@ -45,7 +45,8 @@ def marketplaces(db, user, window, provider='all', breakdown='sku', q='', sort='
     account_tenant(user)
     valid_period(window.since, window.until)
     source = linked(db, user['tenant_id'], marketplace_work.read_reports(db, user['tenant_id'], window.since, window.until))
-    categories = dict(db.execute(select(SKU.id, SKU.category).where(SKU.tenant_id == user['tenant_id'])).all())
+    products = {sku.id: sku for sku in db.scalars(select(SKU).where(SKU.tenant_id == user['tenant_id']))}
+    categories = {identity: sku.category for identity, sku in products.items()}
     settings = attention_rules.read(db, user)
     sources = []
     for item in source['sources']:
@@ -66,7 +67,10 @@ def marketplaces(db, user, window, provider='all', breakdown='sku', q='', sort='
                 rows = [dict(key=key, name=key, **{k: str(v) if isinstance(v, Decimal) else v for k, v in values.items()})
                         for key, values in sorted(groups.items())]
             else:
-                rows = [dict(r, key=str(r['sku']), name=r.get('name') or str(r['sku'])) for r in report['products']]
+                for row in report['products']:
+                    sku = products.get(row.get('product_id'))
+                    rows.append(dict(row, key=str(row['sku']),
+                                     name=product_names.display(sku.name if sku else None, row.get('name'), str(row['sku']))))
         category_rates = defaultdict(lambda: [0, 0])
         if report and breakdown == 'sku':
             for line in rows:

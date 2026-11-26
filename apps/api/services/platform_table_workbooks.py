@@ -57,6 +57,9 @@ def report_sheet(book, db, user, query, title, table_id, *, pivot=False, preview
     dimensions, metrics = query.dimensions, query.metrics
     names = {item['key']: item['name'] for item in [*catalog['dimensions'], *catalog['metrics']]}
     units = {item['key']: item.get('unit') or '' for item in catalog['metrics']}
+    def named(key, value):
+        return data['sku_names'].get(str(value), value) if key in ('sku', 'sku_id') else value
+
     compared = bool(data.get('previous_period')) and (pivot or not preview)
     columns, labels, kinds, rows = [], {}, {}, []
     def add(key, label, kind='text'):
@@ -85,15 +88,16 @@ def report_sheet(book, db, user, query, title, table_id, *, pivot=False, preview
     if pivot and len(dimensions) >= 2:
         first, rest = dimensions[0], dimensions[1:]
         def group(row): return ' · '.join(dimension_label(key, row['dimensions'].get(key)) for key in rest)
-        groups = list(dict.fromkeys(group(row) for row in data['rows']))
+        groups = {group(row): ' · '.join(dimension_label(key, named(key, row['dimensions'].get(key))) for key in rest)
+                  for row in data['rows']}
         values = list(dict.fromkeys(row['dimensions'].get(first) for row in data['rows']))
         lookup = {(row['dimensions'].get(first), group(row)): row for row in data['rows']}
         add(first, names[first], 'date' if first in ('day', 'week', 'month') else 'text')
-        specs = {value: fields('group:' + group_id(value), value) for value in groups}
+        specs = {value: fields('group:' + group_id(value), label) for value, label in groups.items()}
         total_specs = fields('total', 'Итого')
         marginals = data.get('marginals') or {}
         for value in values:
-            row = {first: dimension(first, value)}
+            row = {first: dimension(first, named(first, value))}
             for group_value in groups: row.update(cells(lookup.get((value, group_value)), specs[group_value]))
             marginal = next((r for r in marginals.get('rows', []) if r['dimensions'].get(first) == value), None)
             row.update(cells(marginal, total_specs)); rows.append(row)
@@ -106,7 +110,7 @@ def report_sheet(book, db, user, query, title, table_id, *, pivot=False, preview
         for key in dimensions: add(key, names[key], 'date' if key in ('day', 'week', 'month') else 'text')
         specs = fields()
         for source in [*data['rows'], data['totals']]:
-            row = {key: dimension(key, source['dimensions'].get(key)) for key in dimensions}
+            row = {key: dimension(key, named(key, source['dimensions'].get(key))) for key in dimensions}
             if source is data['totals'] and dimensions: row[dimensions[0]] = 'Итого'
             row.update(cells(source, specs)); rows.append(row)
     has_actions = not preview and not pivot

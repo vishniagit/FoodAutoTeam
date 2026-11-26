@@ -23,7 +23,7 @@ router = APIRouter(tags=['platform-catalog-matrix'])
 Provider = Literal['wb', 'ozon', 'ym']
 Kind = Literal['product', 'bundle', 'component']
 IssueKind = Literal['ok', 'code_differs', 'data_differs', 'card_link', 'missing_sku', 'composition_differs',
-                    'ff_code', 'not_in_matrix', 'matrix_error', 'needs_decision', 'warning']
+                    'ff_code', 'not_in_matrix', 'matrix_error', 'needs_decision', 'warning', 'status_differs']
 Code = Annotated[str, StringConstraints(min_length=2, max_length=64, pattern=r'^[\w.-]+$')]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
 Hash = Annotated[str, StringConstraints(pattern=r'^[a-f0-9]{64}$')]
@@ -93,6 +93,8 @@ class MatrixSKU(BaseModel):
     name: str
     ean: str | None
     status: str
+    status_reason: str | None
+    status_note: str | None
     kind: Kind
     aliases: list[str]
     cards: list[MatrixCard]
@@ -112,6 +114,19 @@ class WorkbookInput(Input):
     xlsx_base64: str = Field(min_length=4, max_length=4 * ((MAX_FILE + 2) // 3))
 
 
+class MatrixStatusChange(BaseModel):
+    matrix_status: str
+    current_status: str
+    current_label: str
+    current_reason: str | None
+    current_note: str | None
+    target_status: Literal['active', 'paused', 'archived']
+    reason: str | None
+    note: str | None
+    recent_sales: bool
+    working_bundles: list[str]
+
+
 class MatrixIssue(BaseModel):
     id: Hash
     kind: IssueKind
@@ -124,6 +139,7 @@ class MatrixIssue(BaseModel):
     can_apply: bool
     default_selected: bool
     href: str | None
+    status_change: MatrixStatusChange | None = None
     decision_actions: list[Literal['keep', 'link', 'unlink']]
 
 

@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from datetime import timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, union
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import load_only
 
@@ -12,24 +12,24 @@ from ..catalog_matrix_models import CatalogMatrixBatch, CatalogMatrixPreview
 from ..domains import workspace_v2
 from ..domains.catalog import ProductFields
 from ..domains.platform_v3.catalog_schemas import BatchMapping
-from ..marketplace_work_models import MarketplaceAccount, MarketplaceOffer
+from ..marketplace_work_models import MarketplaceAccount, MarketplaceFact, MarketplaceOffer
 from ..models import Audit, SKU, now
+from ..report_models import FactSKUDay
 from ..security import permissions
 from ..warehouse_stock_models import FulfillmentDecision
 from ..workspace_models import BundleComponent
 from ..workspace_v2_models import WorkspaceProductDetail
-from . import catalog_codes, facts_v3, fulfillment, platform_catalog
+from . import catalog_codes, facts_v3, fulfillment, platform_catalog, sku_lifecycle
 from .audit import log
 from .calculation_center import product, whole_workspace
 from .catalog_code_reservation import lock_codes, writer_lease
-from .catalog_matrix_workbook import parse, write_book
+from .catalog_matrix_workbook import MAIN_STATUSES, RECIPE_STATUSES, STATUS_VALUES, header, parse, write_book
 from .sku_matrix import digest
 
 PROVIDERS = ('wb', 'ozon', 'ym')
 PAGE_SIZE = 50
 FF_LINK = '/supply?tab=fulfillment'
 JOURNAL = '/settings?tab=audit'
-STATUSES = {'active': 'Активен', 'paused': 'Пауза', 'archived': 'Выведен', 'draft': 'Черновик'}
 BUNDLE = 'комплектация'
 COMPONENT = 'единица'
 
@@ -50,6 +50,7 @@ class Catalog:
     def __init__(self, db, tenant):
         records = list(db.scalars(select(SKU).options(load_only(
             SKU.id, SKU.code, SKU.name, SKU.ean, SKU.status, SKU.version, SKU.is_component,
+            SKU.status_reason, SKU.status_note, SKU.resume_on,
         )).where(SKU.tenant_id == tenant, SKU.code.not_in(('shared', '__shared__'))).order_by(SKU.code)))
         self.skus = {sku.id: sku for sku in records}
         self.current, self.previous = catalog_codes.resolver(db, tenant, records)
@@ -118,6 +119,7 @@ def issue(kind, row=None, *, sku=None, offer=None, message, can_apply=False, def
             'sku_id': sku.id if sku else None, 'offer_id': offer['id'] if offer else None,
             'provider': offer['provider'] if offer else context.get('provider'),
             'message': message, 'can_apply': can_apply, 'default_selected': default and can_apply, 'href': href,
+            'status_change': context.get('status_change'),
             'decision_actions': decision_actions(kind, offer),
             '_context': context}
 
@@ -143,7 +145,21 @@ def decision_state(item):
 
 
 def compare_in_db(db, tenant, catalog, parsed):
-    return reviewed_issues(db, tenant, compare(catalog, parsed))
+    today = sku_lifecycle.today()
+    window = (today - timedelta(days=13), today)
+    materialized = select(FactSKUDay.sku_id).where(
+        FactSKUDay.tenant_id == tenant, FactSKUDay.sku_id.is_not(None),
+        FactSKUDay.day.between(*window), FactSKUDay.units > 0,
+    )
+    sales_facts = select(MarketplaceOffer.sku_id).join(MarketplaceFact,
+        (MarketplaceFact.tenant_id == MarketplaceOffer.tenant_id) &
+        (MarketplaceFact.account_id == MarketplaceOffer.account_id) &
+        (MarketplaceFact.external_sku == MarketplaceOffer.external_sku),
+    ).where(MarketplaceOffer.tenant_id == tenant, MarketplaceOffer.sku_id.is_not(None),
+            MarketplaceFact.kind == 'sales', MarketplaceFact.category == 'sale',
+            MarketplaceFact.day.between(*window), MarketplaceFact.quantity > 0)
+    recent_sales = set(db.scalars(union(materialized, sales_facts)))
+    return reviewed_issues(db, tenant, compare(catalog, parsed, recent_sales))
 
 
 def diff(db, user, parsed):
@@ -151,7 +167,7 @@ def diff(db, user, parsed):
     return compare_in_db(db, user['tenant_id'], Catalog(db, user['tenant_id']), parsed)
 
 
-def compare(catalog, parsed):
+def compare(catalog, parsed, recent_sales):
     rows = parsed['rows']
     recipes = parsed['recipes']
     by_code = {row['code']: row for row in rows if row['code']}
@@ -162,6 +178,13 @@ def compare(catalog, parsed):
     issues = []
     invalid_rows = {e['row'] for e in parsed['errors'] if e['sheet'] == 'matrix'}
     invalid_recipes = {e['code'] for e in parsed['errors'] if e['sheet'] == 'recipe'}
+    invalid_recipe_statuses = {e['code'] for e in parsed['errors']
+                               if e['sheet'] == 'recipe' and e.get('field') == 'status'}
+    working_bundles = defaultdict(list)
+    for bundle_id, components in catalog.components.items():
+        if not sku_lifecycle.is_off(catalog.skus[bundle_id].status):
+            for component_id in components:
+                working_bundles[component_id].append(catalog.skus[bundle_id].code)
     for error in parsed['errors']:
         issues.append(issue('matrix_error', by_code.get(error['code']), message=error['message'], error=error))
 
@@ -276,7 +299,10 @@ def compare(catalog, parsed):
                 if not sku or offer['sku_id'] != sku.id:
                     linked = catalog.skus.get(offer['sku_id'])
                     issues.append(link_issue(row, sku, offer, exact, linked, require_create=not sku))
-        composition_issues(catalog, row, sku, recipes.get(code), by_code, targets, invalid_rows, invalid_recipes, issues, check_name=not parsed['explicit_offers'])
+        recipe = recipes.get(code)
+        issues.extend(status_issues(row, sku, recipe if code not in invalid_recipe_statuses else None,
+                                    recent_sales, working_bundles))
+        composition_issues(catalog, row, sku, recipe, by_code, targets, invalid_rows, invalid_recipes, issues, check_name=not parsed['explicit_offers'])
         if len(issues) == start:
             issues.append(issue('ok', row, sku=sku, message='Соответствует каталогу'))
 
@@ -297,6 +323,39 @@ def compare(catalog, parsed):
         if entry['row'] in invalid_rows:
             entry['can_apply'] = entry['default_selected'] = False
     return {'sha256': parsed['sha256'], 'items': issues}
+
+
+def status_issues(row, sku, recipe, recent_sales, working_bundles):
+    main_value, recipe_value = row.get('status', ''), (recipe or {}).get('status', '')
+    main, fallback = STATUS_VALUES.get(header(main_value)), STATUS_VALUES.get(header(recipe_value))
+    if main_value and recipe_value and main and fallback and main != fallback:
+        yield issue('warning', row, sku=sku, message=(
+            f'Статусы листов расходятся: «{main_value}» в матрице и «{recipe_value}» '
+            f'в строке {recipe["row"]} листа «Комплектация». Используется основной лист.'
+        ))
+    value, target = (main_value, main) if main_value else (recipe_value, fallback)
+    if value and not target:
+        yield issue('warning', row, sku=sku, message=f'Неизвестный статус «{value}». Статус товара не изменится.')
+    if target in (None, 'draft') or not sku or sku.status in ('draft', target):
+        return
+    if target == 'archived':
+        message, reason, note = 'В архив', 'discontinued', None
+    elif target == 'paused' and sku.status == 'active':
+        message, reason, note = 'На паузу', 'other', f'Статус в матрице: {value}'[:500]
+    elif target == 'active' and sku.status in sku_lifecycle.OFF:
+        message = ('Вернуть в работу' if sku.status == 'paused' else
+                   'Вернуть из архива · товар станет черновиком до согласования')
+        reason = note = None
+    else:
+        return
+    yield issue('status_differs', row, sku=sku, message=f'{message} · {sku.name}', can_apply=True,
+                status_change={
+                    'matrix_status': value, 'current_status': sku.status,
+                    'current_label': sku_lifecycle.LABELS.get(sku.status, sku.status),
+                    'current_reason': sku_lifecycle.REASONS.get(sku.status_reason) or sku.status_reason,
+                    'current_note': sku.status_note, 'target_status': target, 'reason': reason, 'note': note,
+                    'recent_sales': sku.id in recent_sales, 'working_bundles': sorted(working_bundles[sku.id]),
+                })
 
 
 def next_duplicate_code(catalog, file_codes, code):
@@ -530,6 +589,13 @@ def apply_items(db, user, parsed, items, catalog):
             raise HTTPException(422, f'Строка {item["row"]}: выберите также создание товара')
         return product(db, user, identity)
 
+    # Other catalog status commands also lock SKU rows. Compare fresh versions
+    # before applying any selected matrix changes to those products.
+    versions = {item['sku_id']: catalog.skus[item['sku_id']].version for item in groups['status_differs']}
+    if versions and dict(db.execute(select(SKU.id, SKU.version).where(
+        SKU.tenant_id == tenant, SKU.id.in_(versions)).order_by(SKU.id).with_for_update()).all()) != versions:
+        raise HTTPException(409, 'Статус товара изменился. Обновите предпросмотр')
+
     code_changes = [(item['sku_id'], catalog.skus[item['sku_id']].version, item['_context']['code'],
                      'Сверка с матрицей', context(item)) for item in groups['code_differs']]
     new_codes = {rows[item['row']]['code'] for item in groups['missing_sku']}
@@ -575,6 +641,14 @@ def apply_items(db, user, parsed, items, catalog):
             **({'ean': row['ean']} if row['ean'] and row['ean'] != sku.ean else {}))
         workspace_v2.update_product_data(sku.id, body, user, db, commit=False, matrix_edit=True, audit_context=context(item))
 
+    for item in groups['status_differs']:
+        change = item['_context']['status_change']
+        sku = catalog.skus[item['sku_id']]
+        sku_lifecycle.change(db, user, [sku.id], change['target_status'], change['reason'], change['note'],
+                             audit_context={**context(item), 'matrix_status': change['matrix_status'],
+                                            'name': sku.name,
+                                            'previous_reason': sku.status_reason, 'previous_note': sku.status_note})
+
     applied = [{'id': item['id'], 'row': item['row'], 'kind': item['kind'],
                 'sku_id': item['sku_id'] or ids_by_row.get(item['row'])} for item in items]
     event = log(db, user, 'catalog.matrix_applied', {'sha256': sha, 'source': 'catalog_matrix', 'items': applied})
@@ -612,7 +686,8 @@ def registry(db, user, only_issues, provider, kind, status, q, offset):
         if search and not any(search in value.casefold() for value in search_values):
             continue
         rows.append({'id': sku.id, 'version': sku.version, 'code': sku.code, 'name': sku.name,
-                     'ean': sku.ean, 'status': sku.status, 'kind': sku_kind, 'aliases': aliases,
+                     'ean': sku.ean, 'status': sku.status, 'status_reason': sku_lifecycle.state(sku)['reason_label'],
+                     'status_note': sku.status_note, 'kind': sku_kind, 'aliases': aliases,
                      'cards': cards, 'components': components, 'issues': flags, 'ff_managed': sku.id in catalog.ff_blocked})
     return {'items': rows[offset:offset + PAGE_SIZE], 'offset': offset, 'total': len(rows),
             'has_more': len(rows) > offset + PAGE_SIZE}
@@ -621,11 +696,11 @@ def registry(db, user, only_issues, provider, kind, status, q, offset):
 def export(db, user):
     whole_workspace(user)
     catalog = Catalog(db, user['tenant_id'])
-    rows, recipes = [], []
+    rows, recipes, recipe_statuses = [], [], {}
     for sku in catalog.skus.values():
         kind = catalog.kind(sku)
         components = catalog.components[sku.id]
-        row = {'sku_id': sku.id, 'code': sku.code, 'name': sku.name, 'ean': sku.ean, 'status': STATUSES.get(sku.status, sku.status),
+        row = {'sku_id': sku.id, 'code': sku.code, 'name': sku.name, 'ean': sku.ean, 'status': MAIN_STATUSES.get(sku.status, sku.status),
                'kind': 'Комплектация' if components else 'Единица' if kind == 'component' else 'Товар'}
         for provider in ('wb', 'ozon'):
             first = next((offer for offer in catalog.by_sku[sku.id] if offer['provider'] == provider), None)
@@ -633,10 +708,11 @@ def export(db, user):
                 row[provider + '_article'] = first['article']
                 row[provider + '_sku'] = first['external_sku']
         if components:
+            recipe_statuses[sku.code] = RECIPE_STATUSES.get(sku.status, sku.status)
             recipes.append((sku.code, [(catalog.skus[identity].name, catalog.skus[identity].code, quantity)
                 for identity, quantity in sorted(components.items())], [row.get('wb_article'), row.get('ozon_article')]))
         rows.append(row)
-    return write_book(rows, recipes, catalog.offers.values())
+    return write_book(rows, recipes, catalog.offers.values(), recipe_statuses=recipe_statuses)
 
 
 def create_product(db, user, code, name, ean, is_component):

@@ -68,9 +68,10 @@ export function number(value?: string | null) {
         Number(value),
       );
 }
-export function label(key: string, value: unknown) {
+export function label(key: string, value: unknown, skuNames?: Record<string, string>) {
   if (value == null) return "—";
   const text = String(value);
+  if (key === "sku" || key === "sku_id") return skuNames?.[text] ?? text;
   if (key === "provider")
     return r.providers[text as keyof typeof r.providers] ?? text;
   if (key === "month" && /^\d{4}-\d{2}/.test(text))
@@ -78,7 +79,7 @@ export function label(key: string, value: unknown) {
   if (["day", "week"].includes(key)) return russianDate(text) || text;
   return text;
 }
-export function chartData(data: Pick<Result, "rows">, key: string) {
+export function chartData(data: Pick<Result, "rows" | "sku_names">, key: string) {
   const time = ["day", "week", "month"].find((key) =>
     data.rows.some((row) => key in row.dimensions),
   );
@@ -127,7 +128,7 @@ export function chartData(data: Pick<Result, "rows">, key: string) {
     labels: data.rows.map(
       (row) =>
         Object.entries(row.dimensions)
-          .map(([key, value]) => label(key, value))
+          .map(([key, value]) => label(key, value, data.sku_names))
           .join(" · ") || r.total,
     ),
     pointIds: data.rows.map((row) => JSON.stringify(row.dimensions)),

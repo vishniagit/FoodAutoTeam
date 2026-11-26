@@ -163,6 +163,7 @@ def payload_for(db, policy, item):
         payload['before'] = {'text': answer or ''}
     else:
         return {'before': item['snapshot'].get('card') or {},
+                'sku_id': item['snapshot'].get('sku_id'),
                 'card_id': payload.get('card_id'), 'title': payload.get('title'),
                 'description': payload.get('description')}, None
     return payload, None
@@ -349,7 +350,9 @@ def generate(db, user, row, cursor='', preview_hash=None):
         if exists:
             continue
         due, snapshot = deadline_for_task(db, user['tenant_id'], now())
-        task = Task(tenant_id=user['tenant_id'], title=('Подготовить публикацию: ' + str(body.payload['title']))[:200],
+        name = mp_action_safety.display_product(db, user['tenant_id'], body.subject, body.payload, row.provider,
+                                                with_photo=False, card_title=body.payload['title'])['name']
+        task = Task(tenant_id=user['tenant_id'], title=('Подготовить публикацию: ' + name)[:200],
             role='designer', source='autopilot.content', object_ref=ref, due_at=due, sla_snapshot=snapshot)
         db.add(task)
         record_created(db, task, mode='rule', source_kind='autopilot.content', actor=user['id'])

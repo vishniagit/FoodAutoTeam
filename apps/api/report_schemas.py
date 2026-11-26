@@ -179,6 +179,7 @@ class Row(Strict):
 
 class QueryResult(Strict):
     marginals: dict[str,list[Row]] = Field(default_factory=dict)
+    sku_names: dict[str, str] = Field(default_factory=dict)
     source: str
     period: ReportPeriod
     previous_period: ReportPeriod | None

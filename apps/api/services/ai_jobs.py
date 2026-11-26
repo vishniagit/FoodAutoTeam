@@ -82,7 +82,7 @@ def content_source(db, user, sku_id):
     from . import content_v2
     for listing in content_v2.product(db, user, sku.id).get('cards', []):
         market = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}.get(listing.get('provider'), listing.get('provider'))
-        facts[f'Карточка {market}: название'] = listing.get('name')
+        facts[f'Карточка {market}: название'] = listing.get('card_name')
         for fact in listing.get('facts') or []:
             facts.setdefault(f"{fact.get('label')}", fact.get('value'))
     return {k: (str(v) if isinstance(v, Decimal) else v) for k, v in facts.items() if v not in (None, '', [], {})}

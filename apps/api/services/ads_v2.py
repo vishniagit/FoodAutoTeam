@@ -3,6 +3,7 @@ ad spend as a share of revenue). Read-only; campaigns are run in the WB
 cabinet."""
 from datetime import timedelta
 from decimal import Decimal
+from . import product_names
 from sqlalchemy import select
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceStream as Stream
 from .marketplace_reports import today as moscow_today
@@ -63,7 +64,7 @@ def overview(db, user, provider='all', since=None, until=None):
         if not p['spend'] and not p['orders']: continue
         sku = skus.get(p['key'])
         r = revenue.get(p['key'], Decimal(0))
-        items.append({'id': p['key'] if sku else None, 'name': sku.name if sku else p['name'] or 'WB '+', '.join(sorted(p['nm_ids'])),
+        items.append({'id': p['key'] if sku else None, 'name': product_names.display(sku.name if sku else None, p['name'], 'WB '+', '.join(sorted(p['nm_ids']))),
                       'code': sku.code if sku else '', 'photo_url': photos.get(p['key']) if sku else None, 'nm_ids': sorted(p['nm_ids']),
                       'spend': str(p['spend'].quantize(Decimal('.01'))), 'spend_before': str(p['spend_before'].quantize(Decimal('.01'))),
                       'views': p['views'], 'clicks': p['clicks'], 'ctr': share(Decimal(p['clicks']), Decimal(p['views'])),

@@ -3,6 +3,7 @@ from the product card (composition, shelf life, nutrition, weight).
 Read-only: the manager answers in the marketplace cabinet."""
 import re
 from datetime import datetime, timedelta, timezone
+from . import product_names
 from sqlalchemy import select
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceStream as Stream
 from .marketplace_reports import today as moscow_today
@@ -71,7 +72,7 @@ def overview(db, user, provider_filter='all', start=None, end=None):
                 'text': raw.get('text') or '', 'created_at': created.isoformat() if created else str(f.day), 'day': str(f.day),
                 'hours': round((now-created).total_seconds()/3600) if created else None, 'status': f.category,
                 'answer': (raw.get('answer') or {}).get('text') or None, 'nm_id': f.external_sku,
-                'sku_id': sku.id if sku else None, 'name': sku.name if sku else details.get('productName') or 'Товар не связан',
+                'sku_id': sku.id if sku else None, 'name': product_names.display(sku.name if sku else None, offer.name if offer else None, product_names.fact_title(raw)),
                 'code': sku.code if sku else details.get('supplierArticle') or '', 'photo_url': photos.get(sku.id) if sku else None,
                 'url': f'https://www.wildberries.ru/catalog/{f.external_sku}/detail.aspx' if provider == 'wb' else f'https://www.ozon.ru/product/{f.external_sku}/'}
         if f.day >= since:

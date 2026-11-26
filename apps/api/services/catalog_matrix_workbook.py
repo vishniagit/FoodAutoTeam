@@ -23,6 +23,17 @@ MAIN = {
 }
 RECIPE_CODE = MAIN['code']
 RECIPE_ARTICLES = ('WB артикул', 'OZON артикул')
+MAIN_STATUSES = {'active': 'Активен', 'paused': 'Не активен', 'archived': 'Выведен', 'draft': 'Новинка'}
+RECIPE_STATUSES = {'active': 'действующий', 'paused': 'заморожен', 'archived': 'выведен', 'draft': 'новинка'}
+STATUS_VALUES = {
+    'новинка': 'active', 'активен': 'active', 'активна': 'active', 'активный': 'active', 'активная': 'active',
+    'действующий': 'active', 'действующая': 'active',
+    'не активен': 'paused', 'не активна': 'paused', 'не активный': 'paused', 'не активная': 'paused',
+    'неактивен': 'paused', 'неактивна': 'paused', 'неактивный': 'paused', 'неактивная': 'paused',
+    'заморожен': 'paused', 'заморожена': 'paused', 'замороженный': 'paused', 'замороженная': 'paused',
+    'выведен': 'archived', 'выведена': 'archived', 'выведенный': 'archived', 'выведенная': 'archived',
+    'пауза': 'paused', 'черновик': 'draft',
+}
 OFFER_COLUMNS = ('ID карточки платформы', 'Площадка SlimTeam', MAIN['sku_id'], 'SKU площадки')
 MAX_ROWS = 5000
 MAX_COLS = 250
@@ -184,6 +195,7 @@ def recipe_rows(sheet, start, columns):
         code = read_cell(cells, columns[header(RECIPE_CODE)]).upper()
         if not code:
             continue
+        status = read_cell(cells, columns.get(header(MAIN['status'])))
         counts = Counter()
         for pos, col in positions:
             name = read_cell(cells, columns.get(f'компонент {pos}, имя'), decorative=True)
@@ -199,11 +211,17 @@ def recipe_rows(sheet, start, columns):
             elif name:
                 errors.append(problem(number, code, f'У компонента {pos} отсутствует код', sheet='recipe'))
         if code in recipes:
+            previous_status = recipes[code].get('status')
+            if previous_status and status and header(previous_status) != header(status) and (
+                    not STATUS_VALUES.get(header(status)) or
+                    STATUS_VALUES[header(status)] != STATUS_VALUES.get(header(previous_status))):
+                errors.append(problem(number, code, 'В строках комплектации указаны разные статусы', sheet='recipe', field='status'))
+            status = previous_status or status
             if quantities:
                 counts = Counter(recipes[code]['components']) + counts
             else:
                 errors.append(problem(number, code, 'Состав набора повторяется', sheet='recipe'))
-        recipes[code] = {'row': number, 'components': dict(counts),
+        recipes[code] = {'row': number, 'components': dict(counts), 'status': status,
                          'articles': [read_cell(cells, columns.get(header(label))) for label in RECIPE_ARTICLES]}
     return recipes, errors
 
@@ -218,7 +236,7 @@ def extension_rows(sheet, start, columns):
     return result
 
 
-def write_book(rows, recipes, offers):
+def write_book(rows, recipes, offers, *, recipe_statuses=None):
     workbook = Workbook()
     def append(sheet, values):
         sheet.append(values)
@@ -235,12 +253,13 @@ def write_book(rows, recipes, offers):
     # bounded column blocks using a quantity column for platform exports.
     length = max((len(components) for _, components, _ in recipes), default=1)
     slots = min(80, max(1, length))
-    append(recipe, [RECIPE_CODE, *RECIPE_ARTICLES, *(
+    append(recipe, [RECIPE_CODE, *RECIPE_ARTICLES, MAIN['status'], *(
         label for i in range(1, slots + 1)
         for label in (f'компонент {i}, имя', f'компонент {i}, КОД', f'компонент {i}, количество'))])
     for code, components, articles in recipes:
         for offset in range(0, max(1, len(components)), slots):
-            append(recipe, [code, *articles, *(cell for group in components[offset:offset + slots] for cell in group)])
+            append(recipe, [code, *articles, (recipe_statuses or {}).get(code),
+                            *(cell for group in components[offset:offset + slots] for cell in group)])
     extra = workbook.create_sheet('Карточки SlimTeam')
     append(extra, list(OFFER_COLUMNS))
     for row in offers:

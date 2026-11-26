@@ -15,7 +15,7 @@ from ...security import actor, db_session, require
 from ...services import marketplace_analytics_reconciliation as reconciliation
 from ...services import marketplace_analytics_worker as store
 from ...services.audit import log
-from ...services.marketplace_analytics import analytics_access, analytics_views, SOURCE_LABELS
+from ...services.marketplace_analytics import analytics_access, analytics_views, snapshot_display, SOURCE_LABELS
 from ...services.marketplace_analytics_columns import columns, column, METRICS, SECTION_LABELS, section_columns, CODE_LABELS
 from ...services.marketplace_analytics_rules import PARAMS, PARAMS_VERSION
 
@@ -190,7 +190,8 @@ def marketplace_analytics_urgent(user=Depends(require('marketplace_reports.read'
     items = []
     for provider in PARAMS:
         row = store.latest(db, user['tenant_id'], provider, 'replenishment')
-        for entry in row.rows if row else []:
+        rows, _ = snapshot_display(db, user['tenant_id'], row)
+        for entry in rows:
             qty = entry.get('recommended_qty' if provider == 'wb' else 'final_recommended_qty')
             if entry.get('buy_decision') not in ('URGENT_BUY', 'BUY NOW') or not qty:
                 continue
@@ -209,7 +210,7 @@ def marketplace_analytics_snapshot(provider: Provider, view: View = 'dashboard',
                     Snapshot.view == 'dashboard').order_by(Snapshot.snapshot_date.desc()).limit(store.RETENTION_DAYS)))
     day = snapshot_date or (available[0] if available else None)
     row = store.latest(db, tenant, provider, view, day)
-    summary = row.summary if row else {}
+    rows, summary = snapshot_display(db, tenant, row)
     sections = {**summary.get('sections', {})}
     if 'driver_summary' in summary:
         sections = {'driver_summary': summary['driver_summary'], **sections}
@@ -232,7 +233,7 @@ def marketplace_analytics_snapshot(provider: Provider, view: View = 'dashboard',
     return dict(provider=provider, view=view, dates=available, snapshot_date=row.snapshot_date if row else day,
                 computed_at=store.utc(row.computed_at) if row else None, params_version=row.params_version if row else PARAMS_VERSION,
                 params=summary.get('parameters', PARAMS[provider]), stock_history_days=summary.get('stock_history_days'),
-                columns=display_columns, rows=row.rows if row else [], labels=CODE_LABELS,
+                columns=display_columns, rows=rows, labels=CODE_LABELS,
                 sections=[dict(key=k, label=SECTION_LABELS[k], columns=[column(provider, c) for c in specs[k]], rows=values)
                           for k, values in sections.items()], metric_groups=metrics(summary), reason=reason,
                 views=[dict(key=k, label=v) for k, v in views.items()], queued=bool(ctl and ctl.requested_at),
@@ -248,7 +249,8 @@ def marketplace_analytics_xlsx(provider: Provider, view: View = 'dashboard', sna
     if row is None:
         raise HTTPException(404, 'Снимок не найден')
     stream = BytesIO()
-    reconciliation.export(provider, view, row.rows, row.summary, stream)
+    rows, summary = snapshot_display(db, user['tenant_id'], row)
+    reconciliation.export(provider, view, rows, summary, stream)
     return Response(stream.getvalue(), media_type=XLSX,
                     headers={'Content-Disposition': f'attachment; filename="{provider}-{view}-{row.snapshot_date}.xlsx"'})
 

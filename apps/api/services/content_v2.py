@@ -9,6 +9,7 @@ Ozon the listing rows (photos, moderation) are joined with the attribute rows
 import re
 from collections import Counter
 from datetime import date, timedelta
+from . import product_names
 from sqlalchemy import func, select
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceOffer as Offer, MarketplaceFact as Fact
 from ..models import SKU
@@ -225,7 +226,9 @@ def audit(db, user):
                       'task_ref': (sku.id+':' if sku else '')+provider+':'+account_id+':'+external,
                       'legacy_task_ref': (sku.id+':' if sku else '')+provider+':'+external,
                       'updated_at': updated.isoformat() if updated else None,
-                      'sku_id': sku.id if sku else None, 'name': name or (sku.name if sku else external), 'photos': photos, 'description': length,
+                      'sku_id': sku.id if sku else None,
+                      'name': product_names.display(sku.name if sku else None, name, offer.name if offer else None, external),
+                      'card_name': name or (offer.name if offer else None), 'photos': photos, 'description': length,
                       'units_week': units.get((account_id, external), 0) or 0, 'issues': problems,
                       'errors': sum(1 for p in problems if p['level'] == 'error'), 'warnings': sum(1 for p in problems if p['level'] == 'warning'), **card})
     for (account_id, nm), (card, updated) in latest_cards(db, tenant).items():
@@ -307,7 +310,7 @@ def content_task(db, user, ref, role, note):
     name = card['name']+(f' [{card["account"]}]' if same_legacy > 1 else '')
     title = f'Контент {"WB" if card["provider"] == "wb" else "Ozon"} {card["external_id"]} · {name}: {note or what}'
     task = exception_task(db, user['tenant_id'], TASK_SOURCE, canonical, title, role)
-    if task.title != title[:200] or task.role != role: task.title, task.role = title[:200], role; task.version += 1
+    if task.role != role: task.role = role; task.version += 1
     db.flush()
     log(db, user, 'content.task', {'ref': canonical, 'account_id': card['account_id'], 'role': role, 'task_id': task.id})
     return task

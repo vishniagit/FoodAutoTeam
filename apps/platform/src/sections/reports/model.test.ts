@@ -41,6 +41,7 @@ describe("report presentation", () => {
   });
   it("does not collapse additional dimensions or sum money on the client", () => {
     const data = {
+      sku_names: { one: "Название из матрицы", two: "Название из матрицы" },
       rows: [
         {
           dimensions: { month: "2026-09-01", provider: "wb", sku: "one" },
@@ -51,9 +52,15 @@ describe("report presentation", () => {
           metrics: { revenue: metric("2") },
         },
       ],
-    } as Pick<Result, "rows">;
-    expect(chartData(data, "revenue").values).toEqual([1, 2]);
-    expect(chartData(data, "revenue").series).toBeUndefined();
+    } as Pick<Result, "rows" | "sku_names">;
+    const chart = chartData(data, "revenue");
+    expect(chart.values).toEqual([1, 2]);
+    expect(chart.series).toBeUndefined();
+    expect(chart.labels).toEqual([
+      "09.2026 · WB · Название из матрицы",
+      "09.2026 · WB · Название из матрицы",
+    ]);
+    expect(new Set(chart.pointIds).size).toBe(2);
   });
   it("uses full months, explicit ranges and closed-day quick periods", () => {
     expect(period("2024-02")).toEqual({

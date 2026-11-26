@@ -82,6 +82,7 @@ export const c = {
   confirmed: "Факты подтверждены по источнику",
   edit: "Изменить",
   missing: "—",
+  unlinked: "Не связан с товаром",
   yes: "Да",
   no: "Нет",
   value: "Значение",

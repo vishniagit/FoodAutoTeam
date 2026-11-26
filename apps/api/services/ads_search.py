@@ -13,7 +13,7 @@ from ..connectors.ads_search import performance_credentials, search_stream_error
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceJob as Job, MarketplaceOffer as Offer, MarketplaceStream as Stream
 from ..mp_action_models import MPAction
 from ..security import permissions
-from . import calc_settings, attention_rules, content_v2
+from . import calc_settings, attention_rules, content_v2, product_names
 from .marketplace_work import coverage, digest, instant
 
 ZONES = ('search', 'recommendation')
@@ -141,6 +141,18 @@ def ozon_summary(db, tenant, account_ids, window, financial):
     return ad_metrics(rows, financial) if rows else None
 
 
+def product_labels(db, tenant, account_ids):
+    offers = {(offer.account_id, offer.external_sku): offer for offer in db.scalars(select(Offer).where(
+        Offer.tenant_id == tenant, Offer.account_id.in_(account_ids)))}
+    names = product_names.catalog_names(db, tenant, (offer.sku_id for offer in offers.values()))
+    return offers, names
+
+
+def product_label(offer, names, external, fallback=None):
+    return product_names.display(names.get(offer.sku_id) if offer else None, offer.name if offer else None,
+                                 fallback, f'SKU {external}')
+
+
 def advertising(db, user, window, provider='all', account_id=None, campaign_id=None, external_sku=None, compare=None):
     tenant = user['tenant_id']
     policies = permissions(user)
@@ -159,8 +171,7 @@ def advertising(db, user, window, provider='all', account_id=None, campaign_id=N
     for row in db.scalars(cluster_query):
         daily[row.account_id, row.campaign_id].append(row)
     campaigns, products, clusters = [], [], []
-    product_titles = {(row.account_id, row.external_sku): row.name for row in db.scalars(select(Offer).where(
-        Offer.tenant_id == tenant, Offer.account_id.in_(managed)))}
+    offers, names = product_labels(db, tenant, managed)
     selected = (account_id, campaign_id)
     keys = facts.keys() | daily.keys()
     if campaign_id and selected not in keys:
@@ -204,7 +215,8 @@ def advertising(db, user, window, provider='all', account_id=None, campaign_id=N
         for sku in sorted(skus):
             current = [row for row in sku_facts if row.external_sku == sku]
             minus = next((row.raw['minus'] for row in listing if row.external_sku == sku and 'minus' in row.raw), None)
-            products.append({'external_sku': sku, 'title': product_titles.get((aid, sku)) or f'SKU {sku}',
+            products.append({'external_sku': sku, 'title': product_label(offers.get((aid, sku)), names, sku,
+                             next((product_names.fact_title(row.raw) for row in current if product_names.fact_title(row.raw)), None)),
                              'clusters': len({row.phrase for row in in_window if row.external_sku == sku}),
                              **ad_metrics(current, financial),
                              'zones': zones([row for row in zone_facts if row.external_sku == sku], financial),
@@ -268,8 +280,7 @@ def cluster_search(db, user, window, account_id=None, sku=None, subject=None, ca
     managed = accounts(db, user, ('wb',), account_id)
     policy = permissions(user)
     financial = 'finance.read' in policy
-    offers = {(row.account_id, row.external_sku): row for row in db.scalars(select(Offer).where(
-        Offer.tenant_id == tenant, Offer.account_id.in_(managed)))}
+    offers, names = product_labels(db, tenant, managed)
     cards = content_v2.latest_cards(db, tenant)
     daily = defaultdict(list)
     for row in db.scalars(select(Cluster).where(Cluster.tenant_id == tenant, Cluster.account_id.in_(managed),
@@ -297,7 +308,7 @@ def cluster_search(db, user, window, account_id=None, sku=None, subject=None, ca
         card = cards.get((aid, code), ({}, None))[0]
         product_info[aid, code] = {'account_id': aid, 'external_sku': code,
             'code': card.get('vendorCode') or (offer.article if offer else None),
-            'title': card.get('title') or (offer.name if offer else None) or f'SKU {code}',
+            'title': product_label(offer, names, code, card.get('title')),
             'subject': card.get('subjectName')}
     selected_pairs = {key for key, product in product_info.items()
                       if (not sku or key[1] == sku) and (not subject or product['subject'] == subject)}
@@ -367,13 +378,14 @@ def search_report(db, user, window=None, account_id=None, sku=None, subject=None
     if sku and account_id and (account_id, sku) not in groups and not db.scalar(select(Offer.id).where(
             Offer.tenant_id == tenant, Offer.account_id == account_id, Offer.external_sku == sku)):
         raise HTTPException(404, 'SKU не найден в кабинете WB')
+    offers, names = product_labels(db, tenant, managed)
     card, factory = None, None
     if sku:
         keys = {key for key in groups if key[1] == sku}
         if len(keys) == 1:
             key = next(iter(keys))
             card = content_v2.latest_cards(db, tenant).get(key, (None, None))[0]
-            offer = db.scalar(select(Offer).where(Offer.tenant_id == tenant, Offer.account_id == key[0], Offer.external_sku == sku))
+            offer = offers.get(key)
             if offer and offer.sku_id and ('content.read' in permissions(user) or 'catalog.read' in permissions(user)):
                 factory = '/factory?' + urlencode({'sku': offer.sku_id, 'provider': 'wb'})
     def rank(row):
@@ -396,6 +408,7 @@ def search_report(db, user, window=None, account_id=None, sku=None, subject=None
     reason = next((search_stream_error(row.kind, row.error) for row in streams if row.error), None)
     return {'enabled': True, 'reason': reason or (SEARCH_EMPTY if not rows else None), 'last_success': last_success,
             'products': [{'account_id': row.account_id, 'external_sku': row.external_sku,
-                          'code': row.metrics.get('vendorCode'), 'title': row.metrics.get('name') or f'SKU {row.external_sku}',
+                          'code': row.metrics.get('vendorCode'), 'title': product_label(
+                              offers.get((row.account_id, row.external_sku)), names, row.external_sku, row.metrics.get('name')),
                           'subject': row.metrics.get('subjectName')} for row in groups.values()],
             'rows': rows, 'total': len(selected), 'days': chart, 'card_available': card is not None, 'factory_href': factory}

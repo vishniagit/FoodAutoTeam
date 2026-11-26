@@ -272,7 +272,7 @@ def inputs(db, tenant, provider, accounts, offers, end, p, *, projected_stock=No
         sku = next(iter(links)) if len(links) == 1 else None
         name = next((o.name for o in offers_here if o.name), None)
         article = next((o.article for o in offers_here if o.article), None)
-        head = {'row_key': identity, 'sku_id': sku, 'name': name or known_skus.get(sku) or article or identity,
+        head = {'row_key': identity, 'sku_id': sku, 'name': known_skus.get(sku) or name or article or identity,
                 'nmID' if provider == 'wb' else 'offer_id': identity, 'catalog': any(key in roster for key in keys),
                 'account_label': accounts[keys[0][0]].label if len({key[0] for key in keys}) == 1 else None}
         histories = {a: past_stock[a, identity] for a in {key[0] for key in keys}}

@@ -8,6 +8,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from fastapi import HTTPException
+from . import product_names
 from sqlalchemy import func, select
 
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceJob as Job, MarketplaceOffer as Offer
@@ -141,7 +142,7 @@ def observations(db, user, since, until, provider='all', offer_id=None):
             drr=str(drr.quantize(Decimal('.1'))) if drr is not None else None,
             sales_complete=sales_complete, ads_complete=ads_complete)
         item = {'offer_id': offer.id, 'sku_id': sku.id if sku else None, 'code': sku.code if sku else offer.article,
-            'name': sku.name if sku else offer.name or offer.external_sku, 'provider': account.provider,
+            'name': product_names.display(sku.name if sku else None, offer.name, offer.external_sku), 'provider': account.provider,
             'account_id': account.id, 'account': account.label, 'external_sku': offer.external_sku,
             'factor': offer.unit_factor, 'observation': observation, 'stock': stock['quantity'] if stock else None,
             'stock_fresh': bool(stock and stock['fresh']), 'gaps': gaps, 'drr_limit': str(drr_limit), 'suggestions': [],

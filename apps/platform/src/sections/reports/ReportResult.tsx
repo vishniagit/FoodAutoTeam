@@ -146,7 +146,7 @@ export default function ReportResult({
   const waterfallLabels = data.rows.map(
     (row) =>
       Object.entries(row.dimensions)
-        .map(([key, value]) => label(key, value))
+        .map(([key, value]) => label(key, value, data.sku_names))
         .join(" · ") || r.total,
   );
   const waterfallAllowed =
@@ -372,7 +372,7 @@ export default function ReportResult({
                   <tr key={i}>
                     {dims.map((key) => (
                       <th scope="row" key={key}>
-                        {label(key, row.dimensions[key])}
+                        {label(key, row.dimensions[key], data.sku_names)}
                       </th>
                     ))}
                     {metrics.map((key) =>
@@ -394,7 +394,7 @@ export default function ReportResult({
                     key={i}
                     label={
                       dims
-                        .map((key) => label(key, row.dimensions[key]))
+                        .map((key) => label(key, row.dimensions[key], data.sku_names))
                         .join(" · ") || String(i + 1)
                     }
                     actions={objectActions({
@@ -404,7 +404,7 @@ export default function ReportResult({
                   >
                     {dims.map((key) => (
                       <th scope="row" key={key}>
-                        {label(key, row.dimensions[key])}
+                        {label(key, row.dimensions[key], data.sku_names)}
                       </th>
                     ))}
                     {metrics.map((key) =>
@@ -515,6 +515,12 @@ function Pivot({
     metrics = Object.keys(data.totals.metrics);
   const key = (row: Result["rows"][number]) =>
     rest.map((k) => label(k, row.dimensions[k])).join(" · ");
+  const columnLabels = new Map(
+    data.rows.map((row) => [
+      key(row),
+      rest.map((k) => label(k, row.dimensions[k], data.sku_names)).join(" · "),
+    ]),
+  );
   const columns = [...new Set(data.rows.map(key))],
     groups = [
       ...new Set(data.rows.map((row) => label(first, row.dimensions[first]))),
@@ -577,13 +583,15 @@ function Pivot({
       caption={r.pivot}
       headings={[
         catalog.dimensions.find((d) => d.key === first)?.name ?? first,
-        ...columns.flatMap(headings),
+        ...columns.flatMap((column) => headings(columnLabels.get(column) ?? column)),
         ...headings(r.total),
       ]}
     >
       {filtered.rows.map((group) => (
         <tr key={group}>
-          <th scope="row">{group}</th>
+          <th scope="row">
+            {first === "sku" || first === "sku_id" ? label(first, group, data.sku_names) : group}
+          </th>
           {columns.flatMap((col) => values(cells.get(`${group}\u0000${col}`)))}
           {values(
             data.marginals?.rows?.find(

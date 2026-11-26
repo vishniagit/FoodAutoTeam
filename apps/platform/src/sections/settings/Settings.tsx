@@ -699,11 +699,11 @@ function Audit() {
                 <td>{text(r.who)}</td>
                 <td>
                   {breakIdentifiers(text(r.text))}
-                  <small>
-                    {Array.isArray(r.facts)
-                      ? breakIdentifiers(r.facts.map((f) => text(f)).join(" · "))
-                      : ""}
-                  </small>
+                  {Array.isArray(r.facts) && r.facts.length > 0 && (
+                    <small className="block">
+                      {breakIdentifiers(r.facts.map((f) => text(f)).join(" · "))}
+                    </small>
+                  )}
                 </td>
                 <td>{text(r.area_name)}</td>
               </tr>

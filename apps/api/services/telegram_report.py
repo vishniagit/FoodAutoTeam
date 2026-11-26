@@ -18,18 +18,8 @@ from .marketplace_reports import today as moscow_today
 ZERO = Decimal(0)
 NAMES = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}
 MOVERS = 5
-NAME_LENGTH = 60
 API = 'https://api.telegram.org'
 MONTHS_OF = ('января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря')
-# Display aliases identify these exact catalogue SKUs, never whole product families.
-SKU_NAMES = {
-    '1206010216': 'Сгущёнка',
-    '1203005106': 'Кедровый микс',
-    '1201010215': 'Мармелад ×4',
-    '1201010214': 'Мармелад',
-    '1201010228': 'Варёная сгущёнка',
-    '1201010210': 'Зефир «Пломбир»',
-}
 
 
 def system_user(tenant):
@@ -110,12 +100,6 @@ def product_key(product):
     return ('sku', product['id']) if product['id'] else ('offer', product.get('provider'), product['code'])
 
 
-def short_name(product):
-    name = SKU_NAMES.get(product['code']) if product['id'] else None
-    name = name or product['name']
-    return name if len(name) <= NAME_LENGTH else name[:NAME_LENGTH-1].rstrip()+'…'
-
-
 def source_metric(rows,field):
     """Missing or malformed marketplace fields stay unknown, never zero."""
     if not rows:return None
@@ -181,7 +165,7 @@ def report(db, tenant, until=None, *, settings=None, user=None):
             amount = Decimal(product['channels'][provider]['revenue'])
             was = Decimal(old.get('channels', {}).get(provider, {}).get('revenue', '0'))
             comparable = previous_complete and current_keys[key] == 1 and previous_keys[key] <= 1
-            leaders.append({'name': short_name(product), 'code': product['code'], 'now': amount,
+            leaders.append({'name': product['name'], 'code': product['code'], 'now': amount,
                             'before': was if comparable else None, 'change': change(amount, was) if comparable else None})
         channels.append({'provider': provider, 'name': name, 'now': now, 'before': before, 'complete': complete,
                          'previous_complete': previous_complete, 'change': change(now, before) if complete and previous_complete else None,

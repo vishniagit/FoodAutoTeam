@@ -236,8 +236,9 @@ class AuditSources:
                 and_(Fact.kind == 'reviews', Review.status.is_(None),
                      or_(Fact.raw['state'].as_string().is_(None), Fact.raw['state'].as_string() == 'none')),
                 and_(Fact.kind == 'questions', Fact.category.in_(platform_feedback.OPEN))))
-        for row, provider, _, sku_id, review in db.execute(query):
-            state = platform_feedback.normalized(row, provider, sku_id=sku_id, account=row.account_id, review=review, instant=self.at)
+        for row, provider, sku, sku_id, review, offer_name in db.execute(query):
+            state = platform_feedback.normalized(row, provider, sku, sku_id, row.account_id, review,
+                                                 offer_name=offer_name, instant=self.at)
             self.feedback[sku_id, provider].append((row.day, state, bool(review and review.safety_flag)))
         old = platform_feedback.legacy_query(user, db).where(Review.sku_id.in_(self.ids), or_(
             Review.created_at >= platform_feedback.stamp(self.previous.since), Review.status.in_(platform_feedback.OPEN)))

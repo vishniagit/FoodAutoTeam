@@ -93,9 +93,10 @@ def classify(rows, limits=None):
 
 def rankings(db, user, window, provider='all', *, revenue_metric='revenue'):
     values, totals = fact_map(db, user, window, provider=provider, revenue_metric=revenue_metric)
-    skus = catalog(db, user); _, channels = attributes(db, user, skus)
+    skus = [sku for sku in catalog(db, user, '') if sku.status == 'active' or (sku.id,) in values]
+    _, channels = attributes(db, user, skus)
     rows = [{**{k: getattr(s, k) for k in ('id', 'code', 'name')}, **values.get((s.id,), absent_metrics(totals, channels[s.id]))}
-            for s in skus if provider == 'all' or provider in channels[s.id]]
+            for s in skus if provider == 'all' or provider in channels[s.id] or (s.id,) in values]
     from .abc_v2 import revenue_limits
     classify(rows, revenue_limits(db, user['tenant_id']))
     return sorted(rows, key=lambda r: (r['revenue']['value'] is None, -Decimal(r['revenue']['value'] or 0), r['id']))
@@ -104,14 +105,16 @@ def rankings(db, user, window, provider='all', *, revenue_metric='revenue'):
 def movers(db, user, window, provider='all', *, revenue_metric='revenue', compare='previous_period'):
     current, totals = fact_map(db, user, window, provider=provider, metrics=[revenue_metric, 'units'])
     old, old_totals = fact_map(db, user, reports_v3.previous_period(window, compare), provider=provider, metrics=[revenue_metric, 'units'])
-    skus = catalog(db, user); details, channels = attributes(db, user, skus)
+    skus = [sku for sku in catalog(db, user, '')
+            if sku.status == 'active' or (sku.id,) in current or (sku.id,) in old]
+    details, channels = attributes(db, user, skus)
     monday = window.until-timedelta(days=window.until.weekday())
     weeks = ReportPeriod(since=monday-timedelta(days=49), until=window.until)
     weekly, _ = fact_map(db, user, weeks, ('sku', 'week'), provider,
                          revenue_metric=revenue_metric)
     result = []
     for s in skus:
-        if provider != 'all' and provider not in channels[s.id]: continue
+        if provider != 'all' and provider not in channels[s.id] and (s.id,) not in current and (s.id,) not in old: continue
         a = current.get((s.id,), absent_metrics(totals, channels[s.id]))[revenue_metric]
         b = old.get((s.id,), absent_metrics(old_totals, channels[s.id]))[revenue_metric]
         c = core.comparison({'revenue': a}, {'revenue': b})

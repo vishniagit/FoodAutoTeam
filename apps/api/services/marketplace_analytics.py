@@ -17,6 +17,7 @@ from ..marketplace_work_models import (
 from .marketplace_work import coverage
 from .money_v2 import PROVIDERS, GROUPS
 from .offer_units import confirmed_factor
+from . import product_names
 from .marketplace_analytics_rules import aggregate, build_views, PARAMS, PARAMS_VERSION
 
 ZERO = Decimal(0)
@@ -137,9 +138,14 @@ def report(db, user, kind, since, until, provider='all', *, campaign=None, model
     def metric(key, label, value, unit='number'):
         return {'key': key, 'label': label, 'value': str(value) if isinstance(value, Decimal) else value, 'unit': unit}
 
+    def name_for(offer, external, raw=None):
+        sku = products.get(offer.sku_id) if offer else None
+        return product_names.display(sku.name if sku else None, offer.name if offer else None,
+                                     product_names.fact_title(raw or {}), external)
+
     def head(f):
         offer = offer_map.get((f.account_id, f.external_sku))
-        return {'id': f.id, 'day': str(f.day), 'offer_id': f.external_sku, 'name': offer.name if offer else f.external_sku,
+        return {'id': f.id, 'day': str(f.day), 'offer_id': f.external_sku, 'name': name_for(offer, f.external_sku, f.raw),
                 'provider': account_map[f.account_id].provider, 'account_id': f.account_id,
                 'sku_id': offer.sku_id if offer else None, 'unit_confirmed': confirmed_factor(offer) is not None}
 
@@ -189,7 +195,7 @@ def report(db, user, kind, since, until, provider='all', *, campaign=None, model
             definitions = [('orders', 'Заказы'), ('units', 'Заказано, ед.'), ('cancelled_orders', 'Отменённые заказы'), ('cancelled_units', 'Отменено, ед.')]
             lines = [{'key': k, 'label': l, 'unit': 'number'} for k, l in definitions if k in ('orders', 'units', 'cancelled_units')]
             metrics = [metric(k, l, int(totals[k]) if any_known else None) for k, l in definitions]
-            groups = [{'key': a+':'+s, 'label': offer_map[a, s].name if (a, s) in offer_map else s, **v} for (a, s), v in sorted(top.items(), key=lambda x: -x[1]['units'])[:25]]
+            groups = [{'key': a+':'+s, 'label': name_for(offer_map.get((a, s)), s), **v} for (a, s), v in sorted(top.items(), key=lambda x: -x[1]['units'])[:25]]
         elif kind == 'sales':
             definitions = [('sales_amount', 'Продажи'), ('returns_amount', 'Возвраты'), ('net', 'Продажи минус возвраты')]
             totals['net'] = totals['sales_amount']-totals['returns_amount']
@@ -263,7 +269,7 @@ def report(db, user, kind, since, until, provider='all', *, campaign=None, model
             recommendation = (benchmark.raw.get('recommendation') or {}) if benchmark else {}
             thresholds = recommendation.get('competitivenessThresholds') or {}
             references = '; '.join(k+': '+str(v['value'])+' ₽' for k, v in thresholds.items() if v and v.get('value') is not None)
-            rows.append({'id': f.id if f else benchmark.id if benchmark else None, 'name': offer.name or offer.external_sku,
+            rows.append({'id': f.id if f else benchmark.id if benchmark else None, 'name': name_for(offer, offer.external_sku),
                 'offer_id': offer.external_sku, 'sku_id': offer.sku_id, 'provider': account_map[offer.account_id].provider,
                 'amount': str(f.amount) if f and f.amount is not None else None, 'reference': references or None,
                 'status': 'Установлена' if f else 'Цена отсутствует' if offer.external_sku in absent.get(offer.account_id, set()) else 'Не загружена'})
@@ -275,7 +281,7 @@ def report(db, user, kind, since, until, provider='all', *, campaign=None, model
     elif kind == 'quality':
         for offer in offers:
             sku = products.get(offer.sku_id)
-            rows.append({'name': offer.name or offer.external_sku, 'offer_id': offer.external_sku,
+            rows.append({'name': name_for(offer, offer.external_sku), 'offer_id': offer.external_sku,
                 'sku_id': offer.sku_id, 'provider': account_map[offer.account_id].provider,
                 'mapping': 'Подтверждено' if sku else 'Не сопоставлен', 'cost': 'Указана' if sku and sku.cost is not None and sku.cost > 0 else 'Отсутствует',
                 'packaging': 'Подтверждено' if confirmed_factor(offer) is not None else 'Требует проверки'})
@@ -416,7 +422,7 @@ def analytics_aggregate(db, user, body, period):
     provider, view = analytics_source(user, body.source)
     snap = latest(db, user['tenant_id'], provider, view, since=period.since, until=period.until)
     data = ([{**snap.summary.get('kpi', {}), 'snapshot_date': str(snap.snapshot_date)}]
-            if snap and view in ('dashboard', 'scenarios') else snap.rows if snap else [])
+            if snap and view in ('dashboard', 'scenarios') else snapshot_display(db, user['tenant_id'], snap)[0] if snap else [])
     selected, grouped = [], defaultdict(list)
     for row in data:
         if any(row.get(k) not in values for k, values in body.filters.items()):
@@ -437,3 +443,22 @@ def analytics_aggregate(db, user, body, period):
             metrics[key] = cell(val, val is not None and len(values) == len(rows))
         return dict(dimensions=dims, metrics=metrics, previous=None, delta=None)
     return [result(rows, dict(zip(body.dimensions, key))) for key, rows in grouped.items()], result(selected, {})
+
+def snapshot_display(db, tenant, snapshot):
+    """Resolve presentation names without mutating the stored snapshot."""
+    if snapshot is None:
+        return [], {}
+    rows, summary = snapshot.rows, snapshot.summary
+    sections = summary.get('sections', {})
+    all_rows = [*rows, *summary.get('driver_summary', []), *(row for group in sections.values() for row in group)]
+    names = product_names.catalog_names(db, tenant, (row.get('sku_id') for row in all_rows))
+
+    def present(group):
+        return [{**row, 'name': product_names.display(names.get(row.get('sku_id')), row['name'])}
+                if 'name' in row and ('sku_id' in row or 'row_key' in row) else row for row in group]
+
+    return present(rows), {
+        **summary,
+        **({'sections': {key: present(group) for key, group in sections.items()}} if sections else {}),
+        **({'driver_summary': present(summary['driver_summary'])} if 'driver_summary' in summary else {}),
+    }

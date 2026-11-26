@@ -235,7 +235,7 @@ def read_model(db, user, kind, facts, since, until, aggregation, head, metric, a
             if canonical and f.amount is not None:
                 spend[f.category] = (spend[f.category] or Decimal(0))+f.amount
             rows.append({**head(f), 'report': 'Буст показов' if f.category == 'shows-boost' else 'Буст продаж',
-                'name': raw.get('offerName') or raw.get('saleCampaignName') or f.external_sku,
+                **({'name': raw.get('saleCampaignName')} if sheet.endswith('_campaigns') and raw.get('saleCampaignName') else {}),
                 'representation': 'По кампаниям' if sheet.endswith('_campaigns') else 'По товарам',
                 'shows':raw.get('showsWithFee',raw.get('shows')),'clicks':raw.get('clicksVendorWithFee',raw.get('clicks')),
                 'ordered':raw.get('orderItemsWithFee',raw.get('orderedCount')),'amount':str(f.amount) if f.amount is not None else None,

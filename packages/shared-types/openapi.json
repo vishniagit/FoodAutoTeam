@@ -92148,7 +92148,8 @@
               "not_in_matrix",
               "matrix_error",
               "needs_decision",
-              "warning"
+              "warning",
+              "status_differs"
             ],
             "title": "Kind"
           },
@@ -120645,7 +120646,8 @@
               "not_in_matrix",
               "matrix_error",
               "needs_decision",
-              "warning"
+              "warning",
+              "status_differs"
             ],
             "title": "Kind"
           },
@@ -120731,6 +120733,16 @@
               }
             ],
             "title": "Href"
+          },
+          "status_change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatrixStatusChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "decision_actions": {
             "items": {
@@ -120880,6 +120892,28 @@
             "type": "string",
             "title": "Status"
           },
+          "status_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Reason"
+          },
+          "status_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Note"
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -120930,6 +120964,8 @@
           "name",
           "ean",
           "status",
+          "status_reason",
+          "status_note",
           "kind",
           "aliases",
           "cards",
@@ -120938,6 +120974,100 @@
           "ff_managed"
         ],
         "title": "MatrixSKU"
+      },
+      "MatrixStatusChange": {
+        "properties": {
+          "matrix_status": {
+            "type": "string",
+            "title": "Matrix Status"
+          },
+          "current_status": {
+            "type": "string",
+            "title": "Current Status"
+          },
+          "current_label": {
+            "type": "string",
+            "title": "Current Label"
+          },
+          "current_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Reason"
+          },
+          "current_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Note"
+          },
+          "target_status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "archived"
+            ],
+            "title": "Target Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "recent_sales": {
+            "type": "boolean",
+            "title": "Recent Sales"
+          },
+          "working_bundles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Working Bundles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "matrix_status",
+          "current_status",
+          "current_label",
+          "current_reason",
+          "current_note",
+          "target_status",
+          "reason",
+          "note",
+          "recent_sales",
+          "working_bundles"
+        ],
+        "title": "MatrixStatusChange"
       },
       "Me": {
         "properties": {
@@ -130347,6 +130477,13 @@
             },
             "type": "object",
             "title": "Marginals"
+          },
+          "sku_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Sku Names"
           },
           "source": {
             "type": "string",

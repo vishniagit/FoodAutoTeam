@@ -96,9 +96,15 @@ def myday(db, user, role=None):
             'totals': [{**r, 'preliminary': not r['complete'] or result['status'] != 'closed'} for r in result['totals']]}
     decisions = []
     if 'mp_actions.write' in permissions(user) and effective_roles(user) & {'head', 'admin', 'marketplace_manager'}:
+        from .mp_action_safety import display_product
         actions = db.scalars(select(MPAction).where(MPAction.tenant_id == user['tenant_id'], MPAction.status == 'draft')
                              .order_by(MPAction.created_at, MPAction.id).limit(100))
-        decisions.extend({'id': a.id, 'kind': 'mp_action', 'title': a.kind+': '+a.subject, 'status': a.status, 'version': a.version} for a in actions)
+        for action in actions:
+            name = (action.subject if action.kind == 'ads_campaign_pause' else
+                    display_product(db, action.tenant_id, action.subject, action.payload, action.provider,
+                                    action.kind, with_photo=False)['name'])
+            decisions.append({'id': action.id, 'kind': 'mp_action', 'title': f'{action.kind}: {name}',
+                              'status': action.status, 'version': action.version})
     if 'approvals.read' in permissions(user):
         from ..domains.approvals import approvals
         decisions.extend({'id': a['id'], 'kind': 'approval', 'title': a['title'], 'status': a['effective_status'], 'version': a['version']}

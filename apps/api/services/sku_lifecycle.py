@@ -61,7 +61,7 @@ def validate(status, reason, note, resume_on):
             raise HTTPException(422, "Дата возврата уже прошла")
 
 
-def change(db, user, ids, status, reason=None, note=None, resume_on=None):
+def change(db, user, ids, status, reason=None, note=None, resume_on=None, *, audit_context=None):
     """Bulk status change. Returns what actually happened to each product."""
     from .audit import log
     from .fill_v2 import settle_tasks
@@ -90,7 +90,7 @@ def change(db, user, ids, status, reason=None, note=None, resume_on=None):
         sku.status = target
         sku.status_reason, sku.status_note, sku.resume_on = (reason, note, resume_on) if target in OFF else (None, None, None)
         detail = {"id": sku.id, "code": sku.code, "from": before, "to": target, "reason": reason, "note": note,
-                  "resume_on": resume_on.isoformat() if resume_on else None}
+                  "resume_on": resume_on.isoformat() if resume_on else None, **(audit_context or {})}
         if target in OFF and before not in OFF:
             invalidate_approvals(db, sku, user)
             cancelled, stopped = settle_tasks(db, user, sku)

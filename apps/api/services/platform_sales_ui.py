@@ -226,7 +226,7 @@ def price_effects(db, user, window, provider, *, sku_id=None, evidence=False):
     effects = []
     if 'finance.read' in permissions(user):
         report = price_effect_v2.report(db, user, sku_id=sku_id, until=window.until, evidence=evidence,
-                                        provider=provider if sku_id else 'all', active_only=True)
+                                        provider=provider if sku_id else 'all', active_only=False)
         for r in report['items']:
             if not str(window.since) <= r['week'] <= str(window.until) or provider != 'all' and r['provider'] != provider: continue
             effects.append(dict(id=r['id'], code=r['code'], name=r['name'], provider=r['provider'], day=r['week'],

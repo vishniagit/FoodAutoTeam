@@ -361,6 +361,12 @@ function MatrixRow({
       </td>
       <td role="cell" data-label={t.status}>
         {statuses[sku.status as keyof typeof statuses] ?? sku.status}
+        {sku.status_reason && (
+          <small className="mx-status-detail">{sku.status_reason}</small>
+        )}
+        {sku.status_note && (
+          <small className="mx-status-detail">{sku.status_note}</small>
+        )}
       </td>
       <td role="cell" data-label={t.barcode}>
         {sku.ean ?? "—"}
@@ -413,6 +419,34 @@ function MatrixRow({
         )}
       </td>
     </tr>
+  );
+}
+
+function StatusChangeDetails({
+  change,
+}: {
+  change: NonNullable<MatrixIssue["status_change"]>;
+}) {
+  return (
+    <div className="mx-status-detail">
+      <div>
+        {t.currentStatus} ·{" "}
+        {[change.current_label, change.current_reason, change.current_note]
+          .filter(Boolean)
+          .join(" · ")}
+      </div>
+      <div>
+        {t.matrixStatus} · {change.matrix_status}
+        {change.target_status === "archived" && ` · ${t.archiveReason}`}
+      </div>
+      {change.recent_sales && <div>{t.recentSales}</div>}
+      {change.working_bundles.length > 0 && (
+        <div>
+          {t.workingBundles} · {change.working_bundles.join(", ")}
+          {change.target_status !== "active" && ` · ${t.bundleImpact}`}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -516,6 +550,9 @@ function ImportPreview({
                           .join(" · ")}
                       </span>
                     </label>
+                    {item.status_change && (
+                      <StatusChangeDetails change={item.status_change} />
+                    )}
                     {item.href && <a href={item.href}>{t.ff}</a>}
                     {write && item.decision_actions.length > 0 && (
                       <Button

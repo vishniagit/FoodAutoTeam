@@ -18,7 +18,16 @@ export function useCatalogMutation<T>(
       void client.invalidateQueries({ queryKey: ["platform", "factory"] });
       void client.invalidateQueries({ queryKey: ["platform", "myday"] });
       void client.invalidateQueries({ queryKey: ["platform", "tasks"] });
-      for (const section of ["sales", "finance", "reports", "tables"]) {
+      for (const section of [
+        "sales",
+        "finance",
+        "reports",
+        "tables",
+        "supply",
+        "feedback",
+        "autopilot",
+        "marketplace-analytics",
+      ]) {
         void client.invalidateQueries({ queryKey: ["platform", section] });
       }
       if (message) toast.success(message);
@@ -74,10 +83,14 @@ export function ChoicePicker({
       />
       <div className="inline">
         {offset > 0 && (
-          <Button type="button" onClick={() => setOffset(offset - 100)}>{c.previous}</Button>
+          <Button type="button" onClick={() => setOffset(offset - 100)}>
+            {c.previous}
+          </Button>
         )}
         {query.data?.has_more && (
-          <Button type="button" onClick={() => setOffset(offset + 100)}>{c.next}</Button>
+          <Button type="button" onClick={() => setOffset(offset + 100)}>
+            {c.next}
+          </Button>
         )}
       </div>
       {query.error && <p role="alert">{query.error.message}</p>}

@@ -92,7 +92,7 @@ def test_top_sku_is_ranked_and_compared_per_marketplace(client):
         sku = SKU(tenant_id='demo', code='1201010215', name='Ассорти мармелада 4 упаковки', category='Еда', stock=0, price=1, cost=0, status='active')
         db.add(sku); db.flush()
         for account, external in ((a, 'second-wb'), (b, 'second-ozon')):
-            db.add(Offer(tenant_id='demo', account_id=account, external_sku=external, article=sku.code, name=sku.name, sku_id=sku.id))
+            db.add(Offer(tenant_id='demo', account_id=account, external_sku=external, article=sku.code, name='Заголовок карточки', sku_id=sku.id))
         sale(db, a, 'second-wb', date(2026, 10, 1), 15000, 'wb-new')
         sale(db, a, 'second-wb', date(2026, 9, 1), 1000, 'wb-old')
         sale(db, b, 'second-ozon', date(2026, 10, 1), 100, 'ozon-new')
@@ -101,9 +101,9 @@ def test_top_sku_is_ranked_and_compared_per_marketplace(client):
     wb, ozon = build()['channels']
     assert [p['code'] for p in wb['leaders']] == ['1201010215', '120100']
     assert [p['code'] for p in ozon['leaders']] == ['120100', '1201010215']
-    assert wb['leaders'][0] == {'name': 'Мармелад ×4', 'code': '1201010215', 'now': 15000, 'before': 1000, 'change': 1400}
+    assert wb['leaders'][0] == {'name': 'Ассорти мармелада 4 упаковки', 'code': '1201010215', 'now': 15000, 'before': 1000, 'change': 1400}
     assert ozon['leaders'][1]['change'] == -50
-    assert '• Мармелад ×4 ↑ 1400%' in tg.plain_html(build())
+    assert '• Ассорти мармелада 4 упаковки ↑ 1400%' in tg.plain_html(build())
 
 
 def test_net_revenue_subtracts_returns_and_zero_base_has_no_percent(client):
@@ -172,10 +172,7 @@ def test_ambiguous_unlinked_articles_are_not_compared_as_one_sku(client):
     assert len(leaders) == 2 and all(p['change'] is None for p in leaders)
 
 
-def test_display_aliases_and_html_escaping(client):
-    assert tg.short_name({'id': 'id', 'code': '1206010216', 'name': 'Полное название'}) == 'Сгущёнка'
-    assert tg.short_name({'id': 'id', 'code': '1201010214', 'name': 'Мармелад 2 упаковки'}) == 'Мармелад'
-    assert tg.short_name({'id': None, 'code': '1206010216', 'name': 'Несопоставленный товар'}) == 'Несопоставленный товар'
+def test_product_name_html_escaping(client):
     seed()
     r = build()
     r['channels'][0]['leaders'][0]['name'] = 'Зефир <ваниль> & «ягоды»'

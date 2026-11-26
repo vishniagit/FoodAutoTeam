@@ -354,7 +354,16 @@ def query(db,user,metrics,dimensions=(),filters=None,period=None,compare=None,li
 
 
 def execute(db,user,body):
-    return query(db,user,**body.model_dump())
+    result = query(db, user, **body.model_dump())
+    source = result['source']
+    sku_dimension = 'sku' if source == 'system' else 'sku_id' if source.startswith('mp_analytics:') else None
+    result['sku_names'] = {}
+    if sku_dimension in body.dimensions:
+        from .product_names import catalog_names
+        groups = [result['rows'], *result['marginals'].values()]
+        result['sku_names'] = catalog_names(db, user['tenant_id'], (
+            row['dimensions'].get(sku_dimension) for group in groups for row in group))
+    return result
 
 
 def can_access(obj,user,write=False):

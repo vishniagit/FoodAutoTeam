@@ -84,8 +84,11 @@ def message(obj,result):
         from decimal import Decimal
         return format(Decimal(c['value']).quantize(Decimal('.01')),',').replace(',',' ')
     for key,c in result['totals']['metrics'].items(): lines.append(html.escape(names.get(key,key))+': '+number(c)+' '+units.get(key,''))
+    sku_names = result.get('sku_names', {})
     for row in result['rows'][:10]:
-        dims=' / '.join(str(v)[:100] if v is not None else 'нет данных' for v in row['dimensions'].values())
+        dims = ' / '.join((sku_names.get(str(value)) if key in ('sku', 'sku_id') else None)
+                          or (str(value)[:100] if value is not None else 'нет данных')
+                          for key, value in row['dimensions'].items())
         values='; '.join(number(v) for v in row['metrics'].values())
         lines.append(html.escape(dims)+': '+values)
     if result['truncated'] or result['row_count']>10: lines.append('Показана часть строк; итоги по всему запросу.')

@@ -12,6 +12,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from sqlalchemy import select, func, event
 from sqlalchemy.orm import Session
+from . import product_names
 from ..models import SKU
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceJob as Job
 from .marketplace_work import coverage
@@ -168,7 +169,7 @@ def row_head(key, offers, skus, photos, account=None, external=''):
         return {'id': s.id, 'code': s.code, 'name': s.name, 'photo_url': photos.get(s.id), 'linked': True}
     offer = offers.get((account.id, external)) if account else None
     name = (offer.name or offer.article) if offer else ''
-    return {'id': None, 'code': (offer.article if offer else '') or external, 'name': name or f'Товар {external}',
+    return {'id': None, 'code': (offer.article if offer else '') or external, 'name': product_names.display(None, name, f'Товар {external}'),
             'photo_url': None, 'linked': False, 'provider': account.provider if account else None}
 
 

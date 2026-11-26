@@ -241,6 +241,9 @@ def report_sheet(book, db, user, query, title, table_id="report.preview.table"):
     rows = []
     for row in [*data['rows'], data['totals']]:
         flat = {**row['dimensions'], **row['metrics']}
+        for key in ('sku', 'sku_id'):
+            if key in flat:
+                flat[key] = data['sku_names'].get(str(flat[key]), flat[key])
         if row is data['totals'] and query.dimensions: flat[query.dimensions[0]] = 'Итого'
         for key in query.metrics:
             if query.compare:

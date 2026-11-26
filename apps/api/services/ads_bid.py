@@ -8,9 +8,9 @@ from sqlalchemy import select
 
 from ..ads_search_models import MarketplaceAdCluster as Cluster
 from ..connectors.mp_actions import AdsMinus, clean
-from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceOffer as Offer
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact
 from . import calc_settings
-from .ads_search import average_position, cluster_states
+from .ads_search import average_position, cluster_states, product_label, product_labels
 from .autopilot_planning import decision
 from .marketplace_data_policy import business_day
 from .marketplace_work import account_key, digest
@@ -68,7 +68,8 @@ def proposed_rate(current, deviation, settings, step, dead_zone=Decimal('.1')):
     return int(new) if (new - current) * deviation > 0 else None
 
 
-def cluster_decision(pair, term, rows, state, current, unit_price, settings, step, start, end, dead_zone=Decimal('.1')):
+def cluster_decision(pair, term, rows, state, current, unit_price, settings, step, start, end,
+                     dead_zone=Decimal('.1'), *, product_name=None):
     strategy = settings.strategy
     spend = complete_sum([row.spend for row in rows])
     views, clicks, orders = (measured(rows, key) for key in ('views', 'clicks', 'orders'))
@@ -107,7 +108,7 @@ def cluster_decision(pair, term, rows, state, current, unit_price, settings, ste
             new = proposed_rate(current, deviation, settings, step, dead_zone)
             if new is None:
                 reason = 'Нет целой ставки в нужном направлении в пределах шага и границ'
-    title = f'WB {campaign} · SKU {sku} · {term}'
+    title = f'WB {campaign} · {product_name or f"SKU {sku}"} · {term}'
     before = {'bid': money_text(current)}
     explanation = [formula] if formula else []
     if strategy != 'cpo' and cpo is not None:
@@ -172,6 +173,7 @@ def proposals(db, policy, config, cursor, at, limit):
     if config.account_ids:
         accounts = accounts.where(Account.id.in_(config.account_ids))
     aids = list(db.scalars(accounts))
+    cards, names = product_labels(db, tenant, aids)
     end = business_day(at) - timedelta(days=1)
     start = end - timedelta(days=settings.window_days - 1)
     conditions = bid_facts(tenant, aids)
@@ -180,10 +182,7 @@ def proposals(db, policy, config, cursor, at, limit):
     if settings.campaign_ids:
         facts = facts.where(Fact.category.in_(settings.campaign_ids))
         daily = daily.where(Cluster.campaign_id.in_(settings.campaign_ids))
-    offers = None
-    if config.sku_ids:
-        offers = set(db.execute(select(Offer.account_id, Offer.external_sku).where(
-            Offer.tenant_id == tenant, Offer.account_id.in_(aids), Offer.sku_id.in_(config.sku_ids))).all())
+    offers = {key for key, card in cards.items() if card.sku_id in config.sku_ids} if config.sku_ids else None
 
     cluster_rows = defaultdict(list)
     for row in db.scalars(daily.order_by(Cluster.day)):
@@ -212,10 +211,13 @@ def proposals(db, policy, config, cursor, at, limit):
             rejected[pair][term] = spend
             continue
         proposals.append(cluster_decision(pair, term, rows, state, bids.get(key), prices.get((account, sku)),
-                                          settings, config.max_step_pct, start, end, dead_zone))
+                                          settings, config.max_step_pct, start, end, dead_zone,
+                                          product_name=product_label(cards.get((account, sku)), names, sku)))
 
     for pair, terms in sorted(rejected.items()):
-        proposals.append(minus_decision(pair, terms, minus.get(pair), settings, start, end))
+        account, _, sku = pair
+        proposals.append(minus_decision(pair, terms, minus.get(pair), settings, start, end,
+                                        product_name=product_label(cards.get((account, sku)), names, sku)))
     if settings.daily_limit is not None:
         scoped_campaigns = {(aid, cid) for aid, cid, sku, _ in keys}
         if offers is not None:
@@ -229,7 +231,7 @@ def proposals(db, policy, config, cursor, at, limit):
     return page[:limit], page[limit - 1]['target_ref'] if len(page) > limit else ''
 
 
-def minus_decision(pair, terms, previous, settings, start, end):
+def minus_decision(pair, terms, previous, settings, start, end, *, product_name=None):
     account, campaign, sku = pair
     final = sorted(set(previous or []) | terms.keys())
     reason = None
@@ -244,7 +246,7 @@ def minus_decision(pair, terms, previous, settings, start, end):
     payload = {'account_id': account, 'campaign_id': campaign, 'external_sku': sku, 'before': before,
                'norm_queries': final, 'bid_evidence': evidence, 'explanation': explanation,
                'public_explanation': f'{len(terms)} кластеров без заказов за окно'}
-    return {**decision('minus:' + digest(pair), f'Минус-фразы WB {campaign} · SKU {sku}', evidence,
+    return {**decision('minus:' + digest(pair), f'Минус-фразы WB {campaign} · {product_name or f"SKU {sku}"}', evidence,
                        payload, reason=reason or 'ready', blocked=bool(reason)),
             'action_kind': 'ads_minus', 'display_before': before, 'display_after': {'norm_queries': final},
             'explanation': explanation, 'public_explanation': payload['public_explanation']}

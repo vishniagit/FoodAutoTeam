@@ -2,6 +2,7 @@
 import csv
 import io
 import os
+from collections import defaultdict
 from datetime import date
 from typing import Literal
 
@@ -37,12 +38,22 @@ def period(since, until):
 def linked(db, tenant, result):
     """Product rows get the id of our product when the marketplace offer is linked to one."""
     from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer
-    accounts = {a.id: a.provider for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
-    links = {(accounts.get(o.account_id), o.external_sku): o.sku_id for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.sku_id.is_not(None)))}
+    accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    primary = {a.provider: a.id for a in accounts.values() if a.account_key == work.account_key(a.provider)}
+    links = defaultdict(set)
+    for offer in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.account_id.in_(accounts))):
+        provider = accounts[offer.account_id].provider
+        if provider not in primary or primary[provider] == offer.account_id:
+            links[provider, offer.external_sku].add(offer.sku_id)
+    unique = {key: next(iter(ids)) for key, ids in links.items() if len(ids) == 1}
+    sources = []
     for source in result['sources']:
-        for row in (source.get('report') or {}).get('products', []):
-            row['product_id'] = links.get((source['provider'], str(row.get('sku'))))
-    return result
+        if report := source.get('report'):
+            rows = [dict(row, product_id=unique.get((source['provider'], str(row.get('sku')))))
+                    for row in report.get('products', [])]
+            source = {**source, 'report': {**report, 'products': rows}}
+        sources.append(source)
+    return {**result, 'sources': sources}
 
 
 @router.get('')

@@ -72,6 +72,11 @@
   gap: var(--s2);
   overflow-wrap: anywhere;
 }
+.mx-status-detail {
+  display: block;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
 @media (max-width: 760px) {
   .mx-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));

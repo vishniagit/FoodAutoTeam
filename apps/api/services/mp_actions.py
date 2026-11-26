@@ -2,7 +2,7 @@
 from ..security import effective_roles
 from uuid import uuid4
 from fastapi import HTTPException
-from sqlalchemy import and_, or_, select, update, case
+from sqlalchemy import and_, or_, select, update, case, func
 from sqlalchemy.orm import defer
 from ..connectors.mp_actions import action_type, clean, has_secrets, has_editor_media, EDITOR_PUBLICATION_NOTICE
 from ..models import now
@@ -60,8 +60,8 @@ def output(row, db=None, *, user=None):
         'status', 'response', 'error', 'batch_id', 'created_by', 'confirmed_by', 'created_at', 'updated_at', 'confirmed_at', 'finished_at', 'version')}
     value['can_cancel'] = can_cancel(user, row, row.response.get('bid_batch_leader'))
     if db is not None:
-        value['preview'] = {**row.preview, 'product': None if row.kind in ads_bid.ACTION_KINDS else
-            safety.display_product(db, row.tenant_id, row.subject, row.payload, row.provider),
+        value['preview'] = {**row.preview, 'product': None if row.kind == 'ads_campaign_pause' else
+            safety.display_product(db, row.tenant_id, row.subject, row.payload, row.provider, row.kind),
             'created_by_name':safety.actor_name(db,row.tenant_id,row.created_by),
             'confirmed_by_name':safety.actor_name(db,row.tenant_id,row.confirmed_by)}
         if row.kind == 'ads_minus' or row.kind in ads_bid.ACTION_KINDS:
@@ -250,15 +250,19 @@ def list_projection(query):
         MPAction.payload['autopilot'], MPAction.preview['validation_errors'],
         case((feedback, MPAction.payload['text']), else_=None),
         case((feedback, MPAction.payload['before']), else_=None),
-        MPAction.payload['sku_id'], MPAction.payload['external_sku'], MPAction.payload['offer_id'],
+        MPAction.payload['sku_id'].as_string(), MPAction.payload['external_sku'].as_string(),
+        MPAction.payload['offer_id'].as_string(), MPAction.payload['account_id'].as_string(),
+        MPAction.payload['source_id'].as_string(), MPAction.payload['factory']['sku_id'].as_string(),
+        func.coalesce(MPAction.payload['card']['title'].as_string(), MPAction.payload['card']['name'].as_string()),
         MPAction.preview['calculated_economics_token'].as_string().is_not(None),
         MPAction.response['bid_batch_leader'].as_string())
 
 
 def list_output(result, db=None, *, user=None):
-    row, autopilot, errors, text, before, sku_id, external_sku, offer_id, calculated, batch_leader = result
-    ids = (sku_id, external_sku, offer_id)
-    keys = {k: v for k, v in zip(('sku_id', 'external_sku', 'offer_id'), ids) if v not in (None, '')}
+    (row, autopilot, errors, text, before, sku_id, external_sku, offer_id, account_id,
+     source_id, factory_id, card_title, calculated, batch_leader) = result
+    ids = (sku_id or factory_id, external_sku, offer_id, account_id, source_id)
+    keys = {k: v for k, v in zip(('sku_id', 'external_sku', 'offer_id', 'account_id', 'source_id'), ids) if v not in (None, '')}
     fields = ('id', 'tenant_id', 'provider', 'kind', 'subject', 'status', 'error', 'batch_id',
               'created_by', 'confirmed_by', 'created_at', 'updated_at', 'confirmed_at', 'finished_at', 'version')
     payload = {'autopilot': autopilot} if autopilot else {}
@@ -271,8 +275,9 @@ def list_output(result, db=None, *, user=None):
         preview['can_confirm'] = 'ads_bid.write' in permissions(user)
     if db is not None:
         # Lean list rows still carry the readable product and people names (F3) without heavy blobs (F4).
-        preview.update(product=None if row.kind in ads_bid.ACTION_KINDS else
-                       safety.display_product(db, row.tenant_id, row.subject, {**payload, **keys}, row.provider),
+        preview.update(product=None if row.kind == 'ads_campaign_pause' else
+                       safety.display_product(db, row.tenant_id, row.subject, keys, row.provider, row.kind,
+                                              card_title=card_title),
                        created_by_name=safety.actor_name(db, row.tenant_id, row.created_by),
                        confirmed_by_name=safety.actor_name(db, row.tenant_id, row.confirmed_by))
     return {**{k: getattr(row, k) for k in fields}, 'payload': payload,

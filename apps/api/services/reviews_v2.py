@@ -2,6 +2,7 @@
 from .marketplace_reports import today as moscow_today
 from datetime import timedelta
 from decimal import Decimal
+from . import product_names
 from sqlalchemy import select
 from ..models import SKU, now
 from ..workspace_models import Review
@@ -16,7 +17,7 @@ def overview(db, user, provider_filter='all', start=None, end=None, *, include_i
     tenant = user['tenant_id']
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     offers, skus, photos = catalog(db, tenant)
-    facts = {(accounts[a].provider, s): (day, raw) for a, s, day, raw in db.execute(select(Fact.account_id, Fact.source_id, Fact.day, Fact.raw).where(
+    facts = {(accounts[a].provider, s): (day, raw, offers.get((a, external))) for a, s, day, raw, external in db.execute(select(Fact.account_id, Fact.source_id, Fact.day, Fact.raw, Fact.external_sku).where(
         Fact.tenant_id == tenant, Fact.kind == 'reviews')) if a in accounts}
     channel_provider = {'WB': 'wb', 'Ozon': 'ozon'}
     since = moscow_today()-timedelta(days=30)
@@ -28,21 +29,22 @@ def overview(db, user, provider_filter='all', start=None, end=None, *, include_i
     missing = {r.sku_id for r in reviews if r.sku_id and r.sku_id not in skus}
     if missing: skus = {**skus, **{s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.id.in_(missing)))}}
     for r in reviews:
-        day, raw = facts.get((channel_provider.get(r.channel, ''), r.source_id), (None, {}))
+        day, raw, offer = facts.get((channel_provider.get(r.channel, ''), r.source_id), (None, {}, None))
         when = day or r.created_at.date()
         if start and when < start or end and when > end: continue
         details = (raw or {}).get('productDetails') or {}
-        product = skus.get(r.sku_id)
+        product = skus.get(offer.sku_id if offer and offer.sku_id else r.sku_id)
         item = {'id': r.id, 'channel': r.channel, 'rating': r.rating, 'text': r.text, 'status': r.status, 'safety_flag': r.safety_flag,
                 'day': str(day) if day else str(r.created_at.date()), 'answer': ((raw or {}).get('answer') or {}).get('text') or None,
-                'sku_id': r.sku_id or None, 'name': product.name if product else details.get('productName') or 'Товар не связан',
-                'code': product.code if product else details.get('supplierArticle') or '', 'photo_url': photos.get(r.sku_id),
+                'sku_id': product.id if product else None,
+                'name': product_names.display(product.name if product else None, offer.name if offer else None, product_names.fact_title(raw or {})),
+                'code': product.code if product else details.get('supplierArticle') or '', 'photo_url': photos.get(product.id) if product else None,
                 'version': r.version, 'draft': r.draft or None}
         if r.status in OPEN:
-            item['suggestion'] = suggest(by_code, r.id, r.rating, r.text, r.safety_flag, item['name'])
+            item['suggestion'] = suggest(by_code, r.id, r.rating, r.text, r.safety_flag, product.name if product else details.get('productName') or 'Товар не связан')
         items.append(item)
-        if r.sku_id and day and day >= since:
-            b = ratings.setdefault(r.sku_id, [0, 0, 0])
+        if product and day and day >= since:
+            b = ratings.setdefault(product.id, [0, 0, 0])
             b[0] += 1; b[1] += r.rating; b[2] += 1 if r.rating <= 3 else 0
     open_items = [i for i in items if i['status'] in OPEN]
     # Safety first, then the lowest rating, newest first within a rating.

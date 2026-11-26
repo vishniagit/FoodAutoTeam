@@ -15034,6 +15034,10 @@ export interface components {
             marginals?: {
                 [key: string]: components["schemas"]["Row"][];
             };
+            /** Sku Names */
+            sku_names?: {
+                [key: string]: string;
+            };
             /** Source */
             source: string;
             period: components["schemas"]["ReportPeriod"];
@@ -17147,6 +17151,10 @@ export interface components {
             ean: string | null;
             /** Status */
             status: string;
+            /** Status Reason */
+            status_reason: string | null;
+            /** Status Note */
+            status_note: string | null;
             /**
              * Kind
              * @enum {string}
@@ -17218,7 +17226,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ok" | "code_differs" | "data_differs" | "card_link" | "missing_sku" | "composition_differs" | "ff_code" | "not_in_matrix" | "matrix_error" | "needs_decision" | "warning";
+            kind: "ok" | "code_differs" | "data_differs" | "card_link" | "missing_sku" | "composition_differs" | "ff_code" | "not_in_matrix" | "matrix_error" | "needs_decision" | "warning" | "status_differs";
             /** Row */
             row: number | null;
             /** Code */
@@ -17237,8 +17245,35 @@ export interface components {
             default_selected: boolean;
             /** Href */
             href: string | null;
+            status_change?: components["schemas"]["MatrixStatusChange"] | null;
             /** Decision Actions */
             decision_actions: ("keep" | "link" | "unlink")[];
+        };
+        /** MatrixStatusChange */
+        MatrixStatusChange: {
+            /** Matrix Status */
+            matrix_status: string;
+            /** Current Status */
+            current_status: string;
+            /** Current Label */
+            current_label: string;
+            /** Current Reason */
+            current_reason: string | null;
+            /** Current Note */
+            current_note: string | null;
+            /**
+             * Target Status
+             * @enum {string}
+             */
+            target_status: "active" | "paused" | "archived";
+            /** Reason */
+            reason: string | null;
+            /** Note */
+            note: string | null;
+            /** Recent Sales */
+            recent_sales: boolean;
+            /** Working Bundles */
+            working_bundles: string[];
         };
         /** MatrixApply */
         MatrixApply: {
@@ -17270,7 +17305,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ok" | "code_differs" | "data_differs" | "card_link" | "missing_sku" | "composition_differs" | "ff_code" | "not_in_matrix" | "matrix_error" | "needs_decision" | "warning";
+            kind: "ok" | "code_differs" | "data_differs" | "card_link" | "missing_sku" | "composition_differs" | "ff_code" | "not_in_matrix" | "matrix_error" | "needs_decision" | "warning" | "status_differs";
             /** Sku Id */
             sku_id: string | null;
         };

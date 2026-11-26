@@ -6,6 +6,7 @@ from sqlalchemy import select
 from ..models import Audit
 from ..workspace_models import Employee
 from ..security import ROLES
+from .sku_lifecycle import REASONS as SKU_STATUS_REASONS
 
 AREAS = {'tasks': 'Задачи', 'products': 'Товары', 'sales': 'Продажи', 'supply': 'Закупки и склад', 'finance': 'Финансы', 'team': 'Команда', 'system': 'Система'}
 PREFIX = [('task', 'tasks'), ('approval', 'tasks'), ('process', 'team'), ('employee', 'team'), ('knowledge', 'team'), ('team', 'team'),
@@ -37,6 +38,9 @@ WORDS = {
     'catalog.matrix_applied': 'Применил изменения из матрицы',
     'catalog.matrix_decision': 'Принял решение по матрице',
     'catalog.code_released': 'Освободил старый код товара',
+    'catalog.archived': 'Отправил товар в архив',
+    'catalog.paused': 'Поставил товар на паузу',
+    'catalog.restored': 'Восстановил товар',
     'approval.gate_consumed': 'Использовал согласование', 'catalog.created': 'Добавил товар'}
 NOISE = ('workspace.signals_evaluated', 'sla.alerts_created', 'marketplace_report.read')
 SHOWN = ('title', 'name', 'number', 'reference', 'status', 'action', 'quantity', 'reason', 'note', 'sku_id', 'id')
@@ -80,8 +84,16 @@ def listing(db, user, people_only=True, area_key=None, days=30, q=None, before=N
         if area_key and a != area_key: continue
         name, person = who(row.actor, people)
         text = WORDS.get(row.action, row.action)
+        detail = row.detail
+        if row.action in ('catalog.archived', 'catalog.paused', 'catalog.restored') and isinstance(detail, dict):
+            reason = detail.get('reason')
+            if isinstance(reason, str):
+                detail = {**detail, 'reason': SKU_STATUS_REASONS.get(reason, reason)}
+            if row.action == 'catalog.restored':
+                text = {'archived': 'Вернул товар из архива', 'paused': 'Вернул товар с паузы'}.get(
+                    detail.get('from') if isinstance(detail.get('from'), str) else None, text)
         item = {'id': row.id, 'at': row.created_at.replace(tzinfo=row.created_at.tzinfo or timezone.utc).isoformat(), 'who': name, 'person': person,
-                'action': row.action, 'text': text, 'area': a, 'area_name': AREAS[a], 'facts': facts(row.detail)}
+                'action': row.action, 'text': text, 'area': a, 'area_name': AREAS[a], 'facts': facts(detail)}
         if words and not all(w in (name+' '+text+' '+' '.join(item['facts'])+' '+row.action).casefold() for w in words): continue
         items.append(item)
         if len(items) >= 100: break
