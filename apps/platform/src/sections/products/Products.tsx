@@ -114,7 +114,7 @@ const COLUMN_SIZES: Record<string, number> = {
   lost_revenue: 148,
   trend: 104,
   channels: 112,
-  status: 144,
+  status: 128,
 };
 
 export default function Products({
@@ -402,7 +402,7 @@ export default function Products({
     {
       id: "name",
       accessorFn: (product) => `${product.name} ${product.code}`,
-      size: 212,
+      size: 204,
       meta: { label: p.title },
       header: () => sortHeader("name", p.title),
       cell: ({ row: { original: r } }) => (
