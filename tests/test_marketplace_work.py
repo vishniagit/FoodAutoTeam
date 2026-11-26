@@ -1021,3 +1021,24 @@ def test_ym_scheduler_reloads_partial_and_missing_history_before_the_rolling_win
         # A window retried within a day and still partial does not block the next gap.
         later=run()
         assert (later.since,later.until)==(started+timedelta(days=30),started+timedelta(days=59))
+
+
+def test_wb_reviews_answered_pages_skipped_while_fresh():
+    """Basic token: 5 feedback requests an hour for reviews and questions together (prod 26.11)."""
+    source=FakeClient({'data':{'feedbacks':[feedback('f1',5)]}})
+    rows,cursor,done=asyncio.run(fetch_page('wb','reviews',DAY,DAY,{'unanswered_only':True},client=source))
+    assert done and len(source.calls)==1 and source.calls[0][1]['isAnswered']=='false'
+    assert cursor=={'answered':False,'skip':1,'unanswered_only':True}
+
+
+def test_wb_answered_reviews_reread_every_six_hours(client,monkeypatch):
+    accounts=setup(client,monkeypatch)
+    with Session(app.state.engine) as db:
+        stream=db.scalar(select(Stream).where(Stream.account_id==accounts['wb']['id'],Stream.kind=='reviews'))
+        assert not service.answered_recently(db,stream,now())
+        common=dict(tenant_id=stream.tenant_id,account_id=stream.account_id,stream_id=stream.id,kind='reviews',status='done',since=DAY,until=DAY,next_attempt_at=now())
+        db.add(Job(**common,checkpoint={'answered':True,'skip':3},updated_at=now()-timedelta(hours=2)))
+        db.add(Job(**common,checkpoint={'answered':False,'skip':1,'unanswered_only':True},updated_at=now()-timedelta(minutes=30)))
+        db.commit()
+        assert service.answered_recently(db,stream,now())
+        assert not service.answered_recently(db,stream,now()+timedelta(hours=5))

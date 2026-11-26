@@ -265,12 +265,16 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
                 # ones created since the window start.
                 method, key, limit = (WB_FEEDBACKS, 'data.feedbacks', 199990) if kind == 'reviews' else (WB_QUESTIONS, 'data.questions', 10000)
                 answered, skip = checkpoint.get('answered', False), checkpoint.get('skip', 0)
+                # The basic token allows 5 feedback requests an hour for reviews and questions together:
+                # answered pages are re-read only every few hours (the scheduler sets unanswered_only).
+                only = {'unanswered_only': True} if checkpoint.get('unanswered_only') else {}
                 params = {'isAnswered': 'true' if answered else 'false', 'take': WB_FEEDBACKS_PAGE, 'skip': skip, 'order': 'dateDesc'}
                 if answered: params['dateFrom'] = int(datetime.combine(since, time.min, tzinfo=timezone.utc).timestamp())
                 rows = response_list(await client.request(method, params), key)
                 if len(rows) == WB_FEEDBACKS_PAGE:
                     if skip+2*WB_FEEDBACKS_PAGE > limit: raise ResponseError('review_page_limit')
-                    return rows, {'answered': answered, 'skip': skip+len(rows)}, False
+                    return rows, {'answered': answered, 'skip': skip+len(rows), **only}, False
+                if not answered and only: return rows, {'answered': False, 'skip': skip+len(rows), **only}, True
                 if not answered: return rows, {'answered': True, 'skip': 0}, False
                 return rows, {'answered': True, 'skip': skip+len(rows)}, True
             if kind == 'finance':

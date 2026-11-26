@@ -95,11 +95,23 @@ def ensure_accounts(db, tenant):
     return accounts
 
 
-def enqueue(db, stream, since, until):
+ANSWERED_EVERY = timedelta(hours=6)
+
+
+def answered_recently(db, stream, at):
+    """WB reviews/questions: answered pages were read completely within ANSWERED_EVERY."""
+    for job in db.scalars(select(Job).where(Job.tenant_id == stream.tenant_id, Job.stream_id == stream.id, Job.status == 'done')
+                          .order_by(Job.updated_at.desc()).limit(12)):
+        if (job.checkpoint or {}).get('answered'):
+            return instant(job.updated_at) > at - ANSWERED_EVERY
+    return False
+
+
+def enqueue(db, stream, since, until, checkpoint=None):
     existing = db.scalar(select(Job).where(Job.tenant_id == stream.tenant_id, Job.stream_id == stream.id, Job.status.in_(ACTIVE)))
     if existing: return existing, False
     job = Job(tenant_id=stream.tenant_id, account_id=stream.account_id, stream_id=stream.id,
-              kind=stream.kind, since=since, until=until,
+              kind=stream.kind, since=since, until=until, **({'checkpoint': checkpoint} if checkpoint else {}),
               next_attempt_at=max(now(), instant(stream.next_request_at)) if stream.next_request_at else now())
     db.add(job); db.flush()
     return job, True
@@ -168,6 +180,7 @@ def schedule(db):
         # Initial history is split into <=31-day jobs by moving backwards after
         # each successful window. Subsequent runs recheck the recent 31 days.
         start = end
+        first_checkpoint = None
         if account.provider == 'ym' and stream.kind in ('sales', 'finance', 'orders'):
             start = end-timedelta(days=29)
             gap = ym_history_gap(db, tenant, stream, start)
@@ -196,9 +209,11 @@ def schedule(db):
             # Answered reviews (questions): 90 days on the first load, then the last 30.
             loaded = db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.status == 'done').limit(1))
             start = end-timedelta(days=30 if loaded else 89)
+            if account.provider == 'wb' and loaded and answered_recently(db, stream, now()):
+                first_checkpoint = {'unanswered_only': True}
         if stream.kind in ads_search.INTERVALS:
             start, end = ads_search.window(stream.kind, end)
-        enqueue(db, stream, start, end)
+        enqueue(db, stream, start, end, first_checkpoint)
         stream.next_run_at = now()+timedelta(minutes=stream.interval_minutes)
 
 

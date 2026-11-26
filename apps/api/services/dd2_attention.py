@@ -4,6 +4,8 @@ from decimal import Decimal
 
 from . import attention_rules as rules, sla
 
+TRANSIENT_ERROR = timedelta(hours=6)
+
 ERRORS = {'failed', 'verify_failed', 'error', 'dead'}
 
 
@@ -79,7 +81,11 @@ def sync(settings, row, instant):
     if isinstance(updated, str):
         updated = datetime.fromisoformat(updated)
     age = (instant - sla.utc(updated)).total_seconds() / 86400 if updated else 0
-    return rules.evaluate(settings, 'stale', round(age, 3), target=norm, failed=row['state'] == 'error' or bool(row.get('error')))
+    # One failed attempt (network, rate limit) is retried by the worker; while the data is
+    # younger than TRANSIENT_ERROR it is not «устарел или синхронизация упала».
+    erred = row['state'] == 'error' or bool(row.get('error'))
+    failed = erred and (not updated or age >= TRANSIENT_ERROR.total_seconds() / 86400)
+    return rules.evaluate(settings, 'stale', round(age, 3), target=norm, failed=failed)
 
 
 def sales_signal(settings, signal):

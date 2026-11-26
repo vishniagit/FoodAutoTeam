@@ -9,6 +9,7 @@ import json
 import re
 from urllib.parse import quote
 from uuid import NAMESPACE_URL, uuid5
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, or_, select
 
@@ -73,6 +74,7 @@ SYNC_KINDS = {
     'promos': ('акций', '/sales?tab=prices'), 'ads': ('рекламы', '/sales?tab=ads'), 'funnel': ('воронки', '/sales?tab=funnel'),
 }
 PROVIDERS = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Я.Маркета'}
+MOSCOW = ZoneInfo('Europe/Moscow')
 
 
 def plural(n, one, few, many):
@@ -245,6 +247,8 @@ def _syncs(db, user, at):
         or_(Job.kind != 'search_queries', Job.stream_id.in_(search_streams)),
         or_(Job.status.in_(('queued', 'running', 'retry')), Job.updated_at >= at - SYNC_RECENT))
         .order_by(Job.updated_at.desc()).limit(40)).all()
+    from ..connectors.marketplace_work import wb_peers
+    pauses = {(s.account_id, s.kind): s.next_request_at for s in db.scalars(select(Stream).where(Stream.tenant_id == user['tenant_id']))}
     items, done = [], 0
     for job, provider in rows:
         if job.status == 'scheduled':
@@ -260,12 +264,19 @@ def _syncs(db, user, at):
         label, href = sync_label(job.kind, provider)
         retry = job.status == 'retry'
         error = search_stream_error(job.kind, job.error)
+        kinds = (job.kind,) + (wb_peers(job.kind) if provider == 'wb' else ())
+        resume = max([aware(v) for v in (pauses.get((job.account_id, k)) for k in kinds) if v] +
+                     ([aware(job.next_attempt_at)] if job.next_attempt_at else []), default=None)
+        waiting = status == 'queued' and resume is not None and resume > at
+        wait_note = (f"Ждёт лимита запросов {PROVIDERS.get(provider, provider)}, продолжит в "
+                     f"{resume.astimezone(MOSCOW):%H:%M}") if waiting else None
         items.append({'id': job.id, 'source': 'sync', 'code': f'{provider}.{job.kind}', 'label': label, 'result_title': label,
                       'status': status, 'created_at': aware(job.created_at),
                       'started_at': aware(job.updated_at) if status == 'running' else None,
                       'finished_at': aware(job.updated_at) if status in ('done', 'failed') else None,
                       'error': human_error(error, sync=True) if status == 'failed' else None,
-                      'note': ('Повтор после ошибки: ' + human_error(error, sync=True)) if retry and error else None,
+                      'note': ' '.join(n for n in (('Повтор после ошибки: ' + human_error(error, sync=True)) if retry and error else None,
+                                                    wait_note) if n) or None,
                       'href': href if status == 'done' else None, 'page': href, 'notice_id': None})
         if len(items) >= 8:
             break
