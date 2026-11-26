@@ -83,7 +83,7 @@ def test_candidates_list_idle_products_and_due_pauses(client, populated, engine)
 
 def test_reasons_catalog(client, populated):
     body = client.get("/v3/products/catalog/status-reasons").json()
-    assert {"id": "discontinued", "label": "Выведен из ассортимента"} in body["reasons"]
+    assert any(r["id"] == "discontinued" and r["label"] == "Выведен из ассортимента" for r in body["reasons"])
 
 
 def test_extended_pause_returns_draft_as_draft(client, populated, engine):

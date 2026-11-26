@@ -9,6 +9,8 @@ export const lifecycleReasonCopy = {
   defaultAction: "Действие по умолчанию",
   defaultDays: "Вернуть через, дн.",
   days: (value: number) => `${value} дн.`,
+  chooseAction: "Выбирает сотрудник при отключении",
+  chooseDate: "Дату возврата выбирает сотрудник",
   actions: { paused: "Пауза", archived: "Архив" },
   hide: "Скрыть из списка причин",
   hidden: "Скрыта",

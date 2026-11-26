@@ -88,12 +88,11 @@ export function scenario(
 export const sync =
   "[Настройки → Синхронизации](/settings?tab=synchronizations)";
 export const glossary = "[Глоссарий](/settings?tab=guide#guide-glossary)";
-export const parameters = (group: string) =>
-  `[Настройки → Параметры → ${group}](/settings?tab=calculations)`;
+export const parameters = (group: string, key?: string) =>
+  `[Настройки → Параметры → ${group}](/settings?tab=calculations${key ? `&parameter=${key}` : ""})`;
 export const attention =
   "[Настройки → Пороги внимания](/settings?tab=attention)";
 export const calendar = "[Настройки → Календарь](/settings?tab=calendar)";
-export const marketplaceSource = `Платформа показывает сохранённые данные площадок. Расписание и последнюю успешную загрузку смотрите в ${sync}. При ожидании лимита WB очередь показывает время следующей попытки по Москве.`;
 export const readOnly =
   "Руководитель, менеджер маркетплейсов и дизайнер видят доступные записи в пределах своих товаров и прав.";
 export const salesRights =
@@ -106,10 +105,6 @@ export const taskRights =
   "Руководитель, менеджер маркетплейсов и дизайнер работают с доступными задачами. Состав видимых задач зависит от участия и выданных прав.";
 export const teamRights =
   "Все три роли видят доступные сведения команды. Руководитель управляет командой. Для отдельных записей могут действовать свои права.";
-export const settingsRights =
-  "Руководитель меняет общие настройки в пределах выданного права. Менеджер маркетплейсов и дизайнер работают с личными настройками и доступными вкладками.";
-export const noPeriod =
-  "Если пусто, снимите лишние фильтры и проверьте период. Прочерк означает, что исходного значения нет. Причина доступна рядом с показателем, если экран её показывает.";
 
 export function articleText(value: Article) {
   return [

@@ -8,8 +8,8 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 work = Path(os.environ["TMPDIR"]).resolve()
-if work.parent != Path("/tmp") or not work.name.startswith("codex-GD-"):
-    raise SystemExit("GD requires its own /tmp/codex-GD-* directory")
+if work.parent != Path("/tmp") or not work.name.startswith(("codex-GD-browser-", "codex-R48-browser-")):
+    raise SystemExit("Run the GD stand with e2e/gd-run.sh")
 
 os.environ.update(
     DATABASE_URL=f"sqlite:///{work}/gd.sqlite",
@@ -43,7 +43,8 @@ from apps.api.marketplace_work_models import MarketplaceOffer
 from apps.api.models import SKU, Task, TaskApproval, now
 from apps.api.platform_models import PlatformUserPrefs
 from apps.api.services import block_ai
-from apps.api.services.catalog_matrix_workbook import write_book
+from apps.api.services.catalog_matrix_workbook import workbook_format, write_book
+from apps.api.services.product_policy_defaults import initialize
 from apps.api.services.local_auth import hash_password
 from apps.api.workspace_models import Employee, PurchaseOrder, Supplier
 from apps.api.workspace_v2_models import WorkspaceProductDetail
@@ -95,6 +96,7 @@ def prepare():
         db.add(WorkspaceProductDetail(tenant_id=TENANT, sku_id="gd-bundle", is_bundle=True))
         db.add(SKU(id="gd-paused", tenant_id=TENANT, code="GD-PAUSED", name="Учебный товар на паузе",
                    category="Снеки", price=900, status="paused", stock=2, cost=350, status_reason="season"))
+        initialize(db, db.get(SKU, "gd-bundle"))
         db.add(MarketplaceOffer(id="gd-unlinked", tenant_id=TENANT, account_id="wb", external_sku="901",
                                 article="GD-LINK", name="Учебная карточка арахиса", packaging="product"))
         db.add(Supplier(id="gd-supplier", tenant_id=TENANT, name="Учебный поставщик", country="Россия",
@@ -107,6 +109,10 @@ def prepare():
         [dict(code="ISSUES", sku_id="issues", status="Выведен", name="Арахис с замечаниями")], [], [],
     ))
     (work / "import.csv").write_text("Код;Название\nGD-CSV;Учебный товар\n", encoding="utf-8")
+    (work / "renamed-matrix.xlsx").write_bytes(write_book(
+        [dict(code="ISSUES", sku_id="issues", status="Выведен", name="Арахис с замечаниями")], [], [],
+        settings=workbook_format({"headers": {"main": {"status": {"export": "Статус товара"}}}}),
+    ))
 
 
 if not (work / "gd.sqlite").exists():

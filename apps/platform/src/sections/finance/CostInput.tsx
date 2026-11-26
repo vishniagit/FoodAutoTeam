@@ -26,9 +26,13 @@ import {
 type Cost = components["schemas"]["Costs"]["items"][number];
 export function CostEditor({ row, me }: { row: Cost; me: Me }) {
   const [open, setOpen] = useState(false);
+  const canWrite = me.permissions.includes("finance.write");
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{f.history}</Button>
+      <div className="row wrap">
+        {canWrite && <Button onClick={() => setOpen(true)}>{t.newCost}</Button>}
+        <Button onClick={() => setOpen(true)}>{f.history}</Button>
+      </div>
       <Dialog
         open={open}
         onOpenChange={setOpen}

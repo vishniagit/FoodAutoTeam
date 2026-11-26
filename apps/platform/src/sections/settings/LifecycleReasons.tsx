@@ -60,7 +60,9 @@ export default function LifecycleReasons({ me }: { me: Me }) {
         retry={() => { void query.refetch(); if (canWrite) void settings.refetch(); }} />
       {query.data && <ul className="calculation-history">{query.data.map(row => <li key={row.id}>
         <strong>{row.label}</strong>
-        <span>{row.action ? t.actions[row.action] : c.unset}{row.resume_days !== null && ` · ${t.days(row.resume_days)}`}</span>
+        <span>{row.action ? t.actions[row.action] : t.chooseAction}
+          {row.action === "paused" && ` · ${row.resume_days === null ? t.chooseDate : t.days(row.resume_days)}`}
+        </span>
         {row.hidden && <Badge>{t.hidden}</Badge>}
         {canWrite && <Button size="compact" disabled={!parameter} aria-label={t.editLabel(row.label)} onClick={() => edit(row)}>{t.edit}</Button>}
       </li>)}</ul>}

@@ -149,6 +149,7 @@ const flows: Record<string, Flow> = {
   },
   "product-resume": async (page) => {
     await filter(page, "Статус", "Отключённые (все)");
+    await field(main(page), "Поиск товара").fill("GD-PAUSED");
     await click(main(page).locator('[data-focus-key="product-preview:gd-paused"]'));
     await click(button(page, "Вернуть в работу"));
     return check(button(dialog(page), "Вернуть в работу"));
@@ -310,7 +311,8 @@ const flows: Record<string, Flow> = {
     return check(button(dialog(page), "Подтвердить закрытие"));
   },
   "finance-costs": async (page) => {
-    await click(button(row(page, "ISSUES"), "История правок"));
+    await check(button(row(page, "ISSUES"), "История правок"));
+    await click(button(row(page, "ISSUES"), "Новая версия"));
     await check(text(dialog(page), "Новая версия"));
     return check(dialog(page));
   },
@@ -329,6 +331,7 @@ const flows: Record<string, Flow> = {
       page.getByRole("menuitem", { name: "Заказы поставщикам", exact: true }),
     );
     await click(button(main(page), "Новый заказ"));
+    await expect(dialog(page).getByText("Выберите поставщика", { exact: true })).toBeVisible();
     await filter(page, "Поставщик", "Учебный поставщик");
     await field(dialog(page), "Количество, шт.").fill("24");
     await field(dialog(page), "Цена за единицу, ₽").fill("100");

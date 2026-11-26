@@ -152,6 +152,7 @@ PLATFORM_COLUMNS = {
     # PP3 permits samples before the supplier and SKU exist.
     ('supplier_samples', 'supplier_id'), ('supplier_samples', 'sku_id'),
     ('ideas', 'category'), ('ideas', 'audience'),  # IR23 market research inputs
+    ('skus', 'policy_defaults'), ('skus', 'status_reason_label'), ('sku_status_events', 'reason_label'),  # ST
 }
 PLATFORM_INDEXES = {
     'ix_marketplace_offer_product',

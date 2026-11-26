@@ -48,7 +48,8 @@ def test_loss_reconciles_with_out_of_stock_days(client, populated, engine):
     assert all(row['source'] == 'marketplace_stock_days' for row in explanation['rows']['items'])
     assert sum(Decimal(row['value']) for row in explanation['rows']['items']) == Decimal('9632.32')
     assert [term['value'] for term in explanation['formula']] == ['7224.24', '12', '16']
-    assert explanation['facts'][2]['value'] == '32.00'
+    facts = {fact['label']: fact['value'] for fact in explanation['facts']}
+    assert facts['Упущено'] == '32.00' and facts['Минимум дней с остатком'] == '7'
     body['path'].append({'dimension': 'day', 'key': str(end)})
     assert client.post('/v3/explain', json=body).json()['value'] == '602.02'
     assert client.post('/v3/explain', json=request(start, end, sku='secret')).status_code == 404

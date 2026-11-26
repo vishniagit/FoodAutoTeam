@@ -2,12 +2,12 @@ import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 const work = process.env.TMPDIR;
-if (!work?.startsWith("/tmp/codex-GD-"))
-  throw new Error("GD requires its own /tmp/codex-GD-* directory");
+if (!work || !/^\/tmp\/codex-(GD|R48)-browser-[^/]+$/.test(work))
+  throw new Error("Run the GD suite with e2e/gd-run.sh");
 
 export default defineConfig({
   testDir: "e2e",
-  testMatch: "gd.spec.ts",
+  testMatch: ["gd.spec.ts", "gd2.spec.ts"],
   workers: 1,
   timeout: 600_000,
   expect: { timeout: 8_000 },

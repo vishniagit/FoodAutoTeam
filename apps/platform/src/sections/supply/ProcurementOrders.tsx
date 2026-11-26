@@ -351,7 +351,11 @@ function CreateOne({
           })
         }
       />}
-      <State query={query} />
+      {draft.supplier_id ? (
+        draft.sku_id && <State query={query} />
+      ) : (
+        <p className="muted">{p20.chooseSupplier}</p>
+      )}
       {query.data && (
         <>
           <Conditions data={conditions} />

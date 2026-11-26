@@ -2,7 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 repo=$PWD
-work=$(mktemp -d /tmp/codex-GD-browser-XXXXXXXX)
+case ${GD_TMP_PREFIX:-codex-GD} in
+  codex-GD|codex-R48) work=$(mktemp -d "/tmp/${GD_TMP_PREFIX:-codex-GD}-browser-XXXXXXXX") ;;
+  *) echo "Укажите GD_TMP_PREFIX=codex-GD или GD_TMP_PREFIX=codex-R48." >&2; exit 1 ;;
+esac
 api_pid= preview_pid= browser_pid=
 cleanup() {
   local status=$? pid
@@ -14,7 +17,7 @@ cleanup() {
     fi
   done
   if [[ $status != 0 ]]; then tail -n 45 "$work/api.log" "$work/preview.log" 2>/dev/null || true; fi
-  python3 -c 'from pathlib import Path; import shutil, sys; path = Path(sys.argv[1]); assert path.parent == Path("/tmp") and path.name.startswith("codex-GD-browser-") and not path.is_symlink(); shutil.rmtree(path)' "$work"
+  python3 -c 'from pathlib import Path; import shutil, sys; path = Path(sys.argv[1]); assert path.parent == Path("/tmp") and path.name.startswith(("codex-GD-browser-", "codex-R48-browser-")) and not path.is_symlink(); shutil.rmtree(path)' "$work"
   ss -ltn '( sport = :13284 or sport = :13285 )'
   exit "$status"
 }
@@ -49,9 +52,14 @@ done
 free -g
 mode=${1:-scenarios}
 if [[ $mode == sweep ]]; then
-  export BASE=http://127.0.0.1:13284 ROLES=head,manager,designer WIDTHS=1440,390 THEMES=light,dark
-  export ROUTES='/settings?tab=guide,/help,/help?section=products#products-matrix'
-  export SWEEP_ENTRY_ROUTE=/help SWEEP_LOCAL_EVENTS=1
+  export BASE=http://127.0.0.1:13284 WIDTHS=1440,390 THEMES=light,dark SWEEP_ENTRY_ROUTE=/help
+  if [[ ${GD_TMP_PREFIX:-codex-GD} == codex-R48 ]]; then
+    export ROLES=head,manager ROUTES='/help,/settings?tab=guide,/settings?tab=calculations,/settings?tab=dictionaries'
+    export SWEEP_LOCAL_EVENTS=0
+  else
+    export ROLES=head,manager,designer ROUTES='/settings?tab=guide,/help,/help?section=products#products-matrix'
+    export SWEEP_LOCAL_EVENTS=1
+  fi
   export OUT="$work/sweep" EVIDENCE=none PAGES=none PARALLEL_CONTEXTS=1 REDUCED_MOTION=reduce
   export HEAD_LOGIN=gd-head MANAGER_LOGIN=gd-manager DESIGNER_LOGIN=gd-designer
   export HEAD_PASSWORD=gd-local-fixture-only MANAGER_PASSWORD=gd-local-fixture-only DESIGNER_PASSWORD=gd-local-fixture-only
