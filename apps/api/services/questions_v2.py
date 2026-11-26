@@ -3,6 +3,7 @@ from the product card (composition, shelf life, nutrition, weight).
 Read-only: the manager answers in the marketplace cabinet."""
 import re
 from datetime import datetime, timedelta, timezone
+from . import calc_settings
 from . import product_names
 from sqlalchemy import select
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceStream as Stream
@@ -23,7 +24,6 @@ TOPICS = [
 ]
 FACT = {'composition': ('Состав',), 'shelf_life': ('Срок годности',), 'nutrition': ('Калорийность на 100 г', 'Белки, жиры, углеводы'),
         'weight': ('Вес, г', 'Объём, мл'), 'health': (), 'availability': (), 'price': ()}
-HISTORY = 90
 
 
 def topics(text):
@@ -56,7 +56,7 @@ def overview(db, user, provider_filter='all', start=None, end=None):
     titles = {code: title for code, title, _ in TOPICS}
     now = datetime.now(timezone.utc)
     waiting, answered, recent = [], [], []
-    since = today-timedelta(days=HISTORY)
+    history_days = calc_settings.get(db, tenant, 'feedback.questions_days', provider_filter)
     for f in db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.kind == 'questions', Fact.account_id.in_(accounts or ['']))):
         if start and f.day < start or end and f.day > end: continue
         raw = f.raw or {}
@@ -75,7 +75,8 @@ def overview(db, user, provider_filter='all', start=None, end=None):
                 'sku_id': sku.id if sku else None, 'name': product_names.display(sku.name if sku else None, offer.name if offer else None, product_names.fact_title(raw)),
                 'code': sku.code if sku else details.get('supplierArticle') or '', 'photo_url': photos.get(sku.id) if sku else None,
                 'url': f'https://www.wildberries.ru/catalog/{f.external_sku}/detail.aspx' if provider == 'wb' else f'https://www.ozon.ru/product/{f.external_sku}/'}
-        if f.day >= since:
+        provider_days = calc_settings.get(db, tenant, 'feedback.questions_days', provider)
+        if f.day >= today-timedelta(days=provider_days):
             answer = (raw.get('answer') or {}).get('createDate')
             try: hours = (datetime.fromisoformat(answer.replace('Z', '+00:00'))-created).total_seconds()/3600 if answer and created else None
             except ValueError: hours = None
@@ -110,7 +111,7 @@ def overview(db, user, provider_filter='all', start=None, end=None):
         p = products.setdefault(key, {'sku_id': item['sku_id'], 'name': item['name'], 'count': 0})
         p['count'] += 1
     titles['other'] = 'Другое'
-    history = {'days': HISTORY, 'questions': len(recent), 'answered': len(times),
+    history = {'days': history_days, 'questions': len(recent), 'answered': len(times),
                'median_hours': round(times[len(times)//2]) if times else None, 'late': sum(1 for h in times if h >= 24),
                'topics': sorted(({'code': c, 'title': titles[c], 'count': n} for c, n in asked.items()), key=lambda t: (t['code'] == 'other', -t['count'])),
                'products': sorted(products.values(), key=lambda p: -p['count'])[:5]}

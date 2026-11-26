@@ -112,6 +112,8 @@ class SKU(Entity, Base):
     status: Mapped[str] = mapped_column(String, default='draft', server_default='draft')
     # Why a product is switched off (paused / archived) and when a pause should end.
     status_reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    status_reason_label: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    policy_defaults: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     status_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
     resume_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
@@ -125,6 +127,7 @@ class SkuStatusEvent(Entity, Base):
     from_status: Mapped[str] = mapped_column(String(20))
     to_status: Mapped[str] = mapped_column(String(20))
     reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    reason_label: Mapped[str | None] = mapped_column(String(120), nullable=True)
     note: Mapped[str | None] = mapped_column(String(500), nullable=True)
     resume_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     actor: Mapped[str] = mapped_column(String(200))

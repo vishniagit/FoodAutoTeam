@@ -1,7 +1,8 @@
+import { useMoneyFormat } from "../settings/display-model";
 import { AnimatedNumber } from "../../ui/AnimatedNumber";
 import { Info } from "lucide-react";
 import { toast } from "sonner";
-import { money, formatPct } from "../../lib/format";
+import { formatPct } from "../../lib/format";
 import { sales as t } from "./copy";
 import { numeric, type Measure } from "./model";
 const nf = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
@@ -35,6 +36,7 @@ export function Value({
   percent?: boolean;
   interactive?: boolean;
 }) {
+  const money = useMoneyFormat();
   const n = numeric(value);
   return n === null ? (
     interactive ? <Missing reason={value?.reason} /> : <span className="muted" title={value?.reason ?? t.missingReason}>{t.missing}</span>

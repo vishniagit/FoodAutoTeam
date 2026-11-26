@@ -5660,5 +5660,27 @@
       "catalog.write"
     ],
     "handler": "apps.api.domains.platform_v3.catalog_matrix.edit_bundle"
+  },
+  "GET /v3/settings/calculations/display": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.calculations.get_display_settings"
+  },
+  "GET /v3/settings/calculations/export": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.calculations.export_calculation_settings"
+  },
+  "POST /v3/settings/calculations/import/preview": {
+    "actor": true,
+    "permissions": [
+      "calc_settings.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.calculations.preview_calculation_import"
+  },
+  "PUT /v3/settings/calculations/display": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.calculations.save_display_settings"
   }
 }

@@ -18,7 +18,7 @@ from .operations import claim,emit
 from .pagination import utc
 from .sku_matrix import digest
 from .product_cost_history import DatedCosts
-from . import sku_economics_facts
+from . import calc_settings, sku_economics_facts
 
 MAX_CENTS=999999999999999999
 RATE_SCALE=10000
@@ -252,7 +252,7 @@ def resolve_rates(context, sku, provider):
             ('marketplace', 'Среднее площадки', total),
         )
         for kind, label, group in candidates:
-            if group is None or (kind == 'sku' and group.buyouts < sku_economics_facts.MIN_SKU_BUYOUTS):
+            if group is None or (kind == 'sku' and group.buyouts < calc_settings.get(context.db, context.tenant, 'unit.min_sku_buyouts')):
                 continue
             rates = group.rates()
             if not {'commission', 'logistics', 'ads'} <= rates.keys():

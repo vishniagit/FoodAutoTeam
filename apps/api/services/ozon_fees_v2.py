@@ -18,14 +18,11 @@ from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal
 from sqlalchemy import select
+from . import calc_settings
 from ..marketplace_work_models import MarketplaceFact as Fact
 from . import money_v2
 from .marketplace_reports import today as moscow_today
 
-DAYS = 28
-WEEKS = 13
-MIN_UNITS = 10
-TREND_WEEKS = 4
 SCHEMES = ('fbo', 'fbs')
 ZERO = Decimal(0)
 
@@ -81,23 +78,27 @@ def shares(bucket):
             'payout': str((revenue+fees).quantize(Decimal('1'))), 'payout_pct': pct(revenue+fees, revenue), 'payout_unit': per_unit(revenue+fees, units)}
 
 
-def compare(bucket):
-    """FBS against FBO logistics per unit, when both schemes sold at least MIN_UNITS."""
+def compare(bucket, min_units):
+    """FBS against FBO logistics per unit, when both schemes sold at least the configured minimum."""
     s = bucket['schemes']
     out = {k: {'units': v['units'], 'logistics_unit': per_unit(-v['logistics'], v['units'])} for k, v in s.items()}
-    if s['fbs']['units'] < MIN_UNITS or s['fbo']['units'] < MIN_UNITS: return out, None, None
+    if s['fbs']['units'] < min_units or s['fbo']['units'] < min_units: return out, None, None
     diff = -s['fbs']['logistics']/s['fbs']['units']+s['fbo']['logistics']/s['fbo']['units']
     return out, diff, diff*s['fbs']['units'] if diff > 0 else ZERO
 
 
 def report(db, user, provider='ozon'):
     tenant = user['tenant_id']
+    days = calc_settings.get(db, tenant, 'channels.fees_days', provider)
+    window_weeks = calc_settings.get(db, tenant, 'channels.fees_weeks', provider)
+    min_units = calc_settings.get(db, tenant, 'channels.fees_min_units', provider)
+    trend_weeks = calc_settings.get(db, tenant, 'channels.fees_trend_weeks', provider)
     accounts = [a for a in money_v2.accounts_of(db, tenant).values() if a.provider == provider]
     operations = money_v2.ozon_operations if provider == 'ozon' else money_v2.wb_operations
     until = moscow_today()-timedelta(days=1)
-    since = until-timedelta(days=DAYS-1)
+    since = until-timedelta(days=days-1)
     last_week = until-timedelta(days=(until.weekday()+1) % 7)
-    first_week = last_week-timedelta(days=7*WEEKS-1)
+    first_week = last_week-timedelta(days=7*window_weeks-1)
     offers, skus, photos = money_v2.catalog(db, tenant)
     total, shared, rows, weeks = blank(), defaultdict(lambda: ZERO), {}, {}
     complete = True
@@ -122,7 +123,7 @@ def report(db, user, provider='ozon'):
     items, extra, compared = [], ZERO, 0
     for row in rows.values():
         if not row['units'] and not row['groups'].get('revenue'): continue
-        by_scheme, diff, more = compare(row)
+        by_scheme, diff, more = compare(row, min_units)
         if diff is not None: compared += 1; extra += more
         items.append({k: row[k] for k in ('id', 'code', 'name', 'photo_url', 'linked')} | shares(row) | {
             'schemes': by_scheme, 'fbs_diff': str(diff.quantize(Decimal('1'))) if diff is not None else None,
@@ -131,17 +132,17 @@ def report(db, user, provider='ozon'):
     revenue = total['groups'].get('revenue', ZERO)
     lines = [{'key': k, 'label': label, 'amount': str(total['groups'][k].quantize(Decimal('1'))), 'pct': pct(-total['groups'][k], revenue)}
              for k, label in money_v2.GROUPS.items() if total['groups'].get(k)]
-    by_scheme, _, _ = compare(total)
+    by_scheme, _, _ = compare(total, min_units)
     keys = [w for w, b in sorted(weeks.items()) if b['groups'].get('revenue', ZERO) > 0]
     series = [{'start': str(w), 'end': str(w+timedelta(days=6)), **shares(weeks[w])} for w in keys]
     trend = None
-    if len(keys) >= 2*TREND_WEEKS:
+    if len(keys) >= 2*trend_weeks:
         def share(part):
             revenue = sum((weeks[w]['groups']['revenue'] for w in part), ZERO)
             return -sum((weeks[w]['groups'].get('commission', ZERO) for w in part), ZERO)*100/revenue
-        first, last = share(keys[:TREND_WEEKS]), share(keys[-TREND_WEEKS:])
-        trend = {'weeks': TREND_WEEKS, 'first': round(float(first), 1), 'last': round(float(last), 1), 'change': round(float(last-first), 1)}
-    return {'connected': bool(accounts), 'complete': complete, 'since': str(since), 'until': str(until), 'days': DAYS, 'min_units': MIN_UNITS,
+        first, last = share(keys[:trend_weeks]), share(keys[-trend_weeks:])
+        trend = {'weeks': trend_weeks, 'first': round(float(first), 1), 'last': round(float(last), 1), 'change': round(float(last-first), 1)}
+    return {'connected': bool(accounts), 'complete': complete, 'since': str(since), 'until': str(until), 'days': days, 'min_units': min_units,
             'total': shares(total) | {'schemes': by_scheme}, 'lines': lines,
             'shared': str(-sum(shared.values(), ZERO).quantize(Decimal('1'))),
             'fbs': {'products': compared, 'extra': str(extra.quantize(Decimal('1')))},

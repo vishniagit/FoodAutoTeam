@@ -1,3 +1,4 @@
+import { DisplayProvider } from "../sections/settings/display-model";
 import { effectiveRoles } from "./model";
 import { announceTaskCreated } from "../sections/tasks/created";
 import { useCompanyTypes, typeDefaults } from "../sections/automation/data";
@@ -486,6 +487,7 @@ function Workspace({
     </div>
   );
   return (
+    <DisplayProvider value={me.display_settings ?? {}}>
     <PanelPreferences.Provider
       value={{
         width: panelWidth(me.prefs.panel_width),
@@ -1215,6 +1217,7 @@ function Workspace({
         />
       </ExperienceProvider>
     </PanelPreferences.Provider>
+    </DisplayProvider>
   );
 }
 

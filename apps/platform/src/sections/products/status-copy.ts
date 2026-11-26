@@ -58,7 +58,7 @@ export const s = {
   failed: "Не удалось изменить статус товара",
   invalidResponse: "Не удалось прочитать ответ сервера",
   candidates: "Кандидаты на вывод",
-  candidatesHint: "Без продаж 60 дней и без остатка",
+  candidatesHint: (days: number) => `Без продаж ${days} дн. и без остатка`,
   idleEmpty: "Кандидатов нет",
   due: "Пора вернуть",
   dueEmpty: "Возвратов пока нет",

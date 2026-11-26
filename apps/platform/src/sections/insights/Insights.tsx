@@ -1,3 +1,4 @@
+import { displayFilters, useDisplaySettings } from "../settings/display-model";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { AttentionLabel } from "../../explain/AttentionLabel";
@@ -519,10 +520,14 @@ export default function Insights({
   go: (path: string) => void;
   create: (context: TaskContext) => void;
 }) {
+  const display = displayFilters(useDisplaySettings());
   const [filters, setFilters] = useScreenState<Filters>(
     "filters",
     (params) => ({
       ...defaults,
+      ...(display.period ? { period: display.period } : {}),
+      ...(display.provider ? { provider: display.provider } : {}),
+      ...(display.compare === "previous_period" || display.compare === "previous_year" ? { compare: display.compare } : {}),
       ...(params.get("period") ? { period: params.get("period")! } : {}),
       ...(["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "") ? { provider: params.get("provider") as Filters["provider"] }
         : {}),

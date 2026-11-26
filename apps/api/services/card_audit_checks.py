@@ -5,6 +5,7 @@ from decimal import Decimal
 from statistics import median
 from urllib.parse import quote
 
+from . import calc_settings
 from ..report_schemas import ReportPeriod
 from ..security import permissions
 from . import (
@@ -61,6 +62,9 @@ class Checks:
         self.key = key
         self.sku, self.provider = source.skus[key[0]], key[1]
         self.offers = source.offers[key]
+        self.config = {name: calc_settings.get(source.db, source.tenant, 'card_audit.' + name, self.provider)
+                       for name in ('negative_growth_pp', 'conversion_drop_pp', 'position_drop', 'margin_min_pct',
+                                    'bid_cpo_multiplier', 'content_low_rating', 'document_warning_days')}
         self.rows = []
         base = '/products/' + quote(self.sku.id, safe='')
         rights = permissions(source.user)
@@ -113,8 +117,8 @@ class Checks:
             date = None
             if provider == 'wb' and key in s.wb_cards:
                 raw, date = s.wb_cards[key]
-                issues, photos, description = content_v2.check(raw, s.at.date())
-                _, decl = content_v2.wb_details(raw, s.at.date())
+                issues, photos, description = content_v2.check(raw, s.at.date(), self.config['document_warning_days'])
+                _, decl = content_v2.wb_details(raw, s.at.date(), self.config['document_warning_days'])
                 fields = {'photos': photos, 'description': description, 'video': 'Есть' if raw.get('video') else 'Нет',
                           'declaration': decl['verdict']}
                 if (raw.get('dimensions') or {}).get('isValid') is None:
@@ -132,9 +136,9 @@ class Checks:
                 actual = result['rating'] if result else None
                 needed = [field for group in (result or {}).get('groups', ()) for field in group['improve']]
                 self.add('content', 'content_rating'+suffix, 'Рейтинг контента Ozon', self.content_href, 'Снимок рейтинга контента Ozon',
-                         state='no_data' if actual is None else 'warning' if actual < content_v2.LOW_RATING else 'ok',
+                         state='no_data' if actual is None else 'warning' if actual < self.config['content_low_rating'] else 'ok',
                          hint='Нет оценки Ozon.' if actual is None else ', '.join(dict.fromkeys(needed)) or None,
-                         evidence=(('Баллы из 100', actual), ('Порог, баллы', content_v2.LOW_RATING)),
+                         evidence=(('Баллы из 100', actual), ('Порог, баллы', self.config['content_low_rating'])),
                          period=(date.date(), date.date()))
             elif provider == 'ym' and key in s.ym_cards:
                 raw, date = s.ym_cards[key]
@@ -219,7 +223,7 @@ class Checks:
                 continue
             after = data['avg_position']
             changes.append(after - before)
-            if after - before >= s.config['position_drop']:
+            if after - before >= self.config['position_drop']:
                 falls.append((data['orders'], campaign, phrase, before, after))
 
         missing.sort(reverse=True)
@@ -234,10 +238,10 @@ class Checks:
                  evidence=[('Кластеры с пропусками', len(missing))] + [(f'{term} · кампания {campaign} · заказы {n} · клики {clicks}', words)
                            for n, clicks, campaign, term, words in missing[:8]] if used else ())
         self.add('search', 'position_drop', 'Падение позиции по кластерам', seo, 'Кластеры WB',
-                 state=deterioration(max(changes, default=None), s.config['position_drop']),
+                 state=deterioration(max(changes, default=None), self.config['position_drop']),
                  hint=(f'Сравнение с {s.previous.since:%d.%m.%Y}–{s.previous.until:%d.%m.%Y}.'
                        if changes else 'Нет сопоставимых позиций по кластерам с заказами.'),
-                 evidence=([('Порог падения, мест', s.config['position_drop']), ('Сопоставимые кластеры', len(changes))] +
+                 evidence=([('Порог падения, мест', self.config['position_drop']), ('Сопоставимые кластеры', len(changes))] +
                     [(f'{term} · кампания {campaign} · заказы {n}', f'{before} → {after}')
                      for n, campaign, term, before, after in falls[:8]]) if changes else ())
 
@@ -294,18 +298,20 @@ class Checks:
                 self.add('feedback', code, title, SYNC_HREF, 'Синхронизация площадки',
                          state='not_configured', hint=reviews_off)
             return
-        negative = ratio(sum(r <= review_insights_v2.NEGATIVE for r in stars), len(stars), 100)
-        baseline = ratio(sum(r <= review_insights_v2.NEGATIVE for r in before), len(before), 100)
+        cutoff = calc_settings.get(s.db, s.tenant, 'feedback.negative_rating', self.provider)
+        negative = ratio(sum(r <= cutoff for r in stars), len(stars), 100)
+        baseline = ratio(sum(r <= cutoff for r in before), len(before), 100)
         available = negative is not None and baseline is not None
-        self.add('feedback', 'negative_share', 'Рост доли оценок 1–3★', self.feedback_href, 'Загруженные отзывы',
-                 state='no_data' if not available else 'warning' if negative-baseline >= s.config['negative_growth_pp'] else 'ok',
+        rating_title = f'Рост доли оценок 1–{cutoff}★' if cutoff > 1 else 'Рост доли оценок 1★'
+        self.add('feedback', 'negative_share', rating_title, self.feedback_href, 'Загруженные отзывы',
+                 state='no_data' if not available else 'warning' if negative-baseline >= self.config['negative_growth_pp'] else 'ok',
                  hint=(f'База сравнения — {s.previous.since:%d.%m.%Y}–{s.previous.until:%d.%m.%Y}.'
                        if available else 'Для сравнения нужны оценки за оба окна.'),
                  evidence=(('Сейчас, %', negative), ('Оценок сейчас', len(stars) if stars else None),
-                           ('Порог, п. п.', s.config['negative_growth_pp'])),
+                           ('Порог, п. п.', self.config['negative_growth_pp'])),
                  previous=(('Раньше, %', baseline), ('Оценок раньше', len(before) if before else None)))
         labels = {code: title for code, title, _ in review_insights_v2.THEMES}
-        ready = Counter(code for row, safety in current for code in review_insights_v2.themes(row['text'], row['rating'], safety)
+        ready = Counter(code for row, safety in current for code in review_insights_v2.themes(row['text'], row['rating'], safety, cutoff)
                         if code in labels)
         reviews = [dict(id=row['id'], sku_id=self.sku.id, text=row['text'] or '', rating=row['rating'],
                         safety_flag=safety, version=row['version']) for row, safety in current]
@@ -355,7 +361,7 @@ class Checks:
                         price_economics.resolved_inputs(rates, factor=factor), price[3])
                     margins.append((margin, profit, offer.external_sku, price[0].day))
         margin, profit, external, price_day = min(margins, default=(None, None, None, day))
-        threshold = margin_target if margin_target is not None else s.config['margin_min_pct']
+        threshold = margin_target if margin_target is not None else self.config['margin_min_pct']
         margin_hint = None
         if margin is None:
             margin_state = 'no_data'
@@ -427,7 +433,7 @@ class Checks:
                     continue
                 threshold = promos.threshold_for(promo_rule, account, self.sku)
                 if threshold is None:
-                    threshold = s.promo_margin
+                    threshold = calc_settings.get(s.db, s.tenant, 'prices.promo_margin_pct', self.provider)
                 margin = None
                 if inputs and item['seller'] is not None and item['seller'] > 0:
                     _, margin = price_economics.margin_at_price(inputs, item['seller'])
@@ -499,11 +505,11 @@ class Checks:
             known = actual is not None and (before is not None or peer is not None)
             drop = max(D(str(value)) - D(str(actual)) for value in (before, peer) if value is not None) if known else None
             self.add('funnel', code, label, link('/sales', tab='funnel', provider=self.provider), 'Снимки воронки площадки',
-                     state=deterioration(drop, s.config['conversion_drop_pp']),
+                     state=deterioration(drop, self.config['conversion_drop_pp']),
                      hint=f'{COMPARISON} ' + (comparison if known or weekly else 'Нет снимка за точное окно или базы сравнения.'),
                      evidence=(('Текущая конверсия, %', actual),
                                ('Медиана своих SKU, %', peer), ('SKU в медиане', len(matching)),
-                               ('Порог отставания, п. п.', s.config['conversion_drop_pp'])),
+                               ('Порог отставания, п. п.', self.config['conversion_drop_pp'])),
                      period=dates, previous=(('Прошлая конверсия, %', before),), previous_period=baseline)
         returns = s.returns[self.key]
         matching = [s.returns[key] for key in peers if s.returns[key] is not None]
@@ -588,7 +594,7 @@ class Checks:
                     continue
             other_bids.append((campaign, phrase, bid, position, order_cost, 'Наблюдение'))
         baseline = median(costs) if fallback and len(costs) >= 3 else None
-        multiplier = s.config['bid_cpo_multiplier']
+        multiplier = self.config['bid_cpo_multiplier']
         if baseline is not None:
             checked_bids += len(fallback)
             for campaign, phrase, bid, position, cost in fallback:

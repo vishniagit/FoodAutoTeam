@@ -8,7 +8,7 @@ from sqlalchemy import select
 from ...domains.workspace_v2 import recommendations
 from ...models import SKU
 from ...report_schemas import ReportPeriod
-from .. import attention_rules as rules, insight_analyses, onec_stock, platform_core as core, shipments_v2, stock_v2, wb_stock_v2
+from .. import attention_rules as rules, calc_settings, insight_analyses, onec_stock, platform_core as core, shipments_v2, stock_v2, wb_stock_v2
 from .common import PROVIDERS, bad, decimal, gap, keys, link, term
 from .drill import choose, dated_key, entry, financial, freshness, hidden, identity, mark, note, path_response, strongest
 
@@ -332,12 +332,17 @@ def forecast(db, user, body, settings, provider, label, unit):
     href = link(ROUTE, tab='forecast')
     if body.metric == 'ending':
         entries = {}
+        thresholds = {row['provider']: calc_settings.get(db, user['tenant_id'], 'supply.stockout_days', row['provider'])
+                      for row in stock['products']}
         for row in stock['products']:
-            if row['quantity_complete'] and row['days'] is not None and decimal(row['days']) <= data['ending_days']:
+            if row['quantity_complete'] and row['days'] is not None and decimal(row['days']) <= thresholds[row['provider']]:
                 entries.setdefault(row['id'], entry([(row['provider'], PROVIDERS[row['provider']]), (row['id'], row['name'])],
                     row['id'], row['name'], 1, 'Снимок остатков площадки', href=link(ROUTE, sku=row['id'])))
         return path_response(body, label, unit, ('provider', 'sku'), list(entries.values()), value=value,
-                             warning=warning, gaps=[gap(data['reason'], href)] if value is None else [], href=href)
+                             warning=warning, gaps=[gap(data['reason'], href)] if value is None else [], href=href,
+                             notes=[note(f'Порог «Закончатся» · {PROVIDERS.get(channel, channel)} · {days} дн.',
+                                         '/settings?tab=calculations&parameter=supply.stockout_days')
+                                    for channel, days in sorted(thresholds.items())])
     take_path(body.path, [])
     actual = ReportPeriod(since=at.replace(day=1), until=at)
     pace = ReportPeriod(since=at-timedelta(days=27), until=at)

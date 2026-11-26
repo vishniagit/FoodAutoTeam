@@ -6529,6 +6529,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/settings/calculations/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Calculation Settings */
+        get: operations["export_calculation_settings_v3_settings_calculations_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/calculations/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Calculation Import */
+        post: operations["preview_calculation_import_v3_settings_calculations_import_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/calculations/display": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Display Settings */
+        get: operations["get_display_settings_v3_settings_calculations_display_get"];
+        /** Save Display Settings */
+        put: operations["save_display_settings_v3_settings_calculations_display_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/search": {
         parameters: {
             query?: never;
@@ -13170,6 +13222,10 @@ export interface components {
                 [key: string]: string;
             };
             prefs: components["schemas"]["Prefs"];
+            /** Display Settings */
+            display_settings?: {
+                [key: string]: string;
+            };
         };
         /** Prefs */
         Prefs: {
@@ -17217,6 +17273,8 @@ export interface components {
             sha256: string;
             /** Items */
             items: components["schemas"]["MatrixIssue"][];
+            /** Header Matches */
+            header_matches?: components["schemas"]["MatrixHeaderMatch"][];
         };
         /** MatrixIssue */
         MatrixIssue: {
@@ -17274,6 +17332,20 @@ export interface components {
             recent_sales: boolean;
             /** Working Bundles */
             working_bundles: string[];
+        };
+        /** MatrixHeaderMatch */
+        MatrixHeaderMatch: {
+            /**
+             * Sheet
+             * @enum {string}
+             */
+            sheet: "main" | "recipes" | "offers";
+            /** Field */
+            field: string;
+            /** Header */
+            header: string;
+            /** Canonical */
+            canonical: string;
         };
         /** MatrixApply */
         MatrixApply: {
@@ -17487,6 +17559,12 @@ export interface components {
             status: string;
             /** Status Reason */
             status_reason?: string | null;
+            /** Status Reason Label */
+            status_reason_label?: string | null;
+            /** Marketplace Names */
+            marketplace_names?: {
+                [key: string]: string[];
+            };
             /** Status Note */
             status_note?: string | null;
             /** Resume On */
@@ -22249,6 +22327,14 @@ export interface components {
         };
         /** CalcParameter */
         CalcParameter: {
+            /** Value */
+            value: string | number | boolean | null;
+            /** Changed */
+            changed: boolean;
+            /** Changed By */
+            changed_by: string | null;
+            /** Changed At */
+            changed_at: string | null;
             /** Key */
             key: string;
             /** Label */
@@ -22259,11 +22345,9 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "int" | "decimal" | "percent" | "money" | "days" | "bool" | "enum";
+            kind: "int" | "decimal" | "percent" | "money" | "days" | "bool" | "enum" | "json";
             /** Default */
             default: string | number | boolean | null;
-            /** Value */
-            value: string | number | boolean | null;
             /** Minimum */
             minimum: string;
             /** Maximum */
@@ -22276,8 +22360,32 @@ export interface components {
             screen: string;
             /** Options */
             options: string[];
+            /** Uses */
+            uses: components["schemas"]["CalcUse"][];
+            /** Scopes */
+            scopes: "marketplace"[];
+            /** Marketplaces */
+            marketplaces: {
+                [key: string]: components["schemas"]["CalcOverride"];
+            };
+        };
+        /** CalcUse */
+        CalcUse: {
+            /** Label */
+            label: string;
+            /** Href */
+            href: string;
+        };
+        /** CalcOverride */
+        CalcOverride: {
+            /** Value */
+            value: string | number | boolean | null;
             /** Changed */
             changed: boolean;
+            /** Changed By */
+            changed_by: string | null;
+            /** Changed At */
+            changed_at: string | null;
         };
         /** CalcHistoryItem */
         CalcHistoryItem: {
@@ -22292,21 +22400,49 @@ export interface components {
             actor: string;
             /** Key */
             key: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "" | "wb" | "ozon" | "ym";
             /** Before */
             before: string | number | boolean | null;
             /** After */
             after: string | number | boolean | null;
             /** Version */
             version: number;
+            /** Before Override */
+            before_override?: boolean | null;
+            /** After Override */
+            after_override?: boolean | null;
         };
         /** CalcBatch */
         CalcBatch: {
             /** Version */
             version: number;
             /** Changes */
-            changes: {
+            changes?: {
                 [key: string]: string | number | boolean | null;
             };
+            /** Scoped */
+            scoped?: components["schemas"]["CalcScopedChange"][];
+        };
+        /** CalcScopedChange */
+        CalcScopedChange: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "wb" | "ozon" | "ym";
+            /** Key */
+            key: string;
+            /** Value */
+            value?: string | number | boolean | null;
+            /**
+             * Reset
+             * @default false
+             */
+            reset: boolean;
         };
         /** CalcReset */
         CalcReset: {
@@ -22314,6 +22450,82 @@ export interface components {
             version: number;
             /** Keys */
             keys: string[];
+        };
+        /** CalcBackup */
+        CalcBackup: {
+            /**
+             * Format
+             * @constant
+             */
+            format: "slimteam.parameters.v1";
+            /** Entries */
+            entries: components["schemas"]["CalcEntry"][];
+        };
+        /** CalcEntry */
+        CalcEntry: {
+            /** Key */
+            key: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "" | "wb" | "ozon" | "ym";
+            /** Value */
+            value: string | number | boolean | null;
+        };
+        /** CalcImportView */
+        CalcImportView: {
+            /** Version */
+            version: number;
+            /** Differences */
+            differences: components["schemas"]["CalcDifference"][];
+        };
+        /** CalcDifference */
+        CalcDifference: {
+            /** Key */
+            key: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "" | "wb" | "ozon" | "ym";
+            /** Before */
+            before: string | number | boolean | null;
+            /** After */
+            after: string | number | boolean | null;
+            /** Reset */
+            reset: boolean;
+            /** Before Override */
+            before_override: boolean;
+            /** After Override */
+            after_override: boolean;
+        };
+        /** DisplayView */
+        DisplayView: {
+            /** Parameters */
+            parameters: components["schemas"]["DisplayParameter"][];
+        };
+        /** DisplayParameter */
+        DisplayParameter: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Options */
+            options: string[];
+            /** Company */
+            company: string;
+            /** Personal */
+            personal: string | null;
+            /** Value */
+            value: string;
+        };
+        /** DisplayInput */
+        DisplayInput: {
+            /** Changes */
+            changes: {
+                [key: string]: string | null;
+            };
         };
         /** SearchResults */
         SearchResults: {
@@ -27213,6 +27425,35 @@ export interface components {
             is_bundle: boolean;
             /** Ean */
             ean?: string | null;
+        };
+        /** StatusReasons */
+        StatusReasons: {
+            /** Reasons */
+            reasons: components["schemas"]["StatusReason"][];
+            /** Statuses */
+            statuses: components["schemas"]["ChoiceLabel"][];
+        };
+        /** StatusReason */
+        StatusReason: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Action */
+            action: ("paused" | "archived") | null;
+            /** Resume Days */
+            resume_days: number | null;
+            /** Hidden */
+            hidden: boolean;
+            /** System */
+            system: boolean;
+        };
+        /** ChoiceLabel */
+        ChoiceLabel: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
         };
         /** StatusChange */
         StatusChange: {
@@ -38171,7 +38412,7 @@ export interface operations {
         parameters: {
             query?: {
                 compare?: "previous_period" | "previous_year" | "none";
-                period?: string;
+                period?: string | null;
                 provider?: "all" | "wb" | "ozon" | "ym";
             };
             header?: never;
@@ -43756,7 +43997,9 @@ export interface operations {
     };
     replenishment_v3_supply_replenishment_get: {
         parameters: {
-            query?: never;
+            query?: {
+                provider?: "all" | "wb" | "ozon" | "ym";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -43770,6 +44013,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplyScreen"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -43861,7 +44113,7 @@ export interface operations {
     wb_v3_supply_wb_get: {
         parameters: {
             query?: {
-                days?: number;
+                days?: number | null;
             };
             header?: never;
             path?: never;
@@ -46807,6 +47059,112 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_calculation_settings_v3_settings_calculations_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalcBackup"];
+                };
+            };
+        };
+    };
+    preview_calculation_import_v3_settings_calculations_import_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalcBackup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalcImportView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_display_settings_v3_settings_calculations_display_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisplayView"];
+                };
+            };
+        };
+    };
+    save_display_settings_v3_settings_calculations_display_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisplayInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisplayView"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -52911,7 +53269,9 @@ export interface operations {
     };
     status_reasons_v3_products_catalog_status_reasons_get: {
         parameters: {
-            query?: never;
+            query?: {
+                include_hidden?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -52924,7 +53284,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["StatusReasons"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -52996,7 +53365,7 @@ export interface operations {
     switch_off_candidates_v3_products_catalog_switch_off_candidates_get: {
         parameters: {
             query?: {
-                days?: number;
+                days?: number | null;
             };
             header?: never;
             path?: never;

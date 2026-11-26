@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../../api/client";
-import type { Me } from "../../shell/model";
+import { result, type Me } from "../../shell/model";
 import type { StatusChange } from "./status-model";
 import { s } from "./status-copy";
 
@@ -45,18 +45,12 @@ async function response(
   }
   return record(data);
 }
-export function useStatusReasons(me: Me) {
+export function useStatusReasons(me: Me, includeHidden = false) {
   return useQuery({
-    queryKey: ["platform", "products", "status-reasons", me.id],
-    queryFn: async () => {
-      const data = await response(
-        api.GET("/v3/products/catalog/status-reasons"),
-      );
-      return array(data.reasons).map((item) => {
-        const r = record(item);
-        return { id: string(r.id), label: string(r.label) };
-      });
-    },
+    queryKey: ["platform", "products", "status-reasons", me.id, includeHidden],
+    queryFn: ({ signal }) => result(api.GET("/v3/products/catalog/status-reasons", {
+      signal, params: { query: { include_hidden: includeHidden } },
+    })).then(data => data.reasons),
     staleTime: 300_000,
   });
 }
@@ -100,9 +94,7 @@ export function useCandidates(me: Me) {
     queryKey: ["platform", "products", "switch-off-candidates", me.id],
     queryFn: async () => {
       const data = await response(
-        api.GET("/v3/products/catalog/switch-off-candidates", {
-          params: { query: { days: 60 } },
-        }),
+        api.GET("/v3/products/catalog/switch-off-candidates"),
       );
       const identity = (r: Record<string, unknown>) => ({
         id: string(r.id),
@@ -110,6 +102,7 @@ export function useCandidates(me: Me) {
         name: string(r.name),
       });
       return {
+        days: number(data.days),
         idle: array(data.idle).map((item) => {
           const r = record(item);
           return {

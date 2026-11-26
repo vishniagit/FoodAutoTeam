@@ -1,3 +1,5 @@
+import { displayFilters, useDisplaySettings } from "../settings/display-model";
+import { ParameterLink } from "../settings/ParameterLink";
 import { LossValue, lossRequest } from "./LostRevenue";
 import { ms1 } from "../../i18n/ms1";
 import { ExplainValue } from "../../explain/ExplainValue";
@@ -126,12 +128,19 @@ export default function Products({
 }) {
   const { update } = usePrefs(me);
   const client = useQueryClient();
+  const display = useDisplaySettings();
   const prefs = registryPrefs(me.prefs.products);
   const reasons = useStatusReasons(me);
   const [offTargets, setOffTargets] = useState<Target[] | null>(null);
   const [restoreTargets, setRestoreTargets] = useState<Target[] | null>(null);
   const statusReason = (product: Product) =>
-    reasons.data?.find((r) => r.id === product.status_reason)?.label;
+    product.status_reason_label ?? reasons.data?.find((r) => r.id === product.status_reason)?.label;
+  const productTitle = (product: Product) => {
+    if (display["display.product_name"] !== "Из каталога + карточка площадки") return product.name;
+    const titles = Object.entries(product.marketplace_names ?? {}).flatMap(([provider, names]) =>
+      names.map(name => `${provider.toUpperCase()} · ${name}`));
+    return [product.name, ...titles].join("\n");
+  };
   const finance = me.permissions.includes("finance.read");
   const [linkedAttention, setLinkedAttention] = useScreenState(
     "attention",
@@ -142,6 +151,7 @@ export default function Products({
     (params) => {
       return {
         ...(params.has("attention") ? defaultFilters : {}),
+        ...(displayFilters(display).provider ? { provider: displayFilters(display).provider } : {}),
         ...(statusFilter(params.get("status")) !== undefined
           ? { status: statusFilter(params.get("status")) as Filters["status"] }
           : {}),
@@ -404,7 +414,7 @@ export default function Products({
           >
             <Photo product={r} />
             <span>
-              <strong title={r.name}>{r.name}</strong>
+              <strong title={productTitle(r)}>{r.name}</strong>
               <small>{r.code}</small>
             </span>
           </button>
@@ -445,7 +455,9 @@ export default function Products({
         label: id === "lost_revenue" ? lossLabel : columnNames[id],
       },
       header: ["revenue", "stock", "lost_revenue"].includes(id)
-        ? () => sortHeader(id as Filters["sort"], id === "lost_revenue" ? lossLabel : columnNames[id])
+        ? () => id === "lost_revenue" ? <span className="parameter-heading">
+          {sortHeader(id, lossLabel)}<ParameterLink parameter="products.lost_days" label={lossLabel} />
+        </span> : sortHeader(id as Filters["sort"], columnNames[id])
         : columnNames[id],
       cell: ({ row: { original: r } }) =>
         id === "revenue" ? (
@@ -905,7 +917,7 @@ export default function Products({
                         >
                           <Photo product={r} large />
                         </button>
-                        <strong title={r.name}>{r.name}</strong>
+                        <strong title={productTitle(r)}>{r.name}</strong>
                         <small>{r.code}</small>
                         <ExplainValue request={explain("revenue", r)} label={p.revenue}><Value interactive={false} value={r.revenue} currency /></ExplainValue>
                         <Trend product={r} />

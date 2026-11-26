@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from ...security import actor, db_session, require
 from ...services import platform_sales_ui as service, platform_core as core
-from ...services import attention_rules
+from ...services import attention_rules, calc_settings
 from ...services.explain import secondary_sales
 from . import core_schemas as s, sales_schemas as ui
 
@@ -54,8 +54,13 @@ def abc(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session))
 
 
 @router.get('/trends', response_model=ui.Trends)
-def trends(compare: Literal['previous_period', 'previous_year', 'none'] = 'previous_period', opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
-    result = service.trends(db, user, **opts, compare=None if compare == 'none' else compare)
+def trends(compare: Literal['previous_period', 'previous_year', 'none'] = 'previous_period',
+           period: str | None = Query(None, max_length=32), provider: s.Provider = 'all',
+           user=Depends(sales_user), db=Depends(db_session)):
+    if period is None:
+        days = calc_settings.get(db, user['tenant_id'], 'trends.analytics_days', provider)
+        period = f'{days}d'
+    result = service.trends(db, user, core.period(period, db, user), provider, compare=None if compare == 'none' else compare)
     settings = attention_rules.read(db, user)
     for key in ('weekly', 'monthly', 'categories'):
         for row in result[key]:

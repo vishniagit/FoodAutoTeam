@@ -20,6 +20,7 @@ SECTION_PERMISSIONS = {
 
 def me(db, user):
     from ..domains.platform_v3.schemas import readable_prefs
+    from . import display_settings
     grants = permissions(user)
     from .role_policies import stored
     role_rows = stored(db, user['tenant_id']) if not user.get('demo') else {}
@@ -30,6 +31,7 @@ def me(db, user):
             'sections': [section for section, permission in SECTION_PERMISSIONS.items()
                          if permission in grants or (section == 'sales' and 'marketing.read' in grants)
                          or (section == 'new-products' and ('committee.read' in grants or 'supplier_research.read' in grants))],
+            'display_settings': {p['key']: p['value'] for p in display_settings.present(db, user)['parameters']},
             'domain_roles': {domain: sorted(roles | {'head', 'admin'}) for domain, roles in DOMAIN_ROLES.items()},
             'available_roles': {**{role: ROLES[role] for role in ROLES}, **{code: row['label'] for code, row in role_rows.items() if not row['archived']}}, 'prefs': readable_prefs(row.prefs) if row else {}}
 
@@ -38,11 +40,13 @@ def save_prefs(db, user, prefs):
     from .team_assignment import lock_team
     lock_team(db, user['tenant_id'])
     value = prefs.model_dump(mode='json')
+    value.pop('display', None)
     row = db.get(PlatformUserPrefs, (user['tenant_id'], user['id']))
     if row is None:
         row = PlatformUserPrefs(tenant_id=user['tenant_id'], subject=user['id'])
         db.add(row)
-    row.prefs = value
+    display = (row.prefs or {}).get('display')
+    row.prefs = dict(value, display=display) if display else value
     row.updated_at = now()
     log(db, user, 'platform.prefs.updated', value)
     db.commit()

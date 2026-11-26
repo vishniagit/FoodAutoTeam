@@ -47,7 +47,8 @@ import {
 } from "lucide-react";
 import { layoutCopy as l1 } from "../i18n/layout";
 import { AttentionIcon, AttentionMark, attentionProps, type AttentionLevel } from "./Attention";
-import { money, delta } from "../lib/format";
+import { delta } from "../lib/format";
+import { useMoneyFormat } from "../sections/settings/display-model";
 import { usePhoneLayout } from "./usePhoneLayout";
 
 export type Tone =
@@ -530,6 +531,7 @@ export function Money({
   value: number | null;
   reason?: string;
 }) {
+  const money = useMoneyFormat();
   return (
     <span
       className={value === null ? "muted" : "money"}

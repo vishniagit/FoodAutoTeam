@@ -12,11 +12,10 @@ from calendar import monthrange
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
+from . import calc_settings
 from . import money_v2
 from .marketplace_reports import today as moscow_today
 
-RATE_DAYS = 14
-PATTERN_WEEKS = 8
 ZERO = Decimal(0)
 MONTHS = ('январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь')
 
@@ -61,6 +60,8 @@ def money_v2_key(p):
 
 
 def report(db, user, until=None):
+    rate_days = calc_settings.get(db, user['tenant_id'], 'channels.month_rate_days')
+    pattern_weeks = calc_settings.get(db, user['tenant_id'], 'channels.month_pattern_weeks')
     until = until or moscow_today()-timedelta(days=1)
     start = until.replace(day=1)
     length = monthrange(start.year, start.month)[1]
@@ -72,9 +73,9 @@ def report(db, user, until=None):
     now_days, names, current = daily(db, user, start, until)
     _, _, earlier = daily(db, user, prev_start, same_end)
     prev_month, _, _ = daily(db, user, prev_start, prev_end)
-    history, _, _ = daily(db, user, until-timedelta(days=PATTERN_WEEKS*7-1), until)
+    history, _, _ = daily(db, user, until-timedelta(days=pattern_weeks*7-1), until)
     factors = weekday_factors(history, names)
-    recent = [d for d in history if d > until-timedelta(days=RATE_DAYS)]
+    recent = [d for d in history if d > until-timedelta(days=rate_days)]
     remaining = [start+timedelta(days=i) for i in range(elapsed, length)]
     channels, totals = [], defaultdict(lambda: ZERO)
     for p, name in names.items():
@@ -99,6 +100,6 @@ def report(db, user, until=None):
     moved = products(current, earlier)
     return {'month': MONTHS[start.month-1], 'year': start.year, 'since': str(start), 'until': str(until), 'end': str(end), 'days': length, 'elapsed': elapsed,
             'previous': {'month': MONTHS[prev_start.month-1], 'since': str(prev_start), 'until': str(prev_end), 'same_until': str(same_end)},
-            'complete': current['complete'] and earlier['complete'], 'rate_days': RATE_DAYS, 'pattern_weeks': PATTERN_WEEKS,
+            'complete': current['complete'] and earlier['complete'], 'rate_days': rate_days, 'pattern_weeks': pattern_weeks,
             'total': view(totals), 'channels': [{'provider': r['provider'], 'name': r['name'], **view(r)} for r in channels],
             'by_day': by_day, 'down': [r for r in moved if Decimal(r['change']) < 0][:8], 'up': [r for r in reversed(moved) if Decimal(r['change']) > 0][:8]}

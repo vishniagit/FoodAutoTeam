@@ -107,3 +107,86 @@
     padding: var(--s3);
   }
 }
+
+.calculation-layout {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr);
+  align-items: start;
+  gap: var(--s4);
+}
+
+.calculation-groups,
+.calculation-sections,
+.calculation-checks,
+.calculation-matrix,
+.calculation-matrix-words {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.calculation-groups button {
+  white-space: normal;
+  text-align: left;
+  justify-content: space-between;
+  height: auto;
+}
+
+.calculation-groups button[aria-pressed="true"] {
+  border-color: var(--focus);
+}
+
+.calculation-row {
+  padding-block-end: var(--s3);
+}
+
+.calculation-row .calculation-help {
+  margin-block-start: var(--s2);
+}
+
+.calculation-value .calculation-matrix {
+  width: 100%;
+}
+
+.calculation-history pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.calculation-history.calculation-review li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.calculation-matrix > * + * {
+  margin-block-start: var(--s2);
+}
+
+.calculation-matrix-words {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.calculation-checks {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+@container (max-width: 39rem) {
+  .calculation-layout,
+  .calculation-matrix-words {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .calculation-groups {
+    max-height: 17rem;
+    overflow-y: auto;
+  }
+
+  .calculation-toolbar .field,
+  .calculation-value .field {
+    flex-basis: min(100%, 14rem);
+    min-width: 0;
+  }
+}

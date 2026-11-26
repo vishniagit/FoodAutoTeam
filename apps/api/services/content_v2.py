@@ -9,8 +9,8 @@ Ozon the listing rows (photos, moderation) are joined with the attribute rows
 import re
 from collections import Counter
 from datetime import date, timedelta
-from . import product_names
-from sqlalchemy import func, select
+from . import calc_settings, product_names
+from sqlalchemy import and_, false, or_, select, func
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceOffer as Offer, MarketplaceFact as Fact
 from ..models import SKU
 from ..connectors.marketplace_work import content_row
@@ -43,7 +43,7 @@ OZON_REQUIRED = [
 OZON_DESCRIPTION, OZON_RICH, OZON_VIDEO = 4191, 11254, (21841, 21845)
 NO_NUTRITION = ('Вода питьевая',)
 # Below this Ozon's content score is shown as needing work.
-LOW_RATING = 60
+DOCUMENT_DAYS = calc_settings.PARAMETERS['card_audit.document_warning_days'].default
 
 
 def latest_rows(db, tenant, provider):
@@ -107,7 +107,7 @@ def first(value):
 VERDICTS = {'documents_missing': 'документы не загружены', 'documents_invalid': 'документы отклонены'}
 
 
-def wb_details(card, today):
+def wb_details(card, today, warning_days=DOCUMENT_DAYS):
     """Key food facts and the declaration of a WB card."""
     values = {c.get('name'): c.get('value') for c in card.get('characteristics') or []}
     get = lambda *names: next((first(values.get(n)) for n in names if first(values.get(n))), None)
@@ -124,7 +124,7 @@ def wb_details(card, today):
     declaration = {'number': get('Номер декларации соответствия', 'Номер сертификата соответствия'),
                    'registered': str(parse_day(get('Дата регистрации сертификата/декларации') or '') or '') or None,
                    'until': str(until) if until else None, 'expired': bool(until and until < today),
-                   'expiring': bool(until and today <= until < today+timedelta(days=60)),
+                   'expiring': bool(until and today <= until < today+timedelta(days=warning_days)),
                    # WB status 1 — documents accepted; no verdict — not checked yet.
                    'verdict': VERDICTS.get(reason) or ('документы приняты' if verdict.get('status') == 1 else 'WB не проверял документы')}
     return [{'label': l, 'value': (v[:297]+'…' if len(v) > 300 else v) if v else None} for l, v in facts if v or l != 'Объём, мл'], declaration
@@ -140,7 +140,7 @@ def ozon_details(row, content):
     return [{'label': l, 'value': (v[:297]+'…' if len(v) > 300 else v) if v else None} for l, v in facts if v or l not in ('Объём, мл', 'Вес, г') or not (get(8163) or get(4383, 4497))]
 
 
-def check(card, today):
+def check(card, today, warning_days=DOCUMENT_DAYS):
     """Issues of one card as (code, detail)."""
     issues = []
     photos = len(card.get('photos') or [])
@@ -161,7 +161,7 @@ def check(card, today):
     end = values.get('Дата окончания действия сертификата/декларации')
     end = parse_day(end[0] if isinstance(end, list) and end else end) if end else None
     if end and end < today: issues.append(('declaration_expired', f'до {end:%d.%m.%Y}'))
-    elif end and end < today+timedelta(days=60): issues.append(('declaration_expiring', f'до {end:%d.%m.%Y}'))
+    elif end and end < today+timedelta(days=warning_days): issues.append(('declaration_expiring', f'до {end:%d.%m.%Y}'))
     if (card.get('dimensions') or {}).get('isValid') is False: issues.append(('dimensions', 'WB может считать логистику по завышенным габаритам'))
     if not card.get('video'): issues.append(('no_video', ''))
     return issues, photos, len(text)
@@ -204,13 +204,19 @@ def check_ozon(row, content):
 @per_session
 def audit(db, user):
     tenant, today = user['tenant_id'], moscow_today()
-    accounts = dict(db.execute(select(Account.id, Account.label).where(Account.tenant_id == tenant)).all())
+    marketplace_accounts = {account.id: account for account in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    accounts = {account.id: account.label for account in marketplace_accounts.values()}
+    warning_days = calc_settings.get(db, tenant, 'card_audit.document_warning_days', 'wb')
+    sales_days = {account.id: calc_settings.get(db, tenant, 'card_audit.sales_days', account.provider)
+                  for account in marketplace_accounts.values()}
     offers = {(o.account_id, o.external_sku): o for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant))}
     ids = {o.sku_id for o in offers.values() if o.sku_id}
     skus = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.id.in_(ids)))} if ids else {}
     units = {(account_id, external): quantity for account_id, external, quantity in db.execute(select(
         Fact.account_id, Fact.external_sku, func.sum(Fact.quantity)).where(Fact.tenant_id == tenant,
-        Fact.kind == 'sales', Fact.category == 'sale', Fact.day >= today-timedelta(days=7), Fact.day < today)
+        Fact.kind == 'sales', Fact.category == 'sale', Fact.day >= today-timedelta(days=max(sales_days.values(), default=7)), Fact.day < today,
+        or_(*(and_(Fact.account_id == key, Fact.day >= today-timedelta(days=days))
+              for key, days in sales_days.items())) if sales_days else false())
         .group_by(Fact.account_id, Fact.external_sku))}
     items, loaded = [], {}
 
@@ -232,8 +238,8 @@ def audit(db, user):
                       'units_week': units.get((account_id, external), 0) or 0, 'issues': problems,
                       'errors': sum(1 for p in problems if p['level'] == 'error'), 'warnings': sum(1 for p in problems if p['level'] == 'warning'), **card})
     for (account_id, nm), (card, updated) in latest_cards(db, tenant).items():
-        issues, photos, length = check(card, today)
-        facts, declaration = wb_details(card, today)
+        issues, photos, length = check(card, today, warning_days)
+        facts, declaration = wb_details(card, today, warning_days)
         add('wb', account_id, nm, updated, issues, photos, length, name=card.get('title'), code=card.get('vendorCode') or '', facts=facts, declaration=declaration,
             subject=card.get('subjectName') or '', photo_url=((card.get('photos') or [{}])[0]).get('c246x328'), video=bool(card.get('video')),
             url=f'https://www.wildberries.ru/catalog/{nm}/detail.aspx')
@@ -250,7 +256,7 @@ def audit(db, user):
     providers = {p: {'cards': sum(1 for i in items if i['provider'] == p), 'clean': sum(1 for i in items if i['provider'] == p and not i['errors'] and not i['warnings']),
                      'loaded_at': loaded.get(p)} for p in ('wb', 'ozon')}
     providers['ozon']['content_rating'] = round(sum(rated)/len(rated), 1) if rated else None
-    providers['ozon']['low_rating'] = sum(1 for r in rated if r < LOW_RATING)
+    providers['ozon']['low_rating'] = sum(1 for r in rated if r < calc_settings.get(db, tenant, 'card_audit.content_low_rating', 'ozon'))
     return {'loaded_at': max(loaded.values()) if loaded else None, 'items': items, 'summary': summary, 'cards': len(items), 'providers': providers,
             'clean': sum(1 for i in items if not i['errors'] and not i['warnings']),
             'issues': [{'code': c, 'level': l, 'title': t} for c, (l, t) in ISSUES.items()],
@@ -268,7 +274,7 @@ def product(db, user, sku_id):
     tasks = {t.object_ref: {'id': t.id, 'title': t.title, 'role': t.role, 'status': t.status} for t in db.scalars(select(Task).where(
         Task.tenant_id == user['tenant_id'], Task.source == TASK_SOURCE, Task.object_ref.in_([ref for refs in aliases.values() for ref in refs] or ['']), Task.status.not_in(('done', 'cancelled'))))}
     for c in cards: c['task'] = next((tasks[ref] for ref in aliases[c['task_ref']] if ref in tasks), None)
-    return {'cards': cards, 'limitation': data['limitation'], 'low_rating': LOW_RATING}
+    return {'cards': cards, 'limitation': data['limitation'], 'low_rating': calc_settings.get(db, user['tenant_id'], 'card_audit.content_low_rating', 'ozon')}
 
 
 TASK_SOURCE = 'v2.content'

@@ -2,15 +2,16 @@
 them, when to review and the version history. Writes go through the
 /knowledge endpoints."""
 from sqlalchemy import select
+from . import calc_settings
 from ..knowledge_models import KnowledgeDocument, KnowledgeVersion
 from ..models import now
 from ..security import ROLES, permissions
 from .knowledge import can_read, flags
 
-REVIEW_SOON = 14
 
 
 def listing(db, user):
+    review_soon = calc_settings.get(db, user['tenant_id'], 'documents.knowledge_soon')
     tenant = user['tenant_id']
     write = 'team.write' in permissions(user)
     documents = list(db.scalars(select(KnowledgeDocument).where(KnowledgeDocument.tenant_id == tenant)))
@@ -29,7 +30,7 @@ def listing(db, user):
         items.append({'id': d.id, 'code': d.code, 'version': d.version, 'revision': head.revision, 'version_id': head.id,
             'title': head.title, 'owner': head.owner, 'source_ref': head.source_ref,
             'effective_from': head.effective_from.isoformat(), 'review_on': head.review_on.isoformat(),
-            'review': 'stale' if state['stale'] else 'soon' if days <= REVIEW_SOON else 'ok',
+            'review': 'stale' if state['stale'] else 'soon' if days <= review_soon else 'ok',
             'archived': d.archived, 'upcoming': state['upcoming'], 'access_roles': head.access_roles,
             'readable': can_read(user, d.access_roles) and can_read(user, head.access_roles),
             'sections': head.sections, 'updated_at': head.created_at.isoformat(),

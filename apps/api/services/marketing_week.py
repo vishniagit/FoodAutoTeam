@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from sqlalchemy import func, select
 
+from . import calc_settings
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact
 from ..opex_models import OpexEntry as Entry
 from ..security import permissions
@@ -16,7 +17,6 @@ from . import platform_core as core
 from .marketing_expenses import ad_query
 
 CENT = Decimal('.01')
-SMALL = Decimal(1000)
 LABELS = {'wb': 'Реклама WB', 'ozon': 'Реклама Ozon', 'ym': 'Продвижение Я.Маркета', 'journal': 'Оплаты «Реклама» в журнале'}
 NOTES = {'wb': 'статистика кампаний WB', 'ozon': 'финансовые начисления Ozon', 'ym': 'финансовый отчёт Я.Маркета',
          'journal': 'журнал расходов, статья «Реклама»'}
@@ -60,6 +60,7 @@ def _period(db, user, window):
 
 
 def spend(db, user, placements=0):
+    small = calc_settings.get(db, user['tenant_id'], 'channels.marketing_small_base')
     """Week spend by source, the change to the previous week and ДРР; None amounts without finance access."""
     from ..report_schemas import ReportPeriod
     window = core.period('7d', db, user)
@@ -74,7 +75,7 @@ def spend(db, user, placements=0):
     total = sum((v for v in current.values() if v is not None), Decimal(0))
     previous_total = sum((v for v in before.values() if v is not None), Decimal(0))
     change = ((total - previous_total) * 100 / previous_total).quantize(Decimal('.1')) if previous_total else None
-    drr = (total * 100 / revenue).quantize(Decimal('.1')) if revenue is not None and revenue >= SMALL and total else None
+    drr = (total * 100 / revenue).quantize(Decimal('.1')) if revenue is not None and revenue >= small and total else None
     sources = []
     for key in ('wb', 'ozon', 'ym', 'journal'):
         value, old = current[key], before[key]

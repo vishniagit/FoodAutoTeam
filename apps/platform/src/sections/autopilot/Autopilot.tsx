@@ -9,7 +9,7 @@ import { f3 } from "./f3-copy";
 import TaskRules from "./TaskRules";
 import { TrialCandidates } from "./TrialCandidates";
 import { BidRule, bidForm, bidSettings, validBidForm } from "./BidRule";
-import { calculationValues, useCalculationSettings, type CalcValue } from "../settings/calculation-model";
+import { calculationValues, useCalculationSettings, type CalcView } from "../settings/calculation-model";
 import { bidCopy } from "../ads-search/copy";
 import Automations from "../automation/Automations";
 import { k10 } from "../automation/copy";
@@ -257,7 +257,7 @@ function RuleEditor({
     <QueryState pending={defaults.isPending} error={defaults.error} retry={() => void defaults.refetch()} />
   </Dialog>;
   return <RuleForm rule={rule} close={close} accountOptions={accountOptions}
-    campaignOptions={campaignOptions} editBids={editBids} organization={calculationValues(defaults.data)} />;
+    campaignOptions={campaignOptions} editBids={editBids} organization={defaults.data} />;
 }
 
 function RuleForm({ rule, close, accountOptions, campaignOptions, editBids, organization }: {
@@ -266,7 +266,7 @@ function RuleForm({ rule, close, accountOptions, campaignOptions, editBids, orga
   accountOptions: RuleAccount[];
   campaignOptions: string[];
   editBids: boolean;
-  organization: Record<string, CalcValue>;
+  organization?: CalcView;
 }) {
   const client = useQueryClient();
   const [kind, setKind] = useState(rule?.kind ?? "price"),
@@ -281,12 +281,15 @@ function RuleForm({ rule, close, accountOptions, campaignOptions, editBids, orga
     Array.isArray(rule?.settings.reply_triggers)
       ? (rule.settings.reply_triggers as Trigger[]).map((row, index) => ({ ...row, key: String(index) })) : [],
   );
+  const wbDefaults = calculationValues(organization, "wb");
   const buyerMode = kind === "price" && priceMode === "buyer_discount";
-  const [bid, setBid] = useState(() => bidForm(rule?.settings.ads_bid as Settings["ads_bid"], rule ? undefined : organization));
+  const [bid, setBid] = useState(() => bidForm(rule?.settings.ads_bid as Settings["ads_bid"], rule ? undefined : wbDefaults));
   const [step, setStep] = useState(String(rule?.settings.max_step_pct ?? "5")),
     [margin, setMargin] = useState(String(rule?.settings.min_margin_pct ?? "15"));
-  const [bidStep, setBidStep] = useState(String(rule?.kind === "ads_bid" ? rule.settings.max_step_pct : organization["ads.step_pct"] ?? ""));
-  const [promoMargin, setPromoMargin] = useState(String(rule?.kind === "promo" ? rule.settings.min_margin_pct : organization["prices.promo_margin_pct"] ?? ""));
+  const [bidStep, setBidStep] = useState(String(rule?.kind === "ads_bid" ? rule.settings.max_step_pct : wbDefaults["ads.step_pct"] ?? ""));
+  const [promoOverride, setPromoMargin] = useState<string>();
+  const promoMargin = promoOverride ?? String(rule?.kind === "promo" ? rule.settings.min_margin_pct :
+    calculationValues(organization, provider)["prices.promo_margin_pct"] ?? "");
   const currentStep = kind === "ads_bid" ? bidStep : step;
   const currentMargin = kind === "promo" ? promoMargin : margin;
   const [scope, setScope] = useState(

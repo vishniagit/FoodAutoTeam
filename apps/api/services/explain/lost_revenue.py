@@ -1,7 +1,7 @@
 """Break an estimated loss down into offers and stored stock observations."""
 from decimal import Decimal
 
-from .. import lost_revenue, platform_core as core, platform_products
+from .. import calc_settings, lost_revenue, platform_core as core, platform_products
 from ...security import permissions
 from .common import bad, gap, keys, link, percent, response, take_path, term
 
@@ -33,6 +33,11 @@ def explain(db, user, body, settings):
             bad()
     summary = lost_revenue.summarize(user, estimates, settings)
     value = summary['amount']['value']
+    window_days = (body.period.until - body.period.since).days + 1
+    configured_days = calc_settings.get(db, user['tenant_id'], 'products.lost_days', provider)
+    settings_facts = [term('Окно расчёта', window_days, unit='дн.')]
+    if window_days != configured_days:
+        settings_facts.append(term('Окно по умолчанию', configured_days, unit='дн.'))
     gaps = [gap(summary['amount']['reason'])] if summary['amount']['reason'] else []
     if summary['excluded_offers']:
         gaps.append(gap(f"Оценка недоступна для {summary['excluded_offers']} офферов"))
@@ -41,7 +46,7 @@ def explain(db, user, body, settings):
         items = [dict(key=row.offer.id, label=f'{row.provider.upper()} · {row.offer.article or row.offer.external_sku}',
                       value=row.amount, share=percent(row.amount, total)) for row in estimates]
         items.sort(key=lambda item: (item['value'] is None, -(item['value'] or 0), item['label']))
-        return response(body, LABEL, '₽', value, gaps=gaps,
+        return response(body, LABEL, '₽', value, gaps=gaps, facts=settings_facts,
                         formula=[term('Сумма оценок по офферам', value)] if value is not None else [],
                         breakdown=dict(dimension='offer', label='Офферы', items=items, reconciled=True),
                         attention=[summary['attention']] if summary['attention'] else [])
@@ -58,14 +63,15 @@ def explain(db, user, body, settings):
                  day=row.day, value=amount, source=source, href=href) for row, amount in days]
     if len(path) == 2:
         return response(body, LABEL, '₽', days[0][1], rows=dict(items=rows, total=1, href=href), gaps=gaps)
-    facts, formula = [], []
+    minimum = calc_settings.get(db, user['tenant_id'], 'products.lost_min_stock_days', estimate.provider)
+    facts, formula = [*settings_facts, term('Минимум дней с остатком', minimum, unit='дн.')], []
     if estimate.amount is not None:
         numerator = estimate.units_sold
         formula = [term('Продажи в дни с остатком', estimate.sales),
                    term('Дни с остатком', estimate.in_stock, '÷', 'дн.'),
                    term('Дни без остатка', len(estimate.stockouts), '×', 'дн.')]
         if numerator is not None:
-            facts = [term('Средние продажи в день', Decimal(numerator)/estimate.in_stock, unit='шт/день'),
+            facts += [term('Средние продажи в день', Decimal(numerator)/estimate.in_stock, unit='шт/день'),
                      term('Дни без остатка', len(estimate.stockouts), unit='дн.'),
                      term('Упущено', estimate.units, unit='шт.')]
             if numerator:

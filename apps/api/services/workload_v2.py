@@ -4,6 +4,7 @@ and whether a person or the rule closed it."""
 from datetime import timedelta
 from statistics import median as sample_median
 from sqlalchemy import select
+from . import calc_settings
 from ..models import now
 from ..security import ROLES
 from ..task_transition_models import TaskTransitionFact as Transition
@@ -11,7 +12,6 @@ from .task_visibility import query_visible_tasks
 from .sla import utc
 from .marketplace_reports import today as moscow_today
 
-DAYS = 14
 TERMINAL = ('done', 'cancelled')
 SOURCES = {'manual': 'Поставлены вручную', 'marketplace_mapping': 'Сопоставить товар площадки', 'marketplace_sync': 'Ошибка загрузки данных',
            'marketplace_stockout': 'Нет в наличии (прежняя версия)', 'marketplace_costs': 'Подтвердить себестоимость', 'marketplace_finance': 'Проверить финансы площадки',
@@ -34,8 +34,9 @@ def median(values):
 
 
 def overview(db, user):
+    period_days = calc_settings.get(db, user['tenant_id'], 'tasks.workload_days')
     current, today = now(), moscow_today()
-    since = current-timedelta(days=DAYS)
+    since = current-timedelta(days=period_days)
     tasks = {t.id: t for t in db.scalars(query_visible_tasks(user))}
     created, closed = {}, {}
     for f in db.scalars(select(Transition).where(Transition.tenant_id == user['tenant_id'], Transition.task_id.in_(list(tasks) or [''])).order_by(Transition.event_at)):
@@ -44,7 +45,7 @@ def overview(db, user):
         elif f.task_id in closed: closed.pop(f.task_id)  # reopened
     def blank(): return {'open': 0, 'overdue': 0, 'oldest_days': None, 'created': 0, 'closed_by_people': 0, 'closed_auto': 0, 'hours': []}
     roles, sources, overdue = {}, {}, []
-    days = {str(today-timedelta(days=i)): {'day': str(today-timedelta(days=i)), 'created': 0, 'closed': 0} for i in range(DAYS-1, -1, -1)}
+    days = {str(today-timedelta(days=i)): {'day': str(today-timedelta(days=i)), 'created': 0, 'closed': 0} for i in range(period_days-1, -1, -1)}
     for t in tasks.values():
         r, s = roles.setdefault(t.role, blank()), sources.setdefault(t.source, blank())
         start = created.get(t.id) or utc(t.created_at)
@@ -77,4 +78,4 @@ def overview(db, user):
     source_list.sort(key=lambda s: (-s['created'], -s['open']))
     overdue.sort(key=lambda o: -o['days'])
     total = {k: sum(r[k] for r in role_list) for k in ('open', 'overdue', 'created', 'closed_by_people', 'closed_auto')}
-    return {'days': DAYS, 'roles': role_list, 'sources': source_list, 'daily': list(days.values()), 'overdue': overdue[:15], 'total': total}
+    return {'days': period_days, 'roles': role_list, 'sources': source_list, 'daily': list(days.values()), 'overdue': overdue[:15], 'total': total}

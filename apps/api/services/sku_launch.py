@@ -1,4 +1,5 @@
 """Authored internal launch requests; never external code registration/activation."""
+from . import product_policy_defaults
 from ..security import effective_roles
 from uuid import UUID,uuid4
 import hashlib
@@ -264,7 +265,7 @@ def action(db,user,identity,body):
         validated=AuthoredProduct.model_validate(row.product)
         # SKU tenant/code/EAN unique constraints remain final authority. Legacy
         # catalog writers do not yet participate in the standalone reservation.
-        sku=SKU(tenant_id=user['tenant_id'],**validated.model_dump(),status='draft',version=1)
+        sku=product_policy_defaults.initialize(db, SKU(tenant_id=user['tenant_id'],**validated.model_dump(),status='draft',version=1))
         db.add(sku)
         try:db.flush()
         except IntegrityError:raise HTTPException(409,'Код или EAN уже занят; черновик не создан') from None

@@ -1,3 +1,4 @@
+import LifecycleReasons from "../settings/LifecycleReasons";
 import { DataTable } from "../../ui/data";
 import { t15 } from "../tasks/t15-copy";
 import "../tasks/t15.css";
@@ -164,6 +165,7 @@ export function Dictionaries({ me }: { me: Me }) {
         }
       />
       <p className="muted">{t.constants}</p>
+      {me.permissions.includes("catalog.read") && <LifecycleReasons me={me} />}
     </div>
   );
 }

@@ -5,6 +5,7 @@ from decimal import Decimal
 from uuid import uuid4
 from fastapi import HTTPException
 from sqlalchemy import select
+from . import product_policy_defaults
 from ..models import SKU
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplacePage as Page, MarketplaceJob as Job
 from ..connectors.marketplace_work import content_row
@@ -97,8 +98,8 @@ def import_assortment(db, tenant, *, actor_id='system:assortment', archive_demo=
             # Only archived marketplace cards (Ozon is_archived): the product
             # carries their past sales but is not in work.
             archived = all(source_cards.get((o.account_id,o.external_sku),{}).get('is_archived') for o in group)
-            sku = SKU(tenant_id=tenant,code=code,name=name,category=str(raw.get('subjectName') or 'Без категории')[:100],brand=str(raw.get('brand') or '')[:120],ean=ean,
-                      stock=0,price=Decimal(0),cost=Decimal(0),channels=sorted({{'wb':'WB','ozon':'Ozon','ym':'Яндекс Маркет'}.get(accounts[o.account_id].provider,accounts[o.account_id].provider) for o in group}),status='archived' if archived else 'active')
+            sku = product_policy_defaults.initialize(db, SKU(tenant_id=tenant,code=code,name=name,category=str(raw.get('subjectName') or 'Без категории')[:100],brand=str(raw.get('brand') or '')[:120],ean=ean,
+                      stock=0,price=Decimal(0),cost=Decimal(0),channels=sorted({{'wb':'WB','ozon':'Ozon','ym':'Яндекс Маркет'}.get(accounts[o.account_id].provider,accounts[o.account_id].provider) for o in group}),status='archived' if archived else 'active'))
             db.add(sku); db.flush()
             from ..workspace_v2_models import WorkspaceProductDetail
             db.add(WorkspaceProductDetail(tenant_id=tenant,sku_id=sku.id,is_bundle=bundle,photo_url=photo))

@@ -143,9 +143,17 @@ class MatrixIssue(BaseModel):
     decision_actions: list[Literal['keep', 'link', 'unlink']]
 
 
+class MatrixHeaderMatch(BaseModel):
+    sheet: Literal['main', 'recipes', 'offers']
+    field: str
+    header: str
+    canonical: str
+
+
 class MatrixPreview(BaseModel):
     sha256: Hash
     items: list[MatrixIssue]
+    header_matches: list[MatrixHeaderMatch] = Field(default_factory=list)
 
 
 class MatrixApply(Input):
@@ -219,7 +227,7 @@ def registry(only_issues: bool = True, provider: Literal['all', 'wb', 'ozon', 'y
 @router.post('/products/matrix/preview', response_model=MatrixPreview)
 def preview(body: WorkbookInput, user=Depends(require('catalog.read')), db=Depends(db_session)):
     try:
-        parsed = service.parse(base64.b64decode(body.xlsx_base64, validate=True))
+        parsed = service.parse(base64.b64decode(body.xlsx_base64, validate=True), service.workbook_config(db, user['tenant_id']))
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
     return service.preview(db, user, parsed)

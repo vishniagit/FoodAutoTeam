@@ -1,0 +1,1369 @@
+{
+  "abc": {
+    "complete": false,
+    "days": 28,
+    "gone": [],
+    "groups": [
+      {
+        "grade": "A",
+        "name": "Основная выручка",
+        "products": 1,
+        "revenue": "100.00",
+        "share": "100.0",
+        "units": 2
+      },
+      {
+        "grade": "B",
+        "name": "Средний вклад",
+        "products": 0,
+        "revenue": "0",
+        "share": "0.0",
+        "units": 0
+      },
+      {
+        "grade": "C",
+        "name": "Малый вклад",
+        "products": 0,
+        "revenue": "0",
+        "share": "0.0",
+        "units": 0
+      }
+    ],
+    "items": [
+      {
+        "channels": {
+          "wb": "100.00"
+        },
+        "code": "sku",
+        "cumulative": "100.0",
+        "grade": "A",
+        "id": "sku",
+        "linked": true,
+        "name": "Товар sku",
+        "photo_url": null,
+        "previous_grade": null,
+        "previous_revenue": "0",
+        "revenue": "100.00",
+        "share": "100.0",
+        "stock": [],
+        "units": 2,
+        "variation": null,
+        "xyz": null
+      }
+    ],
+    "matrix": {
+      "AX": 0,
+      "AY": 0,
+      "AZ": 0,
+      "BX": 0,
+      "BY": 0,
+      "BZ": 0,
+      "CX": 0,
+      "CY": 0,
+      "CZ": 0
+    },
+    "previous": {
+      "since": "2026-09-19",
+      "until": "2026-10-16"
+    },
+    "since": "2026-10-17",
+    "stock_known": true,
+    "total": "100.00",
+    "until": "2026-11-13",
+    "weeks": 8
+  },
+  "candidates": {
+    "days": 60,
+    "idle": [
+      {
+        "code": "empty",
+        "id": "empty",
+        "last_sale": null,
+        "name": "Без продаж",
+        "stock": 0
+      }
+    ],
+    "resume_due": []
+  },
+  "channels": {
+    "connected": true,
+    "dearer": 10,
+    "gap_revenue": "0",
+    "items": [],
+    "min_units": 8,
+    "providers": [
+      {
+        "key": "wb",
+        "name": "WB"
+      },
+      {
+        "key": "ozon",
+        "name": "Ozon"
+      }
+    ],
+    "ratio": 2,
+    "since": "2026-10-12",
+    "statuses": [
+      {
+        "count": 0,
+        "key": "no_card",
+        "name": "Нет карточки"
+      },
+      {
+        "count": 0,
+        "key": "no_stock",
+        "name": "Нет запаса"
+      },
+      {
+        "count": 0,
+        "key": "weaker",
+        "name": "Продаётся хуже"
+      },
+      {
+        "count": 0,
+        "key": "even",
+        "name": "Ровно"
+      },
+      {
+        "count": 0,
+        "key": "few",
+        "name": "Мало продаж"
+      }
+    ],
+    "unavailable_providers": [
+      {
+        "key": "ym",
+        "limitation": "Реализация не покрывает весь период сравнения.",
+        "name": "Яндекс Маркет"
+      }
+    ],
+    "until": "2026-11-08",
+    "weeks": 4
+  },
+  "fees": {
+    "complete": false,
+    "connected": true,
+    "days": 28,
+    "fbs": {
+      "extra": "0",
+      "products": 0
+    },
+    "items": [],
+    "lines": [],
+    "min_units": 10,
+    "shared": "0",
+    "since": "2026-10-17",
+    "total": {
+      "commission": "0",
+      "commission_pct": null,
+      "logistics": "0",
+      "logistics_pct": null,
+      "logistics_unit": null,
+      "other": "0",
+      "other_pct": null,
+      "payout": "0",
+      "payout_pct": null,
+      "payout_unit": null,
+      "price": null,
+      "returns": 0,
+      "revenue": "0",
+      "schemes": {
+        "fbo": {
+          "logistics_unit": null,
+          "units": 0
+        },
+        "fbs": {
+          "logistics_unit": null,
+          "units": 0
+        }
+      },
+      "units": 0
+    },
+    "trend": null,
+    "until": "2026-11-13",
+    "weeks": []
+  },
+  "funnel": {
+    "connected": true,
+    "items": [
+      {
+        "before": {
+          "buyoutCount": 0,
+          "cartCount": 20,
+          "openCount": 100,
+          "orderCount": 5,
+          "orderSum": 0,
+          "to_cart": 20.0,
+          "to_order": 25.0
+        },
+        "causes": [
+          "WB: в корзину кладут реже — 20,0 % → 15,0 % открытий (цена, фото, отзывы)"
+        ],
+        "code": "sku",
+        "flags": [],
+        "id": "sku",
+        "name": "Товар sku",
+        "now": {
+          "buyoutCount": 0,
+          "cartCount": 30,
+          "openCount": 200,
+          "orderCount": 10,
+          "orderSum": 0,
+          "to_cart": 15.0,
+          "to_order": 33.3
+        },
+        "photo_url": null,
+        "rating": null
+      }
+    ],
+    "min_opens": 100,
+    "norm": {
+      "ready_hours": null,
+      "to_cart": 15.0,
+      "to_order": 33.3
+    },
+    "period": {
+      "before": null,
+      "now": null
+    },
+    "provider": "wb",
+    "sources": [
+      {
+        "enabled": false,
+        "limitation": "WB не подключён: выполните проверочную загрузку и включите поток в «Подключениях».",
+        "name": "WB",
+        "provider": "wb",
+        "updated_at": null
+      },
+      {
+        "enabled": false,
+        "limitation": "Ozon не подключён: выполните проверочную загрузку и включите поток в «Подключениях».",
+        "name": "Ozon",
+        "provider": "ozon",
+        "updated_at": null
+      },
+      {
+        "enabled": false,
+        "limitation": "Яндекс Маркет не подключён: выполните проверочную загрузку и включите поток в «Подключениях».",
+        "name": "Яндекс Маркет",
+        "provider": "ym",
+        "updated_at": null
+      }
+    ],
+    "totals": {
+      "before": {
+        "buyoutCount": 0,
+        "cartCount": 20,
+        "openCount": 100,
+        "orderCount": 5,
+        "orderSum": 0,
+        "to_cart": 20.0,
+        "to_order": 25.0
+      },
+      "now": {
+        "buyoutCount": 0,
+        "cartCount": 30,
+        "openCount": 200,
+        "orderCount": 10,
+        "orderSum": 0,
+        "to_cart": 15.0,
+        "to_order": 33.3
+      }
+    },
+    "unlinked": 0
+  },
+  "morning": {
+    "items": [],
+    "open": 1,
+    "overdue": 0,
+    "today": 0
+  },
+  "price_effect": {
+    "active_only": true,
+    "counts": {
+      "better": 0,
+      "early": 0,
+      "same": 0,
+      "worse": 0
+    },
+    "items": [],
+    "min_units": 5,
+    "since": "2026-08-16",
+    "step": 5,
+    "until": "2026-11-14",
+    "weeks": 13
+  },
+  "reviews": {
+    "products": [],
+    "recent_since": "2026-10-15",
+    "since": "2016-11-16",
+    "summary": {
+      "complaints": 0,
+      "falling": 0,
+      "recent": 0,
+      "reviews": 0
+    },
+    "themes": [],
+    "until": "2026-11-13",
+    "weeks": []
+  },
+  "signals": {
+    "active": {},
+    "known": []
+  },
+  "stuck": {
+    "connected": true,
+    "items": [],
+    "kinds": [],
+    "loaded": false,
+    "price_days": 90,
+    "units": 0,
+    "unlinked_units": 0,
+    "updated_at": null,
+    "value_known": true
+  },
+  "task_rules": {
+    "days": 30,
+    "items": [
+      {
+        "by_people": 0,
+        "by_rule": 0,
+        "closed": 0,
+        "code": "S1",
+        "created": 0,
+        "days": 1,
+        "held": 0,
+        "high": 0,
+        "hints": [
+          "off"
+        ],
+        "last_run_at": null,
+        "mass": 0,
+        "median_hours": null,
+        "mode": "disabled",
+        "name": "Товар заканчивается",
+        "open": 0,
+        "overdue": 0,
+        "owners": 0,
+        "priority": "high",
+        "role": "buyer",
+        "role_name": "Закупщик",
+        "signals": null,
+        "source": "v2.s1",
+        "unassigned": 0,
+        "within_day": 0
+      },
+      {
+        "by_people": 0,
+        "by_rule": 0,
+        "closed": 0,
+        "code": "S13",
+        "created": 0,
+        "days": 1,
+        "held": 0,
+        "high": 0,
+        "hints": [
+          "off"
+        ],
+        "last_run_at": null,
+        "mass": 0,
+        "median_hours": null,
+        "mode": "disabled",
+        "name": "Ошибка подключения",
+        "open": 0,
+        "overdue": 0,
+        "owners": 0,
+        "priority": "high",
+        "role": "admin",
+        "role_name": "Администратор",
+        "signals": null,
+        "source": "marketplace_sync",
+        "unassigned": 0,
+        "within_day": 0
+      },
+      {
+        "by_people": 0,
+        "by_rule": 0,
+        "closed": 0,
+        "code": "S15",
+        "created": 0,
+        "days": 1,
+        "held": 0,
+        "high": 0,
+        "hints": [
+          "off"
+        ],
+        "last_run_at": null,
+        "mass": 0,
+        "median_hours": null,
+        "mode": "disabled",
+        "name": "Вопрос покупателя без ответа",
+        "open": 0,
+        "overdue": 0,
+        "owners": 1,
+        "priority": "high",
+        "role": "marketplace_manager",
+        "role_name": "Менеджер маркетплейсов",
+        "signals": null,
+        "source": "v2.s15",
+        "unassigned": 0,
+        "within_day": 0
+      },
+      {
+        "by_people": 0,
+        "by_rule": 0,
+        "closed": 0,
+        "code": "S16",
+        "created": 0,
+        "days": 3,
+        "held": 0,
+        "high": 0,
+        "hints": [
+          "off"
+        ],
+        "last_run_at": null,
+        "mass": 0,
+        "median_hours": null,
+        "mode": "disabled",
+        "name": "Проблемный запас на Ozon",
+        "open": 0,
+        "overdue": 0,
+        "owners": 0,
+        "priority": "normal",
+        "role": "logistician",
+        "role_name": "Логист",
+        "signals": null,
+        "source": "v2.s16",
+        "unassigned": 0,
+        "within_day": 0
+      },
+      {
+        "by_people": 0,
+        "by_rule": 0,
+        "closed": 0,
+        "code": "S17",
+        "created": 0,
+        "days": 2,
+        "held": 0,
+        "high": 0,
+        "hints": [
+          "off"
+        ],
+        "last_run_at": null,
+        "mass": 0,
+        "median_hours": null,
+        "mode": "disabled",
+        "name": "Подорожание ухудшило продажи",
+        "open": 0,
+        "overdue": 0,
+        "owners": 1,
+        "priority": "normal",
+        "role": "marketplace_manager",
+        "role_name": "Менеджер маркетплейсов",
+        "signals": null,
+        "source": "v2.s17",
+        "unassigned": 0,
+        "within_day": 0
+      },
+      {
+        "by_people": 0,
+        "by_rule": 0,
+        "closed": 0,
+        "code": "S18",
+        "created": 0,
+        "days": 3,
+        "held": 0,
+        "high": 0,
+        "hints": [
+          "off"
+        ],
+        "last_run_at": null,
+        "mass": 0,
+        "median_hours": null,
+        "mode": "disabled",
+        "name": "Запас на складах WB не продаётся",
+        "open": 0,
+        "overdue": 0,
+        "owners": 0,
+        "priority": "normal",
+        "role": "logistician",
+        "role_name": "Логист",
+        "signals": null,
+        "source": "v2.s18",
+        "unassigned": 0,
+        "within_day": 0
+      },
+      {
+        "by_people": 0,
+        "by_rule": 0,
+        "closed": 0,
+        "code": "S2",
+        "created": 0,
+        "days": 1,
+        "held": 0,
+        "high": 0,
+        "hints": [
+          "off"
+        ],
+        "last_run_at": null,
+        "mass": 0,
+        "median_hours": null,
+        "mode": "disabled",
+        "name": "Нет остатка на маркетплейсе",
+        "open": 0,
+        "overdue": 0,
+        "owners": 0,
+        "priority": "normal",
+        "role": "logistician",
+        "role_name": "Логист",
+        "signals": null,
+        "source": "v2.s2",
+        "unassigned": 0,
+        "within_day": 0
+      },
+      {
+        "by_people": 0,
+        "by_rule": 0,
+        "closed": 0,
+        "code": "S3",
+        "created": 0,
+        "days": 2,
+        "held": 0,
+        "high": 0,
+        "hints": [
+          "off"
+        ],
+        "last_run_at": null,
+        "mass": 0,
+        "median_hours": null,
+        "mode": "disabled",
+        "name": "Падение продаж",
+        "open": 0,
+        "overdue": 0,
+        "owners": 1,
+        "priority": "normal",
+        "role": "marketplace_manager",
+        "role_name": "Менеджер маркетплейсов",
+        "signals": null,
+        "source": "v2.s3",
+        "unassigned": 0,
+        "within_day": 0
+      },
+      {
+        "by_people": 0,
+        "by_rule": 0,
+        "closed": 0,
+        "code": "S5",
+        "created": 0,
+        "days": 2,
+        "held": 0,
+        "high": 0,
+        "hints": [
+          "off"
+        ],
+        "last_run_at": null,
+        "mass": 0,
+        "median_hours": null,
+        "mode": "disabled",
+        "name": "Дорогая реклама",
+        "open": 0,
+        "overdue": 0,
+        "owners": 1,
+        "priority": "normal",
+        "role": "marketplace_manager",
+        "role_name": "Менеджер маркетплейсов",
+        "signals": null,
+        "source": "v2.s5",
+        "unassigned": 0,
+        "within_day": 0
+      },
+      {
+        "by_people": 0,
+        "by_rule": 0,
+        "closed": 0,
+        "code": "S6",
+        "created": 0,
+        "days": 1,
+        "held": 0,
+        "high": 0,
+        "hints": [
+          "off"
+        ],
+        "last_run_at": null,
+        "mass": 0,
+        "median_hours": null,
+        "mode": "disabled",
+        "name": "Низкая оценка в отзыве",
+        "open": 0,
+        "overdue": 0,
+        "owners": 1,
+        "priority": "normal",
+        "role": "marketplace_manager",
+        "role_name": "Менеджер маркетплейсов",
+        "signals": null,
+        "source": "v2.s6",
+        "unassigned": 0,
+        "within_day": 0
+      },
+      {
+        "by_people": 0,
+        "by_rule": 0,
+        "closed": 0,
+        "code": "S7",
+        "created": 0,
+        "days": 3,
+        "held": 0,
+        "high": 0,
+        "hints": [
+          "off"
+        ],
+        "last_run_at": null,
+        "mass": 0,
+        "median_hours": null,
+        "mode": "disabled",
+        "name": "Падает оценка товара",
+        "open": 0,
+        "overdue": 0,
+        "owners": 0,
+        "priority": "normal",
+        "role": "product_manager",
+        "role_name": "Продакт-менеджер",
+        "signals": null,
+        "source": "v2.s7",
+        "unassigned": 0,
+        "within_day": 0
+      },
+      {
+        "by_people": 0,
+        "by_rule": 0,
+        "closed": 0,
+        "code": "S8",
+        "created": 0,
+        "days": 3,
+        "held": 0,
+        "high": 0,
+        "hints": [
+          "off"
+        ],
+        "last_run_at": null,
+        "mass": 0,
+        "median_hours": null,
+        "mode": "disabled",
+        "name": "Предложение без товара",
+        "open": 0,
+        "overdue": 0,
+        "owners": 0,
+        "priority": "normal",
+        "role": "product_manager",
+        "role_name": "Продакт-менеджер",
+        "signals": null,
+        "source": "marketplace_mapping",
+        "unassigned": 0,
+        "within_day": 0
+      },
+      {
+        "by_people": 0,
+        "by_rule": 0,
+        "closed": 0,
+        "code": "S9",
+        "created": 0,
+        "days": 5,
+        "held": 0,
+        "high": 0,
+        "hints": [
+          "off"
+        ],
+        "last_run_at": null,
+        "mass": 0,
+        "median_hours": null,
+        "mode": "disabled",
+        "name": "Ошибка в карточке товара",
+        "open": 0,
+        "overdue": 0,
+        "owners": 0,
+        "priority": "normal",
+        "role": "product_manager",
+        "role_name": "Продакт-менеджер",
+        "signals": null,
+        "source": "v2.s9",
+        "unassigned": 0,
+        "within_day": 0
+      }
+    ],
+    "mass": 20,
+    "min_closed": 10,
+    "min_open": 3,
+    "off": 13,
+    "people": 1,
+    "total": {
+      "by_people": 0,
+      "by_rule": 0,
+      "closed": 0,
+      "created": 0,
+      "high": 0,
+      "open": 0,
+      "overdue": 0,
+      "unassigned": 0
+    }
+  },
+  "trends": {
+    "active_only": true,
+    "buckets": [
+      {
+        "period": "previous",
+        "since": "2026-09-14",
+        "until": "2026-09-20"
+      },
+      {
+        "period": "previous",
+        "since": "2026-09-21",
+        "until": "2026-09-27"
+      },
+      {
+        "period": "previous",
+        "since": "2026-09-28",
+        "until": "2026-10-04"
+      },
+      {
+        "period": "previous",
+        "since": "2026-10-05",
+        "until": "2026-10-11"
+      },
+      {
+        "period": "current",
+        "since": "2026-10-12",
+        "until": "2026-10-18"
+      },
+      {
+        "period": "current",
+        "since": "2026-10-19",
+        "until": "2026-10-25"
+      },
+      {
+        "period": "current",
+        "since": "2026-10-26",
+        "until": "2026-11-01"
+      },
+      {
+        "period": "current",
+        "since": "2026-11-02",
+        "until": "2026-11-08"
+      }
+    ],
+    "complete": false,
+    "days": 28,
+    "half": 4,
+    "items": [],
+    "min_units": 20,
+    "previous": {
+      "since": "2026-09-14",
+      "until": "2026-10-11"
+    },
+    "previous_complete": false,
+    "providers": [
+      {
+        "complete": false,
+        "key": "ozon",
+        "name": "Ozon",
+        "previous_complete": false
+      },
+      {
+        "complete": false,
+        "key": "wb",
+        "name": "WB",
+        "previous_complete": false
+      },
+      {
+        "complete": false,
+        "key": "ym",
+        "name": "Яндекс Маркет",
+        "previous_complete": false
+      }
+    ],
+    "short": 0,
+    "short_days": 21,
+    "since": "2026-10-12",
+    "statuses": [
+      {
+        "count": 0,
+        "key": "stopped",
+        "name": "Перестал продаваться"
+      },
+      {
+        "count": 0,
+        "key": "down",
+        "name": "Падает"
+      },
+      {
+        "count": 0,
+        "key": "up",
+        "name": "Растёт"
+      },
+      {
+        "count": 0,
+        "key": "new",
+        "name": "Новый"
+      },
+      {
+        "count": 0,
+        "key": "steady",
+        "name": "Ровно"
+      },
+      {
+        "count": 0,
+        "key": "few",
+        "name": "Мало продаж"
+      }
+    ],
+    "step": 30,
+    "stop_days": 14,
+    "timeline": [
+      {
+        "day": "2026-10-12",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-13",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-14",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-15",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-16",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-17",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-18",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-19",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-20",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-21",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-22",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-23",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-24",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-25",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-26",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-27",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-28",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-29",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-30",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-31",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-11-01",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-11-02",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-11-03",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-11-04",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-11-05",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-11-06",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-11-07",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      },
+      {
+        "day": "2026-11-08",
+        "values": {
+          "ozon": {
+            "revenue": null,
+            "units": null
+          },
+          "wb": {
+            "revenue": null,
+            "units": null
+          },
+          "ym": {
+            "revenue": null,
+            "units": null
+          }
+        }
+      }
+    ],
+    "until": "2026-11-08",
+    "weeks": [
+      "2026-09-14",
+      "2026-09-21",
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02"
+    ]
+  },
+  "wb_stock": {
+    "choices": [
+      14,
+      28,
+      42
+    ],
+    "connected": true,
+    "days": 28,
+    "items": [
+      {
+        "article": "",
+        "availability": null,
+        "availability_label": null,
+        "code": "sku",
+        "cover_days": "42",
+        "daily": "0.07",
+        "daily_wb": "0.07",
+        "id": "sku",
+        "name": "Товар sku",
+        "next_action": null,
+        "nm_id": "1",
+        "own_share": 0,
+        "photo_url": null,
+        "price": "50",
+        "quality": "confirmed",
+        "ready_hours": null,
+        "returning": 0,
+        "ship": 0,
+        "sold_own": 0,
+        "sold_wb": 2,
+        "status": "ok",
+        "stock": 3,
+        "to_buyers": 0,
+        "unit_factor": 1,
+        "unit_factor_confirmed": true,
+        "units_basis": "marketplace_offer_units",
+        "value": "150"
+      }
+    ],
+    "loaded": false,
+    "minimum": 5,
+    "quantity_complete": true,
+    "stuck_days": 90,
+    "totals": {
+      "ship": 0,
+      "ship_units": 0,
+      "sold_own": 0,
+      "sold_wb": 2,
+      "stock": 3,
+      "stuck": 0,
+      "stuck_units": 0,
+      "stuck_value": "0"
+    },
+    "units_basis": "marketplace_offer_units",
+    "unlinked": 0,
+    "until": "2026-11-13",
+    "updated_at": null,
+    "window": 28
+  }
+}

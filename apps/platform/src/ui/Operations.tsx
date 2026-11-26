@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { failure, QueryState, type RequestQuery } from "./RequestState";
 export { failure } from "./RequestState";
 import { p12 as t } from "../i18n/p12";
-import { date, money } from "../lib/format";
+import { date } from "../lib/format";
+import { useMoneyFormat } from "../sections/settings/display-model";
 import { Badge } from "./primitives";
 export type Row = Record<string, unknown>;
 export const record = (v: unknown): Row =>
@@ -49,6 +50,7 @@ export function Value({
   currency?: boolean;
   reason?: unknown;
 }) {
+  const money = useMoneyFormat();
   const n = numeric(value);
   return n === null ? (
     <Missing reason={reason} />

@@ -21,6 +21,7 @@ Read-only.
 from datetime import timedelta
 from statistics import median
 from sqlalchemy import select
+from . import calc_settings
 from ..models import Task, now
 from ..security import ROLES
 from ..task_transition_models import TaskTransitionFact as Transition
@@ -28,16 +29,16 @@ from ..workspace_v2_models import WorkspaceSignalRule as Rule
 from .sla import utc
 from .workspace_signals import CATALOG, source_of, owners
 
-DAYS = 30
-MIN_CLOSED = 10
-MIN_OPEN = 3
-MASS = 20
 CLOSED = ('done', 'cancelled')
 
 
 def report(db, user):
+    days = calc_settings.get(db, user['tenant_id'], 'tasks.rules_days')
+    min_closed = calc_settings.get(db, user['tenant_id'], 'tasks.min_closed')
+    min_open = calc_settings.get(db, user['tenant_id'], 'tasks.min_open')
+    mass_threshold = calc_settings.get(db, user['tenant_id'], 'tasks.mass')
     tenant, at = user['tenant_id'], now()
-    since = at-timedelta(days=DAYS)
+    since = at-timedelta(days=days)
     saved = {r.code: r for r in db.scalars(select(Rule).where(Rule.tenant_id == tenant))}
     sources = {source_of(code): code for code in CATALOG}
     people, _ = owners(db, tenant)
@@ -50,7 +51,7 @@ def report(db, user):
         if f.mode == 'domain_condition':
             key = (tasks[f.task_id].source, utc(f.event_at).replace(minute=0, second=0, microsecond=0))
             hours_of[key] = hours_of.get(key, 0)+1
-    mass = {k for k, n in hours_of.items() if n >= MASS}
+    mass = {k for k, n in hours_of.items() if n >= mass_threshold}
     rows = {code: {'open': 0, 'overdue': 0, 'high': 0, 'unassigned': 0, 'created': 0, 'closed': 0, 'by_rule': 0, 'by_people': 0,
                    'within_day': 0, 'mass': 0, 'hours': []} for code in CATALOG}
     for t in tasks.values():
@@ -77,8 +78,8 @@ def report(db, user):
         mode = rule.mode if rule else 'disabled'
         hints = []
         if mode == 'disabled': hints.append('off')
-        if r['closed'] >= MIN_CLOSED and r['within_day']*2 >= r['closed']: hints.append('jumpy')
-        if r['open'] >= MIN_OPEN and r['overdue']*2 >= r['open']: hints.append('stuck')
+        if r['closed'] >= min_closed and r['within_day']*2 >= r['closed']: hints.append('jumpy')
+        if r['open'] >= min_open and r['overdue']*2 >= r['open']: hints.append('stuck')
         hours = r.pop('hours')
         items.append({'code': code, 'name': d['name'], 'role': d['role'], 'role_name': ROLES.get(d['role'], d['role']), 'mode': mode,
                       'priority': d.get('priority', 'high'), 'days': d.get('days', 1), 'source': source_of(code),
@@ -90,4 +91,4 @@ def report(db, user):
     order = {'stuck': 0, 'jumpy': 1, 'off': 2}
     items.sort(key=lambda i: (min([order[h] for h in i['hints']] or [3]), -i['open'], -i['created'], i['code']))
     total = {k: sum(i[k] for i in items) for k in ('open', 'overdue', 'high', 'unassigned', 'created', 'closed', 'by_rule', 'by_people')}
-    return {'people': len(people), 'days': DAYS, 'min_closed': MIN_CLOSED, 'min_open': MIN_OPEN, 'mass': MASS, 'total': total, 'off': sum('off' in i['hints'] for i in items), 'items': items}
+    return {'people': len(people), 'days': days, 'min_closed': min_closed, 'min_open': min_open, 'mass': mass_threshold, 'total': total, 'off': sum('off' in i['hints'] for i in items), 'items': items}

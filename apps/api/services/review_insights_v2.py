@@ -4,6 +4,7 @@ import re
 from datetime import timedelta
 from decimal import Decimal
 from sqlalchemy import select
+from . import calc_settings
 from ..workspace_models import Review
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact
 from .marketplace_reports import today as moscow_today
@@ -30,10 +31,10 @@ PATTERNS = {
     'price': r'дорог|цен[аы]|завышен|дешевле|переплат|рубл|₽',
     'portion': r'мало[ ,.!)]|миним|маленьк|крошечн|как на картинк|как на фото|недовес|полбанки|грамм',
 }
-NEGATIVE = 3
+NEGATIVE = calc_settings.PARAMETERS['feedback.negative_rating'].default
 
 
-def themes(text, rating, safety):
+def themes(text, rating, safety, negative=NEGATIVE):
     """Complaint themes of one review; 'other' for a low rating without a known theme."""
     if rating > 4: return []
     plain = ' '+(text or '').lower().replace('ё', 'е')+' '
@@ -41,7 +42,7 @@ def themes(text, rating, safety):
     plain = re.sub(r'достоинства:.*?(?=недостатки:|комментарий:|$)', ' ', plain)
     found = [code for code in PATTERNS if re.search(PATTERNS[code], plain) or (code == 'safety' and safety)]
     if rating == 4: found = [c for c in found if c in ('safety', 'wrong_item', 'expiry', 'damaged')]
-    if not found and rating <= NEGATIVE: found = ['other']
+    if not found and rating <= negative: found = ['other']
     return found
 
 
@@ -49,15 +50,18 @@ def average(values):
     return str((Decimal(sum(values))/len(values)).quantize(Decimal('.01'))) if values else None
 
 
-def overview(db, user, days=90, min_reviews=5):
+def overview(db, user, days=None, min_reviews=None):
     tenant = user['tenant_id']
+    days = calc_settings.get(db, tenant, 'feedback.review_days') if days is None else days
+    min_reviews = calc_settings.get(db, tenant, 'feedback.min_reviews') if min_reviews is None else min_reviews
+    recent_days = calc_settings.get(db, tenant, 'feedback.recent_days')
     end = moscow_today()
-    start, recent = end-timedelta(days=days), end-timedelta(days=30)
+    start, recent = end-timedelta(days=days), end-timedelta(days=recent_days)
     accounts = {a.id: a.provider for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     days_by = {(accounts[a], s): d for a, s, d in db.execute(select(Fact.account_id, Fact.source_id, Fact.day).where(
         Fact.tenant_id == tenant, Fact.kind == 'reviews')) if a in accounts}
     _, skus, photos = catalog(db, tenant)
-    provider = {'WB': 'wb', 'Ozon': 'ozon'}
+    provider = {'WB': 'wb', 'Ozon': 'ozon', 'Яндекс Маркет': 'ym', 'YM': 'ym', 'ym': 'ym', 'wb': 'wb', 'ozon': 'ozon'}
     names = {code: (title, hint) for code, title, hint in THEMES}
     names['other'] = ('Без пояснения', 'Низкая оценка без понятной причины')
     by_theme = {code: {'code': code, 'title': names[code][0], 'hint': names[code][1], 'recent': 0, 'before': 0, 'products': {}, 'quotes': []} for code in names}
@@ -69,15 +73,17 @@ def overview(db, user, days=90, min_reviews=5):
         rows.append((day, r))
     rows.sort(key=lambda x: x[0], reverse=True)
     for day, r in rows:
+        negative = calc_settings.get(db, tenant, 'feedback.negative_rating', provider.get(r.channel))
         is_recent = day >= recent
         week = str(day-timedelta(days=day.weekday()))
         w = weeks.setdefault(week, {'week': week, 'count': 0, 'sum': 0, 'negative': 0})
-        w['count'] += 1; w['sum'] += r.rating; w['negative'] += r.rating <= NEGATIVE
+        w['count'] += 1; w['sum'] += r.rating; w['negative'] += r.rating <= negative
         if r.sku_id in skus:
             p = products.setdefault(r.sku_id, {'id': r.sku_id, 'name': skus[r.sku_id].name, 'code': skus[r.sku_id].code, 'photo_url': photos.get(r.sku_id),
-                                               'recent': [], 'before': [], 'themes': {}})
+                                               'recent': [], 'before': [], 'themes': {}, 'negative': 0})
             p['recent' if is_recent else 'before'].append(r.rating)
-        for code in themes(r.text, r.rating, r.safety_flag):
+            p['negative'] += is_recent and r.rating <= negative
+        for code in themes(r.text, r.rating, r.safety_flag, negative):
             t = by_theme[code]
             t['recent' if is_recent else 'before'] += 1
             if r.sku_id in skus:
@@ -91,7 +97,7 @@ def overview(db, user, days=90, min_reviews=5):
     for t in by_theme.values():
         if not t['recent'] and not t['before']: continue
         top = sorted(t['products'].items(), key=lambda x: -x[1])[:3]
-        theme_list.append({**t, 'before': round(t['before']*30/max(days-30, 1), 1),
+        theme_list.append({**t, 'before': round(t['before']*recent_days/max(days-recent_days, 1), 1),
                            'products': [{'id': i, 'name': skus[i].name, 'count': n} for i, n in top]})
     theme_list.sort(key=lambda t: (t['code'] != 'safety', t['code'] == 'other', -t['recent'], -t['before']))
     product_list = []
@@ -102,7 +108,7 @@ def overview(db, user, days=90, min_reviews=5):
         main = max(p['themes'].items(), key=lambda x: x[1])[0] if p['themes'] else None
         product_list.append({'id': p['id'], 'themes': p['themes'], 'name': p['name'], 'code': p['code'], 'photo_url': p['photo_url'],
                              'reviews': len(p['recent']), 'average': now_avg, 'before': was_avg, 'change': change, 'falling': falling,
-                             'negative': sum(1 for x in p['recent'] if x <= NEGATIVE),
+                             'negative': p['negative'],
                              'theme': {'code': main, 'title': names[main][0], 'count': p['themes'][main]} if main else None})
     product_list.sort(key=lambda p: (not p['falling'], Decimal(p['average'] or '6'), -p['reviews']))
     week_list = [{'week': w['week'], 'count': w['count'], 'average': str((Decimal(w['sum'])/w['count']).quantize(Decimal('.01'))), 'negative': w['negative']}

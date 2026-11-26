@@ -159,7 +159,7 @@ def advertising(db, user, window, provider='all', account_id=None, campaign_id=N
     financial = 'finance.read' in policies
     managed = accounts(db, user, ('wb', 'ozon') if provider == 'all' else (provider,), account_id)
     can_see_minus = 'ads_search.minus.write' in policies
-    week_start = window.until - timedelta(days=calc_settings.get(db, tenant, 'ads.waste_days') - 1)
+    week_start = window.until - timedelta(days=calc_settings.get(db, tenant, 'ads.waste_days', 'wb') - 1)
     fact_query = select(Fact).where(Fact.tenant_id == tenant, Fact.account_id.in_(managed), Fact.kind.in_(AD_KINDS),
         (Fact.day.between(window.since, window.until)) | Fact.kind.in_(('ozon_ads_campaigns', 'ads_cluster_list', 'ads_cluster_bids')))
     facts = defaultdict(lambda: defaultdict(list))

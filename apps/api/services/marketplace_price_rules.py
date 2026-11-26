@@ -137,7 +137,7 @@ def observations(db, offer, provider, at, limit=1):
     sale_time = Fact.raw['date' if provider == 'wb' else 'accrual_date'].as_string()
     facts = db.scalars(select(Fact).where(
         Fact.tenant_id == offer.tenant_id, Fact.account_id == offer.account_id, Fact.external_sku == offer.external_sku,
-        Fact.kind == 'sales', Fact.category == 'sale', Fact.day.between(today - timedelta(days=calc_settings.get(db, offer.tenant_id, 'prices.spp_sales_days')), today))
+        Fact.kind == 'sales', Fact.category == 'sale', Fact.day.between(today - timedelta(days=calc_settings.get(db, offer.tenant_id, 'prices.spp_sales_days', provider)), today))
         .order_by(Fact.day.desc(), sale_time.desc().nulls_last(), Fact.updated_at.desc(), Fact.id.desc()).limit(limit))
     result = []
     for fact in facts:

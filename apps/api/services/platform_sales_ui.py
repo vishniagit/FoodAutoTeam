@@ -2,16 +2,17 @@
 from datetime import date, timedelta
 from decimal import Decimal
 from sqlalchemy import select, tuple_
+from . import calc_settings
 from ..marketplace_work_models import MarketplaceFact as Fact
 from ..security import permissions
 from ..report_schemas import ReportPeriod
 from . import platform_core as core, platform_sales as base, platform_products as products, reports_v3
 
 METRICS = ['revenue', 'units', 'orders', 'returns', 'buyout_rate', 'average_price', 'drr']
-SMALL = Decimal('1000')
 
 
 def overview(db, user, window, provider='all', compare='previous_period'):
+    small = calc_settings.get(db, user['tenant_id'], 'channels.sales_small_base', provider)
     data = base.overview(db, user, window, provider, compare, metrics=METRICS)
     for point in data['daily']:
         point['metrics'] = {k: v for k, v in point['metrics'].items() if k in {'revenue', 'units', 'orders', 'returns'}}
@@ -20,23 +21,24 @@ def overview(db, user, window, provider='all', compare='previous_period'):
     for channel in data['providers']:
         value = channel['current']['revenue']['value']
         channel['share'] = core.measure((Decimal(value)*100/total).quantize(Decimal('.01'))
-            if value is not None and total is not None and total >= SMALL else None,
+            if value is not None and total is not None and total >= small else None,
             reason='нет данных: доля скрыта при неполной выручке или базе меньше 1 000 ₽')
     previous = (data['previous'] or {}).get('revenue', {}).get('value')
-    data['small_base'] = previous is not None and abs(Decimal(previous)) < SMALL
+    data['small_base'] = previous is not None and abs(Decimal(previous)) < small
     for key, cell in data['delta_pct'].items():
         old = (data['previous'] or {}).get(key, {}).get('value')
-        threshold = SMALL if key in {'revenue', 'average_price'} else Decimal(100)
+        threshold = small if key in {'revenue', 'average_price'} else Decimal(100)
         if old is None or abs(Decimal(old)) < threshold:
             data['delta_pct'][key] = core.measure(reason='нет данных: малая или отсутствующая база сравнения; доступно абсолютное изменение')
     return data
 
 
 def trends(db, user, window, provider='all', compare='previous_period'):
+    count = calc_settings.get(db, user['tenant_id'], 'trends.top', provider)
     old_window = reports_v3.previous_period(window, compare)
     rows = products.movers(db,user,window,provider,revenue_metric='revenue',compare=compare) if old_window else []
-    growing = sorted((r for r in rows if r['delta']['value'] is not None and Decimal(r['delta']['value'])>0),key=lambda r:-Decimal(r['delta']['value']))[:10]
-    falling = sorted((r for r in rows if r['delta']['value'] is not None and Decimal(r['delta']['value'])<0),key=lambda r:Decimal(r['delta']['value']))[:10]
+    growing = sorted((r for r in rows if r['delta']['value'] is not None and Decimal(r['delta']['value'])>0),key=lambda r:-Decimal(r['delta']['value']))[:count]
+    falling = sorted((r for r in rows if r['delta']['value'] is not None and Decimal(r['delta']['value'])<0),key=lambda r:Decimal(r['delta']['value']))[:count]
     def breakdown(dimensions):
         rows=core.aggregate(db,user,window,dimensions,provider,metrics=['revenue','units'])[0]
         if old_window:
@@ -233,7 +235,7 @@ def price_effects(db, user, window, provider, *, sku_id=None, evidence=False):
                 before=core.measure(r['price_before']), after=core.measure(r['price_after']),
                 units_change=core.measure(r['units_change'] if Decimal(r.get('units_before') or 0) >= 100 else None,
                     reason='нет данных: мало наблюдений или база продаж меньше 100 шт.'),
-                revenue_change=core.measure(r['revenue_change'] if Decimal(r.get('revenue_before') or 0) >= SMALL else None,
+                revenue_change=core.measure(r['revenue_change'] if Decimal(r.get('revenue_before') or 0) >= calc_settings.get(db, user['tenant_id'], 'channels.sales_small_base', r['provider']) else None,
                     reason='нет данных: мало наблюдений или база выручки меньше 1 000 ₽'),
                 **({'evidence': r['evidence']} if evidence else {}),
                 conclusion=' '.join(str((r.get('conclusion') or {}).get(k) or '') for k in ('title', 'text'))))
@@ -241,6 +243,7 @@ def price_effects(db, user, window, provider, *, sku_id=None, evidence=False):
 
 
 def finance_ads(db, user, window, provider):
+    small = calc_settings.get(db, user['tenant_id'], 'channels.sales_small_base', provider)
     """Ad spend per SKU from marketplace finance charges, when campaign statistics are not loaded (Ozon, ЯМ)."""
     from ..models import SKU
     rows, totals = core.aggregate(db, user, window, ['sku'], provider, metrics=['ads', 'revenue'])
@@ -249,7 +252,7 @@ def finance_ads(db, user, window, provider):
     absent = core.measure(reason='нет данных: показы, клики и заказы рекламы приходят только из статистики кампаний')
     def drr(spend, revenue):
         s, r = spend.get('value'), revenue.get('value')
-        return core.redact(user, core.measure((Decimal(s)*100/Decimal(r)).quantize(Decimal('.01')) if s is not None and r not in (None,) and Decimal(r) >= SMALL else None,
+        return core.redact(user, core.measure((Decimal(s)*100/Decimal(r)).quantize(Decimal('.01')) if s is not None and r not in (None,) and Decimal(r) >= small else None,
                                                reason='нет данных: неполная или малая база выручки меньше 1 000 ₽'))
     items = []
     for r in rows:
@@ -265,6 +268,7 @@ def finance_ads(db, user, window, provider):
 
 
 def ads(db, user, window, provider='all'):
+    small = calc_settings.get(db, user['tenant_id'], 'channels.sales_small_base', provider)
     from . import ads_v2
     if provider in ('ozon', 'ym'):
         fallback = finance_ads(db, user, window, provider)
@@ -288,7 +292,7 @@ def ads(db, user, window, provider='all'):
         row['drr'] = core.redact(user, core.measure(source.get('drr_ads')))
     for row in [data['summary'], *data['items'], *data['campaigns']]:
         revenue = row.get('revenue', {}).get('value')
-        if revenue is None or Decimal(revenue) < SMALL:
+        if revenue is None or Decimal(revenue) < small:
             row['drr'] = core.redact(user, core.measure(reason='нет данных: неполная или малая база выручки меньше 1 000 ₽'))
     # MS3 loads Ozon Performance itself; the note only says where each marketplace's numbers come from.
     note = {'wb': 'ДРР кампаний использует атрибутированную выручку.',

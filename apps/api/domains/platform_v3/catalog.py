@@ -82,16 +82,45 @@ class StatusChange(BaseModel):
     resume_on: date | None = None
 
 
-@router.get('/status-reasons')
-def status_reasons(user=Depends(require('catalog.read'))):
-    return {'reasons': [{'id': k, 'label': v} for k, v in sku_lifecycle.REASONS.items()],
+class StatusReason(BaseModel):
+    id: str
+    label: str
+    action: Literal['paused', 'archived'] | None
+    resume_days: int | None
+    hidden: bool
+    system: bool
+
+
+class ChoiceLabel(BaseModel):
+    id: str
+    label: str
+
+
+class StatusReasons(BaseModel):
+    reasons: list[StatusReason]
+    statuses: list[ChoiceLabel]
+
+
+@router.get('/status-reasons', response_model=StatusReasons)
+def status_reasons(include_hidden: bool = False, user=Depends(require('catalog.read')), db=Depends(db_session)):
+    if include_hidden:
+        from .calculations import calc_writer
+        calc_writer(user)
+    entries = sku_lifecycle.reasons(db, user['tenant_id']).values()
+    return {'reasons': [entry for entry in entries if include_hidden or not entry['hidden']],
             'statuses': [{'id': k, 'label': v} for k, v in sku_lifecycle.LABELS.items()]}
 
 
 @router.post('/status')
 def change_status(body: StatusChange, user=Depends(require('catalog.write')), db=Depends(db_session)):
     """Switch products off (pause / archive with a reason) or back on, in bulk."""
-    result = sku_lifecycle.change(db, user, body.ids, body.status, body.reason, body.note, body.resume_on)
+    resume_on = body.resume_on
+    if body.status == 'paused' and 'resume_on' not in body.model_fields_set:
+        from datetime import timedelta
+        rule = sku_lifecycle.reasons(db, user['tenant_id']).get(body.reason, {})
+        if rule.get('resume_days') is not None:
+            resume_on = sku_lifecycle.today() + timedelta(days=rule['resume_days'])
+    result = sku_lifecycle.change(db, user, body.ids, body.status, body.reason, body.note, resume_on)
     db.commit()
     return result
 
@@ -103,7 +132,7 @@ def status_history(identity: str, user=Depends(require('catalog.read')), db=Depe
 
 
 @router.get('/switch-off-candidates')
-def switch_off_candidates(days: int = Query(60, ge=14, le=365), user=Depends(require('catalog.read')), db=Depends(db_session)):
+def switch_off_candidates(days: int | None = Query(None, ge=1, le=365), user=Depends(require('catalog.read')), db=Depends(db_session)):
     """«Кандидаты на вывод»: no sales for N days and no stock; paused products due back."""
     return sku_lifecycle.candidates(db, user['tenant_id'], days)
 

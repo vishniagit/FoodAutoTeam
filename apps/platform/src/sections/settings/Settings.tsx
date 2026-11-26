@@ -1,5 +1,6 @@
 import AttentionThresholds from "./AttentionThresholds";
 import CalculationSettings from "./CalculationSettings";
+import DisplayPreferences from "./DisplayPreferences";
 import { calculations } from "./calculation-copy";
 import { explainCopy } from "../../explain/copy";
 import TaskTelegram from "./TaskTelegram";
@@ -116,7 +117,7 @@ export default function Settings({
                   ) : value === "fields" ? (
                     <CustomFieldSettings me={me} />
                   ) : value === "profile" ? (
-                    <Card title={t.settingsTabs.profile}>{profile}</Card>
+                    <><Card title={t.settingsTabs.profile}>{profile}</Card><DisplayPreferences /></>
                   ) : value === "calendar" ? (
                     <BusinessCalendar />
                   ) : value === "users" ? (

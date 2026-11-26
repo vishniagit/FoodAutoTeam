@@ -1,3 +1,4 @@
+import { useMoneyFormat } from "../settings/display-model";
 import { TableRows } from "../../ui/TableRows";
 import { AnimatedNumber } from "../../ui/AnimatedNumber";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -5,7 +6,7 @@ import { api } from "../../api/client";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { Badge, EmptyState } from "../../ui/primitives";
-import { date, money, formatPct } from "../../lib/format";
+import { date, formatPct } from "../../lib/format";
 import { f } from "./copy";
 import { errorMessage, list, number, record, response, text, type Data } from "./model";
 import { QueryState, type RequestQuery } from "../../ui/RequestState";
@@ -56,6 +57,7 @@ export function Value({
   reason?: string;
   percent?: boolean;
 }) {
+  const money = useMoneyFormat();
   const n = number(value);
   return (
     <span

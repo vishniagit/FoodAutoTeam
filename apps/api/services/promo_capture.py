@@ -39,10 +39,10 @@ def prepare(db, stream, account, at):
     sides, waiting = [], []
     interval = stream.interval_minutes
     if account.provider == 'ozon':
-        hours = calc_settings.get(db, account.tenant_id, 'prices.ozon_promo_hours')
+        hours = calc_settings.get(db, account.tenant_id, 'prices.ozon_promo_hours', account.provider)
         # An explicitly slower synchronization schedule remains authoritative.
         interval = max(interval, hours * 60)
-    days = calc_settings.get(db, account.tenant_id, 'prices.wb_promo_days') if account.provider == 'wb' else None
+    days = calc_settings.get(db, account.tenant_id, 'prices.wb_promo_days', account.provider) if account.provider == 'wb' else None
     for fact in promo_facts(db, account):
         raw = fact.raw or {}
         start, end = dates(raw)

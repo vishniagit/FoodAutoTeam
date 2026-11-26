@@ -80,6 +80,7 @@ class Me(BaseModel):
     domain_roles: dict[str, list[str]]
     available_roles: dict[str, str]
     prefs: Prefs
+    display_settings: dict[str, str] = Field(default_factory=dict)
 
 
 class User(BaseModel):

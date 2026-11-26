@@ -1,4 +1,5 @@
 """P15 catalog orchestration. No marketplace transports or new tables."""
+from . import product_policy_defaults
 from ..security import effective_roles
 import base64
 from datetime import timezone, timedelta
@@ -99,7 +100,7 @@ def create_from_offer(db, user, identity, body):
         raise HTTPException(409, 'Предложение уже изменилось. Обновите список')
     # An existing marketplace offer enters the working catalog, as in the
     # established assortment importer; this does not publish a marketplace card.
-    sku = SKU(id=str(uuid4()), tenant_id=user['tenant_id'], status='active', **body.product.model_dump())
+    sku = product_policy_defaults.initialize(db, SKU(id=str(uuid4()), tenant_id=user['tenant_id'], status='active', **body.product.model_dump()))
     try:
         db.add(sku)
         db.flush()

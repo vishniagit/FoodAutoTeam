@@ -1,5 +1,6 @@
 """Task queue: what is overdue, due today, this week or later, with the product
 and the screen each task is about, and the task's own history."""
+from . import calc_settings
 from ..security import effective_roles
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -17,7 +18,6 @@ from .workload_v2 import source_name
 ZONE = ZoneInfo('Europe/Moscow')
 ACTIVE = ('open', 'in_progress', 'waiting')
 CLOSED = ('done', 'cancelled')
-CLOSED_DAYS = 30
 LIMIT = 300
 BUCKETS = ('overdue', 'today', 'week', 'later')
 NEXT = {'open': 'in_progress', 'in_progress': 'done'}
@@ -160,8 +160,9 @@ def closing(db, tenant, tasks, items):
 def queue(db, user, *, closed=False, scope='team', limit=LIMIT, q='', role='', source='', status='', view='', sort='due'):
     at = utc(now())
     query = query_visible_tasks(user)
+    closed_days = calc_settings.get(db, user['tenant_id'], 'tasks.closed_days')
     if closed:
-        query = query.where(Task.status.in_(CLOSED), Task.updated_at >= at-timedelta(days=CLOSED_DAYS)).order_by(Task.updated_at.desc())
+        query = query.where(Task.status.in_(CLOSED), Task.updated_at >= at-timedelta(days=closed_days)).order_by(Task.updated_at.desc())
     else:
         query = query.where(Task.status.in_(ACTIVE)).order_by(Task.due_at, Task.id)
     if scope == 'mine':
@@ -192,7 +193,7 @@ def queue(db, user, *, closed=False, scope='team', limit=LIMIT, q='', role='', s
     buckets = dict.fromkeys(BUCKETS, 0)
     for due in deadlines:
         if due is not None: buckets[due_bucket(due, at)] += 1
-    return {'items': items, 'closed': closed, 'more': more, 'closed_days': CLOSED_DAYS,
+    return {'items': items, 'closed': closed, 'more': more, 'closed_days': closed_days,
             'total': total, 'scope': scope,
             'buckets': buckets,
             'roles': [{'key':key,'name':ROLES.get(key,key),'count':count} for key,count in db.execute(query.order_by(None).with_only_columns(Task.role,func.count()).group_by(Task.role))], 'sources': [{'key':key,'name':'Поставлена вручную' if key=='manual' else source_name(key),'count':count} for key,count in db.execute(query.order_by(None).with_only_columns(Task.source,func.count()).group_by(Task.source))]}
@@ -299,7 +300,9 @@ def reschedule(db, user, task, due_on, version):
     log(db, user, 'task.due_changed', {'id': task.id, 'before': before.isoformat() if before else None, 'after': due_on.isoformat()})
 
 
-def for_product(db, user, sku_id, days=90, shown=10):
+def for_product(db, user, sku_id, days=None, shown=None):
+    days = calc_settings.get(db, user['tenant_id'], 'tasks.product_days') if days is None else days
+    shown = calc_settings.get(db, user['tenant_id'], 'tasks.product_top') if shown is None else shown
     """Open tasks about a product and those closed lately: its reference starts with
     the product id, or names one of its cards or reviews."""
     tenant, at = user['tenant_id'], utc(now())

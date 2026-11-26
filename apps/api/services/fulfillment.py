@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import delete, select
 
+from . import product_policy_defaults
 from ..models import Audit, SKU
 from ..warehouse_stock_models import FulfillmentDecision as Decision
 from ..workspace_models import BundleComponent, ProductLink
@@ -69,8 +70,8 @@ def create_product(db, user, code, name, is_component=True, *, ean=None, audit_c
     guard_codes(db, user['tenant_id'], [code])
     if catalog_codes.resolve(db, user['tenant_id'], code):
         raise HTTPException(409, 'Такой код товара уже существует')
-    sku = SKU(tenant_id=user['tenant_id'], code=code, name=name, category='Компоненты' if is_component else '',
-        is_component=is_component, ean=ean, stock=0, price=0, cost=0, status='active')
+    sku = product_policy_defaults.initialize(db, SKU(tenant_id=user['tenant_id'], code=code, name=name, category='Компоненты' if is_component else '',
+        is_component=is_component, ean=ean, stock=0, price=0, cost=0, status='active'))
     db.add(sku); db.flush()
     log(db, user, 'fulfillment.product_created', {'sku_id': sku.id, 'code': code, 'is_component': is_component,
         'cost_reason': 'Себестоимость не задана; закупка требует заполненных условий', **(audit_context or {})})

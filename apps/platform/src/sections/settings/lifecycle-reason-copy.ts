@@ -1,0 +1,16 @@
+export const lifecycleReasonCopy = {
+  title: "Причины отключения товара",
+  add: "Добавить причину",
+  edit: "Изменить причину",
+  editLabel: (label: string) => `Изменить причину «${label}»`,
+  hint: "Код причины сохраняется в истории. Используйте строчные латинские буквы, цифры и подчёркивания.",
+  code: "Код причины",
+  label: "Подпись причины",
+  defaultAction: "Действие по умолчанию",
+  defaultDays: "Вернуть через, дн.",
+  days: (value: number) => `${value} дн.`,
+  actions: { paused: "Пауза", archived: "Архив" },
+  hide: "Скрыть из списка причин",
+  hidden: "Скрыта",
+  visible: "Видна",
+};

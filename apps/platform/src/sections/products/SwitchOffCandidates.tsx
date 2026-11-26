@@ -1,3 +1,4 @@
+import { ParameterLink } from "../settings/ParameterLink";
 import { useState } from "react";
 import type { Me } from "../../shell/model";
 import { Button, Checkbox } from "../../ui/primitives";
@@ -29,7 +30,7 @@ export function SwitchOffCandidates({ me }: { me: Me }) {
     setSelected([]);
   };
   return (
-    <section className="sku-candidates" aria-label={s.candidates}>
+    <section className="sku-candidates" id="switch-off-candidates" aria-label={s.candidates}>
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -43,7 +44,9 @@ export function SwitchOffCandidates({ me }: { me: Me }) {
           </span>
         </summary>
         <div className="sku-candidate-content">
-          <p className="muted">{s.candidatesHint}</p>
+          {query.data && <p className="muted">
+            {s.candidatesHint(query.data.days)} <ParameterLink parameter="catalog.idle_days" label={s.candidates} />
+          </p>}
           {query.data && !idle.length && <p>{s.idleEmpty}</p>}
           {idle.map((row) => (
             <div className="sku-candidate-row" key={row.id}>

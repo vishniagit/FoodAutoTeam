@@ -836,7 +836,7 @@ function ProductStatusHeader({
       <StatusBadge
         product={product}
         reason={
-          reasons.data?.find((r) => r.id === product.status_reason)?.label
+          product.status_reason_label ?? reasons.data?.find((r) => r.id === product.status_reason)?.label
         }
       />
       <StatusActions target={product} me={me} />
@@ -854,7 +854,7 @@ function ProductPauseBanner({
   return (
     <PauseBanner
       product={product}
-      reason={reasons.data?.find((r) => r.id === product.status_reason)?.label}
+      reason={product.status_reason_label ?? reasons.data?.find((r) => r.id === product.status_reason)?.label}
     />
   );
 }

@@ -89,6 +89,11 @@ export function SwitchOffDialog({
     </Dialog>
   );
 }
+function nextDay(days: number) {
+  const value = new Date(moscowToday() + "T00:00:00Z");
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
 function SwitchOffForm({
   targets,
   me,
@@ -169,10 +174,14 @@ function SwitchOffForm({
         />
         <Select
           label={s.reason}
-          value={form.reason || "__choose"}
-          onChange={(reason) =>
-            patch({ reason: reason === "__choose" ? "" : reason })
-          }
+          value={reasons.data?.some(row => row.id === form.reason) ? form.reason : "__choose"}
+          onChange={(reason) => {
+            const choice = reasons.data?.find(row => row.id === reason);
+            const status = choice?.action ?? form.status;
+            const resume_on = status === "paused" && choice?.resume_days != null
+              ? nextDay(choice.resume_days) : status === "paused" ? form.resume_on : "";
+            patch({ status, reason: choice?.id ?? "", resume_on });
+          }}
           options={[
             { value: "__choose", label: s.chooseReason },
             ...(reasons.data?.map((r) => ({ value: r.id, label: r.label })) ??

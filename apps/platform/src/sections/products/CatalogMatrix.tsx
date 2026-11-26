@@ -1,3 +1,4 @@
+import { matrixFormatCopy } from "../settings/matrix-format-copy";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -509,6 +510,12 @@ function ImportPreview({
       }}
     >
       <div className="stack">
+        {!!preview.header_matches?.length && <details open>
+          <summary>{matrixFormatCopy.headerMatches}</summary>
+          <ul>{preview.header_matches.map(match => <li key={`${match.sheet}/${match.field}`}>
+            {matrixFormatCopy.sheets[match.sheet]} · {match.header} → {match.canonical}
+          </li>)}</ul>
+        </details>}
         {!preview.items.length && <p>{t.noIssues}</p>}
         {matrixGroups.map((kind) => {
           const items = preview.items.filter((item) => item.kind === kind);

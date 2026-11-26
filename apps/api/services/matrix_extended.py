@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from . import product_policy_defaults
 from ..models import SKU
 from ..food_models import FoodSpecification
 from ..workspace_models import QualityDocument, ImportBatch, ProductLink
@@ -122,7 +123,7 @@ def apply_rows(body, user, db):
                 facts=row['facts']; sku=by_id.get(selection.sku_id)
                 if selection.mode=='create':
                     if not row['product']: raise HTTPException(422,'Не заполнены обязательные поля нового товара')
-                    sku=SKU(tenant_id=user['tenant_id'],**row['product'].model_dump()); db.add(sku);db.flush()
+                    sku=product_policy_defaults.initialize(db, SKU(tenant_id=user['tenant_id'],**row['product'].model_dump())); db.add(sku);db.flush()
                     emit(db,user['tenant_id'],'sku.created',{'sku_id':sku.id,'code':sku.code})
                 else:
                     if not sku: raise HTTPException(404,'Товар не найден')

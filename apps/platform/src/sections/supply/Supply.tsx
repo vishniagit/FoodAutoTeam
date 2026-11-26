@@ -1,3 +1,7 @@
+import { calculationValues, useCalculationSettings } from "../settings/calculation-model";
+import { displayFilters, useDisplaySettings } from "../settings/display-model";
+import { calculations as parameters } from "../settings/calculation-copy";
+import { ParameterLink } from "../settings/ParameterLink";
 import type { components as ApiComponents } from "../../api/schema";
 import { LossValue, lossHint, lossRequest } from "../products/LostRevenue";
 import { ms1 } from "../../i18n/ms1";
@@ -118,11 +122,19 @@ export default function Supply({
   const [group, setGroup] = useScreenState<MarketplaceGroup>("group", () =>
     legacy ? legacy.group : marketplaceGroup(params.get("group")),
   );
+  const defaultDisplay = displayFilters(useDisplaySettings());
   const [search, setSearch] = useScreenState("search", () => params.get("q") ?? ""),
     [provider, setProvider] = useState<"all" | "wb" | "ozon" | "ym">(() =>
-      legacy ? legacy.provider : marketplaceProvider(params.get("provider")),
+      legacy ? legacy.provider : marketplaceProvider(params.get("provider") ?? defaultDisplay.provider),
     ),
-    [days, setDays] = useState(() => ["14", "28", "42"].includes(params.get("days") ?? "") ? params.get("days")! : "28");
+    [selectedDays, setDays] = useState(() => params.get("days") ?? "");
+  const wbProductStock = tab === "marketplace" && group === "products" && provider !== "ozon" && provider !== "ym";
+  const settings = useCalculationSettings(wbProductStock);
+  const configured = calculationValues(settings.data, "wb")["stock.wb_ship_days"];
+  const customDays = wbProductStock && typeof configured === "number" ? String(configured) : "28";
+  const daysOptions = t.daysOptions.some(option => option.value === customDays) ? [...t.daysOptions] :
+    [...t.daysOptions, { value: customDays, label: parameters.horizon(Number(customDays)) }];
+  const days = daysOptions.some(option => option.value === selectedDays) ? selectedDays : customDays;
   return (
     <div className="p12-supply stack dashboard-gap">
       {!allowed.includes("replenishment") && (
@@ -198,7 +210,7 @@ export default function Supply({
           <Select
             label={t.horizon}
             value={days}
-            options={[...t.daysOptions]}
+            options={daysOptions}
             onChange={setDays}
           />
         )}
@@ -290,7 +302,8 @@ function SupplyView({
     registryState.save({
       supplyFilters: { ...registryState.state.supplyFilters, ending },
     });
-  const period = params.get("period") ?? "30d";
+  const displayPrefs = displayFilters(useDisplaySettings());
+  const period = params.get("period") ?? displayPrefs.period ?? "30d";
   const query = useQuery({
     queryKey: [...supplyKey, tab, provider, days, period, threshold],
     queryFn: ({ signal }) => load(tab, provider, days, signal, period, threshold),
@@ -310,7 +323,10 @@ function SupplyView({
   const allRows = rows(data.items ?? data.products);
   const finance = me.permissions.includes("finance.read");
   const lossSummary = data.lost_revenue as ApiComponents["schemas"]["LostRevenueSummary"] | undefined;
-  const lossLabel = finance ? ms1.lost28 : ms1.lostUnits;
+  const lossDays = lossSummary?.period
+    ? Math.round((Date.parse(lossSummary.period.until) - Date.parse(lossSummary.period.since)) / 86_400_000) + 1
+    : null;
+  const lossLabel = finance ? lossDays === 28 || lossDays == null ? ms1.lost28 : parameters.lost(lossDays) : ms1.lostUnits;
   const scope = allRows.filter(
     (r) => provider === "all" || !r.provider || r.provider === provider,
   );
@@ -460,7 +476,7 @@ function SupplyView({
           meta: { numeric: true },
           cell: ({ row: { original: r } }) => <LossValue finance={finance}
             value={r.lost_revenue as ApiComponents["schemas"]["LostRevenue"] | undefined}
-            request={lossRequest(lossSummary?.period, { surface: "supply", sku: text(r.id) })} />,
+            request={lossRequest(lossSummary?.period, { surface: "supply", sku: text(r.id), provider })} />,
         },
         {
           id: "incoming",
@@ -789,9 +805,10 @@ function SupplyView({
                   />
                 }
               />
-              {lossSummary && <Kpi label={lossLabel} hint={lossHint(lossSummary.total, finance)}
+              {lossSummary && <Kpi label={lossLabel} hint={<>{lossHint(lossSummary.total, finance)}{" "}
+                <ParameterLink parameter="products.lost_days" label={lossLabel} /></>}
                 explain={finance && lossSummary.total.amount.value != null
-                  ? lossRequest(lossSummary.period, { surface: "supply" }) : undefined}
+                  ? lossRequest(lossSummary.period, { surface: "supply", provider }) : undefined}
                 attention={kpiAttention(lossSummary.total.attention)}
                 value={<LossValue value={lossSummary.total} finance={finance} marked={false} />} />}
               <Kpi
@@ -852,7 +869,7 @@ function SupplyView({
               <Button aria-pressed={ending} onClick={() => setEnding(!ending)}>
                 {a7.ending(stockoutDays)}
               </Button>
-              <p className="muted">{a7.endingHint}</p>
+              <p className="muted">{a7.endingHint} <ParameterLink parameter="supply.stockout_days" label={a7.ending(stockoutDays)} /></p>
               {me.permissions.includes("sales.read") && me.permissions.includes("catalog.read") && (
                 <ScreenBlock id="forecast" title={layoutCopy.forecast}>
                   <ForecastSummary period={period} provider={provider} />
@@ -883,7 +900,10 @@ function SupplyView({
               )}
             </>
           )}
-          {tab === "stuck" && <p className="muted">{t.valueHint}</p>}
+          {tab === "stuck" && <p className="muted">
+            {numeric(data.price_days) != null ? parameters.window(numeric(data.price_days)!) : t.valueHint}{" "}
+            <ParameterLink parameter="stock.stuck_price_days" label={t.valueHint} />
+          </p>}
           {data.has_more === true && <p role="status">{t.partialList}</p>}
           {["stock", "turnover"].includes(tab) && (
             <ScreenBlock id="chart" title={chartCopy.stock}>

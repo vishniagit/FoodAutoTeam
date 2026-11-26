@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import load_only
 from sqlalchemy.exc import IntegrityError
+from ..services import product_policy_defaults
 from ..models import SKU
 from ..workspace_models import ImportBatch, IntegrationAccount, ProductLink
 from ..security import db_session, require, permissions
@@ -219,7 +220,7 @@ def apply(body: Apply, user=Depends(require('catalog.write')), db=Depends(db_ses
         else:
             if selection.sku_id is not None or selection.sku_version is not None or row['product'] is None: raise HTTPException(422, 'Для нового SKU нужны валидные факты и отсутствие ссылки на существующий SKU')
             if row['product'].code in by_code: raise HTTPException(409, 'Артикул уже существует; выберите существующий SKU')
-            sku = SKU(tenant_id=user['tenant_id'], **row['product'].model_dump())
+            sku = product_policy_defaults.initialize(db, SKU(tenant_id=user['tenant_id'], **row['product'].model_dump()))
         for link in row['links']:
             identity = (selection.sku_id or row['product'].code, link['system'], link['account_id'])
             if identity in targets: raise HTTPException(422, 'Несколько строк предлагают связь одного SKU с кабинетом')

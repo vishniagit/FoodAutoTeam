@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 from decimal import Decimal, ROUND_CEILING
 from sqlalchemy import select, update, or_, and_, func
 from sqlalchemy.orm import Session
+from . import calc_settings
 from ..models import SKU, Task, now
 from ..workspace_v2_models import WorkspaceSignalRule as Rule
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceJob as Job
@@ -39,22 +40,16 @@ CATALOG = {
 # week. A rule raises the priority of a single case that is worse than usual
 # (see the high marks below); the open task follows when the case changes.
 # Rule S2: a product selling about one a day or more is high priority.
-S2_HIGH=30
 # Rule S3: a drop of half or more is high priority.
-S3_HIGH=50
 # Rule S7: an average under 4 stars is high priority.
-S7_HIGH=Decimal(4)
 
 # A task a person closed is not set again at once while the case lasts: after
 # «done» the marketplace data needs time to catch up (the rule's own working
 # days), after «cancelled» the person decided it is not worth doing (14 days).
-QUIET_CANCELLED=14
 
 # Rule S16: kinds of Ozon stock that need the seller, most urgent first.
 STUCK_KINDS=('expiring','return','defect','docs','blocked')
-STUCK_MIN=5
 # Rule S17 looks at price rises of the last six weeks.
-PRICE_WEEKS=6
 
 
 def validated_config(code, values):
@@ -125,7 +120,7 @@ def candidates(db,rule,instant):
                 ref=sku_id+':'+a;known.add(ref)
                 # Products sold a few times a month are not worth a task.
                 if stock==0 and sold>={**CATALOG['S2']['config'],**rule.config}['min_sold'] and not own.get((sku_id,a)):
-                    active[ref]=(f'Нет в наличии на {accounts[a].provider.upper()}: {names[sku_id]}. Продано {sold} шт. за 30 дней','high' if sold>=S2_HIGH else None)
+                    active[ref]=(f'Нет в наличии на {accounts[a].provider.upper()}: {names[sku_id]}. Продано {sold} шт. за 30 дней','high' if sold>=calc_settings.get(db, tenant, 'trends.s2_high', accounts[a].provider) else None)
         if code=='S1':
             # One buyer task for the whole list: the order is assembled on the
             # supply page, not product by product.
@@ -175,7 +170,7 @@ def candidates(db,rule,instant):
         for p in data['items']:
             if not p.get('quantity_complete', True):continue
             kinds={k:u for k,u in p['kinds'].items() if k in STUCK_KINDS}
-            if not fresh or sum(kinds.values())<STUCK_MIN:continue
+            if not fresh or sum(kinds.values())<calc_settings.get(db, tenant, 'trends.stuck_min', 'ozon'):continue
             parts=', '.join(f'{names[k].lower()} — {u} шт.' for k,u in sorted(kinds.items(),key=lambda x:STUCK_KINDS.index(x[0])))
             active[p['id']]=(f'Проблемный запас Ozon: {p["name"]}. {parts[0].upper()+parts[1:]} {advice[main_kind(kinds)]}','high' if 'expiring' in kinds else None)
     elif code=='S17':
@@ -185,13 +180,14 @@ def candidates(db,rule,instant):
         from .price_effect_v2 import report
         from .marketplace_reports import today as moscow_today
         drop={**CATALOG['S17']['config'],**rule.config}['drop_percent']
-        since=str(moscow_today()-timedelta(days=PRICE_WEEKS*7))
         providers={a.provider for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
         known.update(f'{s}:{p}' for s in db.scalars(select(SKU.id).where(SKU.tenant_id==tenant)) for p in providers)
         for m in report(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})['items']:
+            price_weeks = calc_settings.get(db, tenant, 'trends.price_weeks', m['provider'])
+            since = str(moscow_today()-timedelta(weeks=price_weeks))
             if m['week']<since or m['price_change']<=0 or m['versus_market'] is None or m['versus_market']>-drop:continue
             # Buyers did not see the rise (the marketplace's discount absorbed it): the price is not the cause.
-            if m['buyer_change'] is not None and m['buyer_change']<2:continue
+            if m['buyer_change'] is not None and m['buyer_change']<calc_settings.get(db, tenant, 'trends.price_buyer_change', m['provider']):continue
             ref=f'{m["id"]}:{m["provider"]}'
             if ref in active:continue
             ru=lambda v:f'{abs(v):g}'.replace('.',',')
@@ -212,12 +208,14 @@ def candidates(db,rule,instant):
         from .review_insights_v2 import overview, THEMES
         titles={c:t for c,t,_ in THEMES}
         data=overview(db,{'tenant_id':tenant},min_reviews={**CATALOG['S7']['config'],**rule.config}['min_reviews'])
+        recent_days = calc_settings.get(db, tenant, 'feedback.recent_days')
+        high_rating = calc_settings.get(db, tenant, 'trends.s7_high')
         for p in data['products']:
             known.add(p['id'])
             if not p['falling']:continue
             top=sorted(((n,c) for c,n in p['themes'].items() if c in titles),reverse=True)[:2]
             why=('Жалобы: '+', '.join(f'{titles[c].lower()} — {n}' for n,c in top)) if top else 'Явной жалобы нет — прочитайте отзывы'
-            active[p['id']]=(f'Падает оценка: {p["name"]}. {p["average"].replace(".",",")} ★ за 30 дней, было {p["before"].replace(".",",")} ({p["reviews"]} отз.). {why}','high' if Decimal(p['average'])<S7_HIGH else None)
+            active[p['id']]=(f'Падает оценка: {p["name"]}. {p["average"].replace(".",",")} ★ за {recent_days} дней, было {p["before"].replace(".",",")} ({p["reviews"]} отз.). {why}','high' if Decimal(p['average'])<high_rating else None)
     elif code=='S9':
         # Compliance problems always; missing photos or description only on cards that sell.
         from .content_v2 import audit
@@ -324,7 +322,7 @@ def drops(db,rule,skus,today):
     causes=drop_causes(db,{'tenant_id':rule.tenant_id,'roles':[],'id':'system:workspace-signals'},[{'id':k,'channels':v[4]} for k,v in found.items()])
     for sku_id,(percent,after,before,parts,_) in found.items():
         hint=('Возможно: '+'; '.join(causes.get(sku_id))) if causes.get(sku_id) else 'Явной причины в данных нет — проверьте рекламу и позиции в поиске'
-        active[sku_id]=(f'Продажи упали на {percent} %: {names[sku_id]}. За неделю {after} шт., обычно {round(before)} ({", ".join(parts)}). {hint}','high' if percent>=S3_HIGH else None)
+        active[sku_id]=(f'Продажи упали на {percent} %: {names[sku_id]}. За неделю {after} шт., обычно {round(before)} ({", ".join(parts)}). {hint}','high' if percent>=calc_settings.get(db, rule.tenant_id, 'trends.s3_high') else None)
     return active,known
 
 
@@ -344,10 +342,11 @@ def urgency(code,value):
 def quiet(db,tenant,source,days,instant):
     """References whose last task a person closed recently: {ref: until}."""
     out={}
-    since=utc(instant)-timedelta(days=max(QUIET_CANCELLED,days))
+    quiet_cancelled = calc_settings.get(db, tenant, 'trends.quiet_cancelled')
+    since=utc(instant)-timedelta(days=max(quiet_cancelled,days))
     for ref,status,at in db.execute(select(Task.object_ref,Transition.to_status,Transition.event_at).join(Transition,and_(Transition.task_id==Task.id,Transition.tenant_id==Task.tenant_id)).where(
             Task.tenant_id==tenant,Task.source==source,Transition.to_status.in_(('done','cancelled')),Transition.mode.not_in(('domain_condition','rule')),Transition.event_at>=since)):
-        until=utc(at)+timedelta(days=QUIET_CANCELLED if status=='cancelled' else max(1,days))
+        until=utc(at)+timedelta(days=quiet_cancelled if status=='cancelled' else max(1,days))
         if until>utc(instant) and until>out.get(ref,until-timedelta(seconds=1)):out[ref]=until
     return out
 

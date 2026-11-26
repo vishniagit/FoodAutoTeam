@@ -309,6 +309,8 @@ class ProductItem(ProductRef):
     brand: str
     status: str
     status_reason: str | None = None
+    status_reason_label: str | None = None
+    marketplace_names: dict[str, list[str]] = Field(default_factory=dict)
     status_note: str | None = None
     resume_on: date | None = None
     photo_url: str | None

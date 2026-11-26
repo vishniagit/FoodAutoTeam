@@ -3376,8 +3376,16 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "default": 28,
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 180,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Days"
             }
           }
@@ -43908,9 +43916,15 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "maxLength": 32,
-              "default": "30d",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Period"
             }
           },
@@ -53031,6 +53045,24 @@
         ],
         "summary": "Replenishment",
         "operationId": "replenishment_v3_supply_replenishment_get",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -53038,6 +53070,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SupplyScreen"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -53173,8 +53215,16 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "default": 28,
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 180,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Days"
             }
           }
@@ -57758,6 +57808,132 @@
           },
           "409": {
             "description": "Параметры изменились"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/calculations/export": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-settings"
+        ],
+        "summary": "Export Calculation Settings",
+        "operationId": "export_calculation_settings_v3_settings_calculations_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalcBackup"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/calculations/import/preview": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-settings"
+        ],
+        "summary": "Preview Calculation Import",
+        "operationId": "preview_calculation_import_v3_settings_calculations_import_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalcBackup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalcImportView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/calculations/display": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-settings"
+        ],
+        "summary": "Get Display Settings",
+        "operationId": "get_display_settings_v3_settings_calculations_display_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-settings"
+        ],
+        "summary": "Save Display Settings",
+        "operationId": "save_display_settings_v3_settings_calculations_display_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisplayInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayView"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -67044,12 +67220,36 @@
         ],
         "summary": "Status Reasons",
         "operationId": "status_reasons_v3_products_catalog_status_reasons_get",
+        "parameters": [
+          {
+            "name": "include_hidden",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Hidden"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/StatusReasons"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -67153,10 +67353,16 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "maximum": 365,
-              "minimum": 14,
-              "default": 60,
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 365,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Days"
             }
           }
@@ -95318,6 +95524,31 @@
         ],
         "title": "Buyouts"
       },
+      "CalcBackup": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "slimteam.parameters.v1",
+            "title": "Format"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/CalcEntry"
+            },
+            "type": "array",
+            "maxItems": 544,
+            "minItems": 1,
+            "title": "Entries"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "format",
+          "entries"
+        ],
+        "title": "CalcBackup"
+      },
       "CalcBatch": {
         "properties": {
           "version": {
@@ -95343,18 +95574,142 @@
               ]
             },
             "type": "object",
-            "maxProperties": 80,
-            "minProperties": 1,
+            "maxProperties": 544,
             "title": "Changes"
+          },
+          "scoped": {
+            "items": {
+              "$ref": "#/components/schemas/CalcScopedChange"
+            },
+            "type": "array",
+            "maxItems": 544,
+            "title": "Scoped"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "version",
-          "changes"
+          "version"
         ],
         "title": "CalcBatch"
+      },
+      "CalcDifference": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "",
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Scope"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "reset": {
+            "type": "boolean",
+            "title": "Reset"
+          },
+          "before_override": {
+            "type": "boolean",
+            "title": "Before Override"
+          },
+          "after_override": {
+            "type": "boolean",
+            "title": "After Override"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "scope",
+          "before",
+          "after",
+          "reset",
+          "before_override",
+          "after_override"
+        ],
+        "title": "CalcDifference"
+      },
+      "CalcEntry": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "",
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Scope"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "scope",
+          "value"
+        ],
+        "title": "CalcEntry"
       },
       "CalcHistoryItem": {
         "properties": {
@@ -95374,6 +95729,16 @@
           "key": {
             "type": "string",
             "title": "Key"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "",
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Scope"
           },
           "before": {
             "anyOf": [
@@ -95412,6 +95777,28 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "before_override": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Override"
+          },
+          "after_override": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Override"
           }
         },
         "type": "object",
@@ -95420,14 +95807,136 @@
           "at",
           "actor",
           "key",
+          "scope",
           "before",
           "after",
           "version"
         ],
         "title": "CalcHistoryItem"
       },
+      "CalcImportView": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "differences": {
+            "items": {
+              "$ref": "#/components/schemas/CalcDifference"
+            },
+            "type": "array",
+            "title": "Differences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "differences"
+        ],
+        "title": "CalcImportView"
+      },
+      "CalcOverride": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "changed",
+          "changed_by",
+          "changed_at"
+        ],
+        "title": "CalcOverride"
+      },
       "CalcParameter": {
         "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed At"
+          },
           "key": {
             "type": "string",
             "title": "Key"
@@ -95449,7 +95958,8 @@
               "money",
               "days",
               "bool",
-              "enum"
+              "enum",
+              "json"
             ],
             "title": "Kind"
           },
@@ -95469,23 +95979,6 @@
               }
             ],
             "title": "Default"
-          },
-          "value": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "integer"
-              },
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Value"
           },
           "minimum": {
             "type": "string",
@@ -95514,26 +96007,56 @@
             "type": "array",
             "title": "Options"
           },
-          "changed": {
-            "type": "boolean",
-            "title": "Changed"
+          "uses": {
+            "items": {
+              "$ref": "#/components/schemas/CalcUse"
+            },
+            "type": "array",
+            "title": "Uses"
+          },
+          "scopes": {
+            "items": {
+              "type": "string",
+              "const": "marketplace"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "marketplaces": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CalcOverride"
+            },
+            "propertyNames": {
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ]
+            },
+            "type": "object",
+            "title": "Marketplaces"
           }
         },
         "type": "object",
         "required": [
+          "value",
+          "changed",
+          "changed_by",
+          "changed_at",
           "key",
           "label",
           "unit",
           "kind",
           "default",
-          "value",
           "minimum",
           "maximum",
           "step",
           "description",
           "screen",
           "options",
-          "changed"
+          "uses",
+          "scopes",
+          "marketplaces"
         ],
         "title": "CalcParameter"
       },
@@ -95549,7 +96072,7 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 80,
+            "maxItems": 544,
             "minItems": 1,
             "title": "Keys"
           }
@@ -95561,6 +96084,52 @@
           "keys"
         ],
         "title": "CalcReset"
+      },
+      "CalcScopedChange": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Scope"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "reset": {
+            "type": "boolean",
+            "title": "Reset",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scope",
+          "key"
+        ],
+        "title": "CalcScopedChange"
       },
       "CalcSection": {
         "properties": {
@@ -95621,6 +96190,24 @@
           "history"
         ],
         "title": "CalcSettingsView"
+      },
+      "CalcUse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "href"
+        ],
+        "title": "CalcUse"
       },
       "CalculationCostInput": {
         "properties": {
@@ -99497,6 +100084,24 @@
           "version"
         ],
         "title": "Choice"
+      },
+      "ChoiceLabel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "ChoiceLabel"
       },
       "Choices": {
         "properties": {
@@ -104478,6 +105083,96 @@
           "blocked"
         ],
         "title": "DirectoryMatch"
+      },
+      "DisplayInput": {
+        "properties": {
+          "changes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "maxProperties": 5,
+            "minProperties": 1,
+            "title": "Changes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "changes"
+        ],
+        "title": "DisplayInput"
+      },
+      "DisplayParameter": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "personal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personal"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "options",
+          "company",
+          "personal",
+          "value"
+        ],
+        "title": "DisplayParameter"
+      },
+      "DisplayView": {
+        "properties": {
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/DisplayParameter"
+            },
+            "type": "array",
+            "title": "Parameters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parameters"
+        ],
+        "title": "DisplayView"
       },
       "DisposalAction": {
         "properties": {
@@ -120626,6 +121321,39 @@
         ],
         "title": "MatrixDecision"
       },
+      "MatrixHeaderMatch": {
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "enum": [
+              "main",
+              "recipes",
+              "offers"
+            ],
+            "title": "Sheet"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "header": {
+            "type": "string",
+            "title": "Header"
+          },
+          "canonical": {
+            "type": "string",
+            "title": "Canonical"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sheet",
+          "field",
+          "header",
+          "canonical"
+        ],
+        "title": "MatrixHeaderMatch"
+      },
       "MatrixIssue": {
         "properties": {
           "id": {
@@ -120787,6 +121515,13 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "header_matches": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixHeaderMatch"
+            },
+            "type": "array",
+            "title": "Header Matches"
           }
         },
         "type": "object",
@@ -121150,6 +121885,13 @@
           },
           "prefs": {
             "$ref": "#/components/schemas/Prefs"
+          },
+          "display_settings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Display Settings"
           }
         },
         "type": "object",
@@ -128177,6 +128919,27 @@
               }
             ],
             "title": "Status Reason"
+          },
+          "status_reason_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Reason Label"
+          },
+          "marketplace_names": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Marketplace Names"
           },
           "status_note": {
             "anyOf": [
@@ -141439,6 +142202,86 @@
           "status"
         ],
         "title": "StatusChange"
+      },
+      "StatusReason": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "paused",
+                  "archived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "resume_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Days"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          },
+          "system": {
+            "type": "boolean",
+            "title": "System"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "action",
+          "resume_days",
+          "hidden",
+          "system"
+        ],
+        "title": "StatusReason"
+      },
+      "StatusReasons": {
+        "properties": {
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/StatusReason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/ChoiceLabel"
+            },
+            "type": "array",
+            "title": "Statuses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reasons",
+          "statuses"
+        ],
+        "title": "StatusReasons"
       },
       "Stock-Input": {
         "properties": {

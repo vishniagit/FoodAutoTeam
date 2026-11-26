@@ -88,7 +88,7 @@ def listing(db, user, people_only=True, area_key=None, days=30, q=None, before=N
         if row.action in ('catalog.archived', 'catalog.paused', 'catalog.restored') and isinstance(detail, dict):
             reason = detail.get('reason')
             if isinstance(reason, str):
-                detail = {**detail, 'reason': SKU_STATUS_REASONS.get(reason, reason)}
+                detail = {**detail, 'reason': detail.get('reason_label') or SKU_STATUS_REASONS.get(reason, reason)}
             if row.action == 'catalog.restored':
                 text = {'archived': 'Вернул товар из архива', 'paused': 'Вернул товар с паузы'}.get(
                     detail.get('from') if isinstance(detail.get('from'), str) else None, text)

@@ -1,3 +1,5 @@
+import { ParameterLink } from "../settings/ParameterLink";
+import { calculations as parameters } from "../settings/calculation-copy";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { SourceFreshness } from "../../explain/SourceFreshness";
 import { kpiAttention } from "../../explain/screen";
@@ -47,6 +49,9 @@ export function Trends({
       <QueryState query={query} />
       {data && (
         <>
+          <p className="muted">{parameters.window(
+            Math.round((Date.parse(data.period.until) - Date.parse(data.period.since)) / 86_400_000) + 1,
+          )} <ParameterLink parameter="trends.analytics_days" label={t.tabs.find(tab => tab.value === "trends")!.label} /></p>
           {(["weekly", "monthly", "categories"] as const).map((key) => {
             const dim =
               key === "weekly"

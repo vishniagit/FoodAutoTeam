@@ -102,7 +102,12 @@ def test_settings_acl_empty_conflict_audit_reset_and_tenant_isolation(access, en
 def test_registry_bounds_and_default_type(key):
     p = calc.PARAMETERS[key]
     assert calc.normalize(key, p.default) == p.default
-    assert p.label and p.screen and p.description
+    assert p.label and p.screen and p.description and p.uses
+    if p.kind in ('enum', 'json', 'bool'):
+        for invalid in ('', 'неизвестное значение', 42):
+            with pytest.raises(HTTPException):
+                calc.normalize(key, invalid)
+        return
     assert calc.normalize(key, p.minimum) is not None
     assert calc.normalize(key, p.maximum) is not None
     for raw in (True, 'NaN', '1e999', str(Decimal(p.maximum) + Decimal(p.step)),

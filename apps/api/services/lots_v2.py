@@ -1,6 +1,7 @@
 """Lots on the own warehouse by shelf life: what remains of each received batch,
 how much of its life is left, what is in quarantine and what is being written
 off. Writes go through the quarantine and disposal endpoints."""
+from . import calc_settings
 from ..security import effective_roles
 from sqlalchemy import select
 from ..models import SKU
@@ -10,19 +11,20 @@ from ..security import permissions
 from .recurring_v2 import today
 from ..cost_models import LotCost
 
-SOON = 30
+SOON = calc_settings.PARAMETERS['documents.lots_soon'].default
 DISPOSAL = {'pending': 'Ждёт согласования', 'approved': 'Согласовано, ждёт проведения', 'executed': 'Списано', 'rejected': 'Отклонено'}
 WAY = {'destruction': 'Уничтожение', 'supplier_return': 'Возврат поставщику', 'other': 'Другое'}
 
 
-def state(lot, day):
+def state(lot, day, soon=SOON):
     if lot.remaining <= 0: return 'empty'
     if lot.expires_on <= day: return 'expired'
     if lot.quarantined: return 'quarantine'
-    return 'soon' if (lot.expires_on-day).days <= SOON else 'ok'
+    return 'soon' if (lot.expires_on-day).days <= soon else 'ok'
 
 
 def listing(db, user):
+    soon = calc_settings.get(db, user['tenant_id'], 'documents.lots_soon')
     tenant, day, perms = user['tenant_id'], today(), permissions(user)
     rows = db.execute(select(Receipt, Order, SKU).join(Order, (Order.id == Receipt.order_id) & (Order.tenant_id == Receipt.tenant_id))
         .join(SKU, (SKU.id == Order.sku_id) & (SKU.tenant_id == Receipt.tenant_id)).where(Receipt.tenant_id == tenant)
@@ -36,7 +38,7 @@ def listing(db, user):
     write = 'procurement.write' in perms
     items = []
     for lot, order, sku in rows:
-        key = state(lot, day)
+        key = state(lot, day, soon)
         life = (lot.expires_on-lot.created_at.date()).days
         left = (lot.expires_on-day).days
         open_ = [d for d in disposals.get(lot.id, []) if d.status in ('pending', 'approved')]
@@ -58,4 +60,4 @@ def listing(db, user):
     units = lambda k: sum(i['remaining'] for i in live if i['state'] == k)
     return {'items': items, 'summary': {'soon': units('soon'), 'expired': units('expired'), 'quarantine': units('quarantine'), 'ok': units('ok'),
             'pending': sum(1 for i in items for d in i['disposals'] if d['status'] in ('pending', 'approved'))},
-            'soon_days': SOON, 'today': day.isoformat(), 'can': {'write': write, 'approve': manager and write, 'costs': 'finance.read' in perms}}
+            'soon_days': soon, 'today': day.isoformat(), 'can': {'write': write, 'approve': manager and write, 'costs': 'finance.read' in perms}}

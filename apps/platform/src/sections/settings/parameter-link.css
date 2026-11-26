@@ -1,0 +1,20 @@
+.parameter-link {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--s5);
+  min-height: var(--s5);
+  border-radius: var(--r1);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.parameter-link:hover,
+.parameter-link:focus-visible {
+  background: var(--surface-2);
+}
+
+.parameter-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}

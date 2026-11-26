@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatValue, matchesCalculation, parseValue, inputValue, type CalcParameter } from "./calculation-model";
+import { batch, formatValue, matchesCalculation, parseValue, inputValue, type CalcParameter } from "./calculation-model";
 
 const parameter: CalcParameter = {
   key: "ads.target_cpo",
@@ -15,6 +15,11 @@ const parameter: CalcParameter = {
   description: "",
   screen: "",
   changed: false,
+  changed_by: null,
+  changed_at: null,
+  uses: [],
+  scopes: [],
+  marketplaces: {},
 };
 
 test("accepts exact money in Russian and decimal notation and formats values", () => {
@@ -34,4 +39,31 @@ test("validates integer steps and searches case-insensitively by name", () => {
   expect(parseValue(integer, "")).toBeUndefined();
   expect(matchesCalculation(parameter, "  цЕЛЕВОЙ cpo")).toBe(true);
   expect(matchesCalculation(parameter, "Автопилот")).toBe(false);
+});
+
+test("searches the parameter key and description", () => {
+  expect(matchesCalculation({ ...parameter, description: "Начальная стоимость заказа" }, "стоимость")).toBe(true);
+  expect(matchesCalculation(parameter, "ads.target")).toBe(true);
+});
+
+test("normalizes the dictionary structure for a stable preview", () => {
+  const json = { ...parameter, kind: "json", default: "{}" } as const;
+  expect(parseValue(json, '{ "z": 1, "a": {"d": 4,"b": 2} }')).toBe('{"a":{"b":2,"d":4},"z":1}');
+  expect(parseValue(json, '[]')).toBeUndefined();
+  expect(parseValue(json, '{')).toBeUndefined();
+});
+
+test("sends selected imports as one company and marketplace batch", () => {
+  expect(batch(4, [
+    { key: "products.lost_days", scope: "", before: 28, after: 14, reset: false, before_override: false, after_override: true },
+    { key: "products.lost_days", scope: "wb", before: 7, after: 14, reset: true, before_override: true, after_override: false },
+    { key: "ads.target_cpo", scope: "ozon", before: "200", after: null, reset: false, before_override: false, after_override: true },
+  ], new Set(["wb/products.lost_days", "ozon/ads.target_cpo"]))).toEqual({
+    version: 4,
+    changes: {},
+    scoped: [
+      { key: "products.lost_days", scope: "wb", reset: true },
+      { key: "ads.target_cpo", scope: "ozon", reset: false, value: null },
+    ],
+  });
 });

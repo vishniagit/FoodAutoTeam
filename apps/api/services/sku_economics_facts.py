@@ -11,16 +11,7 @@ from ..models import SKU
 from ..report_models import FactSKUDay as Fact
 from .marketplace_analytics_data import complete
 
-try:
-    from .calc_settings import get as calc_setting
-except ModuleNotFoundError as error:
-    if error.name != f'{__package__}.calc_settings':
-        raise
-    calc_setting = None
-
-# TODO: перенести в calc_settings (MS6).
-DEFAULT_WINDOW_DAYS = 90
-MIN_SKU_BUYOUTS = 5
+from . import calc_settings
 CENT = Decimal('.01')
 METRICS = {
     'commission': ('revenue', Decimal('.0001'), 100),
@@ -31,7 +22,7 @@ METRICS = {
 
 
 def window(db, tenant, business_date):
-    days = calc_setting(db, tenant, 'unit.facts_days') if calc_setting else DEFAULT_WINDOW_DAYS
+    days = calc_settings.get(db, tenant, 'unit.facts_days')
     return business_date - timedelta(days=days), business_date - timedelta(days=1)
 
 

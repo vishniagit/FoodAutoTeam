@@ -20,16 +20,13 @@ and ads, promotions and ratings move sales too. Read-only.
 from datetime import timedelta
 from decimal import Decimal
 from sqlalchemy import select
+from . import calc_settings
 from ..marketplace_work_models import MarketplaceAccount as Account
 from . import stock_v2
 from .money_v2 import catalog
 from .price_effect_v2 import weekly
 from .marketplace_reports import today as moscow_today
 
-WEEKS = 4
-MIN_UNITS = 8
-RATIO = 2
-DEARER = 10
 NAMES = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}
 STATUS = {'no_card': 'Нет карточки', 'no_stock': 'Нет запаса', 'weaker': 'Продаётся хуже', 'even': 'Ровно', 'few': 'Мало продаж'}
 ORDER = list(STATUS)
@@ -41,10 +38,13 @@ def unit_price(total, units):
 
 
 def report(db, user):
+    week_count = calc_settings.get(db, user['tenant_id'], 'channels.weeks')
+    min_units = calc_settings.get(db, user['tenant_id'], 'channels.min_units')
+    ratio = calc_settings.get(db, user['tenant_id'], 'channels.ratio')
     tenant = user['tenant_id']
     until = moscow_today()-timedelta(days=1)
     last = until-timedelta(days=(until.weekday()+1) % 7)
-    weeks, start = weekly(db, tenant, last, WEEKS)
+    weeks, start = weekly(db, tenant, last, week_count)
     offers, skus, photos = catalog(db, tenant)
     accounts = {a.id: a.provider for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     providers = sorted(set(accounts.values()), key=lambda p: list(NAMES).index(p) if p in NAMES else 9)
@@ -73,10 +73,10 @@ def report(db, user):
         if len(channels) < 2 or not any(c['units'] for c in channels): continue
         ranked = sorted(channels, key=lambda c: (-c['units'], providers.index(c['provider'])))
         lead, lag = ranked[0], ranked[-1]
-        if lead['units'] < MIN_UNITS: key = 'few'
+        if lead['units'] < min_units: key = 'few'
         elif not lag['card']: key = 'no_card'
-        elif lag['out'] and lag['units']*RATIO <= lead['units']: key = 'no_stock'
-        elif lag['units']*RATIO <= lead['units']: key = 'weaker'
+        elif lag['out'] and lag['units']*ratio <= lead['units']: key = 'no_stock'
+        elif lag['units']*ratio <= lead['units']: key = 'weaker'
         else: key = 'even'
         gap = lead['units']-lag['units'] if key in ('no_card', 'no_stock', 'weaker') else 0
         price = lag['price'] or lead['price'] or ZERO
@@ -89,9 +89,9 @@ def report(db, user):
         items.append({'id': sku_id, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku_id), 'status': key,
                       'lead': lead['provider'], 'lag': lag['provider'], 'ratio': round(lead['units']/lag['units'], 1) if lag['units'] else None,
                       'gap_units': gap, 'gap_revenue': str((price*gap).quantize(Decimal('1'))),
-                      'dearer': dearer if dearer is not None and dearer >= DEARER and key == 'weaker' else None, 'channels': channels})
+                      'dearer': dearer if dearer is not None and dearer >= calc_settings.get(db, tenant, 'channels.dearer', lag['provider']) and key == 'weaker' else None, 'channels': channels})
     items.sort(key=lambda i: (ORDER.index(i['status']), -Decimal(i['gap_revenue']), i['name']))
-    return {'connected': len(providers) > 1, 'since': str(start), 'until': str(last), 'weeks': WEEKS, 'min_units': MIN_UNITS, 'ratio': RATIO, 'dearer': DEARER,
+    return {'connected': len(providers) > 1, 'since': str(start), 'until': str(last), 'weeks': week_count, 'min_units': min_units, 'ratio': ratio, 'dearer': calc_settings.get(db, tenant, 'channels.dearer'),
             'providers': [{'key': p, 'name': NAMES.get(p, p)} for p in providers],
             'unavailable_providers': [{'key': p, 'name': NAMES[p], 'limitation': 'Реализация не покрывает весь период сравнения.'} for p in unavailable],
             'statuses': [{'key': k, 'name': v, 'count': totals[k]} for k, v in STATUS.items()],

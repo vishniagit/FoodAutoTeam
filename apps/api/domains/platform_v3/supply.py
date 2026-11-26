@@ -43,7 +43,8 @@ def horizon(days):
 
 
 @router.get('/replenishment', response_model=s.SupplyScreen)
-def replenishment(user=Depends(require('procurement.read')), db=Depends(db_session)):
+def replenishment(provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all',
+                  user=Depends(require('procurement.read')), db=Depends(db_session)):
     def build():
         data = recommendations(user, db)
         stock = stock_v2.overview(db, user)
@@ -57,10 +58,10 @@ def replenishment(user=Depends(require('procurement.read')), db=Depends(db_sessi
     result = cached(db, user, 'replenishment', build, freshness['status'])
     detail.annotate(db, user, result['data'], 'replenishment')
     from ...services import calc_settings, lost_revenue
-    window = lost_revenue.default_period(db, user)
-    result['data']['stockout_days'] = calc_settings.get(db, user['tenant_id'], 'supply.stockout_days')
+    window = lost_revenue.default_period(db, user, provider)
+    result['data']['stockout_days'] = calc_settings.get(db, user['tenant_id'], 'supply.stockout_days', provider)
     items = result['data']['items']
-    loss, total = lost_revenue.by_product(db, user, [item['id'] for item in items], window)
+    loss, total = lost_revenue.by_product(db, user, [item['id'] for item in items], window, provider)
     for item in items:
         item['lost_revenue'] = jsonable_encoder(loss[item['id']])
     result['data']['lost_revenue'] = jsonable_encoder({'period': window.model_dump(), 'total': total})
@@ -104,8 +105,11 @@ def warehouse(user=Depends(require('catalog.read')), db=Depends(db_session)):
 
 
 @router.get('/wb', response_model=s.SupplyScreen)
-def wb(days: int = Query(28), user=Depends(require('catalog.read')), db=Depends(db_session)):
-    horizon(days)
+def wb(days: int | None = Query(None, ge=1, le=180), user=Depends(require('catalog.read')), db=Depends(db_session)):
+    from ...services import calc_settings
+    default = calc_settings.get(db, user['tenant_id'], 'stock.wb_ship_days', 'wb')
+    if days is not None and days not in (*wb_stock_v2.DAYS, default):
+        raise HTTPException(422, 'Выберите доступный горизонт запаса WB')
     result = cached(db, user, 'wb-stock', lambda: screen(wb_stock_v2.report(db, user, days)), days)
     detail.annotate(db, user, result['data'], 'wb')
     return result

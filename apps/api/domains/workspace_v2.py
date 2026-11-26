@@ -1050,8 +1050,8 @@ def sales_price_effect(sku:str|None=Query(None,max_length=128),user=Depends(requ
 
 @router.get('/sales/trends')
 def sales_trends(since:date|None=None,until:date|None=None,provider:Literal['all','wb','ozon','ym']='all',user=Depends(require('sales.read')),db=Depends(db_session)):
-    from ..services import trends_v2
-    start,end=trends_v2.period(since,until)
+    from ..services import calc_settings, trends_v2
+    start,end=trends_v2.period(since,until,calc_settings.get(db,user['tenant_id'],'trends.period_days',provider))
     return cached(db,user,'trends',lambda:trends_v2.report(db,user,start,end,provider),str(start),str(end),provider)
 
 @router.get('/sales/channels')
@@ -1065,9 +1065,10 @@ def team_rules(user=Depends(require('tasks.read')),db=Depends(db_session)):
     return task_rules_v2.report(db,user)
 
 @router.get('/supply/wb')
-def supply_wb(days:int=Query(28),user=Depends(require('catalog.read')),db=Depends(db_session)):
-    from ..services import wb_stock_v2
-    if days not in wb_stock_v2.DAYS:raise HTTPException(422,'Срок — 14, 28 или 42 дня')
+def supply_wb(days:int|None=Query(None,ge=1,le=180),user=Depends(require('catalog.read')),db=Depends(db_session)):
+    from ..services import calc_settings, wb_stock_v2
+    default=calc_settings.get(db,user['tenant_id'],'stock.wb_ship_days','wb')
+    if days is not None and days not in (*wb_stock_v2.DAYS,default):raise HTTPException(422,'Выберите доступный горизонт запаса WB')
     return cached(db,user,'supply-wb',lambda:wb_stock_v2.report(db,user,days),days)
 
 @router.get('/supply/turnover')

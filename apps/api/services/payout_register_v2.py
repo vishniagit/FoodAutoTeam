@@ -3,6 +3,7 @@ closed settlement period comes from the marketplace reports (see payouts_v2);
 a person enters what arrived in the bank and decides about any difference.
 Records go through the payout reconciliation service with its unchangeable
 history; nothing is read from or sent to the bank."""
+from . import calc_settings
 from ..security import effective_roles
 from datetime import date, timedelta
 from decimal import Decimal
@@ -23,7 +24,6 @@ from .tasks_v2 import ACTIVE
 
 CHANNELS = {'wb': 'WB', 'ozon': 'Ozon'}
 ACCOUNT = 'основной кабинет'
-WINDOW = 30
 STATE = {'waiting': 'Ждём деньги', 'matched': 'Сошлось', 'accepted': 'Разница принята', 'mismatch': 'Расхождение', 'partial': 'Пришло частично'}
 
 
@@ -59,6 +59,7 @@ def listing(db, user):
 
 
 def _listing(db, user):
+    window = calc_settings.get(db, user['tenant_id'], 'channels.payout_days')
     if 'finance.read' not in permissions(user): raise HTTPException(403, 'Нет доступа к финансам')
     tenant = user['tenant_id']
     periods = [p for p in payouts_v2.overview(db, user)['items'] if p['closed']]
@@ -83,7 +84,7 @@ def _listing(db, user):
         suggestions=[{'id':r.id,'version':r.version,'amount':service.money(int(r.amount*100)), 'received_on':str(r.day),'account':r.account,
             'counterparty':r.counterparty,'note':r.note,'difference':service.money(int((received+r.amount-(Decimal(service.money(e.amount_minor)) if e else amount))*100))}
             for r in bank_rows if not r.links.get('receipt_id') and payout_channel(r)==CHANNELS[p['provider']]
-            and 0 <= (r.day-date.fromisoformat(p['until'])).days <= WINDOW
+            and 0 <= (r.day-date.fromisoformat(p['until'])).days <= window
             and (not r.links.get('marketplace_account_id') or r.links['marketplace_account_id']==p['account_id'])]
         suggestions.sort(key=lambda item:(Decimal(item['difference'])!=0,abs(Decimal(item['difference'])),item['received_on'],item['id']))
         items.append({'suggestions':suggestions,'key': k, 'provider': p['provider'], 'channel': CHANNELS[p['provider']], 'since': p['since'], 'until': p['until'],
@@ -98,6 +99,7 @@ def _listing(db, user):
 
 
 def receive(db, user, provider, since, body):
+    window = calc_settings.get(db, user['tenant_id'], 'channels.payout_days')
     """Registers the expected payout (once per period) and the receipt, then
     allocates it; a difference is accepted or recorded as a mismatch with a task."""
     if 'finance.write' not in permissions(user): raise HTTPException(403, 'Сверку записывает финансист')
@@ -109,7 +111,7 @@ def receive(db, user, provider, since, body):
     note = 'Решение: '+body.decision+'; '+((body.approval_reason.strip()+'; '+body.note.strip()).strip('; ') or 'Сверка банковского поступления')
     if len(note)>2000:raise HTTPException(422,'Причина и комментарий вместе должны быть короче 1 960 символов')
     if body.received_on > moscow_today(): raise HTTPException(422, 'Дата поступления в будущем')
-    if not 0 <= (body.received_on-until).days <= WINDOW: raise HTTPException(422, f'Деньги за период приходят после его конца и не позже чем через {WINDOW} дней')
+    if not 0 <= (body.received_on-until).days <= window: raise HTTPException(422, f'Деньги за период приходят после его конца и не позже чем через {window} дней')
     e = db.scalar(select(Expected).where(Expected.tenant_id == user['tenant_id'], Expected.source_transaction_id == k, Expected.channel == channel, Expected.account == ACCOUNT))
     if not e:
         e, _ = service.create(db, user, 'expected', {'amount': period['amount'], 'currency': 'RUB', 'reference': k, 'source_ref': f'Отчёт {channel} за {since} — {period["until"]}',
@@ -132,7 +134,7 @@ def receive(db, user, provider, since, body):
     r, _ = service.create(db, user, 'receipt', {'amount': f'{body.amount:.2f}', 'currency': 'RUB', 'reference': k, 'source_ref': body.document.strip(),
         'source_transaction_id': body.document.strip(), 'source_note': note if len(note) >= 3 else note+'...', 'idempotency_key': body.idempotency_key,
         'channel': channel, 'account': ACCOUNT, 'bank_account_label': body.bank_account.strip(), 'received_on': body.received_on.isoformat()})
-    pair = {'expected_id': e.id, 'expected_version': e.reconciliation_version, 'receipt_id': r.id, 'receipt_version': r.reconciliation_version, 'date_window_days': WINDOW}
+    pair = {'expected_id': e.id, 'expected_version': e.reconciliation_version, 'receipt_id': r.id, 'receipt_version': r.reconciliation_version, 'date_window_days': window}
     left = e.amount_minor-e.allocated_minor
     take = min(left, r.amount_minor-r.allocated_minor)
     short = left-take

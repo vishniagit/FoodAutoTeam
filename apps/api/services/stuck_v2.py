@@ -11,6 +11,7 @@ WB reports no such split, so this is Ozon only. Read-only.
 from datetime import timedelta
 from decimal import Decimal
 from sqlalchemy import select
+from . import calc_settings
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceStream as Stream
 from ..security import permissions
 from . import money_v2
@@ -36,7 +37,6 @@ KINDS = (
 )
 CATEGORY = {c: kind for kind, cats, *_ in KINDS for c in cats}
 ORDER = {kind: i for i, (kind, *_) in enumerate(KINDS)}
-PRICE_DAYS = 90
 
 
 def main_kind(kinds):
@@ -47,7 +47,7 @@ def main_kind(kinds):
 def prices(db, user):
     """Average Ozon sale price per product over the last 90 days, net of returns."""
     from .turnover_v2 import prices as product_prices
-    return {sku: value for (sku, provider), value in product_prices(db, user, PRICE_DAYS).items() if provider == 'ozon'}
+    return {sku: value for (sku, provider), value in product_prices(db, user, calc_settings.get(db, user['tenant_id'], 'stock.stuck_price_days', 'ozon')).items() if provider == 'ozon'}
 
 
 def report(db, user):
@@ -100,6 +100,6 @@ def report(db, user):
     items.sort(key=lambda i: (ORDER[i['kind']], -(i['units'] or 0), i['name']))
     for t in totals.values(): t['value'] = str(t['value'].quantize(Decimal('1'))) if price is not None and t['value'] is not None else None
     return {'connected': bool(accounts), 'loaded': bool(rows) or any(s.last_success_at for s in streams), 'updated_at': updated,
-            'value_known': price is not None, 'price_days': PRICE_DAYS,
+            'value_known': price is not None, 'price_days': calc_settings.get(db, user['tenant_id'], 'stock.stuck_price_days', 'ozon'),
             'units': None if any(i['units'] is None for i in items) else sum(i['units'] for i in items), 'unlinked_units': unlinked,
             'kinds': [t for t in totals.values() if t['products']], 'items': items}

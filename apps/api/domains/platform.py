@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from ..services import product_policy_defaults
 from ..models import SKU, Task, now
 from ..workspace_models import IntegrationAccount, ImportBatch, OutboxEvent
 from ..security import db_session, permissions, require
@@ -128,7 +129,7 @@ def catalog_import(body: CatalogImport, user=Depends(require('catalog.write')), 
     report.update(new=sum(item.code not in existing for _,item in parsed),existing=sum(item.code in existing for _,item in parsed))
     for _, item in parsed:
         if item.code not in existing:
-            sku = SKU(tenant_id=user['tenant_id'], **item.model_dump())
+            sku = product_policy_defaults.initialize(db, SKU(tenant_id=user['tenant_id'], **item.model_dump()))
             db.add(sku)
             db.flush()
             emit(db, user['tenant_id'], 'sku.created', {'sku_id': sku.id, 'code': sku.code})

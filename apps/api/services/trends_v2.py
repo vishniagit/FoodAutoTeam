@@ -2,30 +2,29 @@
 from datetime import timedelta
 from decimal import Decimal
 from fastapi import HTTPException
+from . import calc_settings
 from . import stock_v2
 from .money_v2 import catalog
 from .price_effect_v2 import sales_days
 from .sales_coverage import SalesCoverage
 from .marketplace_reports import today as moscow_today
 
-WEEKS = 8
-HALF = 4
-STEP = 30
-MIN_UNITS = 20
-MIN_NEW = 8
-SHORT_DAYS = 21
+HALF = calc_settings.PARAMETERS['trends.period_days'].default // 7
+STEP = calc_settings.PARAMETERS['trends.change_pct'].default
+MIN_UNITS = calc_settings.PARAMETERS['trends.min_units'].default
+MIN_NEW = calc_settings.PARAMETERS['trends.min_new'].default
 STATUS = {'stopped': 'Перестал продаваться', 'down': 'Падает', 'up': 'Растёт', 'new': 'Новый', 'steady': 'Ровно', 'few': 'Мало продаж'}
 ORDER = list(STATUS)
 ZERO = Decimal(0)
 NAMES = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}
 
 
-def classify(before, after, recent):
-    if before >= MIN_NEW and not recent: return 'stopped'
-    if not before: return 'new' if after >= MIN_NEW else 'few'
-    if before+after < MIN_UNITS: return 'few'
+def classify(before, after, recent, step=STEP, min_units=MIN_UNITS, min_new=MIN_NEW):
+    if before >= min_new and not recent: return 'stopped'
+    if not before: return 'new' if after >= min_new else 'few'
+    if before+after < min_units: return 'few'
     delta = (after-before)*100/before
-    return 'up' if delta >= STEP else 'down' if delta <= -STEP else 'steady'
+    return 'up' if delta >= step else 'down' if delta <= -step else 'steady'
 
 
 def status(units):
@@ -37,22 +36,32 @@ def change(before, after):
     return round((after-before)*100/before) if before else None
 
 
-def period(since=None, until=None):
+def period(since=None, until=None, days=28):
     today = moscow_today()
     if since is None and until is None:
         yesterday = today-timedelta(days=1)
         until = yesterday-timedelta(days=(yesterday.weekday()+1) % 7)
     until = until or today-timedelta(days=1)
-    since = since or until-timedelta(days=27)
+    since = since or until-timedelta(days=days-1)
     if since > until or (until-since).days > 365 or until > today:
         raise HTTPException(422, 'Выберите корректный период до 366 дней, без будущих дат.')
     return since, until
 
 
 def report(db, user, since=None, until=None, provider_filter='all'):
-    tenant = user['tenant_id']; since, until = period(since, until)
+    tenant = user['tenant_id']
+    since, until = period(since, until, calc_settings.get(db, tenant, 'trends.period_days', provider_filter))
+    settings = {
+        provider: {key: calc_settings.get(db, tenant, f'trends.{key}', provider) for key in
+                   ('stop_days', 'min_units', 'min_new', 'change_pct', 'short_days')}
+        for provider in ('all', *calc_settings.PROVIDERS)
+    }
+    filters = settings[provider_filter if provider_filter in settings else 'all']
+
+    def classify_with(before, after, recent, config):
+        return classify(before, after, recent, config['change_pct'], config['min_units'], config['min_new'])
     days = (until-since).days+1; previous_until = since-timedelta(days=1); start = since-timedelta(days=days)
-    stop_days = min(14, days); recent_since = until-timedelta(days=stop_days-1)
+    stop_days = min(filters['stop_days'], days); recent_since = until-timedelta(days=stop_days-1)
     coverage = SalesCoverage(db, tenant, start, until)
     data = sales_days(db, tenant, start, until, active_only=True)
     if provider_filter != 'all':
@@ -72,7 +81,10 @@ def report(db, user, since=None, until=None, provider_filter='all'):
     for (sku_id, provider), daily in data.items():
         p = products.setdefault(sku_id, {'units': [0]*len(buckets), 'before': 0, 'after': 0,
             'revenue_before': ZERO, 'revenue_after': ZERO, 'recent': 0, 'channels': []})
-        before = after = recent = 0
+        before = after = recent = channel_recent = 0
+        config = settings.get(provider, filters)
+        channel_days = min(config['stop_days'], days)
+        channel_since = until-timedelta(days=channel_days-1)
         for day, values in daily.items():
             units, revenue, _ = values; current = day >= since
             index = (half+(day-since).days//7) if current else (day-start).days//7
@@ -81,25 +93,26 @@ def report(db, user, since=None, until=None, provider_filter='all'):
                 after += units; p['revenue_after'] += revenue
                 bucket = timeline[day].setdefault(provider, [0, ZERO]); bucket[0] += units; bucket[1] += revenue
                 if day >= recent_since: recent += units
+                if day >= channel_since: channel_recent += units
             else:
                 before += units; p['revenue_before'] += revenue
         p['before'] += before; p['after'] += after; p['recent'] += recent
-        st = stock.get((sku_id, provider)); key = classify(before, after, recent)
-        if key == 'stopped' and not coverage.complete(provider, recent_since, until): key = 'few'
+        st = stock.get((sku_id, provider)); key = classify_with(before, after, channel_recent, config)
+        if key == 'stopped' and not coverage.complete(provider, channel_since, until): key = 'few'
         channel = {'provider': provider, 'name': NAMES.get(provider, provider), 'before': before, 'after': after,
             'change': change(before, after), 'status': key, 'stock': st['available'] if st else None, 'days': None}
         if st and st['available'] and Decimal(st['daily']) > 0:
             share = max(ZERO, 1-Decimal(st['daily_own'])/Decimal(st['daily']))
-            daily_pace = Decimal(recent)/stop_days*share
+            daily_pace = Decimal(channel_recent)/channel_days*share
             channel['days'] = int(st['available']/daily_pace) if daily_pace > 0 else None
         channel['out'] = st is not None and st['status'] in ('out', 'idle')
         p['channels'].append(channel)
     items, totals = [], {key: 0 for key in STATUS}
     for sku_id, p in products.items():
         sku = skus[sku_id]; before, after, channels = p['before'], p['after'], sorted(p['channels'], key=lambda c: c['provider'])
-        key = classify(before, after, p['recent'])
+        key = classify_with(before, after, p['recent'], filters)
         if key == 'stopped' and not all(coverage.complete(c['provider'], recent_since, until) for c in channels): key = 'few'
-        short = key == 'up' and any(c['days'] is not None and c['days'] < SHORT_DAYS for c in channels)
+        short = key == 'up' and any(c['days'] is not None and c['days'] < settings.get(c['provider'], filters)['short_days'] for c in channels)
         out = key in ('down', 'stopped') and any(c['out'] and c['before'] > c['after'] for c in channels)
         totals[key] += 1
         items.append({'id': sku_id, 'code': sku.code, 'name': sku.name, 'photo_url': photos.get(sku_id), 'status': key,
@@ -122,6 +135,6 @@ def report(db, user, since=None, until=None, provider_filter='all'):
         'complete': bool(providers) and all(p['complete'] for p in providers),
         'previous_complete': bool(providers) and all(p['previous_complete'] for p in providers),
         'weeks': [b['since'] for b in buckets], 'buckets': buckets, 'half': half,
-        'step': STEP, 'min_units': MIN_UNITS, 'short_days': SHORT_DAYS,
+        'step': filters['change_pct'], 'min_units': filters['min_units'], 'short_days': filters['short_days'],
         'statuses': [{'key': k, 'name': v, 'count': totals[k]} for k, v in STATUS.items()],
         'short': sum(1 for i in items if i['short']), 'items': items}

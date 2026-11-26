@@ -25,6 +25,7 @@ the change: a marketplace discount can absorb a seller's rise.
 from datetime import timedelta
 from decimal import Decimal
 from sqlalchemy import select, func
+from . import calc_settings
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceOffer as Offer
 from .money_v2 import catalog, PROVIDERS
 from .prices_v2 import ozon_units
@@ -32,11 +33,10 @@ from .marketplace_reports import today as moscow_today
 from .sales_coverage import SalesCoverage
 from .price_effect_conclusions import conclusion
 
-WEEKS = 13
-STEP = Decimal('0.05')
-HOLD = Decimal('0.03')
-SIDE = 2
-MIN_UNITS = 5
+WEEKS = calc_settings.PARAMETERS['channels.effect_weeks'].default
+STEP = Decimal(calc_settings.PARAMETERS['channels.effect_step_pct'].default) / 100
+HOLD = Decimal(calc_settings.PARAMETERS['channels.effect_hold_pct'].default) / 100
+SIDE = calc_settings.PARAMETERS['channels.effect_side'].default
 ZERO = Decimal(0)
 
 
@@ -113,8 +113,10 @@ def sales_days(db, tenant, start, until, sku_id=None, active_only=False, *, prov
     return result
 
 
-def weekly(db, tenant, until, weeks=WEEKS, sku_id=None, active_only=False, *, provider='all'):
+def weekly(db, tenant, until, weeks=None, sku_id=None, active_only=False, *, provider='all'):
     """{(sku_id, provider): [[units, seller sum, buyer sum] per week]}."""
+    if weeks is None:
+        weeks = calc_settings.get(db, tenant, 'channels.effect_weeks', provider)
     start = until-timedelta(days=7*weeks-1)
     out = {}
     for key, days in sales_days(db, tenant, start, until, sku_id, active_only, provider=provider).items():
@@ -155,25 +157,25 @@ def mean(values):
     return sum(values, ZERO)/len(values) if values else None
 
 
-def changes(weeks):
+def changes(weeks, *, step=STEP, hold=HOLD, side_weeks=SIDE):
     """Price steps in one product's weeks: (week, before, after, units and revenue per week on each side)."""
     price = [(s/u) if u else None for u, s, _ in weeks]
     paid = [(b/u) if u and b else None for u, _, b in weeks]
     found, w, n = [], 1, len(weeks)
-    held = lambda a, b: a is not None and b is not None and abs(a/b-1) <= HOLD
+    held = lambda a, b: a is not None and b is not None and abs(a/b-1) <= hold
     while w < n:
         before, now = price[w-1], price[w]
         last = w+1 >= n
         after = now if last else price[w+1]
         # The change week is the first one off a level that held the week before;
         # the new level is the next week's and must hold a week too (no promotions).
-        if (before is None or now is None or after is None or held(now, before) or abs(after/before-1) < STEP
+        if (before is None or now is None or after is None or held(now, before) or abs(after/before-1) < step
                 or (w >= 2 and price[w-2] is not None and not held(price[w-2], before))
                 or (w+2 < n and price[w+2] is not None and not held(price[w+2], after))):
             w += 1; continue
         # Weeks without sales count as zero on both sides.
-        side = list(range(max(0, w-SIDE), w))
-        later = [] if last else list(range(w+1, min(n, w+1+SIDE)))
+        side = list(range(max(0, w-side_weeks), w))
+        later = [] if last else list(range(w+1, min(n, w+1+side_weeks)))
         units = lambda idx: mean([Decimal(weeks[i][0]) for i in idx])
         revenue = lambda idx: mean([weeks[i][1] for i in idx])
         found.append({'week': w, 'before': before, 'after': after, 'pending': last, 'side': side, 'later': later,
@@ -200,25 +202,41 @@ def verdict(c, versus):
     return 'better' if versus >= 5 else 'worse' if versus <= -5 else 'same'
 
 
+def settings(db, tenant, provider):
+    return {
+        'step': calc_settings.get(db, tenant, 'channels.effect_step_pct', provider) / 100,
+        'hold': calc_settings.get(db, tenant, 'channels.effect_hold_pct', provider) / 100,
+        'side_weeks': calc_settings.get(db, tenant, 'channels.effect_side', provider),
+    }
+
+
 def report(db, user, sku_id=None, *, until=None, evidence=False, provider='all', active_only=None):
     tenant = user['tenant_id']
     until = until or moscow_today()-timedelta(days=1)
     active_only = not sku_id if active_only is None else active_only
-    data, start = weekly(db, tenant, until, sku_id=sku_id, active_only=active_only, provider=provider)
+    selected = provider
+    base_weeks = calc_settings.get(db, tenant, 'channels.effect_weeks', selected)
+    durations = {p: calc_settings.get(db, tenant, 'channels.effect_weeks', p)
+                 for p in (calc_settings.PROVIDERS if selected == 'all' else (selected,))}
+    week_count = max([base_weeks, *durations.values()])
+    data, start = weekly(db, tenant, until, weeks=week_count, sku_id=sku_id, active_only=active_only, provider=selected)
     _, skus, photos = catalog(db, tenant)
     # The marketplace's revenue per week, from every sale on it (not only the product asked for).
-    market = market_weeks(db, tenant, start, until, providers={p for _, p in data})
+    market = market_weeks(db, tenant, start, until, week_count, providers={p for _, p in data})
     coverage = SalesCoverage(db, tenant, start, until)
     items = []
     for (sku, provider), weeks in data.items():
         s = skus[sku]
-        for c in changes(weeks):
-            if c['units_before'] is None or c['units_before'] < MIN_UNITS: continue
-            m = market[provider]
+        offset = max(0, len(weeks) - durations.get(provider, base_weeks))
+        start_for_provider = start + timedelta(weeks=offset)
+        minimum = calc_settings.get(db, tenant, 'channels.effect_min_units', provider)
+        m = market.get(provider, [ZERO]*len(weeks))[offset:]
+        for c in changes(weeks[offset:], **settings(db, tenant, provider)):
+            if c['units_before'] is None or c['units_before'] < minimum: continue
             ours = change(c['revenue_after'], c['revenue_before'])
             theirs = change(mean([m[i] for i in c['later']]), mean([m[i] for i in c['side']])) if c['later'] else None
             versus = relative(ours, theirs)
-            begin = start+timedelta(days=7*c['week'])
+            begin = start_for_provider+timedelta(days=7*c['week'])
             q = lambda v: str(v.quantize(Decimal('1'))) if v is not None else None
             item = {'id': sku, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku), 'provider': provider,
                           'channel': PROVIDERS.get(provider, provider), 'week': str(begin), 'week_end': str(begin+timedelta(days=6)),
@@ -235,13 +253,14 @@ def report(db, user, sku_id=None, *, until=None, evidence=False, provider='all',
                                      ('units_before', 'units_before'), ('units_after', 'units_after'),
                                      ('revenue_before', 'revenue_before'), ('revenue_after', 'revenue_after'))}
             complete = bool(c['side'] and c['later']) and all(coverage.complete(provider,
-                start+timedelta(days=7*min(indices)), start+timedelta(days=7*max(indices)+6))
+                start_for_provider+timedelta(days=7*min(indices)), start_for_provider+timedelta(days=7*max(indices)+6))
                 for indices in (c['side'], c['later']))
             item['conclusion'] = conclusion(item, len(c['side']), len(c['later']), complete)
             items.append(item)
     items.sort(key=lambda i: (i['week'], i['name'], i['provider']), reverse=True)
-    out = {'since': str(start), 'until': str(until), 'weeks': WEEKS, 'step': int(STEP*100), 'min_units': MIN_UNITS, 'items': items, 'active_only': active_only,
+    out = {'since': str(start), 'until': str(until), 'weeks': week_count, 'step': int(settings(db, tenant, selected)['step']*100),
+           'min_units': calc_settings.get(db, tenant, 'channels.effect_min_units', selected), 'items': items, 'active_only': active_only,
            'counts': {v: sum(1 for i in items if i['verdict'] == v) for v in ('better', 'same', 'worse', 'early')}}
     if sku_id:
-        out['series'] = [{'provider': p, 'channel': PROVIDERS.get(p, p), 'weeks': series(w, start)} for (s, p), w in sorted(data.items(), key=lambda kv: kv[0][1]) if s == sku_id]
+        out['series'] = [{'provider': p, 'channel': PROVIDERS.get(p, p), 'weeks': series(w[-durations.get(p, base_weeks):], start + timedelta(weeks=max(0, len(w)-durations.get(p, base_weeks))))} for (s, p), w in sorted(data.items(), key=lambda kv: kv[0][1]) if s == sku_id]
     return out

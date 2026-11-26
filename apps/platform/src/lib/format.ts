@@ -5,12 +5,19 @@ const currency = new Intl.NumberFormat("ru-RU", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
+const wholeCurrency = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 });
 const calendar = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow" });
 const percent = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const shortNumber = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const minus = (value: string) => value.replace(/-/g, "−");
+function currencyValue(format: Intl.NumberFormat, value: number | null | undefined) {
+  return value == null || !Number.isFinite(value) ? msg("net_dannyh") : minus(format.format(value));
+}
 export function money(value: number | null | undefined) {
-  return value == null || !Number.isFinite(value) ? msg("net_dannyh") : minus(currency.format(value));
+  return currencyValue(currency, value);
+}
+export function moneyWithoutKopecks(value: number | null | undefined) {
+  return currencyValue(wholeCurrency, value);
 }
 export function date(value: string | null) {
   if (!value) return msg("net_dannyh");

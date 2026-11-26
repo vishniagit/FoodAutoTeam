@@ -3,6 +3,7 @@ last 7 full days against the 7 before, as WB counts them. Read-only."""
 from datetime import timedelta
 from decimal import Decimal
 from sqlalchemy import func, select
+from . import calc_settings
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceJob as Job, MarketplaceOffer as Offer
 
 FIELDS = ('openCount', 'cartCount', 'orderCount', 'orderSum', 'buyoutCount')
@@ -84,7 +85,6 @@ def hours(value):
     return ' '.join(p for p in (f'{d} дн.' if d else '', f'{h} ч' if h else '') if p)
 
 
-MIN_OPENS = 100
 
 
 def median(values):
@@ -95,6 +95,7 @@ def median(values):
 
 
 def overview(db, user, provider='wb'):
+    min_opens = calc_settings.get(db, user['tenant_id'], 'channels.funnel_min_opens', provider)
     """All WB cards' funnel for the last full week against the one before.
 
     A card opened at least 100 times is compared with the median of such
@@ -114,7 +115,7 @@ def overview(db, user, provider='wb'):
         raw = f.raw or {}
         period = period or {'now': (raw.get('selected') or {}).get('period'), 'before': (raw.get('past') or {}).get('period')}
         if (f.account_id, f.external_sku) not in linked: unlinked += 1
-    big = [f for f in data.values() if f['now']['openCount'] >= MIN_OPENS]
+    big = [f for f in data.values() if f['now']['openCount'] >= min_opens]
     norm = {'to_cart': median([f['now']['to_cart'] for f in big if f['now']['to_cart'] is not None]),
             'to_order': median([f['now']['to_order'] for f in big if f['now']['to_order'] is not None and f['now']['cartCount'] >= 10]),
             'ready_hours': median([f['now']['ready_hours'] for f in big if f['now'].get('ready_hours')])}
@@ -125,7 +126,7 @@ def overview(db, user, provider='wb'):
         for p in ('now', 'before'):
             for field in FIELDS: totals[p][field] += f[p][field]
         now, flags = f['now'], []
-        if now['openCount'] >= MIN_OPENS:
+        if now['openCount'] >= min_opens:
             if norm['to_cart'] and now['to_cart'] is not None and now['to_cart'] < norm['to_cart']*0.6: flags.append('cart')
             if norm['to_order'] and now['to_order'] is not None and now['cartCount'] >= 10 and now['to_order'] < norm['to_order']*0.6: flags.append('order')
             if norm['ready_hours'] and (now.get('ready_hours') or 0) >= max(72, norm['ready_hours']*1.5): flags.append('delivery')
@@ -136,5 +137,5 @@ def overview(db, user, provider='wb'):
         p['to_order'] = percent(p['orderCount'], p['cartCount'])
     items.sort(key=lambda i: (-i['now']['openCount'], i['name']))
     from .marketplace_source_state import sources
-    return {'provider': provider, 'sources': sources(db, tenant, 'funnel'), 'connected': bool(accounts), 'period': period, 'min_opens': MIN_OPENS, 'norm': norm, 'totals': totals,
+    return {'provider': provider, 'sources': sources(db, tenant, 'funnel'), 'connected': bool(accounts), 'period': period, 'min_opens': min_opens, 'norm': norm, 'totals': totals,
             'unlinked': unlinked, 'items': items}

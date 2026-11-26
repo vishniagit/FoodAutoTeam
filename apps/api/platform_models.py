@@ -1,6 +1,6 @@
 """Platform preferences and durable, credential-free login throttling."""
 from datetime import datetime
-from sqlalchemy import JSON, DateTime, Index, String, LargeBinary, Integer, BigInteger
+from sqlalchemy import JSON, CheckConstraint, DateTime, Index, String, LargeBinary, Integer, BigInteger
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from .models import Base, now
@@ -55,9 +55,11 @@ class AttentionSettings(Base):
 
 class PlatformCalcSetting(Base):
     __tablename__ = 'platform_calc_settings'
+    __table_args__ = (CheckConstraint("scope IN ('', 'wb', 'ozon', 'ym')", name='ck_platform_calc_settings_scope'),)
 
     tenant_id: Mapped[str] = mapped_column(String, primary_key=True)
     key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    scope: Mapped[str] = mapped_column(String(4), primary_key=True, default='', server_default='')
     value: Mapped[object] = mapped_column(JSON, nullable=False)
     version: Mapped[int] = mapped_column(BigInteger)
     changed_by: Mapped[str] = mapped_column(String)

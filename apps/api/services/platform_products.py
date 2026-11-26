@@ -183,6 +183,7 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
     cards = {}
     for card in audit['items']:
         cards.setdefault(card['sku_id'], []).append(card)
+    from .sku_lifecycle import reason_label
     rows = []
     finance = 'finance.read' in permissions(user)
     price_rows = prices(db, user, skus)
@@ -227,7 +228,13 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
         else:
             price = price_max = core.redact(user, core.measure(s.price if s.price else None))
             price_basis = 'цена справочника; цены офферов недоступны'
-        rows.append({**{k: getattr(s, k) for k in ('id', 'code', 'name', 'category', 'brand', 'status', 'is_component', 'status_reason', 'status_note', 'resume_on')},
+        card_names = {}
+        for card in content:
+            if card.get('card_name'):
+                card_names.setdefault(card['provider'], set()).add(card['card_name'])
+        rows.append({'status_reason_label': reason_label(s),
+            'marketplace_names': {key: sorted(names) for key, names in card_names.items()},
+            **{k: getattr(s, k) for k in ('id', 'code', 'name', 'category', 'brand', 'status', 'is_component', 'status_reason', 'status_note', 'resume_on')},
             'photo_url': details[s.id].photo_url if s.id in details else next((v['photo_url'] for v in content if v.get('photo_url')), None),
             'marketplaces': sorted(marketplaces[s.id]), **values, 'change': c['delta']['revenue'], 'change_pct': c['delta_pct']['revenue'],
             'sparkline': weeks, 'channels': channel_rows, 'stock': stock_value,
@@ -241,7 +248,7 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
     from .explain.products import annotate_product
     thresholds = attention_rules.read(db, user)
     from . import lost_revenue
-    loss_window = core.period(period, db, user) if period else lost_revenue.default_period(db, user)
+    loss_window = core.period(period, db, user) if period else lost_revenue.default_period(db, user, provider)
     loss, _ = lost_revenue.by_product(db, user, [row['id'] for row in rows], loss_window, provider)
     for row in rows:
         row['lost_revenue'] = loss[row['id']]

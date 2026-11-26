@@ -1,4 +1,5 @@
 """Compare and apply the owner workbook entirely against local catalog identities."""
+import json
 import re
 from collections import Counter, defaultdict
 from datetime import timedelta
@@ -19,11 +20,11 @@ from ..security import permissions
 from ..warehouse_stock_models import FulfillmentDecision
 from ..workspace_models import BundleComponent
 from ..workspace_v2_models import WorkspaceProductDetail
-from . import catalog_codes, facts_v3, fulfillment, platform_catalog, sku_lifecycle
+from . import calc_settings, catalog_codes, facts_v3, fulfillment, platform_catalog, sku_lifecycle
 from .audit import log
 from .calculation_center import product, whole_workspace
 from .catalog_code_reservation import lock_codes, writer_lease
-from .catalog_matrix_workbook import MAIN_STATUSES, RECIPE_STATUSES, STATUS_VALUES, header, parse, write_book
+from .catalog_matrix_workbook import header, parse, workbook_format, write_book
 from .sku_matrix import digest
 
 PROVIDERS = ('wb', 'ozon', 'ym')
@@ -144,9 +145,14 @@ def decision_state(item):
     return (item['kind'], item['offer_id'] or item['id'], item['_context'].get('offer_version'))
 
 
+def workbook_config(db, tenant):
+    return json.loads(calc_settings.get(db, tenant, 'catalog.matrix_workbook'))
+
+
 def compare_in_db(db, tenant, catalog, parsed):
     today = sku_lifecycle.today()
-    window = (today - timedelta(days=13), today)
+    days = calc_settings.get(db, tenant, 'catalog.matrix_sales_days')
+    window = (today - timedelta(days=days-1), today)
     materialized = select(FactSKUDay.sku_id).where(
         FactSKUDay.tenant_id == tenant, FactSKUDay.sku_id.is_not(None),
         FactSKUDay.day.between(*window), FactSKUDay.units > 0,
@@ -168,6 +174,7 @@ def diff(db, user, parsed):
 
 
 def compare(catalog, parsed, recent_sales):
+    settings = workbook_format(parsed.get('config'))
     rows = parsed['rows']
     recipes = parsed['recipes']
     by_code = {row['code']: row for row in rows if row['code']}
@@ -301,7 +308,7 @@ def compare(catalog, parsed, recent_sales):
                     issues.append(link_issue(row, sku, offer, exact, linked, require_create=not sku))
         recipe = recipes.get(code)
         issues.extend(status_issues(row, sku, recipe if code not in invalid_recipe_statuses else None,
-                                    recent_sales, working_bundles))
+                                    recent_sales, working_bundles, settings))
         composition_issues(catalog, row, sku, recipe, by_code, targets, invalid_rows, invalid_recipes, issues, check_name=not parsed['explicit_offers'])
         if len(issues) == start:
             issues.append(issue('ok', row, sku=sku, message='Соответствует каталогу'))
@@ -322,16 +329,20 @@ def compare(catalog, parsed, recent_sales):
     for entry in issues:
         if entry['row'] in invalid_rows:
             entry['can_apply'] = entry['default_selected'] = False
-    return {'sha256': parsed['sha256'], 'items': issues}
+        elif entry['can_apply'] and entry['kind'] in settings['selected_groups']:
+            entry['default_selected'] = True
+    return {'sha256': parsed['sha256'], 'items': issues, 'header_matches': parsed.get('header_matches', [])}
 
 
-def status_issues(row, sku, recipe, recent_sales, working_bundles):
+def status_issues(row, sku, recipe, recent_sales, working_bundles, settings):
     main_value, recipe_value = row.get('status', ''), (recipe or {}).get('status', '')
-    main, fallback = STATUS_VALUES.get(header(main_value)), STATUS_VALUES.get(header(recipe_value))
+    status_values = settings['status_values']
+    main = status_values['main'].get(header(main_value))
+    fallback = status_values['recipes'].get(header(recipe_value))
     if main_value and recipe_value and main and fallback and main != fallback:
         yield issue('warning', row, sku=sku, message=(
             f'Статусы листов расходятся: «{main_value}» в матрице и «{recipe_value}» '
-            f'в строке {recipe["row"]} листа «Комплектация». Используется основной лист.'
+            f'в строке {recipe["row"]} листа «{settings["names"]["recipes"]}». Используется основной лист.'
         ))
     value, target = (main_value, main) if main_value else (recipe_value, fallback)
     if value and not target:
@@ -352,7 +363,7 @@ def status_issues(row, sku, recipe, recent_sales, working_bundles):
                 status_change={
                     'matrix_status': value, 'current_status': sku.status,
                     'current_label': sku_lifecycle.LABELS.get(sku.status, sku.status),
-                    'current_reason': sku_lifecycle.REASONS.get(sku.status_reason) or sku.status_reason,
+                    'current_reason': sku_lifecycle.reason_label(sku) or sku.status_reason,
                     'current_note': sku.status_note, 'target_status': target, 'reason': reason, 'note': note,
                     'recent_sales': sku.id in recent_sales, 'working_bundles': sorted(working_bundles[sku.id]),
                 })
@@ -533,6 +544,8 @@ def stored_file(db, tenant, actor, sha256):
         CatalogMatrixPreview.sha256 == sha256, CatalogMatrixPreview.expires_at > now()))
     if record is None:
         raise HTTPException(409, 'Предпросмотр устарел. Загрузите файл ещё раз')
+    if record.parsed.get('config', {}) != workbook_config(db, tenant):
+        raise HTTPException(409, 'Словари матрицы изменились. Загрузите файл ещё раз')
     return record.parsed
 
 
@@ -696,11 +709,12 @@ def registry(db, user, only_issues, provider, kind, status, q, offset):
 def export(db, user):
     whole_workspace(user)
     catalog = Catalog(db, user['tenant_id'])
+    settings = workbook_format(workbook_config(db, user['tenant_id']))
     rows, recipes, recipe_statuses = [], [], {}
     for sku in catalog.skus.values():
         kind = catalog.kind(sku)
         components = catalog.components[sku.id]
-        row = {'sku_id': sku.id, 'code': sku.code, 'name': sku.name, 'ean': sku.ean, 'status': MAIN_STATUSES.get(sku.status, sku.status),
+        row = {'sku_id': sku.id, 'code': sku.code, 'name': sku.name, 'ean': sku.ean, 'status': settings['status_labels']['main'].get(sku.status, sku.status),
                'kind': 'Комплектация' if components else 'Единица' if kind == 'component' else 'Товар'}
         for provider in ('wb', 'ozon'):
             first = next((offer for offer in catalog.by_sku[sku.id] if offer['provider'] == provider), None)
@@ -708,11 +722,11 @@ def export(db, user):
                 row[provider + '_article'] = first['article']
                 row[provider + '_sku'] = first['external_sku']
         if components:
-            recipe_statuses[sku.code] = RECIPE_STATUSES.get(sku.status, sku.status)
+            recipe_statuses[sku.code] = settings['status_labels']['recipes'].get(sku.status, sku.status)
             recipes.append((sku.code, [(catalog.skus[identity].name, catalog.skus[identity].code, quantity)
                 for identity, quantity in sorted(components.items())], [row.get('wb_article'), row.get('ozon_article')]))
         rows.append(row)
-    return write_book(rows, recipes, catalog.offers.values(), recipe_statuses=recipe_statuses)
+    return write_book(rows, recipes, catalog.offers.values(), recipe_statuses=recipe_statuses, settings=settings)
 
 
 def create_product(db, user, code, name, ean, is_component):

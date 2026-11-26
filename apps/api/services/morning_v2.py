@@ -4,6 +4,7 @@ ready for a messenger; nothing is sent until a notification channel is chosen.""
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 from sqlalchemy import select
+from . import calc_settings
 from ..models import Task, now
 from ..security import ROLES
 from .task_visibility import query_visible_tasks
@@ -17,7 +18,6 @@ FOCUS = {'marketplace_manager': {'stockouts', 'own_stock', 'price_index', 'ads',
          'product_manager': {'drops', 'growth', 'rating', 'questions', 'price_index'},
          'buyer': {'stockouts', 'own_stock', 'growth'},
          'viewer': set()}
-SHOWN_TASKS = 3
 TITLE = 110
 
 
@@ -46,7 +46,7 @@ def tasks(db, user, role, at):
     overdue = [t for t in rows if t.due_at and utc(t.due_at) < at]
     end_of_day = at.astimezone(ZONE).replace(hour=23, minute=59, second=59)
     today = [t for t in rows if t.due_at and at <= utc(t.due_at) <= end_of_day]
-    show = (overdue or today)[:SHOWN_TASKS]
+    show = (overdue or today)[:calc_settings.get(db, user['tenant_id'], 'myday.shown_tasks')]
     return {'open': len(rows), 'overdue': len(overdue), 'today': len(today),
             'items': [{'id': t.id, 'title': short(t.title, TITLE), 'overdue': utc(t.due_at) < at, 'href': f'/tasks/{t.id}'} for t in show]}
 

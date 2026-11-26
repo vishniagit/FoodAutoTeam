@@ -1,3 +1,5 @@
+import { calculationValues, useCalculationSettings } from "../settings/calculation-model";
+import { displayFilters, useDisplaySettings } from "../settings/display-model";
 import { useExplain } from "../../explain/context";
 import { fixedPeriod, type ExplainRequest } from "../../explain/model";
 import { attentionTitle } from "../../ui/Attention";
@@ -70,11 +72,13 @@ export default function Sales({
   select: SelectProduct;
 }) {
   const projection = useBlockProjection();
-  const [filters, setFilters] = useScreenState("filters", (params) => {
+  const display = displayFilters(useDisplaySettings());
+  const [storedFilters, setFilters] = useScreenState("filters", (params) => {
     return readFilters({
       ...me.prefs.sales,
-      ...(["previous_period", "previous_year", "none"].includes(params.get("compare") ?? "") ? {compare: params.get("compare") as Filters["compare"]} : {}),
       ...(params.get("tab") === "signals" && !params.has("period") ? {period: "7d"} : {}),
+      ...display,
+      ...(["previous_period", "previous_year", "none"].includes(params.get("compare") ?? "") ? {compare: params.get("compare") as Filters["compare"]} : {}),
       ...(params.get("period") ? { period: params.get("period")! } : {}),
       ...(["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "")
         ? { provider: params.get("provider") as Filters["provider"] }
@@ -93,7 +97,11 @@ export default function Sales({
   const priceFilters = tab === "prices" ? priceTabs.active : undefined;
   const [marketingTab, setMarketingTab] = useMarketingTab(me);
   const showSalesFilters = tab !== "ads" || marketingTab === "campaigns";
+  const calculations = useCalculationSettings(tab === "trends");
+  const trendDays = calculationValues(calculations.data, storedFilters.provider)["trends.analytics_days"];
   const [periodTouched, setPeriodTouched] = useState(() => new URLSearchParams(location.search).has("period"));
+  const filters = tab === "trends" && !periodTouched && !display.period && storedFilters.period === "30d" && typeof trendDays === "number"
+    ? { ...storedFilters, period: `${trendDays}d` } : storedFilters;
   const change = (patch: Partial<Filters>) => {
     if (patch.period) setPeriodTouched(true);
     const next = { ...filters, ...patch };

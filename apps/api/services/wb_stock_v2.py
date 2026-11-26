@@ -16,6 +16,7 @@ over the last 28 days, shown only to those who see sales reports. Read-only.
 from datetime import timedelta
 from decimal import Decimal, ROUND_CEILING
 from sqlalchemy import select
+from . import calc_settings
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceStream as Stream
 from .marketplace_reports import today as moscow_today
 from .offer_units import confirmed_factor, quality
@@ -23,17 +24,20 @@ from .money_v2 import catalog
 from . import funnel_v2
 from ..security import permissions
 
-WINDOW = 28
 DAYS = (14, 28, 42)
-STUCK_DAYS = 90
-STUCK_MIN = 20
-MINIMUM = 5
 OWN = 'Склад продавца'
 AVAILABILITY = {'balanced': 'в норме', 'deficient': 'дефицит', 'nonLiquid': 'неликвид', 'invalidData': 'мало данных'}
 
 
-def report(db, user, days=28):
+def report(db, user, days=None):
     tenant = user['tenant_id']
+    window = calc_settings.get(db, tenant, 'stock.wb_window', 'wb')
+    stuck_days = calc_settings.get(db, tenant, 'stock.wb_stuck_days', 'wb')
+    stuck_min = calc_settings.get(db, tenant, 'stock.wb_stuck_min', 'wb')
+    minimum = calc_settings.get(db, tenant, 'stock.wb_ship_min', 'wb')
+    default_days = calc_settings.get(db, tenant, 'stock.wb_ship_days', 'wb')
+    days = default_days if days is None else days
+    choices = sorted({*DAYS, default_days})
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == 'wb'))}
     offers, skus, photos = catalog(db, tenant)
     streams = [s for s in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.kind == 'stocks')) if s.account_id in accounts]
@@ -52,7 +56,7 @@ def report(db, user, days=28):
         else: c['to_buyers'] += units
     for account_id, external, quantity, amount, raw in db.execute(select(Fact.account_id, Fact.external_sku, Fact.quantity, Fact.amount, Fact.raw).where(
             Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.account_id.in_(list(accounts) or ['']),
-            Fact.day > end-timedelta(days=WINDOW), Fact.day <= end)):
+            Fact.day > end-timedelta(days=window), Fact.day <= end)):
         c = cards.setdefault((account_id, external), blank())
         units = abs(quantity or 0)
         c['own' if (raw or {}).get('warehouseType') == OWN else 'wb'] += units
@@ -67,12 +71,12 @@ def report(db, user, days=28):
         if not c['stock'] and not c['units']: continue
         factor = confirmed_factor(offer)
         sold = c['wb']+c['own']
-        rate_wb, rate_all = Decimal(c['wb'])/WINDOW, Decimal(sold)/WINDOW
+        rate_wb, rate_all = Decimal(c['wb'])/window, Decimal(sold)/window
         price = c['revenue']/c['units'] if c['units'] else None
         cover = (Decimal(c['stock'])/rate_wb).quantize(Decimal('1')) if rate_wb else None
         need = int((rate_all*days-c['stock']-c['returning']).to_integral_value(ROUND_CEILING))
-        stuck = c['stock'] >= STUCK_MIN and c['own'] > 0 and (cover is None or cover > STUCK_DAYS)
-        ship = need if need >= MINIMUM and c['own'] > 0 and not stuck else 0
+        stuck = c['stock'] >= stuck_min and c['own'] > 0 and (cover is None or cover > stuck_days)
+        ship = need if need >= minimum and c['own'] > 0 and not stuck else 0
         status = 'unknown' if factor is None else 'stuck' if stuck else 'ship' if ship else 'ok' if c['stock'] else 'own'
         if factor is None:ship=None
         funnel = ready.get(offer.sku_id) or {}
@@ -93,7 +97,7 @@ def report(db, user, days=28):
     if 'marketplace_reports.read' not in permissions(user):
         for i in items: i['price'] = i['value'] = None
     return {'connected': bool(accounts), 'loaded': any(s.last_success_at for s in streams), 'updated_at': max((s.last_success_at for s in streams if s.last_success_at), default=None),
-            'until': str(end), 'window': WINDOW, 'days': days, 'choices': list(DAYS), 'stuck_days': STUCK_DAYS, 'minimum': MINIMUM,
+            'until': str(end), 'window': window, 'days': days, 'choices': choices, 'stuck_days': stuck_days, 'minimum': minimum,
             'units_basis': 'marketplace_offer_units', 'quantity_complete': all(i['unit_factor_confirmed'] for i in items),
             'totals': {'stock': sum(i['stock'] for i in items), 'sold_wb': sum(i['sold_wb'] for i in items), 'sold_own': sum(i['sold_own'] for i in items),
                        'stuck': len(stuck), 'stuck_units': sum(i['stock'] for i in stuck),

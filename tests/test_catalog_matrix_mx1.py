@@ -308,5 +308,7 @@ def test_migration_roundtrip(tmp_path):
         connection.commit()
         assert expected <= set(inspect(connection).get_table_names())
         connection.commit()
+        command.upgrade(cfg, 'head')
+        connection.commit()
         command.check(cfg)
     db_engine.dispose()

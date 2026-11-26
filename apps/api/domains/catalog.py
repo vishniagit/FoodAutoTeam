@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import load_only
+from ..services import product_policy_defaults
 from ..services.access_scope_guard import context_for_actor,sku_predicates
 from ..models import Approval, Notification, SKU, now
 from ..security import db_session, permissions, require
@@ -93,7 +94,7 @@ def catalog(user=Depends(require('catalog.read')),db=Depends(db_session)):
 @router.post('',status_code=201)
 def create(body:ProductInput,user=Depends(require('catalog.write')),db=Depends(db_session)):
     guard_codes(db,user['tenant_id'],[body.code])
-    sku=SKU(tenant_id=user['tenant_id'],**body.model_dump())
+    sku=product_policy_defaults.initialize(db, SKU(tenant_id=user['tenant_id'],**body.model_dump()))
     db.add(sku)
     try:db.flush()
     except IntegrityError:

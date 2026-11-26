@@ -41,6 +41,7 @@ export default function MarketplaceStock({
   select: (item: SearchItem) => void;
 }) {
   const c = u22.supply;
+  const regionsDays = [14, 28, 42].includes(days) ? days : 28;
   const wantWb = group === "products" && ["all", "wb"].includes(provider);
   const wantOzon = (group === "products" && ["all", "ozon"].includes(provider)) || (group === "regions" && ["all", "ozon"].includes(provider));
   const wantStock = group === "warehouses" || (group === "products" && ["all", "ym"].includes(provider));
@@ -54,10 +55,10 @@ export default function MarketplaceStock({
         staleTime: 60_000,
       },
       {
-        queryKey: ["platform", "supply", "regions", "all", days, "30d", 90],
+        queryKey: ["platform", "supply", "regions", "all", regionsDays, "30d", 90],
         enabled: wantOzon,
         queryFn: ({ signal }: { signal: AbortSignal }) =>
-          result(api.GET("/v3/supply/ozon-regions", { params: { query: { days } }, signal })),
+          result(api.GET("/v3/supply/ozon-regions", { params: { query: { days: regionsDays } }, signal })),
         staleTime: 60_000,
       },
       {

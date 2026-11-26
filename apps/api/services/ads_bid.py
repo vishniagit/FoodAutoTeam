@@ -167,7 +167,7 @@ def campaigns(db, tenant):
 def proposals(db, policy, config, cursor, at, limit):
     settings = config.ads_bid
     tenant = policy.tenant_id
-    dead_zone = calc_settings.get(db, tenant, 'ads.dead_zone_pct') / 100
+    dead_zone = calc_settings.get(db, tenant, 'ads.dead_zone_pct', 'wb') / 100
     accounts = select(Account.id).where(Account.tenant_id == tenant, Account.provider == 'wb',
                                         Account.account_key == account_key('wb'))
     if config.account_ids:

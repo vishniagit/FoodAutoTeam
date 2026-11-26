@@ -23,8 +23,8 @@ MONEY_FORMULA = 'Сумма оценённой упущенной выручки
 CHECK_METHODS = ('content', 'search', 'feedback', 'economics', 'stock', 'funnel', 'advertising')
 
 
-def period_for(db, user, days=None):
-    days = days if days is not None else calc_settings.get(db, user['tenant_id'], 'card_audit.days')
+def period_for(db, user, days=None, provider='all'):
+    days = days if days is not None else calc_settings.get(db, user['tenant_id'], 'card_audit.days', provider)
     end = today() - timedelta(days=1)
     return ReportPeriod(since=end - timedelta(days=days - 1), until=end)
 
@@ -106,7 +106,7 @@ def audit_sku(db, user, sku_id, window):
 
 def audit_registry(db, user, filters):
     core.authorize(user, 'catalog.read')
-    window = period_for(db, user, filters.get('days'))
+    window = period_for(db, user, filters.get('days'), filters.get('provider', 'all'))
     catalog = visible_catalog(db, user)
     offers = linked(db, user, catalog)
     provider = filters.get('provider', 'all')

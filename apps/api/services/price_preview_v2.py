@@ -10,18 +10,21 @@ from datetime import timedelta
 from decimal import Decimal
 from fastapi import HTTPException
 from sqlalchemy import select
+from . import calc_settings
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact
 from .marketplace_reports import today as moscow_today
 from .money_v2 import catalog, PROVIDERS
 from .prices_v2 import overview, ozon_units
 
-WEEKS = 8
 
 
 def history(db, tenant, sku_id, offers, accounts):
     """Units and average seller price per week and marketplace, oldest first."""
     end = moscow_today()-timedelta(days=1)
-    start = end-timedelta(days=7*WEEKS-1)
+    windows = {account.provider: calc_settings.get(db, tenant, 'channels.price_preview_weeks', account.provider)
+             for account in accounts.values()}
+    count = max(windows.values(), default=calc_settings.get(db, tenant, 'channels.price_preview_weeks'))
+    start = end-timedelta(days=7*count-1)
     mine = {(a, e) for (a, e), o in offers.items() if o.sku_id == sku_id}
     if not mine: return []
     weeks = {}
@@ -30,6 +33,7 @@ def history(db, tenant, sku_id, offers, accounts):
             Fact.external_sku.in_({e for _, e in mine}))):
         if (account_id, external) not in mine or account_id not in accounts: continue
         provider, raw = accounts[account_id].provider, raw or {}
+        if day < end-timedelta(days=7*windows[provider]-1): continue
         if provider == 'wb': units, seller = 1, abs(Decimal(str(raw.get('priceWithDisc') or 0)))
         else: units, seller, _, _ = ozon_units(raw, external)
         if not units: continue
@@ -37,7 +41,7 @@ def history(db, tenant, sku_id, offers, accounts):
         bucket = weeks.setdefault((index, provider), [0, Decimal(0)])
         bucket[0] += units; bucket[1] += seller
     result = []
-    for i in range(WEEKS):
+    for i in range(count):
         since = start+timedelta(days=7*i)
         row = {'since': str(since), 'until': str(since+timedelta(days=6)), 'channels': {}}
         for (index, provider), (units, total) in weeks.items():

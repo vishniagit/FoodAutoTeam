@@ -14,8 +14,8 @@ from ..security import permissions
 from . import attention_rules, calc_settings, marketplace_analytics_data, platform_core as core
 from .marketplace_work import coverage
 
-def default_period(db, user):
-    days = calc_settings.get(db, user['tenant_id'], 'products.lost_days')
+def default_period(db, user, provider='all'):
+    days = calc_settings.get(db, user['tenant_id'], 'products.lost_days', provider)
     return core.period(f'{days}d', db, user)
 
 
@@ -96,7 +96,6 @@ def estimates(db, user, ids, window, provider='all'):
     tenant = user['tenant_id']
     if not ids:
         return []
-    min_days = calc_settings.get(db, tenant, 'products.lost_min_stock_days')
     offers = linked_offers(db, tenant, ids, provider)
     stock = stock_history(db, tenant, offers, window)
     facts = {}
@@ -115,6 +114,7 @@ def estimates(db, user, ids, window, provider='all'):
     coverage_by_account = covered_days(db, tenant, {o.account_id for o, _ in offers}, window, ('sales',)) if stock else {}
     values = []
     for offer, provider in offers:
+        min_days = calc_settings.get(db, tenant, 'products.lost_min_stock_days', provider)
         observed = stock.get(offer.id, [])
         in_stock = [row.day for row in observed if row.in_stock]
         missing = [row for row in observed if not row.in_stock]

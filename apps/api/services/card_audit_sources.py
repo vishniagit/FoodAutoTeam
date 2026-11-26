@@ -119,9 +119,6 @@ class AuditSources:
         start, end = previous(window.since, window.until)
         self.previous = ReportPeriod(since=start, until=end)
         self.settings = attention_rules.read(db, user)
-        self.config = {key: calc_settings.get(db, self.tenant, 'card_audit.' + key)
-                       for key in ('negative_growth_pp', 'conversion_drop_pp', 'position_drop',
-                                   'margin_min_pct', 'bid_cpo_multiplier')}
         self.money = money
         self.offers = offers
         self.skus = {sku.id: sku for sku in skus}
@@ -140,9 +137,8 @@ class AuditSources:
         self.load_ads()
         self.load_stock()
         if money:
-            self.ads_config = {key: calc_settings.get(db, self.tenant, 'ads.' + key)
+            self.ads_config = {key: calc_settings.get(db, self.tenant, 'ads.' + key, 'wb')
                                for key in ('position_max', 'target_cpo')}
-            self.promo_margin = calc_settings.get(db, self.tenant, 'prices.promo_margin_pct')
             self.load_prices()
 
     def facts(self, kind):
@@ -308,7 +304,7 @@ class AuditSources:
         self.current = {key: prices.parse_current_price(row, self.provider_by_offer[key])
                         for key, row in self.price_facts.items()}
         day = business_day(self.at)
-        since = day - timedelta(days=calc_settings.get(db, tenant, 'prices.spp_sales_days'))
+        since = day - timedelta(days=calc_settings.get(db, tenant, 'prices.spp_sales_days', 'wb'))
         wb = [key for key in self.current if self.provider_by_offer[key] == 'wb']
         ozon = [key for key in self.current if self.provider_by_offer[key] == 'ozon']
         self.samples = defaultdict(list)

@@ -22,7 +22,6 @@ from . import calc_settings, money_v2
 from .marketplace_reports import today as moscow_today
 
 LIMITS = (('A', Decimal(80)), ('B', Decimal(95)))
-WEEKS = 8
 XYZ = ((Decimal('0.25'), 'X'), (Decimal('0.5'), 'Y'))
 NAMES = {'A': 'Основная выручка', 'B': 'Средний вклад', 'C': 'Малый вклад'}
 
@@ -91,8 +90,8 @@ def warnings(db, user):
     if 'catalog.read' not in permissions(user): return None
     from . import stock_v2
     out = {}
-    low_days = calc_settings.get(db, user['tenant_id'], 'supply.stockout_days')
     for s in stock_v2.overview(db, user)['products']:
+        low_days = calc_settings.get(db, user['tenant_id'], 'supply.stockout_days', s['provider'])
         days = int(s['days']) if s['days'] is not None else None
         if s['status'] == 'out' or (s['status'] in ('ok', 'one_region', 'deficit') and days is not None and days < low_days):
             out.setdefault(s['id'], []).append({'provider': s['provider'], 'out': s['status'] == 'out', 'days': days})

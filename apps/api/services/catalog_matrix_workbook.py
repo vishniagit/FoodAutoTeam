@@ -12,6 +12,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 from .catalog_code_reservation import canonical_code
 from .sku_matrix import MAX_FILE
+from .settings_dictionaries import aliases, require_keys, text
 from fastapi import HTTPException
 
 MAIN = {
@@ -41,6 +42,90 @@ MAX_COLS = 250
 
 def header(value):
     return re.sub(r'\s+', ' ', str(value or '')).strip().casefold()
+
+
+
+SHEETS = {'main': 'Матрица', 'recipes': 'Комплектация', 'offers': 'Карточки SlimTeam'}
+RECIPE = {'code': RECIPE_CODE, 'wb_article': RECIPE_ARTICLES[0], 'ozon_article': RECIPE_ARTICLES[1], 'status': MAIN['status']}
+OFFER = dict(zip(('id', 'provider', 'sku_id', 'external_sku'), OFFER_COLUMNS))
+HEADINGS = {'main': MAIN, 'recipes': RECIPE, 'offers': OFFER}
+EXPORT_STATUSES = {'main': MAIN_STATUSES, 'recipes': RECIPE_STATUSES}
+SELECTABLE = ('code_differs', 'data_differs', 'card_link', 'missing_sku', 'composition_differs', 'status_differs')
+
+
+def words(table, configured, *, headings=False):
+    export, lookup = {}, {}
+    for code, original in table.items():
+        entry = configured.get(code, {})
+        require_keys(entry, ('export', 'aliases'))
+        label = text(entry.get('export', original))
+        export[code] = label
+        inputs = [label, *aliases(entry.get('aliases', []))]
+        if headings:
+            inputs.append(original)
+        elif 'aliases' not in entry:
+            inputs.extend(word for word, status in STATUS_VALUES.items() if status == code)
+        for word in inputs:
+            prior = lookup.setdefault(header(word), code)
+            if prior != code:
+                raise ValueError(f'«{word}» задано для двух полей или статусов: {prior}, {code}')
+    return export, lookup
+
+
+def workbook_format(raw=None):
+    raw = {} if raw is None else raw
+    require_keys(raw, ('sheets', 'headers', 'statuses', 'selected_groups'))
+    names = raw.get('sheets', {})
+    require_keys(names, SHEETS)
+    names = {kind: text(names.get(kind, name), 31) for kind, name in SHEETS.items()}
+    if len({header(name) for name in names.values()}) != len(names) or any(
+        re.search(r'[\\/*?:\[\]]', name) or name.startswith("'") or name.endswith("'") for name in names.values()
+    ):
+        raise ValueError('Имена листов должны быть различны и допустимы для Excel')
+
+    headings, statuses = raw.get('headers', {}), raw.get('statuses', {})
+    require_keys(headings, HEADINGS)
+    require_keys(statuses, EXPORT_STATUSES)
+    exported, recognized, status_labels, status_values = {}, {}, {}, {}
+    for kind, table in HEADINGS.items():
+        configured = headings.get(kind, {})
+        require_keys(configured, table)
+        exported[kind], recognized[kind] = words(table, configured, headings=True)
+    for kind, table in EXPORT_STATUSES.items():
+        configured = statuses.get(kind, {})
+        require_keys(configured, table)
+        if not configured:
+            status_labels[kind], status_values[kind] = table, STATUS_VALUES
+        else:
+            # Legacy «новинка» imports as active. A custom dictionary gives
+            # draft a separate export word unless the owner sets it explicitly.
+            table = dict(table, draft='Черновик' if kind == 'main' else 'черновик')
+            status_labels[kind], status_values[kind] = words(table, configured)
+    selected = raw.get('selected_groups', [])
+    if not isinstance(selected, list) or any(group not in SELECTABLE for group in selected):
+        raise ValueError('Неизвестная группа предпросмотра. Допустимые группы: ' + ', '.join(SELECTABLE))
+    return {'names': names, 'headings': exported, 'lookup': recognized, 'status_labels': status_labels,
+            'status_values': status_values, 'selected_groups': selected}
+
+
+def resolve_columns(cells, kind, settings, *, strict=False):
+    table = HEADINGS[kind]
+    lookup = settings['lookup'][kind]
+    columns, matches, conflicts = {}, [], set()
+    for index, cell in enumerate(cells):
+        label = header(cell)
+        if not label:
+            continue
+        key = lookup.get(label)
+        canonical = header(table[key]) if key else label
+        if key and canonical in columns:
+            conflicts.add(table[key])
+        columns[canonical] = index
+        if key and label != canonical:
+            matches.append({'sheet': kind, 'field': key, 'header': str(cell).strip(), 'canonical': table[key]})
+    if strict and conflicts:
+        raise ValueError('Колонки сопоставились дважды: ' + ', '.join(sorted(conflicts)))
+    return columns, matches
 
 
 def cell_text(value):
@@ -86,10 +171,11 @@ def read_book(data):
         raise ValueError('Повреждённый XLSX') from exc
 
 
-def parse(data):
+def parse(data, config=None):
     """Return normalized useful columns, with original Excel row numbers."""
     workbook = read_book(data)
-    sheets = {}
+    sheets, matches = {}, []
+    settings = workbook_format(config)
     required = {header(label): label for key, label in MAIN.items() if key != 'sku_id'}
     partial_header = None
     try:
@@ -102,21 +188,27 @@ def parse(data):
                                                           values_only=True), 1):
                 if number > 30:
                     break
-                columns = {header(value): index for index, value in enumerate(cells) if header(value)}
-                kind = None
-                if required.keys() <= columns.keys():
-                    kind = 'main'
-                elif header(RECIPE_CODE) in columns and any(re.fullmatch(r'компонент \d+,\s*код', k) for k in columns):
-                    kind = 'recipes'
-                elif {header(value) for value in OFFER_COLUMNS} <= columns.keys():
-                    kind = 'offers'
-                if {header(MAIN['code']), header(MAIN['name'])} <= columns.keys():
-                    missing = [label for key, label in required.items() if key not in columns]
+                main_columns, _ = resolve_columns(cells, 'main', settings)
+                recipe_columns, _ = resolve_columns(cells, 'recipes', settings)
+                offer_columns, _ = resolve_columns(cells, 'offers', settings)
+                candidates = []
+                if required.keys() <= main_columns.keys():
+                    candidates.append('main')
+                if header(RECIPE_CODE) in recipe_columns and any(re.fullmatch(r'компонент \d+,\s*код', k) for k in recipe_columns):
+                    candidates.append('recipes')
+                if {header(value) for value in OFFER_COLUMNS} <= offer_columns.keys():
+                    candidates.append('offers')
+                kind = next((candidate for candidate in candidates if header(sheet.title) == header(settings['names'][candidate])),
+                            candidates[0] if candidates else None)
+                if {header(MAIN['code']), header(MAIN['name'])} <= main_columns.keys():
+                    missing = [label for key, label in required.items() if key not in main_columns]
                     if missing and (partial_header is None or len(missing) < len(partial_header)):
                         partial_header = missing
                 if kind:
                     if kind in sheets:
                         raise ValueError('В XLSX несколько листов с одинаковым назначением')
+                    columns, recognized = resolve_columns(cells, kind, settings, strict=True)
+                    matches.extend(recognized)
                     sheets[kind] = (sheet, number, columns)
                     break
         if 'main' not in sheets:
@@ -126,10 +218,11 @@ def parse(data):
         if 'recipes' not in sheets:
             raise ValueError('Не найден лист с заголовками состава')
         rows, errors = main_rows(*sheets['main'])
-        recipes, recipe_errors = recipe_rows(*sheets['recipes'])
+        recipes, recipe_errors = recipe_rows(*sheets['recipes'], settings['status_values']['recipes'])
         offers = extension_rows(*sheets['offers']) if 'offers' in sheets else []
         return {'sha256': hashlib.sha256(data).hexdigest(), 'rows': rows, 'recipes': recipes,
-                'offers': offers, 'explicit_offers': 'offers' in sheets, 'errors': errors + recipe_errors}
+                'offers': offers, 'explicit_offers': 'offers' in sheets, 'errors': errors + recipe_errors,
+                'header_matches': matches, 'config': config or {}}
     finally:
         workbook.close()
 
@@ -186,7 +279,7 @@ def main_rows(sheet, start, columns):
     return rows, errors
 
 
-def recipe_rows(sheet, start, columns):
+def recipe_rows(sheet, start, columns, statuses=STATUS_VALUES):
     recipes, errors = {}, []
     quantities = any(re.fullmatch(r'компонент \d+, количество', key) for key in columns)
     positions = sorted((int(m[1]), col) for key, col in columns.items()
@@ -213,8 +306,8 @@ def recipe_rows(sheet, start, columns):
         if code in recipes:
             previous_status = recipes[code].get('status')
             if previous_status and status and header(previous_status) != header(status) and (
-                    not STATUS_VALUES.get(header(status)) or
-                    STATUS_VALUES[header(status)] != STATUS_VALUES.get(header(previous_status))):
+                    not statuses.get(header(status)) or
+                    statuses[header(status)] != statuses.get(header(previous_status))):
                 errors.append(problem(number, code, 'В строках комплектации указаны разные статусы', sheet='recipe', field='status'))
             status = previous_status or status
             if quantities:
@@ -236,7 +329,9 @@ def extension_rows(sheet, start, columns):
     return result
 
 
-def write_book(rows, recipes, offers, *, recipe_statuses=None):
+def write_book(rows, recipes, offers, *, recipe_statuses=None, settings=None):
+    settings = settings or workbook_format()
+    main_headers, recipe_headers = settings['headings']['main'], settings['headings']['recipes']
     workbook = Workbook()
     def append(sheet, values):
         sheet.append(values)
@@ -244,24 +339,24 @@ def write_book(rows, recipes, offers, *, recipe_statuses=None):
             if isinstance(cell.value, str):
                 cell.data_type = 's'
     main = workbook.active
-    main.title = 'Матрица'
-    append(main, list(MAIN.values()))
+    main.title = settings['names']['main']
+    append(main, list(main_headers.values()))
     for row in rows:
         append(main, [row.get(k) for k in MAIN])
-    recipe = workbook.create_sheet('Комплектация')
+    recipe = workbook.create_sheet(settings['names']['recipes'])
     # Keep the normal repeated-code representation. Split large recipes into
     # bounded column blocks using a quantity column for platform exports.
     length = max((len(components) for _, components, _ in recipes), default=1)
     slots = min(80, max(1, length))
-    append(recipe, [RECIPE_CODE, *RECIPE_ARTICLES, MAIN['status'], *(
+    append(recipe, [*recipe_headers.values(), *(
         label for i in range(1, slots + 1)
         for label in (f'компонент {i}, имя', f'компонент {i}, КОД', f'компонент {i}, количество'))])
     for code, components, articles in recipes:
         for offset in range(0, max(1, len(components)), slots):
             append(recipe, [code, *articles, (recipe_statuses or {}).get(code),
                             *(cell for group in components[offset:offset + slots] for cell in group)])
-    extra = workbook.create_sheet('Карточки SlimTeam')
-    append(extra, list(OFFER_COLUMNS))
+    extra = workbook.create_sheet(settings['names']['offers'])
+    append(extra, list(settings['headings']['offers'].values()))
     for row in offers:
         append(extra, [row['id'], row['provider'], row['sku_id'], row['external_sku']])
     extra.sheet_state = 'hidden'

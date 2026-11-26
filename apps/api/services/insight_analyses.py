@@ -142,8 +142,8 @@ def forecast(db, user, window, provider='all'):
     stock_end = today()-timedelta(days=1)
     coverage = SalesCoverage(db, user['tenant_id'], stock_end-timedelta(days=27), stock_end)
     known = bool(rows) and all(coverage.complete(r['provider'], stock_end-timedelta(days=27), stock_end) and r.get('quantity_complete') for r in rows)
-    ending_days = calc_settings.get(db, user['tenant_id'], 'supply.stockout_days')
-    ending = {r['id'] for r in rows if r.get('quantity_complete') and r['days'] is not None and dec(r['days']) <= ending_days}
+    ending_days = calc_settings.get(db, user['tenant_id'], 'supply.stockout_days', provider)
+    ending = {r['id'] for r in rows if r.get('quantity_complete') and r['days'] is not None and dec(r['days']) <= calc_settings.get(db, user['tenant_id'], 'supply.stockout_days', r['provider'])}
     return dict(revenue=wire(forecast_month(val(mtd['revenue_operational']), val(tempo['revenue_operational']), at)),
                 ending=len(ending) if known else None, ending_days=ending_days, at=str(at), tempo_days=28,
                 formula='Факт с начала месяца + выручка последних 28 дней / 28 × оставшиеся дни месяца. Оценка по темпу, без учёта сезонности.',
@@ -161,14 +161,18 @@ def elasticity(db, user, window, provider='all', *, sku_id=None):
     from .sales_coverage import SalesCoverage
     tenant = user['tenant_id']
     min_steps = calc_settings.get(db, tenant, 'insights.elasticity_steps')
-    reason = f'Наблюдаемая связь цены и продаж. Две недели до / две после; контроль — выручка площадки. Для медианы нужно ценовых ступеней: {min_steps}; история до 13 недель.'
-    data, start = price.weekly(db, tenant, window.until, sku_id=sku_id, active_only=True,
+    chosen_weeks = calc_settings.get(db, tenant, 'channels.effect_weeks', provider)
+    side_weeks = calc_settings.get(db, tenant, 'channels.effect_side', provider)
+    sides = 'Две недели до / две после' if side_weeks == 2 else f'Недель до и после: {side_weeks}'
+    reason = (f'Наблюдаемая связь цены и продаж. {sides}; контроль — выручка площадки. '
+              f'Для медианы нужно ценовых ступеней: {min_steps}; история до {chosen_weeks} недель.')
+    data, start = price.weekly(db, tenant, window.until, weeks=chosen_weeks, sku_id=sku_id, active_only=True,
                               provider=provider if sku_id else 'all')
     if not data:
         return dict(period=window, items=[], reason=reason)
     min_units = calc_settings.get(db, tenant, 'insights.elasticity_units')
     # The comparison still uses every sale on the SKU's marketplaces.
-    markets = price.market_weeks(db, tenant, start, window.until,
+    markets = price.market_weeks(db, tenant, start, window.until, chosen_weeks,
                                  providers={p for _, p in data if provider in ('all', p)})
     coverage = SalesCoverage(db, tenant, start, window.until)
     skus = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.id.in_({s for s, _ in data})))}
@@ -176,9 +180,10 @@ def elasticity(db, user, window, provider='all', *, sku_id=None):
     for (sku_id, p), weeks in data.items():
         if provider != 'all' and p != provider: continue
         steps, points = [], []
-        for c in price.changes(weeks):
+        config = price.settings(db, tenant, p)
+        for c in price.changes(weeks, **config):
             day = start+timedelta(days=c['week']*7)
-            if not window.since <= day <= window.until or len(c['side']) != 2 or len(c['later']) != 2 or c['units_before'] < min_units: continue
+            if not window.since <= day <= window.until or len(c['side']) != config['side_weeks'] or len(c['later']) != config['side_weeks'] or c['units_before'] < min_units: continue
             if not all(coverage.complete(p, start+timedelta(days=min(idx)*7), start+timedelta(days=max(idx)*7+6)) for idx in (c['side'], c['later'])): continue
             # Buyer price is weighted over the same two-week windows as units.
             def paid(idx):

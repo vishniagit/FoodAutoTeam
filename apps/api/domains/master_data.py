@@ -65,14 +65,17 @@ class PolicyInput(BaseModel):
 
 @router.put('/policies/{sku_id}')
 def policy_update(sku_id: str, body: PolicyInput, user=Depends(require('catalog.write')), db=Depends(db_session)):
-    owned(db, SKU, sku_id, user['tenant_id'])
+    sku = owned(db, SKU, sku_id, user['tenant_id'])
     row = db.scalar(select(ProductPolicy).where(ProductPolicy.tenant_id == user['tenant_id'], ProductPolicy.sku_id == sku_id).with_for_update())
+    values = body.model_dump()
     if not row:
-        row = ProductPolicy(tenant_id=user['tenant_id'], sku_id=sku_id, **body.model_dump())
+        values.update({key: value for key, value in (sku.policy_defaults or {}).items() if key not in body.model_fields_set})
+        row = ProductPolicy(tenant_id=user['tenant_id'], sku_id=sku_id, **values)
         db.add(row)
     else:
         for k, v in body.model_dump().items(): setattr(row, k, v)
-    log(db, user, 'sku.policy_updated', {'sku_id': sku_id, **body.model_dump(mode='json')})
+    log(db, user, 'sku.policy_updated', {'sku_id': sku_id, **{
+        key: str(value) if isinstance(value, Decimal) else value for key, value in values.items()}})
     db.commit()
     return {'ok': True}
 
