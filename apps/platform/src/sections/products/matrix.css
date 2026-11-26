@@ -100,17 +100,32 @@
     padding: var(--s2);
     border-bottom: 1px solid var(--border);
   }
+  /* Stacked card: the label sits in a fixed left column and the cell content flows on the right.
+     The former grid auto-placed multi-element cells (ID + «Копировать», name + actions) over the
+     neighbouring rows on real data at 390 px. */
   .mx-table td,
   .mx-table td:nth-child(3) {
-    display: grid;
+    /* flow-root contains the floated label, so a two-line label («Яндекс Маркет») grows the cell. */
+    display: flow-root;
     min-width: 0;
-    grid-template-columns: minmax(6rem, 1fr) minmax(0, 2fr);
-    gap: var(--s2);
+    min-height: 1.75rem;
+    /* Table density sets a fixed 40/48/64 px cell height (table-settings.css, stronger selector):
+       harmless in table layout, but a block cell must grow with its content. */
+    height: auto !important;
+    white-space: normal !important;
+    overflow: visible;
+    padding: var(--s1) 0 var(--s1) 8rem;
     border: 0;
   }
   .mx-table td::before {
     content: attr(data-label);
-    grid-row: span 2;
+    float: left;
+    width: 7.5rem;
+    margin-left: -8rem;
     color: var(--muted);
+    overflow-wrap: normal;
+  }
+  .mx-row-actions {
+    flex-wrap: wrap;
   }
 }
