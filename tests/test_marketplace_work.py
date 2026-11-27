@@ -386,7 +386,8 @@ def test_cron_enable_is_idempotent_and_retains_source_cooldown(client,monkeypatc
         from apps.api.connectors.marketplace_work import CONTRACTS
         kinds={(a.provider,s.kind):s.enabled for s,a in db.execute(select(Stream,Account).join(Account,Account.id==Stream.account_id))}
         from apps.api.connectors.ozon_readonly import FIRST_CAPTURE_REQUIRED
-        assert all(on==((p,k) in CONTRACTS and not (p=='ozon' and k in FIRST_CAPTURE_REQUIRED)) for (p,k),on in kinds.items())
+        from apps.worker.marketplace_cron import OPT_IN
+        assert all(on==((p,k) in CONTRACTS and k not in OPT_IN and not (p=="ozon" and k in FIRST_CAPTURE_REQUIRED)) for (p,k),on in kinds.items())
         assert not kinds['ozon','reviews']
         assert service.instant(db.get(Job,identity).next_attempt_at)>=deadline
     enable_schedules(app.state.engine)

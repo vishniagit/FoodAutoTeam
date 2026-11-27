@@ -141,7 +141,8 @@ def test_stream_badges_match_and_wait_is_neutral_until_two_intervals(client, eng
         assert response.status_code == 200, response.text
         streams = {row['kind']: row for row in rows(response.json())}
         finance = streams['finance']
-        assert finance['state'] == 'rate_limit' and finance['error'] is None and not finance['stale']
+        # A regular wait within two intervals of the last success: the stream works.
+        assert finance['state'] == 'ok' and finance['error'] is None and not finance['stale']
         assert '2 запроса в сутки' in finance['reason']
         assert streams['payments']['state'] == 'unsupported' and 'финансового отчёта' in streams['payments']['reason']
         assert streams['catalog']['state'] == 'unchecked'
@@ -200,3 +201,21 @@ def test_incomplete_days_keep_values_and_hide_sales_anomalies(client, engine, po
     complete = client.get(query).json()['daily'][0]
     assert not complete['provisional'] and complete['metrics']['units']['value'] == point['metrics']['units']['value']
     assert any(row['day'] == str(target) and row['kind'] == 'sales' for row in client.get('/v3/insights/anomalies').json()['items'])
+
+
+def test_cron_enable_keeps_opt_in_and_person_disabled_streams_off(engine, monkeypatch):
+    from apps.worker import marketplace_cron
+    monkeypatch.setenv('MARKETPLACE_TENANT_ID', 'pa1')
+    monkeypatch.setattr(marketplace_cron, 'configured', lambda provider: provider == 'wb')
+    monkeypatch.setattr(work, 'account_key', lambda provider: 'primary')
+    with Session(engine) as db:
+        work.ensure_accounts(db, 'pa1')
+        streams = {s.kind: s for s in db.scalars(select(Stream).where(Stream.tenant_id == 'pa1'))
+                   if db.get(Account, s.account_id).provider == 'wb'}
+        streams['catalog'].enabled, streams['catalog'].version = False, 3
+        db.commit()
+    marketplace_cron.enable_schedules(engine)
+    with Session(engine) as db:
+        state = {s.kind: s.enabled for s in db.scalars(select(Stream).where(Stream.tenant_id == 'pa1'))
+                 if db.get(Account, s.account_id).provider == 'wb'}
+    assert state['search_queries'] is False and state['catalog'] is False and state['orders'] is True

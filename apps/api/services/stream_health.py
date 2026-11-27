@@ -19,7 +19,7 @@ SCREENS = {
     'sales': '«Продажи», «Тренды», «Мой день» и «Пульт» товара',
     'stocks': '«Закупки и склад» и «Товары»', 'catalog': '«Товары» и сопоставление SKU',
     'finance': '«Финансы», P&L и «Деньги»', 'payments': '«Финансы → Выплаты» и сверка в «Деньгах»',
-    'reviews': '«Отзывы» и аудит карточки', 'questions': '«Вопросы» в разделе «Отзывы»',
+    'reviews': '«Отзывы» и аудит карточки', 'questions': '«Отзывы → Вопросы»',
     'prices': '«Продажи → Цены и акции» и «Товары»', 'promos': '«Продажи → Цены и акции»',
     'promo_items': '«Продажи → Цены и акции», состав акций',
     'ads': '«Продажи → Реклама» и «Пульт» товара',
@@ -55,7 +55,7 @@ def limit_text(provider, kind):
 def reason(provider, kind):
     name = KINDS.get(kind, kind)
     screens = SCREENS.get(kind, '«Продажи → Реклама»' if kind in ads_search.OZON_KINDS else '«Подсказки → Поиск и SEO»')
-    affected = f'«{name}» не обновляются в разделах {screens}.'
+    affected = f'Не обновляется: «{name}». Где видно: {screens}.'
     if kind == 'payments' and provider != 'ym':
         return (f'Отдельный реестр выплат {PROVIDERS[provider]} через API пока не загружается. '
                 'В «Финансы → Выплаты» и «Деньги» используются суммы из финансового отчёта. Проверьте его загрузку.')
@@ -107,6 +107,11 @@ def project(db, tenant, accounts, streams, *, at=None):
         detail = None
         if not supported and not (provider == 'ozon' and kind == 'ads'):
             state, detail = 'unsupported', reason(provider, kind)
+        elif quota and last and at-last <= timedelta(minutes=2*stream.interval_minutes):
+            # A regular wait between loads within the source's limit: the
+            # stream works; the limit is only an explanation of the timing.
+            state, detail = 'ok', limit_text(provider, kind)
+            safe_error = None
         elif quota:
             state, detail = 'rate_limit', limit_text(provider, kind)
             safe_error = None

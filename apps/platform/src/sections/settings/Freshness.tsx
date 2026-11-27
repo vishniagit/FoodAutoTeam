@@ -42,7 +42,7 @@ export function Freshness({ data }: { data: Integrations }) {
               <div>Обновлено <DateValue value={row.last_success_at} time zone="Europe/Moscow" /></div>
               <div>Следующее <DateValue value={row.next_attempt_at} time zone="Europe/Moscow" /></div>
               {kind === "finance" && <div>Данные за дни до <DateValue value={row.data_through} /></div>}
-              {row.state === "rate_limit" && <div>{row.reason}</div>}
+              {(row.state === "rate_limit" || row.state === "ok") && !!row.reason && <div className="muted">{row.reason}</div>}
             </> : <div>Поток ещё не настроен</div>}
           </td>;
         })}

@@ -15,6 +15,9 @@ from apps.api.connectors.ozon_readonly import FIRST_CAPTURE_REQUIRED
 from apps.api.services import marketplace_work as work
 
 
+OPT_IN = {'search_queries'}
+
+
 def enable_schedules(engine):
     tenant = work.configured_tenant()
     if not tenant: raise ValueError('MARKETPLACE_TENANT_ID is required')
@@ -33,6 +36,10 @@ def enable_schedules(engine):
                 # The owner pauses a stream (e.g. wb:finance until the key gets
                 # the Finance category); enabling must not switch it back on.
                 if f'{account.provider}:{stream.kind}' in paused: continue
+                # Opt-in streams (WB search queries need the «Джем» subscription)
+                # and streams a person switched off are never switched back on here.
+                if stream.kind in OPT_IN: continue
+                if not stream.enabled and stream.version > 1: continue
                 seconds = request_interval(account.provider, stream.kind)
                 minutes = max(1440 if account.provider == 'ym' and stream.kind in ('funnel','payments','ads','promos','reviews','questions') else work.KINDS[stream.kind], (seconds+59)//60)
                 # Pacing applies to manual captures and cron equally. Restore it
