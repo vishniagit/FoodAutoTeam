@@ -104,28 +104,12 @@ def marketplace_streams(user=Depends(require('integrations.read')), db=Depends(d
     from ...models import now
     from ...services import attention_rules, dd2_attention
     from ...services.marketplace_work import CONTRACTS, request_pause
-    value = marketplace_work.sources(user, db)
+    value = marketplace_work.source_details(user, db, platform=True)
     value['request_limits'] = [
         {'provider': provider, 'kind': kind, 'seconds': request_pause(provider, kind)}
         for provider, kind in sorted(CONTRACTS)
     ]
     attention = attention_rules.read(db, user)
-    instant = now()
-    for account in value['accounts']:
-        for stream in account['streams']:
-            state = 'off' if not stream['enabled'] else 'unsupported' if not stream['supported'] else 'error' if stream['error'] else 'ok'
-            signal = dd2_attention.sync(attention, {**stream, 'state': state}, instant)
-            if signal:
-                stream['attention'] = signal.model_dump(mode='json')
-            from ...connectors.ads_search import INTERVALS
-            if stream['kind'] in INTERVALS:
-                continue  # MS3 errors are selected from fixed connector messages.
-            from ...services import sync_messages
-            stream['error'] = sync_messages.public(stream['error'], 'Ошибка загрузки; проверьте доступ источника')
-            if not stream['enabled'] and 'next_request_at' in stream:
-                stream['next_request_at'] = None  # a switched-off stream has no next request
-            stream['limitation'] = stream['error'] or (
-                'Контракт источника пока не подтверждён' if not stream['supported'] else None)
     value['jobs'] = [safe_job(job) for job in value['jobs']]
     for job in value['jobs']:
         if signal := dd2_attention.error(attention, job['status']):

@@ -35,6 +35,7 @@ class SeriesPoint(BaseModel):
     previous_metrics: dict[str, Measure] | None = None
     day: date
     provider: str
+    provisional: bool = False
     metrics: dict[str, Measure]
 
 
@@ -413,6 +414,8 @@ class Mover(ProductRef):
 
 class Trends(BaseModel):
     period: Period
+    provisional: bool = False
+    movers_period: Period | None = None
     growing: list[Mover]
     falling: list[Mover]
     reason: str | None = None

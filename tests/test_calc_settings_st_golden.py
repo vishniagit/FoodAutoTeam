@@ -7,7 +7,7 @@ import json
 from sqlalchemy.orm import Session
 
 from apps.api.services import (
-    abc_v2, channels_v2, funnel_v2, morning_v2, ozon_fees_v2, price_effect_v2,
+    abc_v2, calc_settings, channels_v2, funnel_v2, morning_v2, ozon_fees_v2, price_effect_v2,
     review_insights_v2, sku_lifecycle, stuck_v2, task_rules_v2, trends_v2,
     wb_stock_v2, workspace_signals,
 )
@@ -30,6 +30,7 @@ def test_mx2_calculation_bytes(engine, populated, monkeypatch):
     monkeypatch.setattr(sku_lifecycle, 'today', lambda: today)
     with Session(engine) as db:
         person = user()
+        calc_settings.update(db, person, 0, {'sync.settle_days': 0})
         result = {
             'trends': trends_v2.report(db, person),
             'signals': dict(zip(('active', 'known'), workspace_signals.candidates(db, WorkspaceSignalRule(

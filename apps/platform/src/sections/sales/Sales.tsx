@@ -1,4 +1,5 @@
 import { calculationValues, useCalculationSettings } from "../settings/calculation-model";
+import { ProvisionalDays, provisionalLabel } from "./ProvisionalDays";
 import { displayFilters, useDisplaySettings } from "../settings/display-model";
 import { useExplain } from "../../explain/context";
 import { fixedPeriod, type ExplainRequest } from "../../explain/model";
@@ -228,6 +229,7 @@ function Overview({
     filters: { filters: { ...(provider === "all" || !provider ? {} : { provider: [provider] }), ...selection } },
   });
   const points = data?.daily;
+  const provisional = points?.some(point => point.provisional);
   const daily = useMemo(() => (points ? seriesFor(points) : null), [points]);
   const dailyLabels = useMemo(() => daily?.labels.map(date) ?? [], [daily]);
   return (
@@ -274,6 +276,9 @@ function Overview({
                     hint={
                       <>
                         {key === "revenue" && <RevenueBasis basis="accrual" />}
+                        {provisional && ["revenue", "units", "orders", "returns"].includes(key) && (
+                          <span className="muted">{provisionalLabel} · </span>
+                        )}
                         {filters.compare === "none" ? (
                           t.noComparison
                         ) : (
@@ -311,6 +316,7 @@ function Overview({
                 </Badge>
               }
             >
+              <ProvisionalDays points={data.daily} />
               {daily && (
                 <Chart
                   id="sales.daily"
@@ -517,6 +523,7 @@ export function Movers({
   filters?: Filters;
   select: SelectProduct;
 }) {
+  const period = data.movers_period ?? data.period;
   return (
     <div className="p5-movers">
       {(["growing", "falling"] as const).map((key) => (
@@ -527,7 +534,7 @@ export function Movers({
               <li key={row.id} className="mover">
                 <DrillLink
                   className="product-cell"
-                  href={`/products/${encodeURIComponent(row.id)}?tab=sales&period=${data.period.since}:${data.period.until}&provider=${filters?.provider ?? "all"}`}
+                  href={`/products/${encodeURIComponent(row.id)}?tab=sales&period=${period.since}:${period.until}&provider=${filters?.provider ?? "all"}`}
                   title={row.name}
                   object={{ kind: "product", id: row.id, title: row.name }}
                 >

@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../../api/client";
+import type { components } from "../../api/schema";
 import { result, type Me } from "../../shell/model";
 import { Button, Card, EmptyState, Input, Switch } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
@@ -26,6 +27,7 @@ import { t } from "./p18-copy";
 import { adminKey } from "./p18-model";
 import { calculations as limitsCopy } from "./calculation-copy";
 import LocalStreams from "./LocalStreams";
+import { StreamState } from "./Freshness";
 import { canRetry } from "../../ui/RequestState";
 import "./p18.css";
 
@@ -37,12 +39,8 @@ export default function Streams({ me }: { me: Me }) {
       result(api.GET("/v3/settings/streams", { signal })),
     staleTime: 60_000,
   });
-  const accounts = rows(query.data?.accounts);
   const requestLimits = rows(query.data?.request_limits);
-  const allStreams = accounts.flatMap((account) => rows(account.streams));
-  const attention = useAttentionFilter(allStreams, (stream) => !!attentionOf(stream.attention));
   const jobs = useAttentionFilter(rows(query.data?.jobs), (job) => !!attentionOf(job.attention));
-  const markedIds = new Set(attention.rows.map((stream) => stream.id));
   const [selection, setSelection] = useState<{
     stream: Row;
     account: Row;
@@ -60,7 +58,7 @@ export default function Streams({ me }: { me: Me }) {
         ? result(
             api.POST("/v3/settings/accounts/{identity}/capture", {
               params: { path: { identity: text(account.id) } },
-              body: { kind: text(stream.kind) as "sales", since, until },
+              body: { kind: text(stream.kind) as components["schemas"]["CaptureRequest"]["kind"], since, until },
             }),
           )
         : result(
@@ -105,7 +103,6 @@ export default function Streams({ me }: { me: Me }) {
             ))}</ul>
           </details>)}
         </details>}
-        <AttentionFilter {...attention.controls} />
         {query.data &&
           (rows(query.data.accounts).length ? (
             rows(query.data.accounts).map((account) => (
@@ -126,41 +123,37 @@ export default function Streams({ me }: { me: Me }) {
                     t.interval,
                     t.lastSuccess,
                     t.nextRun,
-                    t.error,
+                    t.streamDetails,
                     t.actions,
                   ]}
                 >
-                  {rows(account.streams).filter((stream) => markedIds.has(stream.id)).map((stream) => (
+                  {rows(account.streams).map((stream) => (
                     <tr key={text(stream.id)}>
                       <th scope="row">
                         {t.kinds[text(stream.kind) as keyof typeof t.kinds] ??
                           text(stream.kind)}
                       </th>
-                      <td>
-                        <span className="explain-inline">
-                          <ExplainValue request={countRequest("synchronizations", { view: "runs", provider: account.provider,
-                            account: account.id, stream: stream.kind })}>
-                            {stream.enabled ? t.enabled : t.disabled}
-                          </ExplainValue>
-                          <AttentionLabel signal={attentionOf(stream.attention)} compact />
-                        </span>
-                      </td>
+                      <td><StreamState state={stream.state} stale={stream.stale} /></td>
                       <td className="numeric">
                         {text(stream.interval_minutes)}
                       </td>
                       <td>
-                        <DateValue value={stream.last_success_at} time />
+                        <DateValue value={stream.last_success_at} time zone="Europe/Moscow" />
                       </td>
                       <td>
                         <DateValue
-                          value={stream.next_request_at ?? stream.next_run_at}
+                          value={stream.next_attempt_at}
                           time
+                          zone="Europe/Moscow"
                         />
                       </td>
-                      <td>{text(stream.error ?? stream.limitation, "—")}</td>
+                      <td>
+                        {!!stream.error && <div>{text(stream.error)}</div>}
+                        {text(stream.reason, "—")}
+                      </td>
                       <td>
                         <div className="p18-actions">
-                          {me.permissions.includes("integrations.write") && (
+                          {me.permissions.includes("integrations.write") && !!stream.supported && (
                             <Button
                               type="button"
                               onClick={() => {
@@ -183,10 +176,18 @@ export default function Streams({ me }: { me: Me }) {
                             <Button
                               type="button"
                               disabled={
-                                !stream.supported || !(stream.configured ?? account.configured)
+                                !stream.supported || !(stream.configured ?? account.configured) ||
+                                  (!stream.enabled && stream.kind === "search_queries")
                               }
                               onClick={() => {
                                 mutation.reset();
+                                const end = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Moscow" });
+                                const day = new Date(`${end}T00:00:00Z`);
+                                const span = stream.kind === "funnel_days" ? 7 : stream.kind === "payments" ? 30 : 1;
+                                if (stream.kind === "funnel_days") day.setUTCDate(day.getUTCDate() - 1);
+                                setUntil(day.toISOString().slice(0, 10));
+                                day.setUTCDate(day.getUTCDate() - span + 1);
+                                setSince(day.toISOString().slice(0, 10));
                                 setSelection({
                                   stream,
                                   account,
@@ -194,7 +195,7 @@ export default function Streams({ me }: { me: Me }) {
                                 });
                               }}
                             >
-                              {t.capture}
+                              {stream.state === "unchecked" ? t.checkCapture : t.capture}
                             </Button>
                           )}
                         </div>
@@ -247,7 +248,7 @@ export default function Streams({ me }: { me: Me }) {
         onOpenChange={(open) => {
           if (!open && !mutation.isPending) setSelection(undefined);
         }}
-        title={selection?.capture ? t.capture : t.configure}
+        title={selection?.capture ? (selection.stream.state === "unchecked" ? t.checkCapture : t.capture) : t.configure}
         description={selection?.capture ? t.captureHint : t.streamHint}
       >
         <form

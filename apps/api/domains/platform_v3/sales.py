@@ -64,7 +64,7 @@ def trends(compare: Literal['previous_period', 'previous_year', 'none'] = 'previ
     settings = attention_rules.read(db, user)
     for key in ('weekly', 'monthly', 'categories'):
         for row in result[key]:
-            attention_rules.annotate_cells(settings, row['metrics'], row.get('previous_metrics'))
+            attention_rules.annotate_cells(settings, row['metrics'], None if row['provisional'] else row.get('previous_metrics'))
     return result
 
 
@@ -78,7 +78,11 @@ def geo(period: str = Query('30d', max_length=32), provider: s.Provider = 'all',
 @router.get('/funnel', response_model=ui.Funnel)
 def funnel(provider: Literal['wb', 'ozon', 'ym'] = 'wb', period: str | None = Query(None, max_length=32),
            compare: Literal['previous_period', 'previous_year', 'none'] = 'previous_period',
+           aggregation: Literal['week', 'day'] = 'week',
            user=Depends(sales_user), db=Depends(db_session)):
+    if provider == 'wb' and aggregation == 'day':
+        from ...services import wb_funnel_days
+        return wb_funnel_days.report(db, user['tenant_id'], core.period(period, db, user) if period else None)
     return service.funnel(db, user, core.period(period, db, user) if period else None, provider, None if compare == 'none' else compare)
 
 

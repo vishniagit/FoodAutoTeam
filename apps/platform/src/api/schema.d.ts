@@ -16251,6 +16251,11 @@ export interface components {
             day: string;
             /** Provider */
             provider: string;
+            /**
+             * Provisional
+             * @default false
+             */
+            provisional: boolean;
             /** Metrics */
             metrics: {
                 [key: string]: components["schemas"]["Measure"];
@@ -16280,6 +16285,12 @@ export interface components {
         /** Trends */
         apps__api__domains__platform_v3__core_schemas__Trends: {
             period: components["schemas"]["Period-Output"];
+            /**
+             * Provisional
+             * @default false
+             */
+            provisional: boolean;
+            movers_period?: components["schemas"]["Period-Output"] | null;
             /** Growing */
             growing: components["schemas"]["Mover"][];
             /** Falling */
@@ -17882,6 +17893,11 @@ export interface components {
             metrics: {
                 [key: string]: string | null;
             };
+            /**
+             * Provisional
+             * @default false
+             */
+            provisional: boolean;
             /** Attention */
             attention: {
                 [key: string]: components["schemas"]["AttentionSignal"];
@@ -18298,6 +18314,12 @@ export interface components {
         /** Trends */
         apps__api__domains__platform_v3__sales_schemas__Trends: {
             period: components["schemas"]["Period-Output"];
+            /**
+             * Provisional
+             * @default false
+             */
+            provisional: boolean;
+            movers_period?: components["schemas"]["Period-Output"] | null;
             /** Growing */
             growing: components["schemas"]["Mover"][];
             /** Falling */
@@ -18333,6 +18355,11 @@ export interface components {
             metrics: {
                 [key: string]: components["schemas"]["Measure"];
             };
+            /**
+             * Provisional
+             * @default false
+             */
+            provisional: boolean;
         };
         /** Geo */
         Geo: {
@@ -18380,6 +18407,8 @@ export interface components {
             };
             /** Items */
             items: components["schemas"]["FunnelItem"][];
+            /** Daily */
+            daily?: components["schemas"]["FunnelDay"][];
             period?: components["schemas"]["Period-Output"] | null;
             previous_period?: components["schemas"]["Period-Output"] | null;
             /** Period Reason */
@@ -18403,6 +18432,20 @@ export interface components {
             };
             /** Flags */
             flags: string[];
+        };
+        /** FunnelDay */
+        FunnelDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Provisional */
+            provisional: boolean;
+            /** Metrics */
+            metrics: {
+                [key: string]: components["schemas"]["Measure"];
+            };
         };
         /** Prices */
         Prices: {
@@ -19834,6 +19877,28 @@ export interface components {
             };
             /** Reason */
             reason: string | null;
+            /** Market Operations */
+            market_operations?: components["schemas"]["MarketOperation"][];
+        };
+        /** MarketOperation */
+        MarketOperation: {
+            /** Id */
+            id: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Sku */
+            sku: string;
+            /** Amount */
+            amount: string | null;
+            /** Type */
+            type: string | null;
+            /** Source */
+            source: string | null;
+            /** Status */
+            status: string | null;
         };
         /** Costs */
         Costs: {
@@ -22196,6 +22261,15 @@ export interface components {
             error?: string | null;
             /** Next Attempt At */
             next_attempt_at?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            /** Data Through */
+            data_through?: string | null;
         };
         /** Notifications */
         Notifications: {
@@ -25324,7 +25398,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "orders" | "sales" | "catalog" | "stocks" | "finance" | "reviews" | "prices" | "questions" | "ads" | "funnel" | "promos" | "promo_items" | "payments" | "ads_zones" | "ads_clusters" | "ads_cluster_list" | "ads_cluster_bids" | "search_queries" | "ozon_ads_daily" | "ozon_ads_products" | "ozon_ads_campaigns";
+            kind: "orders" | "sales" | "catalog" | "stocks" | "finance" | "reviews" | "prices" | "questions" | "ads" | "funnel" | "funnel_days" | "promos" | "promo_items" | "payments" | "ads_zones" | "ads_clusters" | "ads_cluster_list" | "ads_cluster_bids" | "search_queries" | "ozon_ads_daily" | "ozon_ads_products" | "ozon_ads_campaigns";
             /**
              * Since
              * Format: date
@@ -38481,6 +38555,7 @@ export interface operations {
                 provider?: "wb" | "ozon" | "ym";
                 period?: string | null;
                 compare?: "previous_period" | "previous_year" | "none";
+                aggregation?: "week" | "day";
             };
             header?: never;
             path?: never;

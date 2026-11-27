@@ -111,7 +111,9 @@ def identity(db, user, kind, params):
     acl = access_key(db, user, kind)
     # My day now uses operational sales (the P1 basis), not accrual revenue.
     # Never serve a previously cached financial value under the sales label.
-    key = digest([acl, params, 'operational-p34-v3-accrual-movers-f6b', 'F4-v1']) if kind == 'myday' else digest([acl, params, 'F4-v1'])
+    if kind in ('myday', 'insights'):
+        return (user['tenant_id'], kind, digest([acl, params, kind, 'mp2-settled-days'])), acl
+    key = digest([acl, params, 'F4-v1'])
     return (user['tenant_id'], kind, key), acl
 
 

@@ -1,4 +1,7 @@
 export const f = {
+  marketOperations: "Последние операции Яндекс Маркета",
+  marketOperationType: "Тип операции",
+  marketOperationSource: "Источник операции",
   title: "Финансы и P&L",
   eyebrow: "УПРАВЛЕНЧЕСКИЕ ФИНАНСЫ",
   headline: "Вся экономика. Прозрачная до строки.",

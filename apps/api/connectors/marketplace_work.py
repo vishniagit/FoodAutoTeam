@@ -20,6 +20,8 @@ WB_STOCKS = Method('wb.stocks', 'POST', '/api/v2/stocks-report/products/products
 WB_STOCKS_PAGE = 1000
 # Sales funnel by product, last 7 full days against the 7 before; basic token 2/h.
 WB_FUNNEL = Method('wb.funnel', 'POST', '/api/analytics/v3/sales-funnel/products', 'funnel')
+WB_FUNNEL_DAYS = Method('wb.funnel_days', 'POST', '/api/analytics/v3/sales-funnel/products/history', 'funnel_days')
+WB_FUNNEL_BATCH = 20
 WB_FINANCE = Method('wb.finance', 'POST', '/api/finance/v1/sales-reports/detailed', 'finance')
 # The method's maximum page. A 30-day window is ~15 000 rows, so one request
 # reads it whole: the basic token allows only 2 requests a day, 12 h apart.
@@ -69,6 +71,7 @@ CONTRACTS = {
     ('wb', 'stocks'): ('https://seller-analytics-api.wildberries.ru', WB_STOCKS, 1801),
     # Read-only; the contract is checked on the first live load (2026-10-13).
     ('wb', 'funnel'): ('https://seller-analytics-api.wildberries.ru', WB_FUNNEL, 1801),
+    ('wb', 'funnel_days'): ('https://seller-analytics-api.wildberries.ru', WB_FUNNEL_DAYS, 21),
     # Read-only; the contract is checked on the first live load (2026-10-13).
     ('wb', 'promos'): (promo_items.WB_CALENDAR_HOST, WB_PROMOS, 3601),
     ('wb', 'promo_items'): (promo_items.WB_CALENDAR_HOST, promo_items.WB_ITEMS, 3601),
@@ -126,6 +129,8 @@ def basic_wb_token():
 
 
 def request_interval(provider, kind):
+    if (provider, kind) == ('wb', 'funnel_days') and basic_wb_token():
+        return 1801
     if provider == 'wb' and kind in ('sales', 'orders', 'finance') and basic_wb_token():
         # Basic-token limits (WB OpenAPI, 2026-11): supplier/sales 1 per 2 h,
         # supplier/orders 1 per 3 h, finance sales-reports/detailed 2 a day
@@ -178,6 +183,8 @@ def client_for(provider, kind):
 
 async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
     if (provider, kind) not in CONTRACTS: raise ResponseError('contract_not_verified')
+    if (provider, kind) == ('wb', 'funnel_days') and not checkpoint.get('ids'):
+        return [], checkpoint, True
     if (provider, kind) in ads_search.CONTRACTS:
         owned = client is None
         if owned:
@@ -242,6 +249,18 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
                 data = await client.request(WB_PROMO_DETAILS, {'promotionIDs': ids[offset:offset+PROMO_IDS]})
                 rows = response_list(data, 'data.promotions')
                 return rows, {'stage': 'details', 'ids': ids, 'offset': offset+PROMO_IDS}, offset+PROMO_IDS >= len(ids)
+            if kind == 'funnel_days':
+                if not 0 <= (until-since).days < 7:
+                    raise ResponseError('invalid_funnel_day_period')
+                ids, offset = checkpoint['ids'], checkpoint.get('offset', 0)
+                batch = ids[offset:offset+WB_FUNNEL_BATCH]
+                body = {'selectedPeriod': {'start': str(since), 'end': str(until)},
+                        'nmIds': batch, 'skipDeletedNm': True, 'aggregationLevel': 'day'}
+                rows = response_list(await client.request(WB_FUNNEL_DAYS, body))
+                if any(not isinstance(row.get('product'), dict) or row['product'].get('nmId') not in batch for row in rows):
+                    raise ResponseError('invalid_funnel_day_product')
+                offset += len(batch)
+                return rows, {**checkpoint, 'offset': offset}, offset >= len(ids)
             if kind == 'funnel':
                 offset, end = checkpoint.get('offset', 0), until-timedelta(days=1)
                 body = {'selectedPeriod': {'start': str(end-timedelta(days=6)), 'end': str(end)},

@@ -10,7 +10,7 @@ from ..marketplace_work_models import MarketplaceFact as Fact
 from ..mp_action_models import MPAction
 from ..security import permissions
 from ..report_schemas import ReportPeriod
-from . import calc_settings, attention_rules, lost_revenue, platform_core as core, platform_products, workspace_v2
+from . import calc_settings, attention_rules, lost_revenue, platform_core as core, platform_products, workspace_v2, sales_settlement, wb_funnel_days
 from .marketplace_reports import today
 from .insights_v3 import daily_captures
 from .offer_units import confirmed_factor
@@ -30,6 +30,10 @@ COUNTS = {
     'reviews': 'Отзывы за день',
 }
 PERCENT = {'drr': 'ДРР, %', 'spp': 'Скидка площадки, %'}
+FUNNEL = {'funnel_opens': 'Открытия карточки', 'funnel_cart': 'Добавления в корзину',
+          'funnel_orders': 'Заказы по воронке', 'funnel_to_cart': 'Конверсия в корзину, %',
+          'funnel_to_order': 'Конверсия в заказ, %'}
+DISPLAY_FUNNEL = {key: name for key, name in (wb_funnel_days.COUNTS | wb_funnel_days.PERCENTAGES).items() if name in FUNNEL}
 
 
 def number(value):
@@ -82,7 +86,7 @@ def weighted(samples):
 
 def per_offer(db, tenant, offers, window, money):
     keys = {(offer.account_id, offer.external_sku): (offer, provider) for offer, provider in offers}
-    kinds = ['sales', 'orders', 'ads', 'reviews', 'funnel'] + (['prices'] if money else [])
+    kinds = ['sales', 'orders', 'ads', 'reviews', 'funnel', 'funnel_day'] + (['prices'] if money else [])
     grouped = defaultdict(lambda: defaultdict(list))
     for row in db.scalars(select(Fact).where(Fact.tenant_id == tenant,
         tuple_(Fact.account_id, Fact.external_sku).in_(list(keys)), Fact.kind.in_(kinds),
@@ -278,8 +282,9 @@ def summarize_kpis(db, user, identity, window, previous_window, daily, history, 
                 loss_by_day[day] += value
         trends['lost'] = [loss_by_day.get(row['day'], 0 if current_loss[provider] and row['metrics']['stock'] is not None
                                         else None) for row in rows]
+        provisional = any(row.get('provisional') for row in rows)
         signals = {
-            'orders': attention_rules.metric_attention(settings, 'units', current['orders'], previous['orders']),
+            'orders': None if provisional else attention_rules.metric_attention(settings, 'units', current['orders'], previous['orders']),
             'stock': attention_rules.evaluate(settings, 'stock', current['stock']),
         }
         if show_money:
@@ -299,6 +304,7 @@ def pulse(db, user, identity, days):
     window = ReportPeriod(since=end-timedelta(days=days-1), until=end)
     previous_window = ReportPeriod(since=window.since-timedelta(days=days), until=window.since-timedelta(days=1))
     tenant, show_money = user['tenant_id'], 'finance.read' in permissions(user)
+    limits = sales_settlement.cutoffs(db, tenant, end+timedelta(days=1))
     compare_days = calc_settings.get(db, tenant, 'products.pulse_compare_days')
     extended = ReportPeriod(since=min(previous_window.since, window.since-timedelta(days=compare_days)), until=end)
     offers = lost_revenue.linked_offers(db, tenant, [identity])
@@ -326,11 +332,16 @@ def pulse(db, user, identity, days):
                                          covered, observation, show_money, prices.get((offer.account_id, offer.external_sku, day))))
             metrics = {key: total([row[key] for row in rows]) for key in
                        ('orders', 'sales', 'buyouts', 'returns', 'stock', 'ad_orders', 'reviews')}
+            if provider == 'wb':
+                funnel = wb_funnel_days.metrics([fact for offer in related
+                    for fact in grouped[offer.account_id, offer.external_sku][day] if fact.kind == 'funnel_day'])
+                metrics.update({name: funnel[key] for key, name in DISPLAY_FUNNEL.items()})
             metrics['rating'] = ratio(sum(row['rating_sum'] for row in rows), sum(row['rating_count'] for row in rows))
             before = sales_history.get((day-timedelta(days=compare_days), provider))
             sales_history[day, provider] = metrics['sales']
             signals = {}
-            if before and metrics['sales'] is not None:
+            provisional = day > limits[provider]
+            if before and metrics['sales'] is not None and not provisional:
                 signals['sales'] = attention_rules.metric_attention(settings, 'units', metrics['sales'], before)
             signals['stock'] = attention_rules.evaluate(settings, 'stock', metrics['stock'])
             if show_money:
@@ -344,7 +355,7 @@ def pulse(db, user, identity, days):
                 metrics['drr'] = ratio(metrics['ad_spend'], metrics['sales_amount'], 100)
                 signals['drr'] = attention_rules.metric_attention(settings, 'drr', metrics['drr'],
                                                                  provider=provider, category=sku.category)
-            entry = dict(day=day, provider=provider, metrics=metrics,
+            entry = dict(day=day, provider=provider, metrics=metrics, provisional=provisional,
                          rating_sum=sum(row['rating_sum'] for row in rows),
                          rating_count=sum(row['rating_count'] for row in rows))
             if day < window.since:
@@ -366,13 +377,14 @@ def pulse(db, user, identity, days):
 
 def export(db, user, identity, days):
     result = pulse(db, user, identity, days)
-    labels = {**COUNTS, **({**MONEY, **PERCENT} if result['finance_visible'] else {})}
+    labels = {**COUNTS, **FUNNEL, **({**MONEY, **PERCENT} if result['finance_visible'] else {})}
     book = workbook()
-    columns = ['day', 'provider', *labels, 'events']
+    columns = ['day', 'provider', *labels, 'status', 'events']
     rows = (dict(day=row['day'], provider=row['provider'], **row['metrics'],
+                 status=sales_settlement.NOTE if row['provisional'] else '',
                  events=', '.join(EVENTS[key] for key in row['events'])) for row in result['daily'])
-    kinds = {**dict.fromkeys(MONEY, 'money'), **dict.fromkeys(PERCENT, 'percent')}
-    sheet(book, 'По дням', rows, columns, {'day': 'Дата', 'provider': 'Площадка', 'events': 'События', **labels},
+    kinds = {**dict.fromkeys(MONEY, 'money'), **dict.fromkeys([*PERCENT, 'funnel_to_cart', 'funnel_to_order'], 'percent')}
+    sheet(book, 'По дням', rows, columns, {'day': 'Дата', 'provider': 'Площадка', 'status': 'Состояние данных', 'events': 'События', **labels},
           kinds=kinds)
     period = result['period']
     return finish(db, user, book, 'Пульт SKU.xlsx', [('Период с', period.since), ('Период по', period.until)],

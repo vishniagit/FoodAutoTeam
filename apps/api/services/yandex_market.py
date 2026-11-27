@@ -24,15 +24,19 @@ SERVICE_GROUPS = {
 }
 
 
-def day(value):
+def timestamp(value):
     if not isinstance(value, str): raise ResponseError('invalid_yandex_date')
-    for form in ('%Y-%m-%d', '%d.%m.%Y', '%Y-%m-%d %H:%M:%S'):
-        try: return datetime.strptime(value, form).date()
+    for form in ('%Y-%m-%d', '%d.%m.%Y', '%d.%m.%Y %H:%M', '%Y-%m-%d %H:%M:%S'):
+        try: return datetime.strptime(value, form).replace(tzinfo=MOSCOW)
         except ValueError: pass
     try:
         at = datetime.fromisoformat(value.replace('Z', '+00:00'))
-        return at.astimezone(MOSCOW).date() if at.tzinfo else at.date()
+        return at.astimezone(MOSCOW) if at.tzinfo else at.replace(tzinfo=MOSCOW)
     except ValueError: raise ResponseError('invalid_yandex_date') from None
+
+
+def day(value):
+    return timestamp(value).date()
 
 
 def integer(value, *, zero=False):

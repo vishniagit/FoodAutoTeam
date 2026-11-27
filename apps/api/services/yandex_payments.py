@@ -11,6 +11,59 @@ from .marketplace_work import digest
 from .yandex_market import day, money
 
 
+LABELS = {
+    'transactionType': {
+        'Amount accrued': 'Начисление', 'Refund': 'Возврат', 'Amount withheld': 'Удержание',
+        'Adjustment of retention': 'Корректировка удержания', 'Debit': 'Списание',
+        'Deduction refund': 'Возврат удержания', 'PAYMENT': 'Платёж',
+    },
+    'transactionSource': {
+        'Payment for Market services': 'Оплата услуг Маркета',
+        'Points for the discount of the Market': 'Баллы за скидку Маркета',
+        'Buyer payment': 'Платёж покупателя',
+        'Yandex Plus discount points': 'Баллы за скидку Яндекс Плюса',
+        'Refund of points for the Market discount': 'Возврат баллов за скидку Маркета',
+        'Refund of buyer payment': 'Возврат платежа покупателя',
+        'Discount for participation in joint promotions': 'Скидка за участие в совместных акциях',
+        'Refund of the discount for participation in joint promotions': 'Возврат скидки за участие в совместных акциях',
+        'Refund of points for the Yandex Plus discount': 'Возврат баллов за скидку Яндекс Плюса',
+    },
+    'paymentStatus': {
+        'Will be withheld from buyer payments': 'Будет удержано из платежей покупателей',
+        'For reference: the balance has been replenished': 'Справочно: баланс пополнен',
+        'For reference: the balance will not be replenished': 'Справочно: баланс не будет пополнен',
+        'For reference: the balance will be replenished': 'Справочно: баланс будет пополнен',
+        'For reference: debited from the balance': 'Справочно: списано с баланса',
+        'Will be transferred in accordance with payout schedule': 'Будет перечислено по графику выплат',
+        'Transferred in accordance with payout schedule': 'Перечислено по графику выплат',
+        'Will not be transferred because order was canceled': 'Не будет перечислено из-за отмены заказа',
+        'Withheld from buyer payments': 'Удержано из платежей покупателей',
+        'Will not be withheld due to order cancellation': 'Не будет удержано из-за отмены заказа',
+        "Won't be withheld": 'Не будет удержано',
+        'reported': 'Передано в отчёте',
+    },
+}
+LABEL_INDEX = {field: {label.casefold(): ru for en, ru in names.items() for label in (en, ru)}
+               for field, names in LABELS.items()}
+LABEL_INDEX['transactionType'].update({'сумма начислена': 'Начисление', 'сумма удержана': 'Удержание',
+                                      'начислено': 'Начисление', 'удержано': 'Удержание'})
+
+
+def label(field, value):
+    value = str(value or '').strip()
+    return LABEL_INDEX[field].get(value.casefold(), value) or None
+
+
+def recent_operations(db, tenant):
+    facts = db.scalars(select(Fact).join(Account, (Account.id == Fact.account_id) & (Account.tenant_id == Fact.tenant_id))
+        .where(Fact.tenant_id == tenant, Account.provider == 'ym', Fact.kind == 'payments')
+        .order_by(Fact.day.desc(), Fact.raw['transactionDate'].as_string().desc(), Fact.id.desc()).limit(50))
+    return [dict(id=fact.id, day=fact.day, sku=fact.external_sku, amount=fact.amount,
+                 type=label('transactionType', fact.raw.get('transactionType')),
+                 source=label('transactionSource', fact.raw.get('transactionSource')),
+                 status=label('paymentStatus', fact.raw.get('paymentStatus'))) for fact in facts]
+
+
 def orders(db, tenant):
     result = {}
     accounts = list(db.scalars(select(Account.id).where(Account.tenant_id == tenant, Account.provider == 'ym')))

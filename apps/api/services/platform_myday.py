@@ -9,7 +9,7 @@ from ..mp_action_models import MPAction
 from ..workspace_models import Review
 from ..marketplace_work_models import MarketplaceStream
 from ..security import permissions
-from . import platform_core as core, platform_sales, platform_tasks, platform_products
+from . import platform_core as core, platform_sales, platform_tasks, platform_products, sales_settlement
 from . import attention_v2, content_v2, platform_finance, platform_snapshots, tasks_v2
 from .onec_stock import freshness
 
@@ -73,6 +73,7 @@ def myday(db, user, role=None):
         raise HTTPException(403, 'Рабочая роль не назначена')
     window = core.period(db=db, user=user)
     sales = platform_sales.overview(db, user, window, revenue_metric='revenue_operational')
+    limits = sales_settlement.cutoffs(db, user['tenant_id'])
     from ..report_schemas import ReportPeriod
     long_window = ReportPeriod(since=window.until-timedelta(days=59), until=window.until)
     rows, _ = core.aggregate(db, user, long_window, ['day', 'provider'], metrics=['revenue_operational', 'units'])
@@ -83,7 +84,7 @@ def myday(db, user, role=None):
     for i in range(60):
         day = long_window.since+timedelta(days=i)
         metrics = total_map.get(str(day), {'revenue_operational': core.redact(user, core.measure()), 'units': core.measure()})
-        total_points.append({'day': day, 'provider': 'all',
+        total_points.append({'day': day, 'provider': 'all', 'provisional': day > sales_settlement.cutoff(limits),
             'metrics': {'revenue': metrics['revenue_operational'], 'units': metrics['units']}})
     last_month = (window.until.replace(day=1)-timedelta(days=1)).strftime('%Y-%m')
     mini = {'month': last_month, 'totals': [], 'reason': core.REDACTED}
@@ -133,7 +134,8 @@ def myday(db, user, role=None):
                                           Review.status.in_(('new', 'draft', 'escalated'))))
                 reviews_reason = None
     return {'role': role, 'generated_at': now(), 'sales': sales,
-            'revenue_60d': [{'day': r['dimensions']['day'], 'provider': r['dimensions']['provider'], 'metrics': r['metrics']} for r in rows],
+            'revenue_60d': [{'day': r['dimensions']['day'], 'provider': r['dimensions']['provider'], 'metrics': r['metrics'],
+                             'provisional': r['dimensions']['day'] > str(sales_settlement.cutoff(limits, r['dimensions']['provider']))} for r in rows],
             'revenue_60d_total': total_points,
             'movers': platform_sales.trends(db, user, window), 'pnl': mini,
             'tasks': platform_tasks.listing(db, user, scope='mine', limit=20), 'decisions': decisions,

@@ -192,7 +192,10 @@ def test_price_apply_creates_only_human_task_and_is_idempotent(client, seeded, m
         assert db.get(AIJob, identity).decision == 'accepted'
 
 
-def test_anomalies_control_case_complete_days_money_rights_stock_and_daily_audit(client, seeded):
+def test_anomalies_control_case_complete_days_money_rights_stock_and_daily_audit(client, seeded, monkeypatch):
+    # The signal logic under test, not the MP2 provisional-day lag (tests/test_mp2.py covers it).
+    from apps.api.services import sales_settlement
+    monkeypatch.setattr(sales_settlement, 'cutoffs', lambda db, tenant, at=None: dict.fromkeys(('wb', 'ozon', 'ym'), at or sales_settlement.today()))
     end = anomalies.today()-timedelta(days=1)
     with Session(seeded) as db:
         db.add(MarketplaceAccount(id='a', tenant_id='p9', provider='wb', account_key='test', label='WB', secret_ref='unused'))

@@ -141,6 +141,7 @@ class PulseDay(BaseModel):
     day: date
     provider: Literal['wb', 'ozon', 'ym']
     metrics: dict[str, Decimal | None]
+    provisional: bool = False
     attention: dict[str, AttentionSignal]
     events: list[Literal['price', 'promo_join', 'promo_leave', 'stockout']]
 

@@ -12,6 +12,7 @@ from ..security import permissions
 KINDS = {'sales': 'Продажи', 'stocks': 'Остатки', 'catalog': 'Каталог', 'finance': 'Финансовый отчёт', 'reviews': 'Отзывы', 'prices': 'Цены', 'questions': 'Вопросы', 'ads': 'Реклама', 'funnel': 'Воронка продаж', 'promos': 'Акции', 'orders': 'Заказы', 'payments': 'Выплаты'}
 KINDS.update(LABELS)
 KINDS['promo_items'] = 'Состав акций по SKU'
+KINDS['funnel_days'] = 'Дневная воронка WB'
 PROVIDERS = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}
 
 

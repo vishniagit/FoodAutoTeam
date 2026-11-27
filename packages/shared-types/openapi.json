@@ -44120,6 +44120,20 @@
               "default": "previous_period",
               "title": "Compare"
             }
+          },
+          {
+            "name": "aggregation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "week",
+                "day"
+              ],
+              "type": "string",
+              "default": "week",
+              "title": "Aggregation"
+            }
           }
         ],
         "responses": {
@@ -94957,6 +94971,11 @@
             },
             "type": "object",
             "title": "Metrics"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "default": false
           }
         },
         "type": "object",
@@ -95536,7 +95555,7 @@
               "$ref": "#/components/schemas/CalcEntry"
             },
             "type": "array",
-            "maxItems": 544,
+            "maxItems": 548,
             "minItems": 1,
             "title": "Entries"
           }
@@ -95574,7 +95593,7 @@
               ]
             },
             "type": "object",
-            "maxProperties": 544,
+            "maxProperties": 548,
             "title": "Changes"
           },
           "scoped": {
@@ -95582,7 +95601,7 @@
               "$ref": "#/components/schemas/CalcScopedChange"
             },
             "type": "array",
-            "maxItems": 544,
+            "maxItems": 548,
             "title": "Scoped"
           }
         },
@@ -96072,7 +96091,7 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 544,
+            "maxItems": 548,
             "minItems": 1,
             "title": "Keys"
           }
@@ -97628,6 +97647,7 @@
               "questions",
               "ads",
               "funnel",
+              "funnel_days",
               "promos",
               "promo_items",
               "payments",
@@ -110985,6 +111005,13 @@
             "type": "array",
             "title": "Items"
           },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelDay"
+            },
+            "type": "array",
+            "title": "Daily"
+          },
           "period": {
             "anyOf": [
               {
@@ -111026,6 +111053,33 @@
           "items"
         ],
         "title": "Funnel"
+      },
+      "FunnelDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Metrics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "provisional",
+          "metrics"
+        ],
+        "title": "FunnelDay"
       },
       "FunnelItem": {
         "properties": {
@@ -117366,6 +117420,79 @@
           "quota"
         ],
         "title": "MarketIdeaResearch"
+      },
+      "MarketOperation": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "day",
+          "sku",
+          "amount",
+          "type",
+          "source",
+          "status"
+        ],
+        "title": "MarketOperation"
       },
       "MarketOverview": {
         "properties": {
@@ -126055,6 +126182,13 @@
               }
             ],
             "title": "Reason"
+          },
+          "market_operations": {
+            "items": {
+              "$ref": "#/components/schemas/MarketOperation"
+            },
+            "type": "array",
+            "title": "Market Operations"
           }
         },
         "type": "object",
@@ -130859,6 +130993,11 @@
             },
             "type": "object",
             "title": "Metrics"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "default": false
           },
           "attention": {
             "additionalProperties": {
@@ -140127,6 +140266,11 @@
             "type": "string",
             "title": "Provider"
           },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "default": false
+          },
           "metrics": {
             "additionalProperties": {
               "$ref": "#/components/schemas/Measure"
@@ -142434,6 +142578,34 @@
               }
             ],
             "title": "Next Attempt At"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "default": false
+          },
+          "data_through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Through"
           }
         },
         "type": "object",
@@ -156794,6 +156966,7 @@
               "questions",
               "ads",
               "funnel",
+              "funnel_days",
               "promos",
               "promo_items",
               "payments",
@@ -158438,6 +158611,21 @@
           "period": {
             "$ref": "#/components/schemas/Period-Output"
           },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "default": false
+          },
+          "movers_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "growing": {
             "items": {
               "$ref": "#/components/schemas/Mover"
@@ -159269,6 +159457,21 @@
         "properties": {
           "period": {
             "$ref": "#/components/schemas/Period-Output"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "default": false
+          },
+          "movers_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "growing": {
             "items": {

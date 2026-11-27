@@ -68,6 +68,7 @@ import {
 } from "./model";
 import NotificationDigest from "./NotificationDigest";
 import Streams from "./Streams";
+import { Freshness } from "./Freshness";
 import TelegramReport from "./TelegramReport";
 import SystemDiagnostics from "./SystemDiagnostics";
 import AIAdmin from "./AIAdmin";
@@ -433,6 +434,7 @@ function Integrations({ me }: { me: Me }) {
   return (
     <>
       <State query={query} />
+      {data && <Freshness data={data} />}
       {data && (
         <Card
           title={t.settingsTabs.integrations}
@@ -458,29 +460,6 @@ function Integrations({ me }: { me: Me }) {
         </Card>
       )}
       <Streams me={me} />
-      {data && (
-        <Card title={t.source}>
-          <Table
-            label={t.source}
-            headings={[t.name, t.status, t.lastSync, t.snapshot]}
-          >
-            {(data.sources ?? []).map((r, i) => (
-              <tr key={i}>
-                <th scope="row">{text(r.name)}</th>
-                <td>
-                  <Status value={r.state} />
-                </td>
-                <td>
-                  <DateValue value={r.last_success_at} time />
-                </td>
-                <td>
-                  <DateValue value={r.as_of} />
-                </td>
-              </tr>
-            ))}
-          </Table>
-        </Card>
-      )}
     </>
   );
 }

@@ -63,19 +63,21 @@ export function Value({
 export function DateValue({
   value,
   time = false,
+  zone = "UTC",
 }: {
   value: unknown;
   time?: boolean;
+  zone?: string;
 }) {
   const v = text(value, "");
   return v && Number.isFinite(Date.parse(v)) ? (
     <time
       dateTime={v}
-      title={new Date(v).toLocaleString("ru-RU", { timeZone: "UTC" })}
+      title={new Date(v).toLocaleString("ru-RU", { timeZone: zone })}
     >
       {time
         ? new Date(v).toLocaleString("ru-RU", {
-            timeZone: "UTC",
+            timeZone: zone,
             day: "2-digit",
             month: "2-digit",
             year: "numeric",

@@ -279,4 +279,5 @@ def payouts(db, user):
         if conflict:
             result['summary']['mismatch'] += 1
     result['reason'] = None if result['items'] else 'Нет загруженных расчётных периодов и банковских поручений площадок'
+    result['market_operations'] = yandex_payments.recent_operations(db, user['tenant_id'])
     return result

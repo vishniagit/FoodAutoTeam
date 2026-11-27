@@ -235,12 +235,23 @@ class UnitScreen(SnapshotState):
     scenarios: Data
 
 
+class MarketOperation(BaseModel):
+    id: str
+    day: date
+    sku: str
+    amount: Decimal | None
+    type: str | None
+    source: str | None
+    status: str | None
+
+
 class Payouts(Items):
     summary: Data
     banks: list[str]
     today: date
     can: dict[str, bool]
     reason: str | None
+    market_operations: list[MarketOperation] = Field(default_factory=list)
 
 
 class Cost(BaseModel):
@@ -397,6 +408,9 @@ class Stream(BaseModel):
     interval_minutes: int
     error: str | None = None
     next_attempt_at: datetime | None = None
+    reason: str | None = None
+    stale: bool = False
+    data_through: date | None = None
 
 
 class Integrations(BaseModel):

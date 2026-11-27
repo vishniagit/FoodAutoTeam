@@ -9,7 +9,6 @@ import json
 import re
 from urllib.parse import quote
 from uuid import NAMESPACE_URL, uuid5
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, or_, select
 
@@ -72,9 +71,9 @@ SYNC_KINDS = {
     'ozon_ads_products': ('рекламы Ozon по SKU', '/sales?tab=ads&marketing=campaigns&provider=ozon'),
     'ozon_ads_campaigns': ('кампаний Ozon Performance', '/sales?tab=ads&marketing=campaigns&provider=ozon'),
     'promos': ('акций', '/sales?tab=prices'), 'ads': ('рекламы', '/sales?tab=ads'), 'funnel': ('воронки', '/sales?tab=funnel'),
+    'funnel_days': ('дневной воронки', '/sales?tab=funnel&aggregation=day'),
 }
 PROVIDERS = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Я.Маркета'}
-MOSCOW = ZoneInfo('Europe/Moscow')
 
 
 def plural(n, one, few, many):
@@ -239,6 +238,7 @@ def _syncs(db, user, at):
     if not {'integrations.read', 'sales.read'} & permissions(user):
         return []
     from ..connectors.ads_search import search_stream_error
+    from .stream_health import local_retry
     from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceJob as Job, MarketplaceStream as Stream
     search_streams = select(Stream.id).where(Stream.tenant_id == user['tenant_id'],
         Stream.kind == 'search_queries', Stream.enabled.is_(True))
@@ -258,7 +258,7 @@ def _syncs(db, user, at):
             if done >= SYNC_DONE_LIMIT or aware(job.updated_at) < at - SYNC_DONE:
                 continue
             done += 1
-        if job.status == 'queued' and job.next_attempt_at and aware(job.next_attempt_at) > at:
+        if job.status == 'queued' and not job.pages and job.next_attempt_at and aware(job.next_attempt_at) > at:
             continue  # a planned run in the future is not work in progress
         status = {'running': 'running', 'done': 'done', 'failed': 'failed', 'retry': 'queued', 'queued': 'queued'}.get(job.status, 'queued')
         label, href = sync_label(job.kind, provider)
@@ -267,15 +267,16 @@ def _syncs(db, user, at):
         kinds = (job.kind,) + (wb_peers(job.kind) if provider == 'wb' else ())
         resume = max([aware(v) for v in (pauses.get((job.account_id, k)) for k in kinds) if v] +
                      ([aware(job.next_attempt_at)] if job.next_attempt_at else []), default=None)
-        waiting = status == 'queued' and resume is not None and resume > at
+        quota = (job.result or {}).get('failure_kind') == 'rate_limit' or (error or '').startswith('Площадка ограничила запросы')
+        waiting = status == 'queued' and resume is not None and resume > at and (quota or not error)
         wait_note = (f"Ждёт лимита запросов {PROVIDERS.get(provider, provider)}, продолжит в "
-                     f"{resume.astimezone(MOSCOW):%H:%M}") if waiting else None
+                     f"{local_retry(resume, at)}") if waiting else None
         items.append({'id': job.id, 'source': 'sync', 'code': f'{provider}.{job.kind}', 'label': label, 'result_title': label,
                       'status': status, 'created_at': aware(job.created_at),
                       'started_at': aware(job.updated_at) if status == 'running' else None,
                       'finished_at': aware(job.updated_at) if status in ('done', 'failed') else None,
                       'error': human_error(error, sync=True) if status == 'failed' else None,
-                      'note': ' '.join(n for n in (('Повтор после ошибки: ' + human_error(error, sync=True)) if retry and error else None,
+                      'note': ' '.join(n for n in (('Повтор после ошибки: ' + human_error(error, sync=True)) if retry and error and not quota else None,
                                                     wait_note) if n) or None,
                       'href': href if status == 'done' else None, 'page': href, 'notice_id': None})
         if len(items) >= 8:

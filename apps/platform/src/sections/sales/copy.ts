@@ -99,6 +99,13 @@ export const sales = {
   geoMissing: "нет данных: регионы не загружены за выбранный период",
   signals: "Сигналы",
   funnel: "Воронка продаж",
+  funnelGrain: "Периодичность воронки WB",
+  funnelWeek: "По неделям",
+  funnelDay: "По дням",
+  funnelDaily: "Воронка WB по дням",
+  funnelToCart: "Конверсия в корзину",
+  funnelToOrder: "Конверсия в заказ",
+  provisionalTrends: "Данные последних дней дополняются. В подборке роста и падения учтены только дни с завершённой загрузкой.",
   stages: {
     viewCount: "Показы",
     openCount: "Переходы",

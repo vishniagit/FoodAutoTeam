@@ -1,4 +1,5 @@
 import { ms1 } from "../../i18n/ms1";
+import { ProvisionalDays } from "../sales/ProvisionalDays";
 import { LossValue, lossHint, lossRequest } from "../products/LostRevenue";
 import { kpiAttention } from "../../explain/screen";
 import { fixedPeriod, monthPeriod, type ExplainRequest } from "../../explain/model";
@@ -261,6 +262,7 @@ export default function Day({
           </ScreenBlock>}
           <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}>
             <Card title={motionCopy.blockTitles.summary} className="p3-kpis">
+            {allowed("sales") && <ProvisionalDays points={day.sales.daily} />}
             <div className="kpi-grid" data-count={kpiCount}>
               {allowed("sales") && (
                 <>
@@ -434,6 +436,7 @@ export default function Day({
                   title={financial ? t.revenue60 : t.units}
                   aside={<DrillLink href={trendHref} title={motionCopy.open} />}
                 >
+                  <ProvisionalDays points={day.revenue_60d_total ?? []} />
                   <Suspense fallback={<Skeleton rows={5} />}>
                     <Chart
                       id="home.trend"

@@ -1,4 +1,5 @@
 """P5 additions to the existing PA sales contracts."""
+from datetime import date
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from ...services.attention_rules import AttentionSignal
@@ -35,6 +36,7 @@ class Breakdown(BaseModel):
     previous_metrics: dict[str, c.Measure] | None = None
     dimensions: dict[str, str | None]
     metrics: dict[str, c.Measure]
+    provisional: bool = False
 
 
 class Trends(c.Trends):
@@ -78,7 +80,14 @@ class Geo(c.Geo):
     warehouse_reason: str
 
 
+class FunnelDay(BaseModel):
+    day: date
+    provisional: bool
+    metrics: dict[str, c.Measure]
+
+
 class Funnel(c.Funnel):
+    daily: list[FunnelDay] = Field(default_factory=list)
     period: c.Period | None = None
     previous_period: c.Period | None = None
     period_reason: str | None = None

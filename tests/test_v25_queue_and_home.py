@@ -1,7 +1,8 @@
 """V25: «Мой день» profit reason, ad spend of the week, the plain-words background queue and its bell notice."""
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from test_platform_api_core import client, engine, populated, offline, user  # noqa: F401
@@ -193,11 +194,16 @@ def test_editor_thumbnails_saved_image_then_wb_then_ozon(client, populated, engi
     assert 'nothing' not in photos and 'empty' not in photos  # a foreign CDN never reaches the page
 
 
-def test_sync_job_waiting_for_the_request_limit_says_until_when(client, populated, engine):
+@pytest.mark.parametrize(('current', 'expected'), [
+    ('2026-11-27T12:00:00+03:00', '12:24'),
+    ('2026-11-27T23:50:00+03:00', '28.11.2026 в 00:14'),
+])
+def test_sync_job_waiting_for_the_request_limit_says_until_when(client, populated, engine, monkeypatch, current, expected):
     """Prod 26.11: WB reviews sat «В очереди · 20 мин» while waiting for the 12-minute feedbacks limit."""
-    from zoneinfo import ZoneInfo
     from apps.api.marketplace_work_models import MarketplaceJob as Job, MarketplaceStream as Stream
-    resume = now() + timedelta(minutes=9)
+    at = datetime.fromisoformat(current).astimezone(timezone.utc)
+    monkeypatch.setattr(platform_jobs, 'now', lambda: at)
+    resume = at + timedelta(minutes=24)
     with Session(engine) as db:
         stream = db.scalar(select(Stream).where(Stream.tenant_id == 'pa1', Stream.account_id == 'wb', Stream.kind == 'questions'))
         if stream is None:
@@ -205,8 +211,8 @@ def test_sync_job_waiting_for_the_request_limit_says_until_when(client, populate
             db.add(stream)
         stream.next_request_at = resume
         db.add(Job(id='wb-rev-wait', tenant_id='pa1', account_id='wb', stream_id=stream.id, kind='reviews', status='queued',
-                   since=date(2026, 11, 1), until=date(2026, 11, 26), next_attempt_at=now() - timedelta(minutes=1)))
+                   since=date(2026, 11, 1), until=date(2026, 11, 26), next_attempt_at=at - timedelta(minutes=1)))
         db.commit()
     item = next(i for i in client.get('/v3/jobs').json()['items'] if i['id'] == 'wb-rev-wait')
     assert item['status'] == 'queued'
-    assert item['note'] == f"Ждёт лимита запросов WB, продолжит в {resume.astimezone(ZoneInfo('Europe/Moscow')):%H:%M}"
+    assert item['note'] == f"Ждёт лимита запросов WB, продолжит в {expected}"

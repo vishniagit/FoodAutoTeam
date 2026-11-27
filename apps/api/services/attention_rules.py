@@ -256,10 +256,14 @@ def annotate_sales(db, user, result, provider=None):
     from copy import deepcopy
     result = deepcopy(result)
     settings = read(db, user)
+    provisional = {point['provider'] for point in result['daily'] if point.get('provisional')}
     for row in [result, *result['providers']]:
-        annotate_cells(settings, row['current'], row.get('previous'), provider=row.get('provider', provider))
+        channel = row.get('provider', provider)
+        incomplete = channel in provisional if channel in ('wb', 'ozon', 'ym') else bool(provisional)
+        annotate_cells(settings, row['current'], None if incomplete else row.get('previous'), provider=channel)
     for point in result['daily']:
-        annotate_cells(settings, point['metrics'], point.get('previous_metrics'), provider=point.get('provider', provider))
+        annotate_cells(settings, point['metrics'], None if point.get('provisional') else point.get('previous_metrics'),
+                       provider=point.get('provider', provider))
     return result
 
 

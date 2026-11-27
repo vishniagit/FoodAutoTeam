@@ -2,10 +2,11 @@
 from datetime import timedelta
 from decimal import Decimal
 from ..security import permissions
-from . import platform_core as core, reports_v3
+from . import platform_core as core, reports_v3, sales_settlement
 
 
 def overview(db, user, window, provider='all', compare='previous_period', *, revenue_metric='revenue', metrics=None):
+    limits = sales_settlement.cutoffs(db, user['tenant_id'])
     def aggregate(period, dimensions):
         rows, total = core.aggregate(db, user, period, dimensions, provider,
                                      metrics=[revenue_metric if key == 'revenue' else key for key in (metrics or core.METRICS)])
@@ -31,6 +32,7 @@ def overview(db, user, window, provider='all', compare='previous_period', *, rev
         for p in providers:
             previous_day = reports_v3.comparison_date(day,window,old_window,compare) if old_window else None
             daily.append({'day': day, 'provider': p, 'metrics': lookup.get((str(day), p), empty),
+                'provisional': day > limits[p],
                 'previous_metrics':old_daily.get((str(previous_day),p),empty) if old_window else None})
     return {**core.comparison(current, previous), 'period': window, 'previous_period': old_window,
             'daily': daily, 'providers': summaries,
@@ -46,8 +48,10 @@ def abc(db, user, window, provider='all'):
 
 def trends(db, user, window, provider='all', limit=10, *, revenue_metric='revenue'):
     from .platform_products import movers
-    rows = movers(db, user, window, provider, revenue_metric=revenue_metric)
-    return {'period': window, 'reason': None if any(r['delta']['value'] is not None for r in rows) else 'нет данных: выручка периода или база сравнения неполна либо недоступна',
+    settled = sales_settlement.mature(window, sales_settlement.cutoffs(db, user['tenant_id']), provider)
+    rows = movers(db, user, settled, provider, revenue_metric=revenue_metric) if settled else []
+    return {'period': settled or window, 'provisional': settled != window,
+            'reason': None if any(r['delta']['value'] is not None for r in rows) else 'нет данных: выручка периода или база сравнения неполна либо недоступна',
             'growing': sorted((r for r in rows if r['delta']['value'] is not None and Decimal(r['delta']['value']) > 0),
              key=lambda r: -Decimal(r['delta']['value']))[:limit],
             'falling': sorted((r for r in rows if r['delta']['value'] is not None and Decimal(r['delta']['value']) < 0),

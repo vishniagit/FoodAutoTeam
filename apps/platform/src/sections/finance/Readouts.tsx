@@ -575,6 +575,22 @@ export function Payouts() {
             )}
           </Card>
             </ScreenBlock>
+            {(provider === "all" || provider === "ym") && !!query.data.market_operations?.length && (
+              <ScreenBlock id="market-operations" title={f.marketOperations}>
+                <Card title={f.marketOperations}>
+                  <Table tableId="finance.payouts.market" caption={f.marketOperations} headings={[f.date, "SKU", f.marketOperationType, f.marketOperationSource, f.status, f.amount]}>
+                    {query.data.market_operations.map((row) => <tr key={row.id}>
+                      <th scope="row">{date(row.day)}</th>
+                      <td>{row.sku || f.unknown}</td>
+                      <td>{row.type ?? f.unknown}</td>
+                      <td>{row.source ?? f.unknown}</td>
+                      <td>{row.status ?? f.unknown}</td>
+                      <td className="numeric"><Value value={row.amount} /></td>
+                    </tr>)}
+                  </Table>
+                </Card>
+              </ScreenBlock>
+            )}
           </>
       )}
     </>

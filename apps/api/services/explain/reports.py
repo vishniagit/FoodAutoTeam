@@ -172,6 +172,17 @@ def report_adapter(db, user, body, settings, *, sales=False, operational=False):
         breadcrumbs.append(label_for(step.dimension, value, names(db, user, step.dimension, [value]) if source == 'system' else {}))
         filters[step.dimension] = [value]
     next_dimension = levels[len(body.path)] if len(body.path) < len(levels) else None
+    from .. import sales_settlement
+    limit = None
+    if sales and metric in {'revenue', 'revenue_operational', 'units', 'orders', 'orders_units', 'returns'}:
+        limits = sales_settlement.cutoffs(db, user['tenant_id'])
+        selected = filters.get('provider') or limits.keys()
+        limit = min(sales_settlement.cutoff(limits, p) for p in selected)
+    selected_days = [d for d in filters.get('day', []) if d]
+    end = min(str(body.period.until), max(selected_days)) if selected_days else str(body.period.until)
+    provisional = limit is not None and end > str(limit)
+    if provisional:
+        compare = None
     previous_period = reports_v3.previous_period(body.period, compare)
 
     def run(group, criteria, period):
@@ -218,6 +229,8 @@ def report_adapter(db, user, body, settings, *, sales=False, operational=False):
     href = link('/sales' if sales else '/reports', period=f'{body.period.since}:{body.period.until}',
                 provider=(filters.get('provider') or [None])[0])
     problems = [gap(cell['reason'], href)] if cell.get('reason') else []
+    if provisional:
+        problems.append(gap('Данные дополняются. Сравнение будет доступно после загрузки последних дней.', href))
     formula = [term('Итог по выбранным данным', value)]
     parts = ratio_parts(metric, total['metrics'], known=known) if source == 'system' else None
     old_parts = ratio_parts(metric, before['metrics'], known=known) if parts else None

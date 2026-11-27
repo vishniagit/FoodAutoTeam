@@ -35,6 +35,7 @@ describe("P5 live projections", () => {
         [
           {
             dimensions: { category: "Чай", provider: "ozon" },
+            provisional: false,
             metrics: { revenue: measure("100.01") },
           },
         ],

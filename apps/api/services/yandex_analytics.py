@@ -1,5 +1,6 @@
 """Validated follow-up reports. Payments and advertising never feed P&L twice."""
 import re
+from collections import Counter
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
@@ -7,7 +8,7 @@ from sqlalchemy import select
 
 from ..connectors.http import ResponseError
 from ..marketplace_work_models import MarketplaceFact as Fact
-from .yandex_market import day, identity, integer, money, prune
+from .yandex_market import day, identity, integer, money, prune, timestamp
 
 
 MONTHS = {'январь': 1, 'февраль': 2, 'март': 3, 'апрель': 4, 'май': 5, 'июнь': 6, 'июль': 7,
@@ -74,11 +75,13 @@ def numeric(value):
 
 def capture(db, job, account, rows):
     from .marketplace_work import save_fact, digest, upsert_offer
+    from .yandex_payments import label
     missing = [r for r in rows if r.get('_sheet') == 'report_unavailable']
     available = [r for r in rows if r.get('_sheet') == 'report_available']
     values = [r for r in rows if r.get('_sheet') not in ('report_unavailable', 'report_available')]
     if job.kind == 'ads': values = merge_ad_rows(values)
     records = {}
+    repetitions = Counter()
     for raw in values:
         sku, when, amount, quantity = '', job.since, None, None
         if job.kind == 'funnel':
@@ -100,14 +103,22 @@ def capture(db, job, account, rows):
             amount = money(raw['gmv']) if raw.get('gmv') is not None else None
             quantity = raw.get('ordersDelivered')
         elif job.kind == 'payments':
-            when = day(raw.get('transactionDate'))
-            # Keep operations returned in adjacent periods, keyed by the
-            # source transaction ID, rather than deleting by request dates.
-            source, category = identity(raw.get('transactionId')), str(raw.get('transactionType') or 'unknown')
+            at = timestamp(raw.get('transactionDate'))
+            when = at.date()
+            category = label('transactionType', raw.get('transactionType')) or 'unknown'
             amount = money(raw.get('transactionSum'))
             if raw.get('bankSum') is not None: money(raw['bankSum'])
-            if raw.get('bankOrderDate'): day(raw['bankOrderDate'])
+            bank_day = str(day(raw['bankOrderDate'])) if raw.get('bankOrderDate') else None
             sku = identity(raw['shopSku']) if raw.get('shopSku') else ''
+            if raw.get('transactionId') not in (None, ''):
+                source = identity(raw['transactionId'])
+            else:
+                key = digest([at.isoformat(), str(raw.get('orderId') or ''), sku, category,
+                              label('transactionSource', raw.get('transactionSource')),
+                              label('paymentStatus', raw.get('paymentStatus')), format(amount or Decimal(0), '.2f'),
+                              str(raw.get('bankOrderId') or ''), bank_day, str(raw.get('partnerId') or '')])
+                repetitions[key] += 1
+                source = f'row:{key}:{repetitions[key]}'
         elif job.kind == 'ads':
             report_type = raw.get('_report_type')
             if report_type not in ('shows-boost','boost-consolidated'): raise ResponseError('invalid_yandex_ad_report')
@@ -191,15 +202,17 @@ def read_model(db, user, kind, facts, since, until, aggregation, head, metric, a
         lines = [{'key':'shows','label':'Показы товаров','unit':'number'}]
         series = [{'date': r['period'], 'complete': True, 'values': {'shows': r['shows']}} for r in rows]
     elif kind == 'payments':
-        from .yandex_payments import orders as bank_orders
+        from .yandex_payments import label, orders as bank_orders
         registry = bank_orders(db, user['tenant_id'])
         matched = {identity: item for item in registry.values() for identity in item['ids']}
         orders = {}
         for f in facts:
             raw = f.raw
             if since <= f.day <= until:
-                rows.append({**head(f), 'transaction': f.source_id, 'amount': str(f.amount), 'status': raw.get('paymentStatus'),
-                    'order': str(raw.get('bankOrderId') or ''), 'bank_date': raw.get('bankOrderDate'), 'bank_amount': raw.get('bankSum'),
+                rows.append({**head(f), 'transaction': None if f.source_id.startswith('row:') else f.source_id, 'amount': str(f.amount),
+                    'status': label('paymentStatus', raw.get('paymentStatus')),
+                    'type': label('transactionType', raw.get('transactionType')), 'source': label('transactionSource', raw.get('transactionSource')),
+                    'order': str(raw.get('bankOrderId') or ''), 'bank_date': str(day(raw['bankOrderDate'])) if raw.get('bankOrderDate') else None, 'bank_amount': raw.get('bankSum'),
                     'bank_status': 'Подтверждено по журналу банка' if f.id in matched and matched[f.id]['received'] == matched[f.id]['amount'] and not matched[f.id]['conflict'] else 'Не подтверждено по журналу банка'})
             if raw.get('bankOrderId') and raw.get('bankOrderDate') and raw.get('bankSum') is not None:
                 bank_date = day(raw['bankOrderDate'])
@@ -220,6 +233,7 @@ def read_model(db, user, kind, facts, since, until, aggregation, head, metric, a
                    metric('reported_transfers','Сумма поручений Маркета',sum((o['amount'] for o in orders.values()),Decimal(0)) if orders and not any(o['conflict'] for o in orders.values()) else Decimal(0) if any_known and not rows else None,'money')]
         metrics.append(metric('bank_confirmed','Подтверждено журналом банка',sum((o['received'] for key,o in registry.items() if key in orders and not o['conflict']),Decimal(0)) if orders else None,'money'))
         columns = [{'key':'day','label':'Дата транзакции'},{'key':'transaction','label':'ID транзакции'},{'key':'amount','label':'Сумма операции','unit':'money'},
+                   {'key':'type','label':'Тип операции'},{'key':'source','label':'Источник операции'},
                    {'key':'status','label':'Статус Маркета'},{'key':'order','label':'Поручение'},{'key':'bank_date','label':'Дата поручения'},
                    {'key':'bank_amount','label':'Сумма поручения','unit':'money'},{'key':'bank_status','label':'Сверка с банком'}]
         series = [{'date':d,'complete':True,'values':{'amount':str(v)}} for d,v in sorted(grouped.items())]

@@ -16,20 +16,21 @@ import { a7 } from "../insights/analyses-copy";
 import { Seasonality, Buyouts } from "./A7Analytics";
 import "../insights/analyses.css";
 import { chartDestination } from "../../experience/chart-destination";
-import { DrillLink, useDrillDown } from "../../experience/Navigation";
+import { DrillLink, useDrillDown, useScreenState } from "../../experience/Navigation";
 import { u22 } from "../../i18n/u22";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
-import { Card, Kpi, Badge, EmptyState, Button } from "../../ui/primitives";
+import { Card, Kpi, Badge, EmptyState, Button, Segmented } from "../../ui/primitives";
+import { ProvisionalDays, provisionalLabel } from "./ProvisionalDays";
 import { DataTable } from "../../ui/data";
 import { date } from "../../lib/format";
 import { sales as t } from "./copy";
-import { numeric, providerName, breakdownSeries, type Filters } from "./model";
+import { numeric, providerName, breakdownSeries, seriesFor, type Filters } from "./model";
 import { Value, Missing } from "./shared";
 import Chart from "./Chart";
-import { useTrends } from "./queries";
+import { useOverview, useTrends } from "./queries";
 import { charts as chartCopy } from "../../i18n/charts";
 import { defaults as chartDefaults } from "../../ui/chart-model";
 import { Movers, type SelectProduct } from "./Sales";
@@ -44,6 +45,8 @@ export function Trends({
   const explain = useExplain();
   const query = useTrends(filters),
     data = query.data;
+  const daily = useOverview(filters).data?.daily;
+  const timeline = daily ? seriesFor(daily) : undefined;
   return (
     <ScreenLayout page="sales:trends" className="stack dashboard-gap">
       <QueryState query={query} />
@@ -52,6 +55,14 @@ export function Trends({
           <p className="muted">{parameters.window(
             Math.round((Date.parse(data.period.until) - Date.parse(data.period.since)) / 86_400_000) + 1,
           )} <ParameterLink parameter="trends.analytics_days" label={t.tabs.find(tab => tab.value === "trends")!.label} /></p>
+          {!!daily?.length && timeline && <ScreenBlock id="daily" title={t.daily}>
+            <Card title={t.daily}>
+              <ProvisionalDays points={daily} />
+              <Chart id="sales.trends.daily" label={t.daily} labels={timeline.labels.map(date)}
+                pointIds={timeline.labels} values={timeline.series[0]?.values ?? []} series={timeline.series}
+                type="line" aggregation="none" unit={t.rubles} />
+            </Card>
+          </ScreenBlock>}
           {(["weekly", "monthly", "categories"] as const).map((key) => {
             const dim =
               key === "weekly"
@@ -72,6 +83,12 @@ export function Trends({
                 title={blockTitle(t[key], layoutCopy.details)}
               >
                 <Card key={key} title={t[key]}>
+                {rows.some(row => row.provisional) && <p className="muted">{provisionalLabel} · {Array.from(new Set(
+                  rows.filter(row => row.provisional).map(row => {
+                    const label = row.dimensions[dim];
+                    return `${label && dim !== "category" ? `${date(label)} · ` : ""}${providerName(row.dimensions.provider ?? "all")}`;
+                  }),
+                )).join(", ")}</p>}
                 <Chart
                   ranked={key === "categories"}
                   id={`sales.trends.${key}`}
@@ -143,6 +160,7 @@ export function Trends({
             title={blockTitle(t.movers, layoutCopy.details)}
           >
             <Card title={t.movers}>
+            {data.provisional && <p className="muted">{t.provisionalTrends}</p>}
             <Movers data={data} select={select} filters={filters} />
           </Card>
           </ScreenBlock>
@@ -447,18 +465,20 @@ export function Geo({ filters }: { filters: Filters }) {
 export function Funnel({ filters }: { filters: Filters }) {
   const drill = useDrillDown();
   const explain = useExplain();
+  const [aggregation, setAggregation] = useScreenState<"week" | "day">("funnel:aggregation",
+    params => params.get("aggregation") === "day" ? "day" : "week");
   const providers =
     filters.provider === "all"
       ? (["wb", "ozon", "ym"] as const)
       : [filters.provider ?? "wb"];
   const queries = useQueries({
     queries: providers.map((provider) => ({
-      queryKey: ["platform", "sales", "funnel", filters, provider],
+      queryKey: ["platform", "sales", "funnel", filters, provider, provider === "wb" ? aggregation : "week"],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         result(
           api.GET("/v3/sales/funnel", {
             params: {
-              query: { ...filters, provider: provider as "wb" | "ozon" | "ym" },
+              query: { ...filters, provider: provider as "wb" | "ozon" | "ym", aggregation: provider === "wb" ? aggregation : "week" },
             },
             signal,
           }),
@@ -471,6 +491,7 @@ export function Funnel({ filters }: { filters: Filters }) {
       <ScreenBlock id="buyouts" title={a7.buyouts}><Buyouts filters={filters} /></ScreenBlock>
       {queries.map((query, i) => {
         const data = query.data;
+        const daily = providers[i] === "wb" && aggregation === "day";
         const request = (metric: string, conversion?: string): ExplainRequest | undefined => data?.period ? ({
           source: "sales_summary", metric, period: fixedPeriod(data.period), compare: filters.compare === "none" ? null : filters.compare,
           filters: { view: "funnel", provider: providers[i], conversion },
@@ -495,9 +516,12 @@ export function Funnel({ filters }: { filters: Filters }) {
             <Card
             key={providers[i]}
             title={`${t.funnel} · ${providerName(providers[i])}`}
+            aside={providers[i] === "wb" && <Segmented label={t.funnelGrain} value={aggregation} onChange={setAggregation}
+              items={[{ value: "week", label: t.funnelWeek }, { value: "day", label: t.funnelDay }]} />}
           >
             <QueryState query={query} />
-            {data && (
+            {data && daily && <DailyFunnel data={data} />}
+            {data && !daily && (
               <>
                 {data.period &&
                   stages.every((r) => numeric(r.current) === null) && (
@@ -606,6 +630,32 @@ export function Funnel({ filters }: { filters: Filters }) {
       })}
     </ScreenLayout>
   );
+}
+
+const dailyFunnelFields = [
+  ["openCount", t.stages.openCount], ["cartCount", t.stages.cartCount], ["orderCount", t.stages.orderCount],
+  ["buyoutCount", t.stages.buyoutCount], ["addToCartConversion", t.funnelToCart], ["cartToOrderConversion", t.funnelToOrder],
+] as const;
+
+function DailyFunnel({ data }: { data: components["schemas"]["Funnel"] }) {
+  const days = data.daily ?? [];
+  if (!days.length) return <EmptyState title={t.noData} reason={data.reason ?? t.noFunnel} />;
+  const series = dailyFunnelFields.slice(0, 4).map(([id, label]) => ({
+    id, label, values: days.map(row => numeric(row.metrics[id])),
+  }));
+  return <>
+    <ProvisionalDays points={days.map(row => ({ ...row, provider: "wb" }))} />
+    <Chart id="sales.funnel.wb.daily" label={t.funnelDaily} labels={days.map(row => date(row.day))}
+      pointIds={days.map(row => row.day)} values={series[0].values} series={series} type="line" aggregation="none" unit={t.units} />
+    <DataTable caption={t.funnelDaily} data={days} columns={[
+      { id: "day", header: "Дата", cell: ({ row }) => date(row.original.day) },
+      ...dailyFunnelFields.map(([id, label]) => ({
+        id, header: label, meta: { numeric: true },
+        cell: ({ row }: { row: { original: components["schemas"]["FunnelDay"] } }) =>
+          <Value value={row.original.metrics[id]} percent={id.endsWith("Conversion")} />,
+      })),
+    ]} />
+  </>;
 }
 const adKpiKeys = ["spend", "drr", "orders"] as const;
 const adLabel = (key: typeof adKpiKeys[number]) => key === "spend" ? t.spend : t.metrics[key];

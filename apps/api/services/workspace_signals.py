@@ -179,10 +179,14 @@ def candidates(db,rule,instant):
         # the threshold or more (price_effect_v2).
         from .price_effect_v2 import report
         from .marketplace_reports import today as moscow_today
+        from .sales_settlement import cutoff, cutoffs
         drop={**CATALOG['S17']['config'],**rule.config}['drop_percent']
         providers={a.provider for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
         known.update(f'{s}:{p}' for s in db.scalars(select(SKU.id).where(SKU.tenant_id==tenant)) for p in providers)
-        for m in report(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})['items']:
+        today = moscow_today()
+        limits = cutoffs(db, tenant, today)
+        end = min([today-timedelta(days=1), *(cutoff(limits, provider) for provider in providers)])
+        for m in report(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'}, until=end)['items']:
             price_weeks = calc_settings.get(db, tenant, 'trends.price_weeks', m['provider'])
             since = str(moscow_today()-timedelta(weeks=price_weeks))
             if m['week']<since or m['price_change']<=0 or m['versus_market'] is None or m['versus_market']>-drop:continue
@@ -265,8 +269,11 @@ def weekly_changes(db,tenant,skus,today):
     with loaded sales: {'before','after','channels':[(provider,before,after)],
     'all_empty'}.
     """
-    end=today-timedelta(days=1);start=end-timedelta(days=27);split=end-timedelta(days=6)
     accounts={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
+    from .sales_settlement import cutoff, cutoffs
+    limits = cutoffs(db, tenant, today)
+    end = min(today-timedelta(days=1), *(cutoff(limits, a.provider) for a in accounts.values())) if accounts else today-timedelta(days=1)
+    start=end-timedelta(days=27);split=end-timedelta(days=6)
     jobs=list(db.scalars(select(Job).where(Job.tenant_id==tenant,Job.kind=='sales',Job.status=='done',Job.since<=end,Job.until>=start)))
     ready={a for a in accounts if coverage([j for j in jobs if j.account_id==a],start,end)}
     names={s.id:s.name for s in skus}

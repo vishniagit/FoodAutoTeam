@@ -163,8 +163,13 @@ def stock_series(db, tenant, accounts, offers, start, end):
 
 
 def compute(db, user, since, until, compare='previous_period', provider='all', category=None, sku_id=None):
+    from . import sales_settlement
     current, previous = periods(db, user, date.fromisoformat(since), date.fromisoformat(until), compare=compare)
     tenant, monetary = user['tenant_id'], reports.money_allowed(user)
+    settled = sales_settlement.mature(current, sales_settlement.cutoffs(db, tenant), provider)
+    excluding = settled != current
+    if settled and excluding:
+        current, previous = periods(db, user, settled.since, settled.until, compare=compare)
     start, end = min(previous.since, current.since), max(previous.until, current.until)
     accounts = {a.id: a.provider for a in db.scalars(select(Account).where(Account.tenant_id == tenant,
         *([] if provider == 'all' else [Account.provider == provider])))}
@@ -239,8 +244,8 @@ def compute(db, user, since, until, compare='previous_period', provider='all', c
         metrics = {}
         visible = ['units', 'returns'] + (['revenue_operational', 'profit_known', 'ads', *COSTS[:-1]] if monetary else [])
         for m in visible:
-            metrics[m] = change(new[m], old[m], 'шт' if m in ('units', 'returns') else '₽',
-                'Неполные данные: '+METRIC_LABELS[m] if m in set().union(*missing) else None)
+            metrics[m] = change(new[m], old[m] if settled else None, 'шт' if m in ('units', 'returns') else '₽',
+                sales_settlement.NOTE if not settled else 'Неполные данные: '+METRIC_LABELS[m] if m in set().union(*missing) else None)
         for key_metric, values, unit in (
             ('returns_rate', [ratio(s['returns'], s['units']) for s in sums], '%'),
             ('stock', [decimal(d[-1]['stock']) if d[-1]['stock'] is not None else None for d in daily], 'шт'),
@@ -253,18 +258,18 @@ def compute(db, user, since, until, compare='previous_period', provider='all', c
                 'Неполные данные: маржа' if {'profit_known', 'revenue'} & set().union(*missing) else None)
         first_stock = min((d for s, a, d in stocks if s in ids), default=None)
         stock_reason = ('Нет истории остатков до '+first_stock.strftime('%d.%m') if first_stock else 'Нет истории остатков за выбранные периоды') if None in stock_days else None
-        if new['units'] is None or old['units'] is None:
+        if not settled or new['units'] is None or old['units'] is None:
             delta, factors, note = None, [], None
         else:
             delta, factors, note = decomposition(old['revenue_operational'] or ZERO, old['units'], new['revenue_operational'] or ZERO, new['units'],
                 Decimal((previous.until-previous.since).days+1), Decimal((current.until-current.since).days+1), *stock_days,
                 monetary=monetary, stock_reason=stock_reason)
-        signals = signal_items(old, new, period_signals, monetary)
+        signals = signal_items(old, new, period_signals, monetary) if settled else []
         for signal in signals:
             dependencies = {'ads': {'ads', 'revenue_operational'}, 'returns': {'returns', 'units'}}.get(signal['key'], set())
             if dependencies & set().union(*missing):
                 signal['reason'] = 'Неполные данные: '+', '.join(METRIC_LABELS[m] for m in sorted(dependencies & set().union(*missing)))
-        if monetary:
+        if monetary and settled:
             steps = [step for step in price_steps if step.get('id') in ids and (kind != 'provider' or step.get('provider') == key)
                 and current.since <= date.fromisoformat(step['week']) <= current.until]
             if steps:
@@ -307,7 +312,9 @@ def compute(db, user, since, until, compare='previous_period', provider='all', c
         unit='₽' if monetary else 'шт', totals=total,
         by_provider=[item('provider', key)[0] for key in sorted({r['provider'] for r in rows} | set(accounts.values()))],
         by_category=[item('category', key)[0] for kind, key in sorted(list(groups)) if kind == 'category'], top_growth=growth, top_decline=decline,
-        notes=['Акции: нет данных по товарам', 'Сигналы показывают сопутствующие изменения и не доказывают причинность'] + (['Нет данных: факты за выбранные периоды не загружены'] if not rows else []),
+        notes=['Акции: нет данных по товарам', 'Сигналы показывают сопутствующие изменения и не доказывают причинность']
+        + (['Данные последних дней дополняются. Сравнение использует только закрытые дни после загрузки.'] if excluding else [])
+        + (['Нет данных: факты за выбранные периоды не загружены'] if not rows else []),
         sku=item('sku', sku_id)[0] if sku_id else None, daily=item('sku', sku_id)[1][1] if sku_id else [], previous_daily=item('sku', sku_id)[1][0] if sku_id else [])
 
 

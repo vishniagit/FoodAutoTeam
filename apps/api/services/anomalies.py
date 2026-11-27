@@ -16,7 +16,7 @@ from ..report_models import FactSKUDay as Fact, BITS
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceSnapshot as Snapshot
 from ..security import permissions
 from .marketplace_reports import today
-from . import calc_settings
+from . import calc_settings, sales_settlement
 
 
 def month_shift(day, delta):
@@ -34,6 +34,7 @@ def calculate(db, user, days=28, end=None):
     start = end - timedelta(days=days-1)
     monetary = 'finance.read' in allowed
     tenant = user['tenant_id']
+    limits = sales_settlement.cutoffs(db, tenant, today())
     minimum = calc_settings.get(db, tenant, 'insights.anomaly_base')
     z_threshold = calc_settings.get(db, tenant, 'insights.anomaly_z')
     products = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
@@ -54,7 +55,7 @@ def calculate(db, user, days=28, end=None):
                           z=round(z, 4) if z is not None else None, day=str(day), href=href, _size=size))
 
     for (sku, provider), daily in series.items():
-        for day in sorted(d for d in daily if d >= start):
+        for day in sorted(d for d in daily if start <= d <= sales_settlement.cutoff(limits, provider)):
             baseline = [daily.get(day-timedelta(days=i)) for i in range(1, 29)]
             # All 28 observed complete days are required. No observations means no signal.
             if any(p is None or 'units' not in p['valid'] for p in baseline): continue
@@ -129,7 +130,8 @@ def cached(db, user, days=28):
                calc_settings.get(db, tenant, 'insights.anomaly_z'), db.scalar(select(func.max(Fact.updated_at)).where(Fact.tenant_id == tenant)),
                db.scalar(select(func.max(OpexEntry.updated_at)).where(OpexEntry.tenant_id == tenant)),
                db.scalar(select(func.max(Snapshot.captured_at)).where(Snapshot.tenant_id == tenant, Snapshot.kind == 'stocks')),
-               db.scalar(select(func.max(SKU.updated_at)).where(SKU.tenant_id == tenant)))
+               db.scalar(select(func.max(SKU.updated_at)).where(SKU.tenant_id == tenant)),
+               tuple(sales_settlement.cutoffs(db, tenant, today()).values()))
     key = (tenant, 'finance.read' in allowed, days, today(), version)
     hit = _CACHE.get(key)
     if hit and clock.monotonic() - hit[0] < CACHE_SECONDS:

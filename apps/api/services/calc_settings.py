@@ -64,11 +64,15 @@ SECTIONS = (
     ('documents', 'Документы, партии и сроки'),
     ('myday', 'Мой день'),
     ('catalog', 'Каталог и матрица'),
+    ('sync', 'Загрузки'),
     ('new_product', 'Значения по умолчанию для нового товара'),
     ('display', 'Отображение'),
 )
 
 PARAMETERS = {
+    'sync.settle_days': Parameter('Неполные дни продаж и заказов', 'дн.', 'days', 1, '0', '30', '1',
+        'Сколько последних закрытых дней считать неполными. Текущий день тоже дополняется. Ноль отключает отметку и исключение из сигналов.',
+        'Продажи, Мой день, Тренды, Пульт SKU, Что изменилось, Аномалии', scopes=('marketplace',)),
     'card_audit.days': Parameter('Окно аудита карточки', 'дн.', 'days', 28, '1', '90', '1',
         'Последние закрытые дни и предыдущее окно той же длины.', 'Аудит карточки'),
     'card_audit.negative_growth_pp': Parameter('Рост доли оценок 1–3', 'п. п.', 'decimal', '5', '0.01', '100', '0.01',
@@ -343,7 +347,9 @@ def _snapshot(db, tenant):
 
 def _value(overrides, key, scope=''):
     row = overrides.get((scope, key), overrides.get(('', key)))
-    return row.value if row else PARAMETERS[key].default
+    if row:
+        return row.value
+    return 2 if key == 'sync.settle_days' and scope == 'wb' else PARAMETERS[key].default
 
 
 def get(db, tenant, key, provider=None):

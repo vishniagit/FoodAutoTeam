@@ -24,6 +24,7 @@ from .operations import exception_task, resolve_task, emit
 KINDS = {'orders': 120, 'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60, 'ads': 1440, 'funnel': 720, 'promos': 1440, 'payments': 1440}
 KINDS.update(ads_search.INTERVALS)
 KINDS['promo_items'] = min(promo_capture.INTERVALS.values())
+KINDS['funnel_days'] = 1440
 
 
 def stream_configured(provider, kind):
@@ -75,6 +76,8 @@ def ensure_accounts(db, tenant):
             db.add(account); db.flush()
         accounts.append(account)
         for kind, minutes in KINDS.items():
+            if kind == 'funnel_days' and provider != 'wb':
+                continue
             if kind in ads_search.INTERVALS and (provider, kind) not in ads_search.CONTRACTS:
                 continue
             campaign_items = kind == 'promo_items'
@@ -203,6 +206,9 @@ def schedule(db):
         if stream.kind == 'ads':
             # Statistics allow at most 31 days per request; corrections arrive late.
             start = end-timedelta(days=30)
+        if stream.kind == 'funnel_days':
+            end -= timedelta(days=1)
+            start = end-timedelta(days=6)
         if account.provider == 'ym' and stream.kind in ('funnel','payments','ads','reviews','questions'):
             start = end-timedelta(days=29)
         elif stream.kind in ('reviews', 'questions'):
@@ -213,8 +219,9 @@ def schedule(db):
                 first_checkpoint = {'unanswered_only': True}
         if stream.kind in ads_search.INTERVALS:
             start, end = ads_search.window(stream.kind, end)
-        enqueue(db, stream, start, end, first_checkpoint)
-        stream.next_run_at = now()+timedelta(minutes=stream.interval_minutes)
+        _, queued = enqueue(db, stream, start, end, first_checkpoint)
+        if queued or stream.kind != 'funnel_days':
+            stream.next_run_at = now()+timedelta(minutes=stream.interval_minutes)
 
 
 def queue_finance_history(db, user, account_id, since, until):
@@ -327,6 +334,13 @@ def claim_job(engine, *, account_id=None):
             if job.kind in ads_search.INTERVALS and not job.checkpoint:
                 from .ads_search_capture import prepare
                 job.checkpoint = prepare(db, job)
+            if job.kind == 'funnel_days' and not job.checkpoint:
+                from .wb_funnel_days import prepare
+                job.checkpoint = prepare(db, job, legacy.today())
+                if not job.checkpoint['ids']:
+                    db.execute(update(Account).where(Account.id == account.id).values(
+                        next_request_at=account.next_request_at).execution_options(synchronize_session=False))
+                    stream.next_request_at = None
             db.commit(); db.refresh(job)
             return {'id': job.id, 'tenant': job.tenant_id, 'provider': account.provider, 'kind': job.kind,
                     'since': job.since, 'until': job.until, 'checkpoint': job.checkpoint, 'token': token}
@@ -482,6 +496,9 @@ def finish_capture(db, job, account):
         capture_ads(db, job, account, rows)
     elif job.kind == 'funnel':
         capture_funnel(db, job, account, rows)
+    elif job.kind == 'funnel_days':
+        from .wb_funnel_days import capture
+        capture(db, job, rows)
     elif job.kind == 'promos':
         # A snapshot of the promo calendar: one fact per promo.
         if account.provider == 'ozon':
@@ -502,11 +519,15 @@ def finish_capture(db, job, account):
                 items_stream.next_run_at = now()
     elif job.kind == 'prices':
         capture_prices(db, job, account, rows)
+    if job.kind in ('payments', 'funnel_days'):
+        log(db, {'tenant_id': job.tenant_id, 'id': 'system:marketplace-sync'}, 'marketplace.capture_applied',
+            {'job_id': job.id, 'account_id': account.id, 'kind': job.kind, 'since': str(job.since), 'until': str(job.until),
+             'facts': job.result.get('operations', job.result.get('days', 0))})
     if job.kind in ('stocks', 'prices'):
         from .marketplace_analytics import save_snapshot
         save_snapshot(db, job)
     # Order history counts marketplace units without changing catalog workflows.
-    if job.kind not in ('orders', 'promo_items'):
+    if job.kind not in ('orders', 'promo_items', 'funnel_days'):
         for offer in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.sku_id.is_(None))):
             exception_task(db, job.tenant_id, 'marketplace_mapping', offer.id,
                 f'Связать товар {account.provider.upper()}: {offer.name or offer.article or offer.external_sku}', 'product_manager')

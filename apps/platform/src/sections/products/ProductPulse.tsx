@@ -13,6 +13,7 @@ import { ExportButton } from "../../ui/WorkbookExport";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { kpiAttention } from "../../explain/screen";
 import { providerName } from "./model";
+import { ProvisionalDays, provisionalLabel } from "../sales/ProvisionalDays";
 import "./pulse.css";
 
 const Chart = lazy(() => import("../../ui/LiveChart"));
@@ -23,7 +24,9 @@ type Week = components["schemas"]["PulseWeek"];
 type KpiData = components["schemas"]["PulseKpi"];
 type Provider = Day["provider"];
 const currency: Metric[] = ["order_amount", "sales_amount", "seller_price", "buyer_price", "ad_spend"];
-const percentages: Metric[] = ["drr", "spp"];
+const financePercentages: Metric[] = ["drr", "spp"];
+const percentages: Metric[] = [...financePercentages, "funnel_to_cart", "funnel_to_order"];
+const funnelKeys = ["funnel_opens", "funnel_cart", "funnel_orders", "funnel_to_cart", "funnel_to_order"] as const;
 const groups = {
   operations: ["orders", "order_amount", "sales", "sales_amount", "buyouts", "returns"],
   commercial: ["seller_price", "buyer_price", "spp", "ad_spend", "ad_orders", "drr"],
@@ -42,7 +45,7 @@ const charts = [
 ] as const;
 
 export function pulseMetrics(group: Group, finance: boolean) {
-  return groups[group].filter(key => finance || !currency.includes(key) && !percentages.includes(key));
+  return groups[group].filter(key => finance || !currency.includes(key) && !financePercentages.includes(key));
 }
 
 function formatted(key: Metric, raw: string | null | undefined) {
@@ -76,6 +79,7 @@ function change(tile?: KpiData) {
 function PulseKpis({ data, daily, finance }: { data: Record<string, KpiData>; daily: Day[]; finance: boolean }) {
   const keys = tiles.filter(key => finance || key !== "ad_spend" && key !== "drr");
   const dates = daily.map(row => date(row.day));
+  const provisional = daily.some(row => row.provisional);
   return <div className="kpi-grid ms1-pulse-kpis" data-count={keys.length}>
     {keys.map(key => {
       const tile = data[key];
@@ -83,7 +87,8 @@ function PulseKpis({ data, daily, finance }: { data: Record<string, KpiData>; da
       const unit = key === "buyout_rate" || key === "drr" ? ms1.pct
         : key === "rating" ? "" : key === "ad_spend" || key === "lost" && finance ? ms1.rubles : ms1.units;
       const amount = key === "orders" && finance ? data.order_amount : undefined;
-      const comparison = change(tile), moneyChange = change(amount);
+      const comparison = provisional && (key === "orders" || key === "buyout_rate") ? null : change(tile);
+      const moneyChange = provisional ? null : change(amount);
       const hint = amount ? money(number(amount.value)) : tile?.reason ??
         (comparison == null ? ms1.noComparison : ms1.periodComparison);
       const trend = tile?.trend.map(number);
@@ -126,7 +131,8 @@ export default function ProductPulse({ id }: { id: string }) {
     return events.length ? [{ day: row.day, label: events.map(key => ms1.event[key]).join(" · ") }] : [];
   });
   const columns: ColumnDef<Day>[] = [
-    { id: "day", header: ms1.date, size: 113, cell: ({ row }) => date(row.original.day) },
+    { id: "day", header: ms1.date, size: 145, cell: ({ row }) => <>{date(row.original.day)}
+      {row.original.provisional && <div className="muted">{provisionalLabel}</div>}</> },
     ...metrics.map((key): ColumnDef<Day> => ({
       id: key,
       header: labels[key],
@@ -148,6 +154,7 @@ export default function ProductPulse({ id }: { id: string }) {
       {data && !evidence && <EmptyState title={ms1.noData} reason={available.length > 1 ? ms1.pulseEmptyProvider
         : available.length ? ms1.pulseEmptySingle : data.reason ?? ms1.noObservation} />}
       {data && selectedProvider && evidence && <>
+        <ProvisionalDays points={daily} />
         <PulseKpis data={data.kpis?.[selectedProvider] ?? {}} daily={daily} finance={finance} />
         <div className="ms1-pulse-charts">
           {charts.filter(chart => finance || !chart.finance).map(chart => {
@@ -169,6 +176,15 @@ export default function ProductPulse({ id }: { id: string }) {
         {selectedProvider === "wb" && <Card title={ms1.weekly}>
           {data.weeks.length ? <DataTable data={data.weeks} columns={weekColumns} caption={ms1.weekly} defaultWrap={2} />
             : <EmptyState title={ms1.noData} reason={ms1.weeklyHint} />}
+        </Card>}
+        {selectedProvider === "wb" && <Card title={ms1.dailyFunnel}>
+          {daily.some(row => row.metrics.funnel_orders != null) ?
+            <DataTable caption={ms1.dailyFunnel} data={daily.filter(row => row.metrics.funnel_orders != null)} columns={[
+              columns[0], ...funnelKeys.map((key): ColumnDef<Day> => ({
+                id: key, header: labels[key], size: 144, meta: { numeric: true },
+                cell: ({ row }) => formatted(key, row.original.metrics[key]),
+              })),
+            ]} /> : <EmptyState title={ms1.noData} reason={ms1.dailyFunnelHint} />}
         </Card>}
         <Card title={ms1.daily} aside={
           <ExportButton disabled={!daily.length} run={() => result(api.POST("/v3/products/{sku}/pulse/export",

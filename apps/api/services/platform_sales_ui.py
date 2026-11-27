@@ -2,7 +2,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 from sqlalchemy import select, tuple_
-from . import calc_settings
+from . import calc_settings, sales_settlement
 from ..marketplace_work_models import MarketplaceFact as Fact
 from ..security import permissions
 from ..report_schemas import ReportPeriod
@@ -35,8 +35,10 @@ def overview(db, user, window, provider='all', compare='previous_period'):
 
 def trends(db, user, window, provider='all', compare='previous_period'):
     count = calc_settings.get(db, user['tenant_id'], 'trends.top', provider)
+    limits = sales_settlement.cutoffs(db, user['tenant_id'])
+    settled = sales_settlement.mature(window, limits, provider)
     old_window = reports_v3.previous_period(window, compare)
-    rows = products.movers(db,user,window,provider,revenue_metric='revenue',compare=compare) if old_window else []
+    rows = products.movers(db,user,settled,provider,revenue_metric='revenue',compare=compare) if old_window and settled else []
     growing = sorted((r for r in rows if r['delta']['value'] is not None and Decimal(r['delta']['value'])>0),key=lambda r:-Decimal(r['delta']['value']))[:count]
     falling = sorted((r for r in rows if r['delta']['value'] is not None and Decimal(r['delta']['value'])<0),key=lambda r:Decimal(r['delta']['value']))[:count]
     def breakdown(dimensions):
@@ -59,8 +61,18 @@ def trends(db, user, window, provider='all', compare='previous_period'):
                 return json.dumps(values,sort_keys=True)
             previous={key(r,True):r['metrics'] for r in before}
             for row in rows:row['previous_metrics']=previous.get(key(row),{m:core.measure() for m in ('revenue','units')})
+        for row in rows:
+            dims = row['dimensions']
+            end = window.until
+            if dims.get('week'):
+                end = min(end, date.fromisoformat(dims['week'])+timedelta(days=6))
+            elif dims.get('month'):
+                first = date.fromisoformat(dims['month'])
+                end = min(end, reports_v3.shift_month(first, 1)-timedelta(days=1))
+            row['provisional'] = end > sales_settlement.cutoff(limits, dims.get('provider'))
         return rows
     return dict(period=window, previous_period=old_window, growing=growing, falling=falling,
+        provisional=settled != window, movers_period=settled,
         reason=None if growing or falling else 'нет данных: сравнение выключено, нет изменений или период неполон',
         weekly=breakdown(['week', 'provider']), monthly=breakdown(['month', 'provider']),
         categories=breakdown(['category', 'provider']),
@@ -227,7 +239,8 @@ def price_effects(db, user, window, provider, *, sku_id=None, evidence=False):
     from . import price_effect_v2
     effects = []
     if 'finance.read' in permissions(user):
-        report = price_effect_v2.report(db, user, sku_id=sku_id, until=window.until, evidence=evidence,
+        latest = sales_settlement.cutoff(sales_settlement.cutoffs(db, user['tenant_id']), provider)
+        report = price_effect_v2.report(db, user, sku_id=sku_id, until=min(window.until, latest), evidence=evidence,
                                         provider=provider if sku_id else 'all', active_only=False)
         for r in report['items']:
             if not str(window.since) <= r['week'] <= str(window.until) or provider != 'all' and r['provider'] != provider: continue

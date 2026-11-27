@@ -1,0 +1,10 @@
+[
+  {
+    "product": {"nmId": 1, "title": "Учебная карточка", "vendorCode": "A-1", "brandName": "Slim", "subjectId": 2, "subjectName": "Продукты"},
+    "history": [
+      {"date": "2026-11-12", "openCount": 100, "cartCount": 20, "orderCount": 8, "orderSum": 1600, "buyoutCount": 4, "buyoutSum": 800, "buyoutPercent": 50, "addToCartConversion": 20, "cartToOrderConversion": 40, "addToWishlistCount": 3},
+      {"date": "2026-11-13", "openCount": 80, "cartCount": 12, "orderCount": 3, "orderSum": 600, "buyoutCount": 0, "buyoutSum": 0, "buyoutPercent": 0, "addToCartConversion": 15, "cartToOrderConversion": 25, "addToWishlistCount": 0}
+    ],
+    "currency": "RUB"
+  }
+]

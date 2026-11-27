@@ -267,7 +267,10 @@ def test_product_card_lists_marketplace_tasks(client):
     assert [t["title"] for t in client.get("/v2/products/"+sku+"/summary").json()["tasks"]]==["Нет в наличии"]
 
 
-def test_sales_drop_uses_complete_weeks_and_skips_out_of_stock_marketplace(client):
+def test_sales_drop_uses_complete_weeks_and_skips_out_of_stock_marketplace(client, monkeypatch):
+    # The signal logic under test, not the MP2 provisional-day lag (tests/test_mp2.py covers it).
+    from apps.api.services import sales_settlement
+    monkeypatch.setattr(sales_settlement, 'cutoffs', lambda db, tenant, at=None: dict.fromkeys(('wb', 'ozon', 'ym'), at or sales_settlement.today()))
     a,b,o1,o2=sources();today=moscow_today();n=0
     with Session(app.state.engine) as db:
         import_assortment(db,"demo");db.flush()

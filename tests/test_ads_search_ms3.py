@@ -343,7 +343,8 @@ def test_seo_uses_advertising_with_search_queries_disabled(client, engine):
     assert client.post('/v3/explain', json={**explain, 'source': 'search_queries', 'metric': 'frequency'}).status_code == 404
     overview = client.get('/v3/settings/integrations').json()
     sources = client.get('/marketplace-work/sources').json()
-    assert all(row['kind'] != 'search_queries' for row in overview['streams'])
+    search = next(row for row in overview['streams'] if row['kind'] == 'search_queries')
+    assert search['state'] == 'off' and '«Джем»' in search['reason']
     assert all(row['kind'] != 'search_queries' for row in sources['jobs'])
     assert all(row['kind'] != 'search_queries' for account in sources['accounts'] for row in account['streams'])
     client.app.state.user['roles'] = ['marketplace_manager']

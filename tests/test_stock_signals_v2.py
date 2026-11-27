@@ -56,7 +56,10 @@ def test_wb_stock_total_has_no_regions_to_flag(client):
     # One total for all WB warehouses is not "everything in one region".
     assert item['available']==40 and item['status']=='ok' and 'Wildberries' not in data['missing']
 
-def test_signals_group_stockouts_drops_and_growth(client):
+def test_signals_group_stockouts_drops_and_growth(client, monkeypatch):
+    # The signal logic under test, not the MP2 provisional-day lag (tests/test_mp2.py covers it).
+    from apps.api.services import sales_settlement
+    monkeypatch.setattr(sales_settlement, 'cutoffs', lambda db, tenant, at=None: dict.fromkeys(('wb', 'ozon', 'ym'), at or sales_settlement.today()))
     sku=seed([('W1','Москва','WAS_DEFICIT',0)],[('ozon',d,2,{}) for d in range(8,29)]+[('wb',d,4,{}) for d in range(8,29)]+[('wb',3,2,{})])
     login(client);data=client.get('/v2/sales/signals').json()
     assert [p['id'] for p in data['stockouts']]==[sku]

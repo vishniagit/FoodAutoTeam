@@ -2,7 +2,7 @@
 from datetime import timedelta
 from decimal import Decimal
 from fastapi import HTTPException
-from . import calc_settings
+from . import calc_settings, sales_settlement
 from . import stock_v2
 from .money_v2 import catalog
 from .price_effect_v2 import sales_days
@@ -51,6 +51,7 @@ def period(since=None, until=None, days=28):
 def report(db, user, since=None, until=None, provider_filter='all'):
     tenant = user['tenant_id']
     since, until = period(since, until, calc_settings.get(db, tenant, 'trends.period_days', provider_filter))
+    limits = sales_settlement.cutoffs(db, tenant, moscow_today())
     settings = {
         provider: {key: calc_settings.get(db, tenant, f'trends.{key}', provider) for key in
                    ('stop_days', 'min_units', 'min_new', 'change_pct', 'short_days')}
@@ -61,7 +62,7 @@ def report(db, user, since=None, until=None, provider_filter='all'):
     def classify_with(before, after, recent, config):
         return classify(before, after, recent, config['change_pct'], config['min_units'], config['min_new'])
     days = (until-since).days+1; previous_until = since-timedelta(days=1); start = since-timedelta(days=days)
-    stop_days = min(filters['stop_days'], days); recent_since = until-timedelta(days=stop_days-1)
+    stop_days = min(filters['stop_days'], days)
     coverage = SalesCoverage(db, tenant, start, until)
     data = sales_days(db, tenant, start, until, active_only=True)
     if provider_filter != 'all':
@@ -79,26 +80,33 @@ def report(db, user, since=None, until=None, provider_filter='all'):
     half = len(buckets)//2
     products = {}; timeline = {since+timedelta(days=i): {p: [0, ZERO] for p in coverage.providers} for i in range(days)}
     for (sku_id, provider), daily in data.items():
+        settled = min(until, sales_settlement.cutoff(limits, provider))
+        # A window made only of provisional days keeps its own numbers (shown
+        # as «данные дополняются»); otherwise compare the settled part with
+        # the same number of days right before the window.
+        if settled < since: settled = until
+        matched_since = since-timedelta(days=(settled-since).days+1)
         p = products.setdefault(sku_id, {'units': [0]*len(buckets), 'before': 0, 'after': 0,
             'revenue_before': ZERO, 'revenue_after': ZERO, 'recent': 0, 'channels': []})
         before = after = recent = channel_recent = 0
         config = settings.get(provider, filters)
         channel_days = min(config['stop_days'], days)
-        channel_since = until-timedelta(days=channel_days-1)
+        channel_since = max(since, settled-timedelta(days=channel_days-1))
         for day, values in daily.items():
             units, revenue, _ = values; current = day >= since
             index = (half+(day-since).days//7) if current else (day-start).days//7
             p['units'][index] += units
             if current:
-                after += units; p['revenue_after'] += revenue
                 bucket = timeline[day].setdefault(provider, [0, ZERO]); bucket[0] += units; bucket[1] += revenue
-                if day >= recent_since: recent += units
-                if day >= channel_since: channel_recent += units
-            else:
+                if day <= settled:
+                    after += units; p['revenue_after'] += revenue
+                    if day >= settled-timedelta(days=stop_days-1): recent += units
+                    if day >= channel_since: channel_recent += units
+            elif day >= matched_since:
                 before += units; p['revenue_before'] += revenue
         p['before'] += before; p['after'] += after; p['recent'] += recent
         st = stock.get((sku_id, provider)); key = classify_with(before, after, channel_recent, config)
-        if key == 'stopped' and not coverage.complete(provider, channel_since, until): key = 'few'
+        if key == 'stopped' and not coverage.complete(provider, channel_since, settled): key = 'few'
         channel = {'provider': provider, 'name': NAMES.get(provider, provider), 'before': before, 'after': after,
             'change': change(before, after), 'status': key, 'stock': st['available'] if st else None, 'days': None}
         if st and st['available'] and Decimal(st['daily']) > 0:
@@ -111,7 +119,11 @@ def report(db, user, since=None, until=None, provider_filter='all'):
     for sku_id, p in products.items():
         sku = skus[sku_id]; before, after, channels = p['before'], p['after'], sorted(p['channels'], key=lambda c: c['provider'])
         key = classify_with(before, after, p['recent'], filters)
-        if key == 'stopped' and not all(coverage.complete(c['provider'], recent_since, until) for c in channels): key = 'few'
+        def settled_end(provider):
+            end = min(until, sales_settlement.cutoff(limits, provider))
+            return end if end >= since else until
+        if key == 'stopped' and not all(coverage.complete(c['provider'],
+            max(since, settled_end(c['provider'])-timedelta(days=stop_days-1)), settled_end(c['provider'])) for c in channels): key = 'few'
         short = key == 'up' and any(c['days'] is not None and c['days'] < settings.get(c['provider'], filters)['short_days'] for c in channels)
         out = key in ('down', 'stopped') and any(c['out'] and c['before'] > c['after'] for c in channels)
         totals[key] += 1
@@ -129,6 +141,8 @@ def report(db, user, since=None, until=None, provider_filter='all'):
             units, revenue = row[provider]
             known = units > 0 or coverage.complete(provider, day, day)
             values[provider] = {'units': units if known else None, 'revenue': str(revenue) if known else None}
+            if day > sales_settlement.cutoff(limits, provider):
+                values[provider]['provisional'] = True
         points.append({'day': str(day), 'values': values})
     return {'since': str(since), 'until': str(until), 'previous': {'since': str(start), 'until': str(previous_until)},
         'days': days, 'stop_days': stop_days, 'active_only': True, 'providers': providers, 'timeline': points,
