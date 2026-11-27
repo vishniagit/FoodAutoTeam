@@ -308,12 +308,14 @@ def test_basic_wb_token_uses_conservative_two_hour_pacing(monkeypatch):
     payload=base64.urlsafe_b64encode(json.dumps({'acc':1,'t':False}).encode()).decode().rstrip('=')
     monkeypatch.setenv('WB_API_TOKEN','header.'+payload+'.signature')
     assert request_interval('wb','sales')==7201
-    assert request_interval('wb','finance')==61
+    assert request_interval('wb','orders')==10801
+    assert request_interval('wb','finance')==43201
     # Feedbacks and Questions: one request per 12 minutes for the category.
     assert request_interval('wb','reviews')==request_interval('wb','questions')==721
     monkeypatch.setenv('WB_API_TOKEN','invalid')
     assert request_interval('wb','sales')==61
     assert request_interval('wb','reviews')==30
+    assert request_interval('wb','finance')==61
 
 
 def test_basic_wb_schedule_cannot_be_configured_more_often(client,monkeypatch):
@@ -1042,3 +1044,26 @@ def test_wb_answered_reviews_reread_every_six_hours(client,monkeypatch):
         db.commit()
         assert service.answered_recently(db,stream,now())
         assert not service.answered_recently(db,stream,now()+timedelta(hours=5))
+
+
+def test_wb_finance_reads_a_short_page_as_the_last_one():
+    from apps.api.connectors import marketplace_work as connector
+    class Finance:
+        def __init__(self,rows):self.rows,self.calls=rows,[]
+        async def request(self,method,body,params=None):
+            self.calls.append(body);return self.rows
+    rows=[{'rrdId':i} for i in range(1,4)]
+    source=Finance(rows)
+    got,cursor,done=asyncio.run(fetch_page('wb','finance',DAY,DAY,{},client=source))
+    assert got==rows and done and source.calls[0]['limit']==connector.WB_FINANCE_PAGE==100000 and source.calls[0]['rrdId']==0
+    full=Finance([{'rrdId':i} for i in range(1,connector.WB_FINANCE_PAGE+1)])
+    got,cursor,done=asyncio.run(fetch_page('wb','finance',DAY,DAY,{},client=full))
+    assert not done and cursor=={'rrdId':connector.WB_FINANCE_PAGE}
+    got,cursor,done=asyncio.run(fetch_page('wb','finance',DAY,DAY,{'rrdId':5},client=Finance([])))
+    assert got==[] and done
+
+
+def test_wb_statistics_orders_and_sales_do_not_share_a_cooldown():
+    from apps.api.connectors.marketplace_work import wb_peers
+    assert wb_peers('orders')==() and wb_peers('sales')==()
+    assert wb_peers('reviews')==('questions',) and wb_peers('questions')==('reviews',)

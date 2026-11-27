@@ -21,6 +21,9 @@ WB_STOCKS_PAGE = 1000
 # Sales funnel by product, last 7 full days against the 7 before; basic token 2/h.
 WB_FUNNEL = Method('wb.funnel', 'POST', '/api/analytics/v3/sales-funnel/products', 'funnel')
 WB_FINANCE = Method('wb.finance', 'POST', '/api/finance/v1/sales-reports/detailed', 'finance')
+# The method's maximum page. A 30-day window is ~15 000 rows, so one request
+# reads it whole: the basic token allows only 2 requests a day, 12 h apart.
+WB_FINANCE_PAGE = 100000
 OZON_LIST = Method('ozon.catalog', 'POST', '/v3/product/list', 'catalog')
 # Card content (description, composition, nutrition, video); read-only,
 # verified against the connected account, 2026-10-13.
@@ -98,8 +101,11 @@ for _kind in ('catalog', 'orders', 'stocks', 'prices', 'sales', 'finance', 'funn
 CONTRACTS.update(ads_search.CONTRACTS)
 
 
-# WB counts request limits per API category; streams of one category share it.
-WB_CATEGORIES = {'sales': 'statistics', 'orders': 'statistics', 'reviews': 'feedbacks', 'questions': 'feedbacks',
+# Streams whose WB methods share one limit. Feedbacks and questions share the
+# category limit (5 an hour). Statistics orders and sales have separate
+# per-method limits for the basic token (orders 1 per 3 h, sales 1 per 2 h;
+# WB OpenAPI reports.json, 2026-11), so they no longer wait for each other.
+WB_CATEGORIES = {'reviews': 'feedbacks', 'questions': 'feedbacks',
                  'promos': promo_items.WB_CALENDAR_HOST, 'promo_items': promo_items.WB_CALENDAR_HOST}
 
 
@@ -120,10 +126,11 @@ def basic_wb_token():
 
 
 def request_interval(provider, kind):
-    if provider == 'wb' and kind in ('sales', 'orders') and basic_wb_token():
-        # Conservative pacing for the basic token: this connected
-        # account returned a two-hour cooldown on statistics requests.
-        return 7201
+    if provider == 'wb' and kind in ('sales', 'orders', 'finance') and basic_wb_token():
+        # Basic-token limits (WB OpenAPI, 2026-11): supplier/sales 1 per 2 h,
+        # supplier/orders 1 per 3 h, finance sales-reports/detailed 2 a day
+        # 12 h apart. One second of margin each.
+        return {'sales': 7201, 'orders': 10801, 'finance': 43201}[kind]
     if provider == 'wb' and kind in ('reviews', 'questions') and basic_wb_token():
         # Feedbacks and Questions, basic token: 5 requests an hour, one per
         # 12 minutes, burst 1 (WB OpenAPI user-communication, 2026-10-18).
@@ -280,8 +287,11 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
             if kind == 'finance':
                 cursor = checkpoint.get('rrdId', 0)
                 rows = response_list(await client.request(WB_FINANCE, {'dateFrom': str(since), 'dateTo': str(until),
-                    'period': 'daily', 'limit': 10000, 'rrdId': cursor}))
+                    'period': 'daily', 'limit': WB_FINANCE_PAGE, 'rrdId': cursor}))
+                # A short page is the last one; asking again would only return
+                # 204 and spend another 12-hour basic-token slot.
                 if not rows: return rows, checkpoint, True
+                if len(rows) < WB_FINANCE_PAGE: return rows, {**checkpoint, 'fetched': True}, True
                 next_cursor = rows[-1].get('rrdId')
                 if not isinstance(next_cursor, int) or next_cursor <= cursor: raise ResponseError('pagination_cursor_did_not_advance')
                 return rows, {'rrdId': next_cursor}, False

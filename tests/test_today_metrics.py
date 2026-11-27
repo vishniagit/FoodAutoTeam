@@ -179,7 +179,7 @@ def test_stock_history_uses_only_successful_captures_of_that_day(client):
     assert stock['daily'][-2]['value'] is None and stock['previous'] is None
 
 
-def test_order_capture_uses_the_durable_worker_and_shares_wb_statistics_cooldown(client,monkeypatch):
+def test_order_capture_uses_the_durable_worker_and_does_not_wait_for_wb_sales_cooldown(client,monkeypatch):
     from test_marketplace_work import setup,capture,finish,DAY,due
     from apps.api.services import marketplace_work as work
     from apps.api.marketplace_work_models import MarketplaceStream as Stream
@@ -197,8 +197,9 @@ def test_order_capture_uses_the_durable_worker_and_shares_wb_statistics_cooldown
     with Session(app.state.engine) as db:
         db.execute(update(Stream).where(Stream.account_id==accounts['wb']['id'],Stream.kind=='sales').values(next_request_at=now()+timedelta(hours=1)))
         db.commit()
-    assert work.claim_job(app.state.engine) is None
-    with Session(app.state.engine) as db: assert db.get(Job,identity).status=='queued'
+    # Orders and sales have separate per-method limits for WB statistics.
+    claimed=work.claim_job(app.state.engine)
+    assert claimed and claimed["id"]==identity and claimed["kind"]=="orders"
 
 
 def test_wb_orders_finish_saved_pages_then_backfill_once_from_oldest_missing_day(client,monkeypatch):
