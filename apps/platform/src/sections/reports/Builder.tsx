@@ -6,6 +6,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUp, ArrowDown, GripVertical } from "lucide-react";
 import { api } from "../../api/client";
+import { FieldHelp } from "../../help/FieldHelp";
+import { fieldHelp } from "../../help/field-copy";
 import type { Me } from "../../shell/model";
 import { Button, Card, Checkbox, Input, EmptyState } from "../../ui/primitives";
 import { Tabs } from "../../ui/overlays";
@@ -650,15 +652,18 @@ function Editor({
                 <summary>
                   {r.access} · {access === "team" ? r.team : r.private}
                 </summary>
-                <Select
-                  label={r.access}
-                  value={access}
-                  onChange={setAccess}
-                  options={[
-                    { value: "private", label: r.private },
-                    { value: "team", label: r.team },
-                  ]}
-                />
+                <div className="field-with-help">
+                  <Select
+                    label={r.access}
+                    value={access}
+                    onChange={setAccess}
+                    options={[
+                      { value: "private", label: r.private },
+                      { value: "team", label: r.team },
+                    ]}
+                  />
+                  <FieldHelp title={r.access} text={fieldHelp.reportAccess} />
+                </div>
               </details>
             )}
             {dirty && <p className="small muted">{r.unsaved}</p>}

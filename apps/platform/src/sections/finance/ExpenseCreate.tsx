@@ -1,4 +1,6 @@
 import { FormSection } from "../../ui/primitives";
+import { FieldHelp } from "../../help/FieldHelp";
+import { fieldHelp } from "../../help/field-copy";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -125,6 +127,7 @@ function Form({
         />
         <Select
           label={f.category}
+          labelAside={<FieldHelp title={f.category} text={fieldHelp.expenseArticle} />}
           value={category}
           onChange={setCategory}
           options={dictionary.categories

@@ -1,4 +1,6 @@
 import { DisplayProvider } from "../sections/settings/display-model";
+import { FieldHelp } from "../help/FieldHelp";
+import { fieldHelp } from "../help/field-copy";
 import { effectiveRoles } from "./model";
 import { announceTaskCreated } from "../sections/tasks/created";
 import { useCompanyTypes, typeDefaults } from "../sections/automation/data";
@@ -1294,12 +1296,14 @@ function CreateTask({
           name="title"
           defaultValue={context?.title}
           label={s.taskTitle}
+          labelAside={<FieldHelp title={s.taskTitle} text={fieldHelp.taskResult} />}
           required
           minLength={3}
           maxLength={200}
         />
         <Select
           label={k10.type}
+          labelAside={<FieldHelp title={k10.type} text={fieldHelp.taskType} />}
           value={typeCode || "none"}
           disabled={!types.data || pending}
           options={[

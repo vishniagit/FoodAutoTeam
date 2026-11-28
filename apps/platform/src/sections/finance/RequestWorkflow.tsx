@@ -7,6 +7,8 @@ import { date } from "../../lib/format";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { FieldHelp } from "../../help/FieldHelp";
+import { fieldHelp } from "../../help/field-copy";
 import type { Me } from "../../shell/model";
 import { Input, Button, Badge, Toolbar } from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";
@@ -278,6 +280,7 @@ function RequestForm({
             />
             <Input
               label={a.amount}
+              labelAside={<FieldHelp title={a.amount} text={fieldHelp.requestAmount} />}
               value={amount}
               inputMode="decimal"
               required

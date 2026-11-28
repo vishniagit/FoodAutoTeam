@@ -7,6 +7,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { components } from "../../api/schema";
 import { api } from "../../api/client";
+import { FieldHelp } from "../../help/FieldHelp";
+import { fieldHelp } from "../../help/field-copy";
 import { result, type Me, type SearchItem } from "../../shell/model";
 import {
   Badge,
@@ -334,6 +336,7 @@ function ProcessForm({
                 max={60}
                 required
                 label={t.days}
+                labelAside={<FieldHelp title={t.days} text={fieldHelp.processStepDays} />}
                 value={step.days}
                 onChange={(e) =>
                   change(index, { days: Number(e.target.value) })
