@@ -1,121 +1,154 @@
-export const instructionShots: Record<
-  string,
-  { target: string; caption: string }
-> = {
+import type { Shot } from "./article";
+
+const instructionShots: Record<string, Omit<Shot, "id">> = {
   "day-layout": {
+    step: 1,
     target: "Кнопка «Настроить экран» в «Мой день»",
     caption:
       "Эта кнопка открывает управление расположением и видимостью блоков.",
   },
   "product-find": {
+    step: 1,
     target: "Поиск товара в реестре",
     caption: "Введите название, текущий или старый код в поле поиска.",
   },
   "product-pause": {
+    step: 2,
     target: "Причина и дата в форме отключения товара",
     caption: "Проверьте способ отключения, причину и дату возврата.",
   },
   "product-audit": {
+    step: 2,
     target: "Фильтр аудита карточек по ошибкам",
     caption: "Фильтр оставляет строки с замечаниями в выбранном срезе.",
   },
   "product-link": {
+    step: 2,
     target: "Форма привязки предложения площадки",
     caption: "Укажите товар и единицы одной продажи перед сохранением.",
   },
   "matrix-upload": {
+    step: 2,
     target: "Статусы в предпросмотре XLSX",
     caption: "Раскройте статусы и прочитайте предупреждения до применения.",
   },
   "matrix-code": {
+    step: 2,
     target: "Код и причина в форме смены кода",
     caption: "Внутренний ID помогает перепроверить, какой товар изменяется.",
   },
   "matrix-bundle": {
+    step: 2,
     target: "Форма состава набора",
     caption: "Количества на форме относятся к одному набору.",
   },
   "task-create": {
+    step: 2,
     target: "Форма создания задачи",
     caption: "Запишите ожидаемый результат, исполнителя и срок.",
   },
   "task-board": {
+    step: 1,
     target: "Представление задач в виде доски",
     caption: "Колонки разделяют работу по этапу или состоянию.",
   },
   "sales-overview": {
+    step: 1,
     target: "Выбор периода продаж",
     caption: "Используйте одинаковые даты и площадку при сравнении.",
   },
   "sales-abc": {
+    step: 2,
     target: "Таблица ABC/XYZ",
     caption: "Сравните вклад товара по выручке и прибыли.",
   },
   "sales-funnel": {
+    step: 2,
     target: "Воронка продаж",
     caption: "Проверьте этап перехода и период снимка.",
   },
   "report-build": {
+    step: 1,
     target: "Конструктор отчёта",
     caption: "Выберите источник, показатели и измерения перед построением.",
   },
   "pnl-compare": {
+    step: 1,
     target: "Выбор месяцев для сравнения P&L",
     caption: "Задайте месяцы, которые нужно сопоставить.",
   },
   "finance-close": {
+    step: 2,
     target: "Проверки перед закрытием месяца",
     caption: "Проверьте каждый пункт до закрытия периода.",
   },
   "finance-costs": {
+    step: 2,
     target: "Форма версии себестоимости",
     caption: "Укажите затраты на единицу, дату действия и основание.",
   },
   "supply-stock": {
+    step: 2,
     target: "Остатки товара по источникам",
     caption: "Сверяйте площадку и актуальность снимка.",
   },
   "supply-order": {
+    step: 2,
     target: "Проверка параметров заказа поставщику",
     caption: "Сверьте товар, поставщика, количество и срок.",
   },
   "feedback-review": {
+    step: 3,
     target: "Предпросмотр ответа на отзыв",
     caption: "Проверьте было, станет и разрешённый режим до подтверждения.",
   },
   "feedback-template": {
+    step: 2,
     target: "Форма шаблона ответа",
     caption: "Заполните код, название и текст шаблона.",
   },
   "auto-rule": {
+    step: 3,
     target: "Условие и включённость правила",
     caption:
       "Проверьте пороги, площадку и включённость правила перед сохранением.",
   },
   "table-create": {
+    step: 1,
     target: "Форма создания ИИ-таблицы",
     caption: "Выберите пустую таблицу или подходящий шаблон.",
   },
   "factory-start": {
+    step: 1,
     target: "Выбор товара и площадок в фабрике",
     caption: "Начните с товара реестра и целевых кабинетов.",
   },
   "team-person": {
+    step: 1,
     target: "Список сотрудников и поиск по имени",
     caption: "По имени сотрудника можно открыть сведения о его работе.",
   },
   "settings-synchronizations": {
+    step: 1,
     target: "Состояние потоков синхронизации",
     caption:
       "Сверяйте интервал и дату успешной загрузки для конкретного потока.",
   },
   "settings-attention": {
+    step: 1,
     target: "Пороги внимания в настройках",
     caption: "Значение следует читать в единицах выбранного показателя.",
   },
   "settings-guide": {
+    step: 1,
     target: "Кнопка «Печать» в инструкции",
     caption:
       "Откройте печать, чтобы распечатать видимые главы или сохранить их в PDF.",
   },
 };
+
+/** The original captions belong to the scenario, as do the original file IDs. */
+export function instructionShot(id: string): Shot | undefined {
+  if (!Object.hasOwn(instructionShots, id)) return undefined;
+  return { id, ...instructionShots[id] };
+}

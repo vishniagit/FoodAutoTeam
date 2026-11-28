@@ -15,7 +15,10 @@ import {
   shellSteps,
   type HelpStep,
 } from "./content";
-import { helpAddress, topicText, type Article, type Topic } from "./article";
+import {
+  helpAddress, pictureGroups, pictureSize, topicText,
+  type Article, type Shot, type Topic,
+} from "./article";
 import { activeHelpTopic, canOpenTopic, helpTopic } from "./access";
 import { instructionCopy as copy } from "./copy";
 import { InstructionLink, RichText } from "./RichText";
@@ -221,6 +224,7 @@ function ArticleView({
           >
             {topic.title}
           </h3>
+          {topic.overview && <HelpPicture shot={topic.overview} />}
           <InstructionLink href={topic.href} className="text-link">
             {topic.href.includes("?tab=") ? copy.openTab : copy.openScreen}
           </InstructionLink>
@@ -239,83 +243,64 @@ function ArticleView({
             rows={topic.fields}
           />
           <h4>{copy.scenarios}</h4>
-          {topic.scenarios.map((scenario) => (
-            <section
-              key={scenario.id}
-              id={scenario.id}
-              className="p23-help-scenario"
-            >
-              <h5>{scenario.title}</h5>
-              <ol>
-                {scenario.steps.map((step, index) => (
-                  <li key={index}>
-                    <RichText text={step} />
-                  </li>
+          {topic.scenarios.map((scenario) => {
+            const pictures = pictureGroups(scenario);
+            return (
+              <section key={scenario.id} id={`scenario-${scenario.id}`} className="p23-help-scenario">
+                <h5>{scenario.title}</h5>
+                <ol>
+                  {scenario.steps.map((step, index) => (
+                    <li key={index}>
+                      <RichText text={step} />
+                      {pictures.steps[index].map((shot) => (
+                        <HelpPicture key={shot.id} shot={shot} />
+                      ))}
+                    </li>
+                  ))}
+                </ol>
+                {pictures.after.map((shot) => (
+                  <HelpPicture key={shot.id} shot={shot} />
                 ))}
-              </ol>
-              {scenario.result && (
-                <p className="p23-help-result">
-                  <strong>{copy.result}: </strong>
-                  <RichText text={scenario.result} />
-                </p>
-              )}
-              {scenario.shot && (
-                <figure>
-                  <img
-                    loading="lazy"
-                    width={1440}
-                    height={900}
-                    src={`/help/${scenario.id}.webp`}
-                    alt={scenario.shot.target}
-                  />
-                  <figcaption>{scenario.shot.caption}</figcaption>
-                </figure>
-              )}
-            </section>
-          ))}
+                {scenario.result && (
+                  <div className="p23-help-callout">
+                    <p><strong>{copy.result}</strong></p>
+                    <p><RichText text={scenario.result} /></p>
+                  </div>
+                )}
+              </section>
+            );
+          })}
           {topic.example && (
-            <>
+            <aside className="p23-help-callout">
               <h4>{copy.example}</h4>
-              <p className="p23-help-example">
-                <RichText text={topic.example} />
-              </p>
-            </>
+              <p><RichText text={topic.example} /></p>
+            </aside>
           )}
           {topic.mistakes && topic.mistakes.length > 0 && (
-            <>
+            <aside className="p23-help-callout">
               <h4>{copy.mistakes}</h4>
               <ul>
                 {topic.mistakes.map((text) => (
-                  <li key={text}>
-                    <RichText text={text} />
-                  </li>
+                  <li key={text}><RichText text={text} /></li>
                 ))}
               </ul>
-            </>
+            </aside>
           )}
           <h4>{copy.settings}</h4>
           <p>
             <RichText text={topic.settings} />
           </p>
           <h4>{copy.faq}</h4>
-          {typeof topic.faq === "string" ? (
-            <p>
-              <RichText text={topic.faq} />
-            </p>
-          ) : (
-            <dl className="p23-help-faq">
-              {topic.faq.map((item) => (
-                <div key={item.q}>
-                  <dt>
-                    <RichText text={item.q} />
-                  </dt>
-                  <dd>
-                    <RichText text={item.a} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
+          <ul className="p23-help-faq">
+            {typeof topic.faq === "string" ? (
+              <li><RichText text={topic.faq} /></li>
+            ) : topic.faq.map((item) => (
+              <li key={item.q}>
+                <strong><RichText text={item.q} /></strong>
+                <p><RichText text={item.a} /></p>
+              </li>
+            ))}
+          </ul>
           <h4>{copy.permissions}</h4>
           <p>
             <RichText text={topic.permissions} />
@@ -344,6 +329,53 @@ function ArticleView({
           </section>
         ))}
     </article>
+  );
+}
+
+function HelpPicture({ shot }: { shot: Shot }) {
+  const [open, setOpen] = useState(false);
+  const size = pictureSize(shot.id);
+  if (!size) return null;
+  const phone = shot.mobile ? pictureSize(shot.id + "-m") : undefined;
+  const picture = (loading?: "lazy") => (
+    <picture>
+      {phone && (
+        <source
+          media="(max-width: 480px)"
+          srcSet={`/help/${shot.id}-m.webp`}
+          width={phone.w}
+          height={phone.h}
+        />
+      )}
+      <img
+        src={`/help/${shot.id}.webp`}
+        width={size.w}
+        height={size.h}
+        loading={loading}
+        alt={shot.target}
+      />
+    </picture>
+  );
+  return (
+    <figure className="p23-help-picture">
+      <button
+        className="p23-help-picture-trigger"
+        type="button"
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          event.currentTarget.focus();
+          setOpen(true);
+        }}
+      >
+        {picture("lazy")}
+      </button>
+      <figcaption>{shot.caption}</figcaption>
+      <Dialog open={open} onOpenChange={setOpen} title={shot.target} description={shot.caption}>
+        <div className="p23-help-picture-full" tabIndex={0} role="region" aria-label={shot.target}>
+          {picture()}
+        </div>
+      </Dialog>
+    </figure>
   );
 }
 

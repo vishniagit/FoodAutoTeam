@@ -13,6 +13,7 @@
     "test:browser": "node scripts/with-temp.mjs playwright test",
     "test:shell": "node scripts/with-temp.mjs playwright test --config playwright.shell.config.ts",
     "generate:api": "node ../../tools/api-types/generate-platform.mjs",
+    "help:coverage": "node scripts/export-guide.mjs --coverage",
     "capture:fixtures": "node scripts/capture-fixtures.mjs",
     "research:screenshots": "node scripts/research-screenshots.mjs",
     "audit:lighthouse": "node scripts/with-temp.mjs scripts/lighthouse.mjs",

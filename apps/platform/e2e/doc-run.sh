@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+set -euo pipefail
+caller=$PWD
+cd "$(dirname "$0")/../../.."
+repo=$PWD
+mode=${1:-check}
+case "$mode" in shots|check|sweep) ;; *) echo "Использование: $0 shots [фильтр id] | check | sweep" >&2; exit 2 ;; esac
+work=$(mktemp -d /tmp/codex-DOCP-browser-XXXXXXXX)
+api_pid= preview_pid= browser_pid= pg_pid=
+cleanup() {
+  local status=$? pid
+  trap '' INT TERM
+  for pid in "$browser_pid" "$preview_pid" "$api_pid" "$pg_pid"; do
+    if [[ -n "$pid" ]]; then
+      kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+    fi
+  done
+  if [[ "$status" != 0 ]]; then tail -n 22 "$work/api.log" "$work/preview.log" "$work/postgres.log" 2>/dev/null || true; fi
+  python3 -c 'from pathlib import Path; import shutil, sys; path = Path(sys.argv[1]); assert path.parent == Path("/tmp") and path.name.startswith("codex-DOCP-browser-") and not path.is_symlink(); shutil.rmtree(path)' "$work"
+  ss -ltn '( sport = :13296 or sport = :13297 )'
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+if [[ -n $(ss -H -ltn '( sport = :13296 or sport = :13297 )') ]]; then
+  echo 'Порты стенда DOCP уже заняты.' >&2
+  exit 1
+fi
+
+export PATH="$repo/.tools/node/bin:$repo/.tools/pnpm/node_modules/.bin:$PATH"
+export TMPDIR="$work" XDG_CACHE_HOME="$work/cache" XDG_CONFIG_HOME="$work/config"
+export PYTHONDONTWRITEBYTECODE=1 NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
+export P4_API_ORIGIN=http://127.0.0.1:13297 P4_CACHE_DIR="$work/vite" P2_DIST_DIR="${DOC_BUILD_DIR:-$work/dist}"
+export DOC_MODE="$mode" DOC_FILTER="${2:-}" DOC_ORIGIN=http://127.0.0.1:13296
+export DOC_SHOTS="${DOC_SHOTS:-$repo/apps/platform/public/help}"
+if [[ "$DOC_SHOTS" != /* ]]; then DOC_SHOTS="$caller/$DOC_SHOTS"; fi
+browser_libs="$repo/.tools/browser-libs/root"
+export LD_LIBRARY_PATH="$browser_libs/usr/lib/x86_64-linux-gnu:$browser_libs/lib/x86_64-linux-gnu:$repo/.tools/browser-extra-libs/root/usr/lib/x86_64-linux-gnu"
+export FONTCONFIG_FILE="$repo/.tools/browser-libs/fonts.conf"
+export DOC_CHROMIUM="${CH:-$repo/.tools/browsers/chromium-1243/chrome-linux64/chrome}"
+cat > "$work/chromium" <<'SH'
+#!/usr/bin/env bash
+exec "$DOC_CHROMIUM" --disable-background-networking --disable-component-update --disable-quic \
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1' \
+  --proxy-server=http://127.0.0.1:13296 "$@"
+SH
+chmod +x "$work/chromium"
+export CH="$work/chromium"
+
+if [[ -n "${DOC_BUILD_DIR:-}" && ! -f "$DOC_BUILD_DIR/index.html" ]]; then
+  echo 'В DOC_BUILD_DIR отсутствует сборка платформы.' >&2
+  exit 2
+fi
+if [[ -z "${DOC_BUILD_DIR:-}" ]]; then
+  (cd apps/platform && node_modules/.bin/vite build --configLoader runner)
+fi
+
+# Private Unix socket in a mode-0700 directory. This cluster has no TCP listener.
+pg_runtime="$repo/.tools/postgresql/runtime"
+pg_bin="$pg_runtime/usr/lib/postgresql/18/bin"
+pg_lib="$pg_runtime/usr/lib/x86_64-linux-gnu"
+mkdir -m 700 "$work/socket"
+LD_LIBRARY_PATH="$pg_lib" "$pg_bin/initdb" -D "$work/pg" -U doc --auth-local=trust \
+  --auth-host=scram-sha-256 --no-locale --encoding=UTF8 \
+  -L "$pg_runtime/usr/share/postgresql/18" >"$work/initdb.log" 2>&1
+setsid setpriv --pdeathsig TERM env LD_LIBRARY_PATH="$pg_lib" "$pg_bin/postgres" \
+  -D "$work/pg" -h '' -k "$work/socket" -c shared_buffers=16MB -c max_connections=16 \
+  -c max_locks_per_transaction=1024 -c jit=off >"$work/postgres.log" 2>&1 &
+pg_pid=$!
+for attempt in {1..30}; do
+  if LD_LIBRARY_PATH="$pg_lib" "$pg_bin/pg_isready" -h "$work/socket" -U doc >/dev/null; then break; fi
+  if ! kill -0 "$pg_pid" 2>/dev/null || [[ "$attempt" == 30 ]]; then exit 1; fi
+  sleep 1
+done
+
+setsid setpriv --pdeathsig TERM env -i PATH=/usr/bin:/bin LANG=C.UTF-8 TMPDIR="$work" \
+  PYTHONDONTWRITEBYTECODE=1 DOC_SCHEMA_CHECK="${DOC_SCHEMA_CHECK:-0}" "$repo/.venv/bin/python" apps/platform/e2e/doc-fixture.py >"$work/api.log" 2>&1 &
+api_pid=$!
+(cd apps/platform && exec setsid setpriv --pdeathsig TERM node node_modules/vite/bin/vite.js preview \
+  --configLoader runner --host 127.0.0.1 --port 13296 --strictPort) >"$work/preview.log" 2>&1 &
+preview_pid=$!
+for attempt in {1..90}; do
+  if curl --noproxy '*' --max-time 2 -fsS "$DOC_ORIGIN/api/health" >/dev/null 2>&1; then break; fi
+  if ! kill -0 "$api_pid" 2>/dev/null || ! kill -0 "$preview_pid" 2>/dev/null || [[ "$attempt" == 90 ]]; then exit 1; fi
+  sleep 1
+done
+free -g
+if [[ "$mode" == sweep ]]; then
+  export BASE="$DOC_ORIGIN" WIDTHS=1440,390 THEMES=light,dark SWEEP_ENTRY_ROUTE=/help ROLES=head
+  export ROUTES='/help,/help?section=finance#finance-close,/help?section=settings#settings-integrations'
+  export SWEEP_LOCAL_EVENTS=1 OUT="$work/sweep" EVIDENCE=none PAGES=none PARALLEL_CONTEXTS=1 REDUCED_MOTION=reduce
+  export HEAD_LOGIN=doc-head HEAD_PASSWORD=doc-local-fixture-only
+  setsid setpriv --pdeathsig TERM bash tools/ui-check/sweep.sh &
+else
+  (cd apps/platform && exec setsid setpriv --pdeathsig TERM node_modules/.bin/playwright test \
+    --config e2e/doc-playwright.config.ts --reporter=line) &
+fi
+browser_pid=$!
+status=0
+wait "$browser_pid" || status=$?
+browser_pid=
+if [[ "$mode" == sweep && -f "$work/sweep/defects.json" ]]; then
+  node -e 'const fs = require("node:fs"); const file = (name) => JSON.parse(fs.readFileSync(process.argv[1] + "/" + name + ".json")); const defects = file("defects"); console.log("Проверено состояний:", file("coverage").length); console.log("Дефектов:", defects.length); for (const item of defects) console.log(JSON.stringify(item)); if (defects.length) process.exitCode = 1;' "$work/sweep" || status=1
+fi
+exit "$status"
