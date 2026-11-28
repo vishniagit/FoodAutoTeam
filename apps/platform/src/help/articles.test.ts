@@ -1,3 +1,4 @@
+import { scenarioPictures } from "./article";
 // @vitest-environment node
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -234,10 +235,9 @@ describe("справка DOCA", () => {
     const pictures = [
       ...topics.flatMap((topic) => [
         ...(topic.overview ? [topic.overview.id] : []),
-        ...topic.scenarios.flatMap((scenario) => [
-          ...(scenario.shot ? [scenario.id] : []),
-          ...(scenario.shots ?? []).map((shot) => shot.id),
-        ]),
+        ...topic.scenarios.flatMap((scenario) =>
+          scenarioPictures(scenario).map((shot) => shot.id),
+        ),
       ]),
       ...guideSteps.flatMap((step) =>
         (step.shots ?? []).map((shot) => shot.id),

@@ -67,7 +67,7 @@ export const analyticsArticles = {
               "У показателей есть сопоставимые даты, по графику виден участок изменения.",
               [
                 {
-                  id: "sales-overview-overview",
+                  id: "sales-overview-period-compare",
                   target: "Фильтры периода и сравнения над сводкой",
                   caption: "Фильтры периода и сравнения над сводкой.",
                   step: 2,
