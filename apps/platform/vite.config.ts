@@ -23,7 +23,15 @@ export default defineConfig({
       clientsClaim: true,
       importScripts: ['/notification-worker.js'],
       globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp,json}'],
-      globIgnores: ['vendor/photocraft/**'],
+      globIgnores: ['vendor/photocraft/**', 'help/**'],
+      runtimeCaching: [{
+        urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/help\/[a-z0-9-]+\.webp$/.test(url.pathname),
+        handler: 'CacheFirst',
+        options: {
+          cacheName: 'help-pictures-v1',
+          expiration: { maxEntries: 50, maxAgeSeconds: 30 * 24 * 60 * 60 },
+        },
+      }],
       maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       navigateFallback: '/index.html',
       navigateFallbackDenylist: [/^\/api\//, /^\/public\//, /^\/media\//, /^\/go\//, /^\/vendor\/photocraft\//],

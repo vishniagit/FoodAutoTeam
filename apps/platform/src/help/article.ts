@@ -1,4 +1,5 @@
-import { instructionShots } from "./shots";
+import { instructionShot } from "./shots";
+import { shotManifest, type ShotSize } from "./shot-manifest";
 
 export type ArticleSection = {
   heading: string;
@@ -105,6 +106,11 @@ export function article(
     topics: topics.map((item) => ({
       ...item,
       href: item.href || `/${section}?tab=${item.id}`,
+      overview: item.overview ?? {
+        id: `${section}-${item.id}-overview`,
+        target: item.title,
+        caption: item.title,
+      },
     })),
     sections: [],
   };
@@ -115,7 +121,8 @@ export function scenario(
   title: string,
   ...steps: string[]
 ): Scenario {
-  return { id, title, steps, shot: instructionShots[id] };
+  const picture = instructionShot(id);
+  return { id, title, steps, ...(picture && { shot: picture, shots: [picture] }) };
 }
 
 /** Adds the result line (and pictures) to a scenario. */
@@ -124,12 +131,16 @@ export function done(
   result: string,
   shots?: Shot[],
 ): Scenario {
-  return { ...value, result, ...(shots ? { shots } : {}) };
+  if (!shots) return { ...value, result };
+  const previous = scenarioPictures(value).filter(
+    (picture) => !shots.some((entry) => entry.id === picture.id),
+  );
+  return { ...value, result, shots: [...shots, ...previous] };
 }
 
 /** Adds an example, common mistakes or an overview picture to a topic. */
 export function extra(value: Topic, more: TopicExtra): Topic {
-  return { ...value, ...more };
+  return { ...value, ...more, overview: more.overview ?? value.overview };
 }
 
 export const faq = (...items: [string, string][]): Faq[] =>
@@ -198,4 +209,22 @@ export function topicText(item: Topic) {
 
 export function helpAddress(section: string, tab?: string) {
   return `/help?section=${section}${tab ? `#${section}-${tab}` : ""}`;
+}
+
+export function scenarioPictures(value: Scenario): readonly Shot[] {
+  return value.shots ?? (value.shot ? [{ id: value.id, ...value.shot }] : []);
+}
+
+export function pictureSize(id: string): ShotSize | undefined {
+  return Object.hasOwn(shotManifest, id) ? shotManifest[id] : undefined;
+}
+
+export function pictureGroups(value: Scenario) {
+  const pictures = scenarioPictures(value).filter(({ id }) => pictureSize(id));
+  return {
+    steps: value.steps.map((_, index) =>
+      pictures.filter(({ step }) => step === index + 1),
+    ),
+    after: pictures.filter(({ step }) => step === undefined),
+  };
 }
