@@ -160,11 +160,18 @@ def prices(db, user, skus):
 def listing(db, user, *, q='', status='active', provider='all', no_sales=None, has_cost=None, abc='',
             sort='name', cursor=None, limit=50, identity=None, content_data=None, category='',
             stock_level='all', attention=False, attention_reason='', direction=None, period=None, only_attention=False, lost_filter='all',
-            custom_filters=()):
+            custom_filters=(), tag=''):
     core.authorize(user, 'catalog.read')
     if has_cost is not None and 'finance.read' not in permissions(user): raise HTTPException(403, 'Нет права на себестоимость')
     window = core.period(period, db, user) if period else core.period(db=db, user=user)
     skus = catalog(db, user, status, identity)
+    if tag:
+        from ..site_models import ProductTag, ProductTagAssignment
+        relation = ProductTagAssignment
+        matches = set(db.scalars(select(relation.sku_id).join(ProductTag, and_(
+            ProductTag.id == relation.tag_id, ProductTag.tenant_id == relation.tenant_id))
+            .where(relation.tenant_id == user['tenant_id'], ProductTag.slug == tag, ProductTag.hidden.is_(False))))
+        skus = [sku for sku in skus if sku.id in matches]
     scoped_provider = provider if period else 'all'
     details, marketplaces = attributes(db, user, skus)
     current, totals = fact_map(db, user, window, provider=scoped_provider, revenue_metric='revenue_operational')
@@ -291,6 +298,8 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
     rows.sort(key=key, reverse=sort == 'name' and descending); total = len(rows)
     filters = [q, status, provider, no_sales, has_cost, abc, sort, bool(period), str(window.since), str(window.until),
                identity, category, stock_level, attention, attention_reason, direction, only_attention, lost_filter]
+    if tag:
+        filters.append({'tag': tag})
     if custom_filters:
         filters.append([f.model_dump() for f in custom_filters])
     scope = core.cursor_scope(user, 'products', filters)

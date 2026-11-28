@@ -512,6 +512,7 @@ export function permittedGuides(
   return guides.filter(
     (g) =>
       sections.includes(g.id) ||
+      (g.id === "site-api" && has("site.read")) ||
       ((g.id === "reports" || g.id === "insights") && has("reports.read")) ||
       (g.id === "tables" && has("tables.read")) ||
       (g.id === "factory" && has("mp_actions.read")) ||

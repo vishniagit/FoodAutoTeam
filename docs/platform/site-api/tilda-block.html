@@ -1,0 +1,150 @@
+<section class="st-site" aria-label="Продуктовая линейка">
+  <style>
+    .st-site { --st-ink:#20291f; --st-soft:#52614f; --st-accent:#305b37; --st-line:#d7e0d5; color:var(--st-ink); font:16px/1.5 system-ui,sans-serif; max-width:1440px; margin:auto; padding:clamp(16px,4vw,44px); }
+    .st-site *, .st-site *::before, .st-site *::after { box-sizing:border-box; }
+    .st-site h2,.st-site h3,.st-site p { margin:0; }
+    .st-site h2 { font-size:clamp(24px,4vw,40px); margin-bottom:18px; }
+    .st-site select,.st-site button,.st-site a.st-buy { font:inherit; min-height:44px; border:1px solid var(--st-line); border-radius:9px; padding:8px 14px; background:#fff; color:var(--st-accent); }
+    .st-site button,.st-site a.st-buy { cursor:pointer; }
+    .st-site a.st-buy { display:inline-flex; align-items:center; text-decoration:none; }
+    .st-site button:hover,.st-site a.st-buy:hover { border-color:var(--st-accent); }
+    .st-site :focus-visible { outline:2px solid var(--st-accent); outline-offset:3px; }
+    .st-site .st-status { color:var(--st-soft); margin:12px 0; }
+    .st-site .st-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:18px; }
+    .st-site article { display:flex; min-width:0; flex-direction:column; gap:10px; padding:14px; background:#fafcf9; border:1px solid var(--st-line); border-radius:16px; overflow-wrap:anywhere; }
+    .st-site img { display:block; width:100%; aspect-ratio:4/3; object-fit:contain; background:#f1f5ef; border-radius:10px; }
+    .st-site .st-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:auto; }
+    .st-site .st-price,.st-site small { color:var(--st-soft); }
+    .st-site dialog { width:min(calc(100% - 32px),600px); max-height:85dvh; border:1px solid var(--st-line); border-radius:16px; padding:20px; background:#fff; color:var(--st-ink); overflow-wrap:anywhere; }
+    .st-site dialog::backdrop { background:#10221088; }
+    .st-site .st-dialog-body { display:grid; gap:14px; white-space:pre-line; margin-block:12px; }
+  </style>
+  <h2>Продуктовая линейка</h2>
+  <label>Категория <select aria-label="Категория"><option value="">Все категории</option></select></label>
+  <p class="st-status" role="status">Загружаем товары…</p>
+  <div class="st-grid"></div>
+  <dialog aria-label="Подробнее о товаре">
+    <form method="dialog"><button type="submit">Закрыть</button></form>
+    <div class="st-dialog-body"></div>
+  </dialog>
+  <script>
+  (() => {
+    const config = { base: "__SITE_API_BASE__", key: "__SITE_API_KEY__" };
+    const root = document.currentScript.closest('.st-site');
+    const select = root.querySelector('select');
+    const status = root.querySelector('.st-status');
+    const grid = root.querySelector('.st-grid');
+    const dialog = root.querySelector('dialog');
+    const details = dialog.querySelector('.st-dialog-body');
+    const amounts = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 2 });
+    const providers = { wb: 'WB', ozon: 'Ozon', ym: 'Маркете' };
+    const levels = { available: 'в наличии', low: 'осталось мало', none: 'нет в наличии' };
+    let pending;
+    function element(tag, value, className) {
+      const node = document.createElement(tag);
+      if (value) node.textContent = value;
+      if (className) node.className = className;
+      return node;
+    }
+    function https(value) {
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+      } catch { return ''; }
+    }
+    async function load(path, params = {}, signal) {
+      const url = new URL(config.base + '/public/v1/' + path);
+      for (const [name, value] of Object.entries(params)) if (value) url.searchParams.set(name, value);
+      url.searchParams.set('key', config.key);
+      const response = await fetch(url, { credentials: 'omit', signal, referrerPolicy: 'no-referrer' });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error?.message || 'Сайт не получил данные каталога.');
+      return payload;
+    }
+    function showDetails(product) {
+      const values = product.nutrition || {};
+      const nutrition = [['Энергия', values.kcal, 'ккал'], ['Белки', values.protein_g, 'г'], ['Жиры', values.fat_g, 'г'], ['Углеводы', values.carbs_g, 'г']]
+        .filter(([, value]) => value != null).map(([label, value, unit]) => label + ' — ' + value + ' ' + unit);
+      details.replaceChildren(
+        element('h3', product.title),
+        element('p', product.description || 'Нет данных об описании.'),
+        element('p', product.composition ? 'Состав: ' + product.composition : 'Нет данных о составе.'),
+        element('p', nutrition.length ? 'На 100 г: ' + nutrition.join(' · ') : 'Нет данных о КБЖУ.')
+      );
+      dialog.showModal();
+    }
+    function card(product) {
+      const node = element('article');
+      const photo = https(product.photos?.[0]?.url);
+      if (photo) {
+        const img = element('img');
+        img.src = photo;
+        img.alt = product.title;
+        img.loading = 'lazy';
+        node.append(img);
+      }
+      node.append(element('h3', product.title));
+      if (product.subtitle) node.append(element('p', product.subtitle));
+      const prices = new Map((product.prices || []).map(price => [price.provider, price]));
+      const availability = new Map((product.availability || []).map(row => [row.provider, row.level]));
+      const links = element('div', '', 'st-actions');
+      for (const link of product.links || []) {
+        const url = https(link.url);
+        if (!url || !providers[link.provider]) continue;
+        const price = prices.get(link.provider);
+        const stock = levels[availability.get(link.provider)];
+        const buy = element('a', 'Купить на ' + providers[link.provider], 'st-buy');
+        buy.href = url;
+        buy.target = '_blank';
+        buy.rel = 'noopener noreferrer';
+        links.append(buy);
+        const label = [link.name, price ? amounts.format(price.price) : 'нет свежей цены', stock || 'нет данных о наличии'];
+        node.append(element('p', label.join(' · '), 'st-price'));
+      }
+      if (prices.size) node.append(element('small', prices.values().next().value.note));
+      const more = element('button', 'Подробнее');
+      more.type = 'button';
+      more.addEventListener('click', () => showDetails(product));
+      links.append(more);
+      node.append(links);
+      return node;
+    }
+    function fail(error) {
+      status.textContent = error.name === 'TypeError'
+        ? 'Не удалось подключиться к каталогу. Проверьте, что адрес сайта разрешён для ключа API.'
+        : error.message;
+    }
+    async function refresh() {
+      pending?.abort();
+      const controller = pending = new AbortController();
+      status.textContent = 'Загружаем товары…';
+      grid.replaceChildren();
+      try {
+        let cursor;
+        let count = 0;
+        do {
+          const page = await load('products', { category: select.value, limit: 100, cursor }, controller.signal);
+          if (controller.signal.aborted) return;
+          for (const product of page.data) grid.append(card(product));
+          count += page.data.length;
+          cursor = page.meta.next_cursor;
+        } while (cursor);
+        status.textContent = count ? '' : 'Нет опубликованных товаров в этой категории.';
+      } catch (error) { if (!controller.signal.aborted) fail(error); }
+    }
+    select.addEventListener('change', refresh);
+    if (!/^stp_[A-Za-z0-9]{40}$/.test(config.key)) {
+      status.textContent = 'Подставьте ключ для сайта в настройках платформы.';
+      return;
+    }
+    load('categories').then(({ data }) => {
+      for (const category of data) {
+        const option = element('option', category.name);
+        option.value = category.slug;
+        select.append(option);
+      }
+      return refresh();
+    }).catch(fail);
+  })();
+  </script>
+</section>

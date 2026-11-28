@@ -8,6 +8,7 @@ from ...services.attention_rules import AttentionSignal
 
 
 class ProductFilters(BaseModel):
+    tag: str = Field('', max_length=160)
     model_config = ConfigDict(extra='forbid')
     q: str = Field('', max_length=120)
     provider: c.Provider = 'all'

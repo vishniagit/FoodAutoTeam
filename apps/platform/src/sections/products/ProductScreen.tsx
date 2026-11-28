@@ -1,3 +1,4 @@
+import { TagAssignment } from "../settings/ProductTags";
 import ProductPulse from "./ProductPulse";
 import { ProductAudit } from "./CardAudit";
 import { auditCopy } from "./audit-model";
@@ -172,6 +173,9 @@ export default function ProductScreen({ id }: { id: string }) {
                 </div>
                 {me.data && (
                   <ProductStatusHeader product={d.product} me={me.data} />
+                )}
+                {me.data?.permissions.includes("catalog.write") && (
+                  <TagAssignment ids={[id]} summary />
                 )}
               </div>
               <dl className="product-summary-numbers">

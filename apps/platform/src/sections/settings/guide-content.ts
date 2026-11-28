@@ -14,6 +14,7 @@ export type GuideStep = {
   title: string;
   /** Раздел платформы из Me.sections; без раздела шаг виден всем. */
   section?: string;
+  permission?: string;
   /** Шаг только для руководителя и администратора. */
   managers?: boolean;
   link?: { href: string; label: string };
@@ -27,7 +28,7 @@ export const guideCopy = {
   print: "Печать",
   articles: "Справочный центр",
   open: "Открыть раздел",
-  updated: "Обновлено 26.11.2026",
+  updated: "Обновлено 28.11.2026",
 };
 export const guideSteps: GuideStep[] = [
   {
@@ -459,9 +460,10 @@ export const guideSteps: GuideStep[] = [
 
 ];
 /** Шаги, которые видит этот человек: по его разделам, шаг руководителя — только head/admin. */
-export function visibleSteps(sections: readonly string[], roles: readonly string[]): GuideStep[] {
+export function visibleSteps(sections: readonly string[], roles: readonly string[], permissions?: readonly string[]): GuideStep[] {
   const manager = roles.some((role) => role === "head" || role === "admin");
   return guideSteps.filter(
-    (step) => (!step.section || sections.includes(step.section)) && (!step.managers || manager),
+    (step) => (!step.section || sections.includes(step.section)) && (!step.managers || manager) &&
+      (!step.permission || (permissions?.includes(step.permission) ?? manager)),
   );
 }

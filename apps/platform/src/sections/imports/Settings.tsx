@@ -1,3 +1,4 @@
+import { ProductTags } from "../settings/ProductTags";
 import LifecycleReasons from "../settings/LifecycleReasons";
 import { DataTable } from "../../ui/data";
 import { t15 } from "../tasks/t15-copy";
@@ -165,7 +166,10 @@ export function Dictionaries({ me }: { me: Me }) {
         }
       />
       <p className="muted">{t.constants}</p>
-      {me.permissions.includes("catalog.read") && <LifecycleReasons me={me} />}
+      {me.permissions.includes("catalog.read") && <>
+        <LifecycleReasons me={me} />
+        <ProductTags writable={me.permissions.includes("catalog.write")} />
+      </>}
     </div>
   );
 }

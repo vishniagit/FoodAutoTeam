@@ -65,11 +65,27 @@ SECTIONS = (
     ('myday', 'Мой день'),
     ('catalog', 'Каталог и матрица'),
     ('sync', 'Загрузки'),
+    ('site', 'Сайт'),
     ('new_product', 'Значения по умолчанию для нового товара'),
     ('display', 'Отображение'),
 )
 
 PARAMETERS = {
+    'sync.stale_hours': Parameter('Свежесть потоков площадок', 'ч', 'int', 0, '0', '720', '1',
+        'Часы без успешной загрузки до отметки «Данные устарели». Ноль означает два интервала потока.', 'Свежесть данных',
+        uses=(Use('Интеграции', '/settings?tab=integrations'), Use('Синхронизации', '/settings?tab=synchronizations')), scopes=('marketplace',)),
+    'sync.onec_stale_hours': Parameter('Свежесть склада 1С', 'ч', 'int', 36, '1', '720', '1',
+        'Часы без нового успешного снимка остатков 1С.', 'Интеграции', uses=(Use('Интеграции', '/settings?tab=integrations'),)),
+    'sync.sheets_stale_hours': Parameter('Свежесть Google-таблиц', 'ч', 'int', 48, '1', '720', '1',
+        'Часы без новой успешной загрузки подключённой таблицы.', 'Интеграции', uses=(Use('Интеграции', '/settings?tab=integrations'),)),
+    'site.cache_minutes': Parameter('Кеш каталога', 'мин', 'int', 10, '0', '60', '1', 'Сколько минут хранится ответ в памяти API сайта.', 'Сайт и API'),
+    'site.low_stock_units': Parameter('Малый остаток', 'шт.', 'int', 10, '0', '100000', '1', 'До какого остатка сайт показывает «Мало».', 'Сайт и API'),
+    'site.review_min_rating': Parameter('Минимальная оценка отзыва', 'балл', 'int', 4, '1', '5', '1', 'Какие оценки допускаются в ленту отзывов сайта.', 'Сайт и API'),
+    'site.reviews_limit': Parameter('Отзывов на странице', 'шт.', 'int', 50, '1', '50', '1', 'Максимум отзывов в одном ответе API.', 'Сайт и API'),
+    'site.show_prices': Parameter('Цены на сайте', '', 'bool', True, '', '', '', 'Показывать свежие цены продавца в каталоге.', 'Сайт и API'),
+    'site.show_availability': Parameter('Наличие на сайте', '', 'bool', True, '', '', '', 'Показывать наличие по площадкам.', 'Сайт и API'),
+    'site.show_rating': Parameter('Сводная оценка на сайте', '', 'bool', False, '', '', '', 'Показывать среднюю оценку из загруженных отзывов.', 'Сайт и API'),
+    'site.track_clicks': Parameter('Считать переходы с сайта', '', 'bool', False, '', '', '', 'Использовать короткие ссылки сайта для учёта переходов на карточки.', 'Сайт и API'),
     'sync.settle_days': Parameter('Неполные дни продаж и заказов', 'дн.', 'days', 1, '0', '30', '1',
         'Сколько последних закрытых дней считать неполными. Текущий день тоже дополняется. Ноль отключает отметку и исключение из сигналов.',
         'Продажи, Мой день, Тренды, Пульт SKU, Что изменилось, Аномалии', scopes=('marketplace',)),
@@ -181,6 +197,8 @@ def options(label, default, choices, description, screen):
 
 
 LINKS = {
+    'Сайт и API': '/settings?tab=site', 'Интеграции': '/settings?tab=integrations',
+    'Свежесть данных': '/settings?tab=integrations',
     'Аудит карточки': '/products?tab=audit', 'Мой день': '/home', 'Товары': '/products',
     'Пульт SKU': '/products', 'Юнит-калькулятор': '/finance/unit', 'Цены': '/sales/prices',
     'Автопилот': '/autopilot', 'Минимальные цены': '/sales/prices', 'Цены и акции': '/sales/prices',
@@ -303,7 +321,7 @@ for key, parameter in PARAMETERS.items():
     scoped = parameter.scopes or (('marketplace',) if key.startswith(('prices.', 'ads.', 'card_audit.'))
                                  or key in {'products.lost_days', 'products.lost_min_stock_days', 'supply.stockout_days'} else ())
     PARAMETERS[key] = replace(parameter, scopes=scoped,
-                              uses=tuple(Use(label, LINKS[label]) for label in parameter.screen.split(', ')))
+                              uses=parameter.uses or tuple(Use(label, LINKS[label]) for label in parameter.screen.split(', ')))
 
 
 @dataclass(frozen=True)
@@ -504,7 +522,13 @@ def update(db, user, version, changes, reset=(), scoped_changes=()):
             log(db, user, ACTION, {'key': key, 'scope': scope, 'before': _value(overrides, key, scope),
                                    'after': _value(planned, key, scope), 'version': revision.version,
                                    'before_override': token in overrides, 'after_override': token in planned})
+    if ('', 'site.track_clicks') in changed and _value(planned, 'site.track_clicks'):
+        from . import site_tracking
+        site_tracking.refresh(db, user, enabled=True)
     db.commit()
+    if any(key.startswith('site.') for scope, key in proposed):
+        from .site_credentials import CACHE
+        CACHE.invalidate(user['tenant_id'])
     db.info.pop(('calc-settings', tenant), None)
     return present(db, user)
 

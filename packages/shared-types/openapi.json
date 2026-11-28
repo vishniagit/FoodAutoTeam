@@ -42858,6 +42858,17 @@
             }
           },
           {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 160,
+              "default": "",
+              "title": "Tag"
+            }
+          },
+          {
             "name": "stock_level",
             "in": "query",
             "required": false,
@@ -79012,6 +79023,851 @@
         }
       }
     },
+    "/v3/settings/site/clients": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Clients",
+        "operationId": "clients_v3_settings_site_clients_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SiteSettingsClient"
+                  },
+                  "type": "array",
+                  "title": "Response Clients V3 Settings Site Clients Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Create Client",
+        "operationId": "create_client_v3_settings_site_clients_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsClientInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsNewClient"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/clients/{identity}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Edit Client",
+        "operationId": "edit_client_v3_settings_site_clients__identity__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsClientUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsClient"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/clients/{identity}/revoke": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Revoke Client",
+        "operationId": "revoke_client_v3_settings_site_clients__identity__revoke_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__platform_v3__site__Version"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsClient"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/clients/check": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Verify",
+        "operationId": "verify_v3_settings_site_clients_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsVerify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsVerification"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/products": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Product List",
+        "operationId": "product_list_v3_settings_site_products_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsProductList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/products/{identity}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Product Detail",
+        "operationId": "product_detail_v3_settings_site_products__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsProductDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Edit Product",
+        "operationId": "edit_product_v3_settings_site_products__identity__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsProductInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsProductDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/products/batch": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Product Batch",
+        "operationId": "product_batch_v3_settings_site_products_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsProductBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsSuccess"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Options",
+        "operationId": "options_v3_settings_site_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/profile": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Edit Profile",
+        "operationId": "edit_profile_v3_settings_site_profile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsProfile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsProfile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/categories": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Create Category",
+        "operationId": "create_category_v3_settings_site_categories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsCategoryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsCategory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/categories/{identity}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Edit Category",
+        "operationId": "edit_category_v3_settings_site_categories__identity__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsCategoryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsCategory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/reviews": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Reviews",
+        "operationId": "reviews_v3_settings_site_reviews_get",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SiteSettingsSiteReview"
+                  },
+                  "title": "Response Reviews V3 Settings Site Reviews Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/reviews/{identity}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Edit Review",
+        "operationId": "edit_review_v3_settings_site_reviews__identity__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsReviewEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version-Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/product-tags": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Tags",
+        "operationId": "tags_v3_settings_product_tags_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SiteSettingsTag"
+                  },
+                  "type": "array",
+                  "title": "Response Tags V3 Settings Product Tags Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Create Tag",
+        "operationId": "create_tag_v3_settings_product_tags_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsTagInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsTag"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/product-tags/{identity}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Edit Tag",
+        "operationId": "edit_tag_v3_settings_product_tags__identity__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsTagInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsTag"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/product-tags/assignments": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Assignments",
+        "operationId": "assignments_v3_product_tags_assignments_get",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "maxItems": 500,
+              "title": "Ids"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SiteSettingsTagAssignment"
+                  },
+                  "title": "Response Assignments V3 Product Tags Assignments Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Assign",
+        "operationId": "assign_v3_product_tags_assignments_put",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsTagsEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsSuccess"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/settings/modules": {
       "get": {
         "tags": [
@@ -95555,7 +96411,7 @@
               "$ref": "#/components/schemas/CalcEntry"
             },
             "type": "array",
-            "maxItems": 548,
+            "maxItems": 592,
             "minItems": 1,
             "title": "Entries"
           }
@@ -95593,7 +96449,7 @@
               ]
             },
             "type": "object",
-            "maxProperties": 548,
+            "maxProperties": 592,
             "title": "Changes"
           },
           "scoped": {
@@ -95601,7 +96457,7 @@
               "$ref": "#/components/schemas/CalcScopedChange"
             },
             "type": "array",
-            "maxItems": 548,
+            "maxItems": 592,
             "title": "Scoped"
           }
         },
@@ -96091,7 +96947,7 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 548,
+            "maxItems": 592,
             "minItems": 1,
             "title": "Keys"
           }
@@ -128785,6 +129641,12 @@
       },
       "ProductFilters": {
         "properties": {
+          "tag": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Tag",
+            "default": ""
+          },
           "q": {
             "type": "string",
             "maxLength": 120,
@@ -130890,6 +131752,604 @@
           "provider"
         ],
         "title": "ProviderSummary"
+      },
+      "PublicSiteAvailability": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "available",
+              "low",
+              "none"
+            ],
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "level"
+        ],
+        "title": "PublicSiteAvailability"
+      },
+      "PublicSiteFact": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "PublicSiteFact"
+      },
+      "PublicSiteLabel": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "PublicSiteLabel"
+      },
+      "PublicSiteLink": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "name",
+          "url"
+        ],
+        "title": "PublicSiteLink"
+      },
+      "PublicSiteMeta": {
+        "properties": {
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated_at",
+          "count",
+          "next_cursor"
+        ],
+        "title": "PublicSiteMeta"
+      },
+      "PublicSiteNutrition": {
+        "properties": {
+          "kcal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kcal"
+          },
+          "protein_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein G"
+          },
+          "fat_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat G"
+          },
+          "carbs_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbs G"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kcal",
+          "protein_g",
+          "fat_g",
+          "carbs_g"
+        ],
+        "title": "PublicSiteNutrition"
+      },
+      "PublicSitePhoto": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "PublicSitePhoto"
+      },
+      "PublicSitePrice": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "old_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Price"
+          },
+          "discount_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Pct"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "price",
+          "old_price",
+          "discount_pct",
+          "updated_at",
+          "note"
+        ],
+        "title": "PublicSitePrice"
+      },
+      "PublicSiteProduct": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/PublicSiteLabel"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/PublicSiteLabel"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/PublicSitePhoto"
+            },
+            "type": "array",
+            "title": "Photos"
+          },
+          "weight_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight G"
+          },
+          "shelf_life": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Life"
+          },
+          "composition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Composition"
+          },
+          "nutrition": {
+            "$ref": "#/components/schemas/PublicSiteNutrition"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/PublicSiteFact"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/PublicSiteLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "prices": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PublicSitePrice"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prices"
+          },
+          "availability": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PublicSiteAvailability"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Availability"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicSiteRating"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PublicSiteStock"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "code",
+          "title",
+          "subtitle",
+          "description",
+          "categories",
+          "tags",
+          "photos",
+          "weight_g",
+          "shelf_life",
+          "composition",
+          "nutrition",
+          "facts",
+          "links"
+        ],
+        "title": "PublicSiteProduct"
+      },
+      "PublicSiteRating": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "value",
+          "count",
+          "note"
+        ],
+        "title": "PublicSiteRating"
+      },
+      "PublicSiteReview": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "pros": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pros"
+          },
+          "cons": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cons"
+          },
+          "product": {
+            "$ref": "#/components/schemas/PublicSiteReviewedProduct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "rating",
+          "date",
+          "text",
+          "pros",
+          "cons",
+          "product"
+        ],
+        "title": "PublicSiteReview"
+      },
+      "PublicSiteReviewedProduct": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "title"
+        ],
+        "title": "PublicSiteReviewedProduct"
+      },
+      "PublicSiteStock": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "quantity"
+        ],
+        "title": "PublicSiteStock"
       },
       "PublicationConsent": {
         "properties": {
@@ -141203,6 +142663,1299 @@
           "weekly"
         ],
         "title": "Signals"
+      },
+      "SiteSettingsBatchItem": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "id"
+        ],
+        "title": "SiteSettingsBatchItem"
+      },
+      "SiteSettingsCardOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "external": {
+            "type": "string",
+            "title": "External"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "external",
+          "name"
+        ],
+        "title": "SiteSettingsCardOption"
+      },
+      "SiteSettingsCategory": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 160,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Slug"
+          },
+          "sort": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": -10000.0,
+            "title": "Sort"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "name",
+          "slug",
+          "sort",
+          "hidden",
+          "id"
+        ],
+        "title": "SiteSettingsCategory"
+      },
+      "SiteSettingsCategoryInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 160,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Slug"
+          },
+          "sort": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": -10000.0,
+            "title": "Sort"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "name",
+          "slug",
+          "sort",
+          "hidden"
+        ],
+        "title": "SiteSettingsCategoryInput"
+      },
+      "SiteSettingsCharacteristic": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "count",
+          "allowed"
+        ],
+        "title": "SiteSettingsCharacteristic"
+      },
+      "SiteSettingsClient": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "browser",
+              "server"
+            ],
+            "title": "Kind"
+          },
+          "scopes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "catalog",
+                "prices",
+                "availability",
+                "reviews",
+                "stock"
+              ]
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "origins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Origins"
+          },
+          "rate_per_minute": {
+            "type": "integer",
+            "title": "Rate Per Minute"
+          },
+          "key_prefix": {
+            "type": "string",
+            "title": "Key Prefix"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests",
+            "default": 0
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors",
+            "default": 0
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "scopes",
+          "origins",
+          "rate_per_minute",
+          "key_prefix",
+          "created_at",
+          "last_used_at",
+          "expires_at",
+          "revoked_at",
+          "version"
+        ],
+        "title": "SiteSettingsClient"
+      },
+      "SiteSettingsClientInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "browser",
+              "server"
+            ],
+            "title": "Kind"
+          },
+          "scopes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "catalog",
+                "prices",
+                "availability",
+                "reviews",
+                "stock"
+              ]
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Scopes"
+          },
+          "origins": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 250
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origins"
+          },
+          "rate_per_minute": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Per Minute"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "scopes"
+        ],
+        "title": "SiteSettingsClientInput"
+      },
+      "SiteSettingsClientUpdate": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "browser",
+              "server"
+            ],
+            "title": "Kind"
+          },
+          "scopes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "catalog",
+                "prices",
+                "availability",
+                "reviews",
+                "stock"
+              ]
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Scopes"
+          },
+          "origins": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 250
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origins"
+          },
+          "rate_per_minute": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Per Minute"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "name",
+          "kind",
+          "scopes"
+        ],
+        "title": "SiteSettingsClientUpdate"
+      },
+      "SiteSettingsNewClient": {
+        "properties": {
+          "client": {
+            "$ref": "#/components/schemas/SiteSettingsClient"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "client",
+          "key"
+        ],
+        "title": "SiteSettingsNewClient"
+      },
+      "SiteSettingsOptions": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/SiteSettingsProfile"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSettingsCategory"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "scopes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Scopes"
+          },
+          "origins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Origins"
+          },
+          "rates": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "browser",
+                "server"
+              ]
+            },
+            "type": "object",
+            "title": "Rates"
+          },
+          "characteristics": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSettingsCharacteristic"
+            },
+            "type": "array",
+            "title": "Characteristics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "categories",
+          "scopes",
+          "origins",
+          "rates",
+          "characteristics"
+        ],
+        "title": "SiteSettingsOptions"
+      },
+      "SiteSettingsProductBatch": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSettingsBatchItem"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "publish",
+              "hide",
+              "category"
+            ],
+            "title": "Action"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "action"
+        ],
+        "title": "SiteSettingsProductBatch"
+      },
+      "SiteSettingsProductDetail": {
+        "properties": {
+          "row": {
+            "$ref": "#/components/schemas/SiteSettingsProductRow"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/PublicSiteProduct"
+          },
+          "preview_meta": {
+            "$ref": "#/components/schemas/PublicSiteMeta"
+          },
+          "description_source": {
+            "type": "string",
+            "title": "Description Source"
+          },
+          "photo_options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photo Options"
+          },
+          "card_options": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/SiteSettingsCardOption"
+              },
+              "type": "array"
+            },
+            "propertyNames": {
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ]
+            },
+            "type": "object",
+            "title": "Card Options"
+          },
+          "default_cards": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ]
+            },
+            "type": "object",
+            "title": "Default Cards"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "preview",
+          "preview_meta",
+          "description_source",
+          "photo_options",
+          "card_options",
+          "default_cards"
+        ],
+        "title": "SiteSettingsProductDetail"
+      },
+      "SiteSettingsProductInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 12000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "photos": {
+            "items": {
+              "type": "string",
+              "maxLength": 1500
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Photos"
+          },
+          "main_cards": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "propertyNames": {
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ]
+            },
+            "type": "object",
+            "title": "Main Cards"
+          },
+          "sort": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": -10000.0,
+            "title": "Sort",
+            "default": 0
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published",
+            "default": false
+          },
+          "category_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Category Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "SiteSettingsProductInput"
+      },
+      "SiteSettingsProductList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSettingsProductRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "active_publishable_count": {
+            "type": "integer",
+            "title": "Active Publishable Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "active_publishable_count"
+        ],
+        "title": "SiteSettingsProductList"
+      },
+      "SiteSettingsProductRow": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 12000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "photos": {
+            "items": {
+              "type": "string",
+              "maxLength": 1500
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Photos"
+          },
+          "main_cards": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "propertyNames": {
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ]
+            },
+            "type": "object",
+            "title": "Main Cards"
+          },
+          "sort": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": -10000.0,
+            "title": "Sort",
+            "default": 0
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published",
+            "default": false
+          },
+          "category_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Category Ids"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "providers": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ]
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSettingsTag"
+            },
+            "type": "array",
+            "title": "Tags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "id",
+          "code",
+          "name",
+          "status",
+          "providers",
+          "photo_url",
+          "tags"
+        ],
+        "title": "SiteSettingsProductRow"
+      },
+      "SiteSettingsProfile": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "brand": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Brand"
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 1500
+            },
+            "propertyNames": {
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ]
+            },
+            "type": "object",
+            "title": "Links"
+          },
+          "facts": {
+            "items": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Facts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "brand",
+          "links",
+          "facts"
+        ],
+        "title": "SiteSettingsProfile"
+      },
+      "SiteSettingsReviewEdit": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "hidden"
+        ],
+        "title": "SiteSettingsReviewEdit"
+      },
+      "SiteSettingsSiteReview": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "review": {
+            "$ref": "#/components/schemas/PublicSiteReview"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "hidden",
+          "version",
+          "review"
+        ],
+        "title": "SiteSettingsSiteReview"
+      },
+      "SiteSettingsSuccess": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "title": "SiteSettingsSuccess"
+      },
+      "SiteSettingsTag": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 160,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Slug"
+          },
+          "sort": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": -10000.0,
+            "title": "Sort"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "accent",
+              "success",
+              "warning",
+              "danger",
+              "info"
+            ],
+            "title": "Color"
+          },
+          "on_site": {
+            "type": "boolean",
+            "title": "On Site"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "name",
+          "slug",
+          "sort",
+          "hidden",
+          "color",
+          "on_site",
+          "id"
+        ],
+        "title": "SiteSettingsTag"
+      },
+      "SiteSettingsTagAssignment": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSettingsTag"
+            },
+            "type": "array",
+            "title": "Tags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "tags"
+        ],
+        "title": "SiteSettingsTagAssignment"
+      },
+      "SiteSettingsTagInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 160,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Slug"
+          },
+          "sort": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": -10000.0,
+            "title": "Sort"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "accent",
+              "success",
+              "warning",
+              "danger",
+              "info"
+            ],
+            "title": "Color"
+          },
+          "on_site": {
+            "type": "boolean",
+            "title": "On Site"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "name",
+          "slug",
+          "sort",
+          "hidden",
+          "color",
+          "on_site"
+        ],
+        "title": "SiteSettingsTagInput"
+      },
+      "SiteSettingsTagsEdit": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSettingsBatchItem"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Tag Ids"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "replace",
+              "add",
+              "remove"
+            ],
+            "title": "Action",
+            "default": "replace"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "tag_ids"
+        ],
+        "title": "SiteSettingsTagsEdit"
+      },
+      "SiteSettingsVerification": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "scopes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "catalog",
+                "prices",
+                "availability",
+                "reviews",
+                "stock"
+              ]
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "scopes"
+        ],
+        "title": "SiteSettingsVerification"
+      },
+      "SiteSettingsVerify": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "format": "password",
+            "title": "Key",
+            "writeOnly": true
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 250
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "SiteSettingsVerify"
       },
       "SnapshotOutput": {
         "properties": {
@@ -152556,6 +155309,21 @@
         ],
         "title": "ValuesInput"
       },
+      "Version-Output": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "Version"
+      },
       "VersionView": {
         "properties": {
           "id": {
@@ -159559,6 +162327,21 @@
         },
         "type": "object",
         "title": "Ok"
+      },
+      "apps__api__domains__platform_v3__site__Version": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "Version"
       },
       "apps__api__domains__process_maps__Create": {
         "properties": {

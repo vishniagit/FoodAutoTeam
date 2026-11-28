@@ -11,6 +11,7 @@ export const defaultFilters: Filters = {
   provider: "all",
   status: "active",
   category: "",
+  tag: "",
   abc: "",
   stock_level: "all",
   has_cost: null,

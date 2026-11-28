@@ -99,7 +99,7 @@ describe("personal screen layouts", () => {
 });
 describe("help is checked against the current role's actual sections", () => {
   it("covers all live sections with short actionable instructions and searches their content", () => {
-    expect(guides).toHaveLength(20);
+    expect(guides).toHaveLength(21);
     for (const guide of guides.filter((entry) => entry.steps.length)) {
       expect(guide.steps.length).toBeGreaterThanOrEqual(3);
       expect(guide.steps.length).toBeLessThanOrEqual(7);

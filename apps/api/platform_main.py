@@ -1,8 +1,9 @@
 """One ASGI process: existing API under /api and an independently built SPA."""
+import asyncio
 import os
 import re
 import posixpath
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from fastapi import BackgroundTasks, FastAPI, Depends, Request, Response
 from starlette.exceptions import HTTPException
@@ -11,6 +12,9 @@ from starlette.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 from .main import app as api
+from .domains import public_site
+from .services.site_api import SiteError
+from .services.site_credentials import PublicSiteState
 from .security import db_session
 from .services import marketing_links, published_media
 
@@ -41,9 +45,25 @@ def create_app(dist=None):
         # Mounted FastAPI apps do not automatically run their lifespan.
         async with api.router.lifespan_context(api):
             app.state.engine = api.state.engine
-            yield
+            async def flush_usage():
+                while True:
+                    await asyncio.sleep(5)
+                    await asyncio.to_thread(app.state.public_site.usage.flush, app.state.engine)
+
+            task = asyncio.create_task(flush_usage())
+            try:
+                yield
+            finally:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
+                await asyncio.to_thread(app.state.public_site.usage.flush, app.state.engine, final=True)
 
     app = FastAPI(title='SlimTeam Platform', lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.public_site = PublicSiteState()
+    app.include_router(public_site.router)
+    app.add_exception_handler(SiteError, public_site.handle_error)
+    app.middleware('http')(public_site.boundary)
     app.state.media_limiter = published_media.PublicMediaLimiter()
     app.state.short_limiter = published_media.PublicMediaLimiter(limit=120)
     app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=4)

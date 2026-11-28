@@ -1,0 +1,108 @@
+.site-pane {
+  margin-block-start: var(--s4);
+  min-width: 0;
+}
+.site-actions,
+.site-check,
+.site-product-name,
+.site-photo-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.site-check {
+  flex-wrap: nowrap;
+  min-height: 32px;
+}
+.site-controls,
+.site-pair,
+.site-reviews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: var(--s4);
+}
+.site-pair,
+.site-reviews {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+}
+.site-fieldset {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: var(--s3);
+}
+.site-fieldset legend {
+  padding-inline: var(--s2);
+}
+.site-product-name {
+  flex-wrap: nowrap;
+}
+.site-product-name .button {
+  min-height: 32px;
+  height: auto;
+  white-space: normal;
+  text-align: start;
+}
+.site-product-name span {
+  display: block;
+}
+.site-product-name img,
+.site-photo-row img,
+.site-photo-options img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: var(--r1);
+}
+.site-photo-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.site-photo-options .button {
+  height: auto;
+  padding: var(--s1);
+}
+.site-list {
+  max-height: 220px;
+  overflow: auto;
+}
+.site-code,
+.site-preview pre {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.site-review,
+.site-preview {
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: var(--s3);
+  overflow-wrap: anywhere;
+}
+.site-preview p {
+  white-space: pre-line;
+}
+.site-preview img {
+  width: min(100%, 180px);
+  max-height: 180px;
+  object-fit: contain;
+}
+.site-accent-tag .badge {
+  color: var(--accent);
+}
+.site-steps {
+  padding-inline-start: var(--s5);
+}
+
+.site-key-table .p12-table :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.site-key-table .site-key-dates {
+  display: grid;
+  gap: var(--s1);
+}

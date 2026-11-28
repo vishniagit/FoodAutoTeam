@@ -1,3 +1,4 @@
+import { TagAssignment, useProductTags } from "../settings/ProductTags";
 import { displayFilters, useDisplaySettings } from "../settings/display-model";
 import { ParameterLink } from "../settings/ParameterLink";
 import { LossValue, lossRequest } from "./LostRevenue";
@@ -129,6 +130,7 @@ export default function Products({
   const { update } = usePrefs(me);
   const client = useQueryClient();
   const display = useDisplaySettings();
+  const tags = useProductTags();
   const prefs = registryPrefs(me.prefs.products);
   const reasons = useStatusReasons(me);
   const [offTargets, setOffTargets] = useState<Target[] | null>(null);
@@ -342,6 +344,7 @@ export default function Products({
   const activeFilters = [
     filters.status !== "active",
     !!filters.category,
+    !!filters.tag,
     !!filters.abc,
     filters.stock_level !== "all",
     filters.lost_filter !== "all",
@@ -725,6 +728,10 @@ export default function Products({
               }
             >
               <div className="stack p4-filter-popover">
+                <Select label="Метка товара" value={filters.tag || "__all__"}
+                  onChange={tag => change({ tag: tag === "__all__" ? "" : tag })}
+                  options={[{ value: "__all__", label: "Все метки" }, ...(tags.data ?? []).filter(tag => !tag.hidden)
+                    .map(tag => ({ value: tag.slug, label: tag.name }))]} />
                 <Select
                   label={p.category}
                   value={filters.category || "all"}
@@ -812,6 +819,7 @@ export default function Products({
           </div>
           {selected.length > 0 && (
             <BulkBar count={selected.length} clear={() => setSelected([])}>
+              {me.permissions.includes("catalog.write") && <TagAssignment ids={selected} />}
               {canChangeStatus(me.permissions) && (
                 <>
                   <Button

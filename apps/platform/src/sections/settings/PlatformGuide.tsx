@@ -7,8 +7,8 @@ import { InstructionLink, RichText } from "../../help/RichText";
 import "./platform-guide.css";
 
 /** «Настройки → Инструкция»: пошаговая инструкция по платформе для любой роли. */
-export default function PlatformGuide({ me }: { me: Pick<Me, "sections" | "roles"> & Partial<Pick<Me, "effective_roles">> }) {
-  const steps = visibleSteps(me.sections, effectiveRoles(me));
+export default function PlatformGuide({ me }: { me: Pick<Me, "sections" | "roles"> & Partial<Pick<Me, "permissions">> & Partial<Pick<Me, "effective_roles">> }) {
+  const steps = visibleSteps(me.sections, effectiveRoles(me), me.permissions);
   const root = useRef<HTMLDivElement>(null);
   const anchor = new URL(useScreenAddress(), "https://platform.invalid").hash.slice(1);
   const active = useScreenActive();

@@ -117,7 +117,9 @@ beforeEach(() => {
     ),
   );
   vi.spyOn(api, "PUT").mockImplementation(async () => ok({}));
-  vi.spyOn(api, "POST").mockImplementation(async (path, options) => {
+  // This mock dispatches by two literal paths and does not need the generated overload set.
+  const poster = api as unknown as { POST(path: string, options?: unknown): Promise<unknown> };
+  vi.spyOn(poster, "POST").mockImplementation(async (path, options) => {
     const body = (options as unknown as { body: Record<string, unknown> }).body;
     if (path === "/v3/views") {
       const view = {

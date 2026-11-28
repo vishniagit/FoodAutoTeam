@@ -377,3 +377,5 @@ EXTRA_LABELS['ads_bid.write'] = 'Настраивать биддер и подт
 EXTRA_LABELS['calc_settings.write'] = 'Изменять параметры расчётов организации'
 EXTRA_LABELS['price_economics.read'] = 'Смотреть ставки для расчёта маржи SKU'
 EXTRA_LABELS['price_economics.write'] = 'Фиксировать ставки для расчёта маржи SKU'
+EXTRA_LABELS['site.read'] = 'Смотреть настройки сайта и ключи API'
+EXTRA_LABELS['site.write'] = 'Управлять сайтом: публикация товаров и ключи API'

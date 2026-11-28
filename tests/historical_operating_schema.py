@@ -95,6 +95,9 @@ POST_V60_TABLES = MS3_TABLES | POST_V60_TABLES | _created_after_v60() | M19_TABL
 
 # Tables of the new platform; frozen head-pinned comparisons ignore them.
 A16_TABLES = {'marketplace_stock_days', 'marketplace_analytics_snapshots', 'marketplace_analytics_controls'}
+SA_TABLES = {'api_clients', 'api_client_usage', 'site_categories', 'site_products', 'site_product_categories',
+             'site_hidden_reviews', 'site_profiles', 'product_tags', 'product_tag_assignments'}
+
 PLATFORM_TABLES = {'platform_attention_settings','task_dependencies', 'task_mentions', 'task_telegram_deliveries', 'task_approval_templates', 'task_approvals', 'platform_user_prefs', 'platform_login_attempts', 'mp_actions', 'mp_action_lanes', 'mp_categories',
                    'mp_attributes', 'mp_attribute_values', 'ai_tables', 'ai_table_columns', 'ai_table_rows', 'ai_table_views',
                    'ai_cell_runs', 'ai_table_cell_history', 'fact_sku_day', 'saved_reports_v3', 'dashboards_v3',
@@ -175,7 +178,7 @@ def not_platform_object(obj, name, kind, reflected, compare_to):
     table = name if kind == 'table' else getattr(getattr(obj, 'table', None), 'name', None)
     if kind == 'column' and (table, name) in PLATFORM_COLUMNS: return False
     if kind == 'index' and name in PLATFORM_INDEXES: return False
-    return table not in PLATFORM_TABLES
+    return table not in (PLATFORM_TABLES | SA_TABLES)
 
 
 
@@ -186,7 +189,7 @@ def post_v60_object(obj, name, kind):
     if kind == 'column' and table == 'notifications' and name == 'last_event_at': return True
     if kind == 'column' and table == 'purchase_orders' and name == 'conditions_basis': return True
     if kind == 'index' and name == 'ix_notifications_tenant_event_id': return True
-    return table in POST_V60_TABLES
+    return table in (POST_V60_TABLES | SA_TABLES)
 
 
 def historical_table(connection, model):

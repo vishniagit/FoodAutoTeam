@@ -14,6 +14,7 @@ export type SettingsTab =
   | "fields"
   | "profile"
   | "guide"
+  | "site"
   | "users"
   | "integrations"
   | "synchronizations"
@@ -34,6 +35,7 @@ export function availableTabs(
   return [
     "profile",
     "guide",
+    ...(me.permissions.includes("site.read") ? ["site"] : []),
     ...(me.permissions.some(permission => ["committee.manage", "settings.write"].includes(permission)) ? ["assortment-committee"] : []),
     ...(["catalog.write", "finance.write", "procurement.write", "tables.write"].some((p) => me.permissions.includes(p)) ? ["import"] : []),
     ...(["catalog.read", "finance.read"].some((p) => me.permissions.includes(p)) ? ["dictionaries"] : []),

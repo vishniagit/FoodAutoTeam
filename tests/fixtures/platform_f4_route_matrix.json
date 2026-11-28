@@ -5682,5 +5682,145 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.calculations.save_display_settings"
+  },
+  "GET /v3/settings/site/clients": {
+    "actor": true,
+    "permissions": [
+      "site.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.clients"
+  },
+  "POST /v3/settings/site/clients": {
+    "actor": true,
+    "permissions": [
+      "site.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.create_client"
+  },
+  "PUT /v3/settings/site/clients/{identity}": {
+    "actor": true,
+    "permissions": [
+      "site.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.edit_client"
+  },
+  "POST /v3/settings/site/clients/{identity}/revoke": {
+    "actor": true,
+    "permissions": [
+      "site.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.revoke_client"
+  },
+  "POST /v3/settings/site/clients/check": {
+    "actor": true,
+    "permissions": [
+      "site.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.verify"
+  },
+  "GET /v3/settings/site/products": {
+    "actor": true,
+    "permissions": [
+      "site.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.product_list"
+  },
+  "GET /v3/settings/site/products/{identity}": {
+    "actor": true,
+    "permissions": [
+      "site.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.product_detail"
+  },
+  "PUT /v3/settings/site/products/{identity}": {
+    "actor": true,
+    "permissions": [
+      "site.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.edit_product"
+  },
+  "POST /v3/settings/site/products/batch": {
+    "actor": true,
+    "permissions": [
+      "site.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.product_batch"
+  },
+  "GET /v3/settings/site": {
+    "actor": true,
+    "permissions": [
+      "site.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.options"
+  },
+  "PUT /v3/settings/site/profile": {
+    "actor": true,
+    "permissions": [
+      "site.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.edit_profile"
+  },
+  "POST /v3/settings/site/categories": {
+    "actor": true,
+    "permissions": [
+      "site.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.create_category"
+  },
+  "PUT /v3/settings/site/categories/{identity}": {
+    "actor": true,
+    "permissions": [
+      "site.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.edit_category"
+  },
+  "GET /v3/settings/site/reviews": {
+    "actor": true,
+    "permissions": [
+      "site.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.reviews"
+  },
+  "PUT /v3/settings/site/reviews/{identity}": {
+    "actor": true,
+    "permissions": [
+      "site.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.edit_review"
+  },
+  "GET /v3/settings/product-tags": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.tags"
+  },
+  "POST /v3/settings/product-tags": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.create_tag"
+  },
+  "PUT /v3/settings/product-tags/{identity}": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.edit_tag"
+  },
+  "GET /v3/product-tags/assignments": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.assignments"
+  },
+  "PUT /v3/product-tags/assignments": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.assign"
   }
 }

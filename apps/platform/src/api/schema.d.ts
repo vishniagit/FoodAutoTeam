@@ -12969,6 +12969,282 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/settings/site/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clients */
+        get: operations["clients_v3_settings_site_clients_get"];
+        put?: never;
+        /** Create Client */
+        post: operations["create_client_v3_settings_site_clients_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/clients/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Client */
+        put: operations["edit_client_v3_settings_site_clients__identity__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/clients/{identity}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Client */
+        post: operations["revoke_client_v3_settings_site_clients__identity__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/clients/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify */
+        post: operations["verify_v3_settings_site_clients_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Product List */
+        get: operations["product_list_v3_settings_site_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/products/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Product Detail */
+        get: operations["product_detail_v3_settings_site_products__identity__get"];
+        /** Edit Product */
+        put: operations["edit_product_v3_settings_site_products__identity__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/products/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Product Batch */
+        post: operations["product_batch_v3_settings_site_products_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Options */
+        get: operations["options_v3_settings_site_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Profile */
+        put: operations["edit_profile_v3_settings_site_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Category */
+        post: operations["create_category_v3_settings_site_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/categories/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Category */
+        put: operations["edit_category_v3_settings_site_categories__identity__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reviews */
+        get: operations["reviews_v3_settings_site_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/reviews/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Review */
+        put: operations["edit_review_v3_settings_site_reviews__identity__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/product-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tags */
+        get: operations["tags_v3_settings_product_tags_get"];
+        put?: never;
+        /** Create Tag */
+        post: operations["create_tag_v3_settings_product_tags_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/product-tags/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Tag */
+        put: operations["edit_tag_v3_settings_product_tags__identity__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/product-tags/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assignments */
+        get: operations["assignments_v3_product_tags_assignments_get"];
+        /** Assign */
+        put: operations["assign_v3_product_tags_assignments_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notification-settings/digest": {
         parameters: {
             query?: never;
@@ -13362,6 +13638,11 @@ export interface components {
         };
         /** ProductFilters */
         ProductFilters: {
+            /**
+             * Tag
+             * @default
+             */
+            tag: string;
             /**
              * Q
              * @default
@@ -32957,6 +33238,583 @@ export interface components {
             /** Freeze Token */
             freeze_token: string;
         };
+        /** SiteSettingsClient */
+        SiteSettingsClient: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "browser" | "server";
+            /** Scopes */
+            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock")[];
+            /** Origins */
+            origins: string[];
+            /** Rate Per Minute */
+            rate_per_minute: number;
+            /** Key Prefix */
+            key_prefix: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Requests
+             * @default 0
+             */
+            requests: number;
+            /**
+             * Errors
+             * @default 0
+             */
+            errors: number;
+            /**
+             * Rejected
+             * @default 0
+             */
+            rejected: number;
+        };
+        /** SiteSettingsClientInput */
+        SiteSettingsClientInput: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "browser" | "server";
+            /** Scopes */
+            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock")[];
+            /** Origins */
+            origins?: string[] | null;
+            /** Rate Per Minute */
+            rate_per_minute?: number | null;
+            /** Expires At */
+            expires_at?: string | null;
+        };
+        /** SiteSettingsNewClient */
+        SiteSettingsNewClient: {
+            client: components["schemas"]["SiteSettingsClient"];
+            /** Key */
+            key: string;
+        };
+        /** SiteSettingsClientUpdate */
+        SiteSettingsClientUpdate: {
+            /** Version */
+            version: number;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "browser" | "server";
+            /** Scopes */
+            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock")[];
+            /** Origins */
+            origins?: string[] | null;
+            /** Rate Per Minute */
+            rate_per_minute?: number | null;
+            /** Expires At */
+            expires_at?: string | null;
+        };
+        /** Version */
+        apps__api__domains__platform_v3__site__Version: {
+            /** Version */
+            version: number;
+        };
+        /** SiteSettingsVerify */
+        SiteSettingsVerify: {
+            /**
+             * Key
+             * Format: password
+             */
+            key: string;
+            /** Origin */
+            origin?: string | null;
+        };
+        /** SiteSettingsVerification */
+        SiteSettingsVerification: {
+            /** Count */
+            count: number;
+            /** Scopes */
+            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock")[];
+            /** Error */
+            error?: string | null;
+        };
+        /** SiteSettingsProductList */
+        SiteSettingsProductList: {
+            /** Items */
+            items: components["schemas"]["SiteSettingsProductRow"][];
+            /** Active Publishable Count */
+            active_publishable_count: number;
+        };
+        /** SiteSettingsProductRow */
+        SiteSettingsProductRow: {
+            /** Version */
+            version: number;
+            /** Slug */
+            slug?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Photos */
+            photos?: string[];
+            /** Main Cards */
+            main_cards?: {
+                [key: string]: string;
+            };
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /** Category Ids */
+            category_ids?: string[];
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Providers */
+            providers: ("wb" | "ozon" | "ym")[];
+            /** Photo Url */
+            photo_url: string | null;
+            /** Tags */
+            tags: components["schemas"]["SiteSettingsTag"][];
+        };
+        /** SiteSettingsTag */
+        SiteSettingsTag: {
+            /** Version */
+            version: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Sort */
+            sort: number;
+            /** Hidden */
+            hidden: boolean;
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "neutral" | "accent" | "success" | "warning" | "danger" | "info";
+            /** On Site */
+            on_site: boolean;
+            /** Id */
+            id: string;
+        };
+        /** SiteSettingsProductDetail */
+        SiteSettingsProductDetail: {
+            row: components["schemas"]["SiteSettingsProductRow"];
+            preview: components["schemas"]["PublicSiteProduct"];
+            preview_meta: components["schemas"]["PublicSiteMeta"];
+            /** Description Source */
+            description_source: string;
+            /** Photo Options */
+            photo_options: string[];
+            /** Card Options */
+            card_options: {
+                [key: string]: components["schemas"]["SiteSettingsCardOption"][];
+            };
+            /** Default Cards */
+            default_cards: {
+                [key: string]: string;
+            };
+        };
+        /** PublicSiteProduct */
+        PublicSiteProduct: {
+            /** Slug */
+            slug: string;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle: string | null;
+            /** Description */
+            description: string | null;
+            /** Categories */
+            categories: components["schemas"]["PublicSiteLabel"][];
+            /** Tags */
+            tags: components["schemas"]["PublicSiteLabel"][];
+            /** Photos */
+            photos: components["schemas"]["PublicSitePhoto"][];
+            /** Weight G */
+            weight_g: number | null;
+            /** Shelf Life */
+            shelf_life: string | null;
+            /** Composition */
+            composition: string | null;
+            nutrition: components["schemas"]["PublicSiteNutrition"];
+            /** Facts */
+            facts: components["schemas"]["PublicSiteFact"][];
+            /** Links */
+            links: components["schemas"]["PublicSiteLink"][];
+            /** Prices */
+            prices?: components["schemas"]["PublicSitePrice"][] | null;
+            /** Availability */
+            availability?: components["schemas"]["PublicSiteAvailability"][] | null;
+            rating?: components["schemas"]["PublicSiteRating"] | null;
+            /** Stock */
+            stock?: components["schemas"]["PublicSiteStock"][] | null;
+        };
+        /** PublicSiteLabel */
+        PublicSiteLabel: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+        };
+        /** PublicSitePhoto */
+        PublicSitePhoto: {
+            /** Url */
+            url: string;
+            /** Width */
+            width?: number | null;
+            /** Height */
+            height?: number | null;
+        };
+        /** PublicSiteNutrition */
+        PublicSiteNutrition: {
+            /** Kcal */
+            kcal: number | null;
+            /** Protein G */
+            protein_g: number | null;
+            /** Fat G */
+            fat_g: number | null;
+            /** Carbs G */
+            carbs_g: number | null;
+        };
+        /** PublicSiteFact */
+        PublicSiteFact: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: string;
+        };
+        /** PublicSiteLink */
+        PublicSiteLink: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+        };
+        /** PublicSitePrice */
+        PublicSitePrice: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Price */
+            price: number;
+            /** Old Price */
+            old_price: number | null;
+            /** Discount Pct */
+            discount_pct: number | null;
+            /** Updated At */
+            updated_at: string;
+            /** Note */
+            note: string;
+        };
+        /** PublicSiteAvailability */
+        PublicSiteAvailability: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "available" | "low" | "none";
+        };
+        /** PublicSiteRating */
+        PublicSiteRating: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Value */
+            value: number;
+            /** Count */
+            count: number;
+            /** Note */
+            note: string;
+        };
+        /** PublicSiteStock */
+        PublicSiteStock: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Quantity */
+            quantity: number;
+        };
+        /** PublicSiteMeta */
+        PublicSiteMeta: {
+            /** Updated At */
+            updated_at: string | null;
+            /** Count */
+            count: number;
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** SiteSettingsCardOption */
+        SiteSettingsCardOption: {
+            /** Id */
+            id: string;
+            /** External */
+            external: string;
+            /** Name */
+            name: string;
+        };
+        /** SiteSettingsProductInput */
+        SiteSettingsProductInput: {
+            /** Version */
+            version: number;
+            /** Slug */
+            slug?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Photos */
+            photos?: string[];
+            /** Main Cards */
+            main_cards?: {
+                [key: string]: string;
+            };
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /** Category Ids */
+            category_ids?: string[];
+        };
+        /** SiteSettingsProductBatch */
+        SiteSettingsProductBatch: {
+            /** Items */
+            items: components["schemas"]["SiteSettingsBatchItem"][];
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "publish" | "hide" | "category";
+            /** Category Id */
+            category_id?: string | null;
+        };
+        /** SiteSettingsBatchItem */
+        SiteSettingsBatchItem: {
+            /** Version */
+            version: number;
+            /** Id */
+            id: string;
+        };
+        /** SiteSettingsSuccess */
+        SiteSettingsSuccess: {
+            /** Count */
+            count: number;
+        };
+        /** SiteSettingsOptions */
+        SiteSettingsOptions: {
+            profile: components["schemas"]["SiteSettingsProfile"];
+            /** Categories */
+            categories: components["schemas"]["SiteSettingsCategory"][];
+            /** Scopes */
+            scopes: {
+                [key: string]: string;
+            };
+            /** Origins */
+            origins: string[];
+            /** Rates */
+            rates: {
+                [key: string]: number;
+            };
+            /** Characteristics */
+            characteristics: components["schemas"]["SiteSettingsCharacteristic"][];
+        };
+        /** SiteSettingsProfile */
+        SiteSettingsProfile: {
+            /** Version */
+            version: number;
+            /** Brand */
+            brand: string;
+            /** Links */
+            links: {
+                [key: string]: string;
+            };
+            /** Facts */
+            facts: string[];
+        };
+        /** SiteSettingsCategory */
+        SiteSettingsCategory: {
+            /** Version */
+            version: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Sort */
+            sort: number;
+            /** Hidden */
+            hidden: boolean;
+            /** Id */
+            id: string;
+        };
+        /** SiteSettingsCharacteristic */
+        SiteSettingsCharacteristic: {
+            /** Name */
+            name: string;
+            /** Count */
+            count: number;
+            /** Allowed */
+            allowed: boolean;
+        };
+        /** SiteSettingsCategoryInput */
+        SiteSettingsCategoryInput: {
+            /** Version */
+            version: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Sort */
+            sort: number;
+            /** Hidden */
+            hidden: boolean;
+        };
+        /** SiteSettingsSiteReview */
+        SiteSettingsSiteReview: {
+            /** Id */
+            id: string;
+            /** Hidden */
+            hidden: boolean;
+            /** Version */
+            version: number;
+            review: components["schemas"]["PublicSiteReview"];
+        };
+        /** PublicSiteReview */
+        PublicSiteReview: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Rating */
+            rating: number;
+            /** Date */
+            date: string;
+            /** Text */
+            text: string | null;
+            /** Pros */
+            pros: string | null;
+            /** Cons */
+            cons: string | null;
+            product: components["schemas"]["PublicSiteReviewedProduct"];
+        };
+        /** PublicSiteReviewedProduct */
+        PublicSiteReviewedProduct: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+        };
+        /** SiteSettingsReviewEdit */
+        SiteSettingsReviewEdit: {
+            /** Version */
+            version: number;
+            /** Hidden */
+            hidden: boolean;
+        };
+        /** Version */
+        "Version-Output": {
+            /** Version */
+            version: number;
+        };
+        /** SiteSettingsTagInput */
+        SiteSettingsTagInput: {
+            /** Version */
+            version: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Sort */
+            sort: number;
+            /** Hidden */
+            hidden: boolean;
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "neutral" | "accent" | "success" | "warning" | "danger" | "info";
+            /** On Site */
+            on_site: boolean;
+        };
+        /** SiteSettingsTagAssignment */
+        SiteSettingsTagAssignment: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: number;
+            /** Tags */
+            tags: components["schemas"]["SiteSettingsTag"][];
+        };
+        /** SiteSettingsTagsEdit */
+        SiteSettingsTagsEdit: {
+            /** Items */
+            items: components["schemas"]["SiteSettingsBatchItem"][];
+            /** Tag Ids */
+            tag_ids: string[];
+            /**
+             * Action
+             * @default replace
+             * @enum {string}
+             */
+            action: "replace" | "add" | "remove";
+        };
     };
     responses: never;
     parameters: never;
@@ -37995,6 +38853,7 @@ export interface operations {
                 sort?: "name" | "revenue" | "stock" | "price" | "lost_revenue";
                 lost_filter?: "all" | "positive" | "missing" | "attention";
                 category?: string;
+                tag?: string;
                 stock_level?: "all" | "none" | "low" | "available";
                 attention_reason?: string;
                 attention?: boolean;
@@ -60875,6 +61734,620 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RatesPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clients_v3_settings_site_clients_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsClient"][];
+                };
+            };
+        };
+    };
+    create_client_v3_settings_site_clients_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteSettingsClientInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsNewClient"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_client_v3_settings_site_clients__identity__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteSettingsClientUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsClient"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_client_v3_settings_site_clients__identity__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__platform_v3__site__Version"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsClient"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_v3_settings_site_clients_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteSettingsVerify"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsVerification"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    product_list_v3_settings_site_products_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsProductList"];
+                };
+            };
+        };
+    };
+    product_detail_v3_settings_site_products__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsProductDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_product_v3_settings_site_products__identity__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteSettingsProductInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsProductDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    product_batch_v3_settings_site_products_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteSettingsProductBatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsSuccess"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    options_v3_settings_site_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsOptions"];
+                };
+            };
+        };
+    };
+    edit_profile_v3_settings_site_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteSettingsProfile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_category_v3_settings_site_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteSettingsCategoryInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsCategory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_category_v3_settings_site_categories__identity__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteSettingsCategoryInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsCategory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reviews_v3_settings_site_reviews_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsSiteReview"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_review_v3_settings_site_reviews__identity__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteSettingsReviewEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Version-Output"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tags_v3_settings_product_tags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsTag"][];
+                };
+            };
+        };
+    };
+    create_tag_v3_settings_product_tags_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteSettingsTagInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsTag"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_tag_v3_settings_product_tags__identity__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteSettingsTagInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsTag"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assignments_v3_product_tags_assignments_get: {
+        parameters: {
+            query: {
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsTagAssignment"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_v3_product_tags_assignments_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteSettingsTagsEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsSuccess"];
                 };
             };
             /** @description Validation Error */

@@ -223,7 +223,7 @@ class PublicMediaLimiter:
         self.limit, self.window, self.capacity = limit, window, capacity
         self.peers, self.lock = OrderedDict(), Lock()
 
-    def allow(self, peer):
+    def allow(self, peer, *, limit=None):
         at = time.monotonic()
         with self.lock:
             start, count = self.peers.pop(peer, (at, 0))
@@ -232,7 +232,7 @@ class PublicMediaLimiter:
             self.peers[peer] = (start, count + 1)
             if len(self.peers) > self.capacity:
                 self.peers.popitem(last=False)
-            return count < self.limit
+            return count < (self.limit if limit is None else limit)
 
 
 def public_read(db, filename):

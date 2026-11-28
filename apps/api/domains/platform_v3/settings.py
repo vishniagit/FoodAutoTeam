@@ -20,7 +20,7 @@ router = APIRouter(prefix='/settings', tags=['platform-settings'], dependencies=
 @router.get('/integrations', response_model=s.Integrations)
 def integrations(user=Depends(require('integrations.read')), db=Depends(db_session)):
     from ...models import now
-    from ...services import stream_health
+    from ...services import calc_settings, stream_health
     from ...services.marketplace_work import instant
     at = now()
     # Explicit allowlist: no secret_ref, provider response, raw error or token suffix.
@@ -29,12 +29,15 @@ def integrations(user=Depends(require('integrations.read')), db=Depends(db_sessi
     }.items()}
     streams = stream_health.integration_rows(db, user['tenant_id'])
     warehouse = onec_stock.overview(db, user['tenant_id'])['snapshot']
-    age = (at.astimezone(stream_health.MOSCOW).date() - warehouse['as_of']).days if warehouse else None
-    stale = age is not None and age > 2
-    sources = [{'provider': 'onec', 'name': 'Склад фулфилмента (1С)', 'state': 'ok' if warehouse else 'no_data',
+    tenant = user['tenant_id']
+    onec_hours = calc_settings.get(db, tenant, 'sync.onec_stale_hours')
+    sheets_hours = calc_settings.get(db, tenant, 'sync.sheets_stale_hours')
+    stale = bool(warehouse and at - instant(warehouse['loaded_at']) > timedelta(hours=onec_hours))
+    sources = [{'provider': 'onec', 'name': 'Склад фулфилмента (1С)',
+                'state': 'stale' if stale else 'ok' if warehouse else 'no_data',
                 'last_success_at': warehouse['loaded_at'] if warehouse else None,
                 'as_of': warehouse['as_of'] if warehouse else None, 'stale': stale,
-                'reason': f'1С не присылала остатки: дней без снимка — {age}. Проверьте обмен в 1С.' if stale else
+                'reason': f'1С не присылала новый снимок больше {onec_hours} ч. Проверьте обмен в 1С.' if stale else
                           'Снимок остатков ещё не загружен. Проверьте обмен в 1С.' if not warehouse else None}]
     # Linked documents can contain payroll. Only project metadata of visible sources.
     from ...finance_source_models import FinancialLinkedSource
@@ -43,11 +46,14 @@ def integrations(user=Depends(require('integrations.read')), db=Depends(db_sessi
     for source in db.scalars(select(FinancialLinkedSource).where(FinancialLinkedSource.tenant_id == user['tenant_id'])):
         if 'finance.read' not in permissions(user) or source.configuration.get('private', True) and not can_private:
             continue
+        stale = bool(source.last_success_at and source.enabled and
+                     at - instant(source.last_success_at) > timedelta(hours=sheets_hours))
         sources.append({'provider': 'google_sheets', 'name': 'Google Sheets',
-                        'state': 'error' if source.last_error_code else 'ok' if source.last_success_at else 'no_data',
-                        'last_success_at': source.last_success_at, 'next_attempt_at': source.next_run_at,
-                        'stale': bool(source.last_success_at and source.next_run_at and at-instant(source.last_success_at) > timedelta(days=2)),
-                        'reason': 'Проверьте доступ к таблице и историю загрузок в «Синхронизациях».' if source.last_error_code else
+                        'state': 'stale' if stale else 'error' if source.last_error_code else 'ok' if source.last_success_at else 'no_data',
+                        'last_success_at': source.last_success_at, 'next_attempt_at': source.next_run_at if source.enabled else None,
+                        'stale': stale,
+                        'reason': f'Больше {sheets_hours} ч без загрузки. Проверьте таблицу в «Синхронизациях».' if stale else
+                                  'Проверьте доступ к таблице и историю загрузок в «Синхронизациях».' if source.last_error_code else
                                   'Первой загрузки ещё не было. Проверьте источник в «Синхронизациях».' if not source.last_success_at else None})
     if not any(row['provider'] == 'google_sheets' for row in sources):
         sources.append({'provider': 'google_sheets', 'name': 'Google Sheets', 'state': 'no_data',

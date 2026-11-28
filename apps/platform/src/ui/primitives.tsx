@@ -425,17 +425,20 @@ export function Checkbox({
   checked,
   onChange,
   showLabel = false,
+  disabled = false,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   showLabel?: boolean;
+  disabled?: boolean;
 }) {
   const control = (
     <Check.Root
       className="checkbox"
       aria-label={label}
       checked={checked}
+      disabled={disabled}
       onCheckedChange={(v) => onChange(v === true)}
     >
       <Check.Indicator>

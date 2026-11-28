@@ -37,6 +37,7 @@ DOMAIN_ROLES = {
     'reviews': {'marketplace_manager', 'product_manager', 'buyer'},
     'compliance': {'product_manager', 'logistician'},
     'integrations': set(),
+    'site': set(),
     'finance': {'finance'},
     'sales': {'marketplace_manager', 'product_manager'},
     'marketing': {'marketplace_manager'},
@@ -50,6 +51,7 @@ for domain, writers in DOMAIN_ROLES.items():
         readers = writers | {'head', 'admin'} | ({'viewer'} if domain in {'content', 'reviews', 'compliance', 'integrations', 'sales', 'tables', 'reports'} else set())
         if role in readers or (domain in {'suppliers', 'procurement'} and role == 'finance'):
             PERMISSIONS[role].add(domain + '.read')
+PERMISSIONS['marketplace_manager'].add('site.read')
 for role in ROLES:
     PERMISSIONS[role] |= {'quality.read', 'integrations.read'}
 for role in ('head', 'admin', 'buyer'):

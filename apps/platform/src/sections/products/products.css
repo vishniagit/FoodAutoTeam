@@ -391,3 +391,8 @@
     text-align: start;
   }
 }
+
+/* The viewport can switch the control size while the search stays mounted. */
+.p4-products .filter-bar-search input {
+  transition-property: color, background-color, border-color, box-shadow;
+}

@@ -12,15 +12,16 @@ const states = {
   unchecked: "Не проверялся",
   unsupported: "Площадка не отдаёт эти данные через API",
   no_data: "Нет данных",
+  stale: "Данные устарели",
 };
 
 export function StreamState({ state, stale }: { state: unknown; stale?: unknown }) {
   const status = text(state) as keyof typeof states;
   return <span className="p18-stream-state">
-    <Badge tone={status === "error" ? "danger" : status === "ok" && !stale ? "success" : "neutral"}>
+    <Badge tone={status === "stale" ? "warning" : status === "error" ? "danger" : status === "ok" && !stale ? "success" : "neutral"}>
       {states[status] ?? states.no_data}
     </Badge>
-    {!!stale && <> <Badge tone="warning">Данные устарели</Badge></>}
+    {!!stale && status !== "stale" && <> <Badge tone="warning">Данные устарели</Badge></>}
   </span>;
 }
 
@@ -40,7 +41,7 @@ export function Freshness({ data }: { data: Integrations }) {
             <StreamState state={row?.state} stale={row?.stale} />
             {row ? <>
               <div>Обновлено <DateValue value={row.last_success_at} time zone="Europe/Moscow" /></div>
-              <div>Следующее <DateValue value={row.next_attempt_at} time zone="Europe/Moscow" /></div>
+              {row.next_attempt_at && row.state !== "off" && <div>Следующее <DateValue value={row.next_attempt_at} time zone="Europe/Moscow" /></div>}
               {kind === "finance" && <div>Данные за дни до <DateValue value={row.data_through} /></div>}
               {(row.state === "rate_limit" || row.state === "ok") && !!row.reason && <div className="muted">{row.reason}</div>}
             </> : <div>Поток ещё не настроен</div>}

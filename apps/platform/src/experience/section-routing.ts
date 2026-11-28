@@ -60,6 +60,7 @@ export const sectionTabs = {
     "dictionaries",
     "roles",
     "profile",
+    "site",
     "fields",
     "task-types",
     "users",

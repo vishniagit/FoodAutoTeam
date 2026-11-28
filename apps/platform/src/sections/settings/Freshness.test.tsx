@@ -33,3 +33,16 @@ it("labels each channel's actual provisional dates", () => {
   ]} />);
   expect(screen.getByText(/Данные дополняются/).textContent).toContain("WB · 25.11.2026 – 26.11.2026, Ozon · 26.11.2026");
 });
+
+it("shows one stale 1С state and omits the next run of disabled ads", () => {
+  render(<Freshness data={{
+    tokens: {}, limits_reason: "", write_access: {},
+    sources: [{ provider: "onec", name: "Склад 1С", state: "stale", stale: true, reason: "Проверьте обмен в 1С." }],
+    streams: [{ provider: "ozon", kind: "ads", name: "Реклама", state: "off", interval_minutes: 60,
+      stale: false, last_success_at: null, next_attempt_at: "2026-11-26T21:14:00Z" }],
+  }} />);
+  const source = within(screen.getByRole("table", { name: "Свежесть данных склада и таблиц" }));
+  expect(source.getAllByText("Данные устарели")).toHaveLength(1);
+  expect(source.queryByText("Работает")).toBeNull();
+  expect(screen.queryByText(/27\.11\.2026.*00:14/)).toBeNull();
+});

@@ -10,6 +10,7 @@ from ..connectors.ozon_readonly import ACCESS, FIRST_CAPTURE_REQUIRED
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceJob as Job, MarketplaceStream as Stream
 from ..models import now
 from . import marketplace_work as work, sync_messages
+from . import calc_settings
 from .settings_v2 import KINDS, PROVIDERS
 
 
@@ -82,6 +83,7 @@ def project(db, tenant, accounts, streams, *, at=None):
     finance = dict(db.execute(select(Fact.account_id, func.max(Fact.day)).where(Fact.tenant_id == tenant,
         Fact.kind == 'finance').group_by(Fact.account_id)).all()) if ids else {}
     pauses = {(s.account_id, s.kind): work.instant(s.next_request_at) for s in streams}
+    settings = {provider: calc_settings.get(db, tenant, 'sync.stale_hours', provider) for provider in PROVIDERS}
     results = {}
     for stream in streams:
         account = accounts[stream.account_id]
@@ -98,16 +100,18 @@ def project(db, tenant, accounts, streams, *, at=None):
             pacing.extend(pauses.get((account.id, peer)) for peer in wb_peers(kind))
         pause = max((value for value in pacing if value), default=None)
         run = work.instant(stream.next_run_at) if stream.enabled else None
-        next_at = max((value for value in (retry or run, pause) if value), default=None) if retry or run else None
+        next_at = max((value for value in (retry or run, pause) if value), default=None) if stream.enabled and (retry or run) else None
         quota = bool(supported and job and job.status in work.ACTIVE and next_at and (
             (job.result or {}).get('failure_kind') == 'rate_limit' or (error or '').startswith(sync_messages.QUOTA)
             or (job.status == 'queued' and pause and pause > at and next_at == pause)))
         basis = last or (work.instant(job.created_at) if job else run)
-        stale = bool((stream.enabled or quota) and basis and at-basis > timedelta(minutes=2*stream.interval_minutes))
+        hours = settings.get(provider, 0)
+        freshness_limit = timedelta(hours=hours) if hours else timedelta(minutes=2*stream.interval_minutes)
+        stale = bool(stream.enabled and basis and at-basis > freshness_limit)
         detail = None
         if not supported and not (provider == 'ozon' and kind == 'ads'):
             state, detail = 'unsupported', reason(provider, kind)
-        elif quota and last and at-last <= timedelta(minutes=2*stream.interval_minutes):
+        elif quota and last and at-last <= freshness_limit:
             # A regular wait between loads within the source's limit: the
             # stream works; the limit is only an explanation of the timing.
             state, detail = 'ok', limit_text(provider, kind)
@@ -123,6 +127,8 @@ def project(db, tenant, accounts, streams, *, at=None):
             state, detail = 'unchecked', reason(provider, kind)
         else:
             state = 'ok'
+        if stale and state in ('ok', 'rate_limit', 'unchecked'):
+            detail = 'Данные не обновлялись дольше порога свежести. ' + (detail or reason(provider, kind))
         results[stream.id] = dict(state=state, stale=stale and state in ('error', 'ok', 'rate_limit', 'unchecked'),
             last_success_at=last, next_attempt_at=next_at, error=safe_error, reason=detail,
             data_through=finance.get(account.id) if kind == 'finance' else None,
