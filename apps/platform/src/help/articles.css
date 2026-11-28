@@ -102,3 +102,20 @@
   > .page-header {
   padding-inline-end: calc(2 * var(--s12));
 }
+
+.p23-help-result,
+.p23-help-example {
+  border-left: 3px solid var(--accent, currentColor);
+  padding-left: 12px;
+}
+.p23-help-faq {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.p23-help-faq dt {
+  font-weight: 600;
+}
+.p23-help-faq dd {
+  margin: 2px 0 0;
+}

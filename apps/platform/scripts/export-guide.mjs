@@ -103,6 +103,9 @@ for (const [id, article] of Object.entries(articles)) {
         ...scenario.steps.map((step, index) => `${index + 1}. ${step}`),
         "",
       );
+      if (scenario.result) {
+        lines.push(`**${copy.result}:** ${scenario.result}`, "");
+      }
       if (scenario.shot) {
         lines.push(
           `![${scenario.shot.target}](../../../apps/platform/public/help/${scenario.id}.webp)`,
@@ -117,10 +120,15 @@ for (const [id, article] of Object.entries(articles)) {
       "",
       topic.settings,
       "",
+      ...(topic.example ? ["#### " + copy.example, "", topic.example, ""] : []),
+      ...(topic.mistakes?.length
+        ? ["#### " + copy.mistakes, "", ...topic.mistakes.map((text) => "- " + text), ""]
+        : []),
       "#### " + copy.faq,
       "",
-      topic.faq,
-      "",
+      ...(typeof topic.faq === "string"
+        ? [topic.faq, ""]
+        : topic.faq.flatMap((item) => [`**${item.q}**`, "", item.a, ""])),
       "#### " + copy.permissions,
       "",
       topic.permissions,

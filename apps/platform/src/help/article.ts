@@ -7,11 +7,44 @@ export type ArticleSection = {
   table?: { head: string[]; rows: string[][] };
 };
 
+/** One question and its answer in «Частые вопросы». */
+export type Faq = { q: string; a: string };
+
+/**
+ * A picture for a scenario step or a topic. `id` is the file name in
+ * `apps/platform/public/help/<id>.webp`; `step` is the 1-based step it
+ * illustrates (omitted: the picture follows the whole scenario).
+ */
+export type Shot = {
+  id: string;
+  target: string;
+  caption: string;
+  step?: number;
+  /** For the screenshot script only: how to find the element (test id, role and name). Not shown. */
+  hint?: string;
+  /** Also shoot at phone width 390. */
+  mobile?: boolean;
+};
+
 export type Scenario = {
   id: string;
   title: string;
   steps: string[];
+  /** What the person sees when the scenario is done, and how to check it. */
+  result?: string;
+  /** Legacy single picture named after the scenario id. */
   shot?: { target: string; caption: string };
+  shots?: Shot[];
+};
+
+/** Optional parts of a topic beyond the fixed nine. */
+export type TopicExtra = {
+  /** A worked example with real-looking numbers. */
+  example?: string;
+  /** «Частые ошибки»: what people get wrong on this tab. */
+  mistakes?: string[];
+  /** Overview picture of the tab. */
+  overview?: Shot;
 };
 
 export type Topic = {
@@ -23,9 +56,9 @@ export type Topic = {
   fields: readonly (readonly [string, string])[];
   scenarios: Scenario[];
   settings: string;
-  faq: string;
+  faq: string | readonly Faq[];
   permissions: string;
-};
+} & TopicExtra;
 
 export type Article = {
   title: string;
@@ -42,7 +75,7 @@ export function topic(
   fields: Topic["fields"],
   scenarios: Scenario[],
   settings: string,
-  faq: string,
+  faq: Topic["faq"],
   permissions: string,
   href?: string,
 ): Topic {
@@ -83,6 +116,29 @@ export function scenario(
   ...steps: string[]
 ): Scenario {
   return { id, title, steps, shot: instructionShots[id] };
+}
+
+/** Adds the result line (and pictures) to a scenario. */
+export function done(
+  value: Scenario,
+  result: string,
+  shots?: Shot[],
+): Scenario {
+  return { ...value, result, ...(shots ? { shots } : {}) };
+}
+
+/** Adds an example, common mistakes or an overview picture to a topic. */
+export function extra(value: Topic, more: TopicExtra): Topic {
+  return { ...value, ...more };
+}
+
+export const faq = (...items: [string, string][]): Faq[] =>
+  items.map(([q, a]) => ({ q, a }));
+
+export function faqText(value: Topic["faq"]) {
+  return typeof value === "string"
+    ? [value]
+    : value.flatMap((item) => [item.q, item.a]);
 }
 
 export const sync =
@@ -128,9 +184,15 @@ export function topicText(item: Topic) {
     item.source,
     ...item.fields.flat(),
     item.settings,
-    item.faq,
+    ...faqText(item.faq),
     item.permissions,
-    ...item.scenarios.flatMap((entry) => [entry.title, ...entry.steps]),
+    item.example ?? "",
+    ...(item.mistakes ?? []),
+    ...item.scenarios.flatMap((entry) => [
+      entry.title,
+      ...entry.steps,
+      entry.result ?? "",
+    ]),
   ].join(" ");
 }
 

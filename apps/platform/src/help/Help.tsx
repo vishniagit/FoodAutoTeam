@@ -253,6 +253,12 @@ function ArticleView({
                   </li>
                 ))}
               </ol>
+              {scenario.result && (
+                <p className="p23-help-result">
+                  <strong>{copy.result}: </strong>
+                  <RichText text={scenario.result} />
+                </p>
+              )}
               {scenario.shot && (
                 <figure>
                   <img
@@ -267,14 +273,49 @@ function ArticleView({
               )}
             </section>
           ))}
+          {topic.example && (
+            <>
+              <h4>{copy.example}</h4>
+              <p className="p23-help-example">
+                <RichText text={topic.example} />
+              </p>
+            </>
+          )}
+          {topic.mistakes && topic.mistakes.length > 0 && (
+            <>
+              <h4>{copy.mistakes}</h4>
+              <ul>
+                {topic.mistakes.map((text) => (
+                  <li key={text}>
+                    <RichText text={text} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <h4>{copy.settings}</h4>
           <p>
             <RichText text={topic.settings} />
           </p>
           <h4>{copy.faq}</h4>
-          <p>
-            <RichText text={topic.faq} />
-          </p>
+          {typeof topic.faq === "string" ? (
+            <p>
+              <RichText text={topic.faq} />
+            </p>
+          ) : (
+            <dl className="p23-help-faq">
+              {topic.faq.map((item) => (
+                <div key={item.q}>
+                  <dt>
+                    <RichText text={item.q} />
+                  </dt>
+                  <dd>
+                    <RichText text={item.a} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
           <h4>{copy.permissions}</h4>
           <p>
             <RichText text={topic.permissions} />
