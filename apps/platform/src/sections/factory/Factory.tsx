@@ -645,7 +645,7 @@ function Wizard({
                   label={f.categoryId}
                   value={form.category_id ?? ""}
                   onChange={(e) => chooseCategory(e.target.value)}
-                  hint={hint("category_id")}
+                  hint={hint("category_id") || "Скопируйте идентификатор категории этой площадки. От него зависит список обязательных атрибутов."}
                 />
                 {(!category.data?.complete || categories.data?.reason) && (
                   <p className="p10-warning" role="status">

@@ -477,6 +477,7 @@ function FreshnessForm({ initial }: { initial: Limits }) {
       <FormSection>
         <Input
           label={t.warning}
+          hint="Через сколько часов без актуального снимка показать предупреждение."
           type="number"
           min={1}
           max={720}
@@ -489,6 +490,7 @@ function FreshnessForm({ initial }: { initial: Limits }) {
         />
         <Input
           label={t.task}
+          hint="Через сколько часов создать задачу получателю. Этот срок должен быть больше срока предупреждения."
           type="number"
           min={(value.warning_hours ?? 24) + 1}
           max={1440}

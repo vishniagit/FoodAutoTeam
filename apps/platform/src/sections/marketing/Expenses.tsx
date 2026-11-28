@@ -95,7 +95,7 @@ function AttachDialog({ selection, placements, close }: { selection: Selection; 
       {suggestion ? <strong>{suggestion.title}</strong> : <Select label={m.editPlacement} value={placement}
         options={[{ value: "all", label: m.choose }, ...placements.filter(p => !expense.placements.some(l => l.id === p.id))
           .map(p => ({ value: p.id, label: p.title }))]} onChange={setPlacement} />}
-      <Input label={m.amountShare} type="number" step="0.01" min="0.01" max={expense.remaining ?? undefined}
+      <Input label={m.amountShare} hint="Укажите только часть оплаты по этому размещению. Остаток можно привязать отдельно." type="number" step="0.01" min="0.01" max={expense.remaining ?? undefined}
         value={amount} required onChange={e => setAmount(e.target.value)} />
       <Button type="submit" variant="primary" disabled={placement === "all" || action.isPending}>{m.attach}</Button>
     </form>

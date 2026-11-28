@@ -682,6 +682,7 @@ export function ShipmentForm({
       label: p20.copy015,
       type: "number",
       min: Math.max(1, number(plan.sent_units)),
+      help: "План резервирует годные единицы своего склада. Укажите общий объём поставки, включая уже отправленное по этому плану.",
     },
     { key: "declared_slot", label: p20.copy274, required: false },
     ...grounds,

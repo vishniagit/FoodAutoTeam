@@ -100,6 +100,7 @@ export default function AIColumnFields({
           <ColumnTemplates config={config} columns={sources} change={change} />
           <Textarea
             label={t21.prompt}
+            hint="Опишите задачу для одной строки. Подставляйте данные по ключу колонки, например {sku}."
             value={String(config.prompt ?? "")}
             rows={4}
             required

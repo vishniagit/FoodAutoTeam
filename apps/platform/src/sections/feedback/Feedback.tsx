@@ -796,6 +796,7 @@ function ReplyEditor({
             <span>{f.reply}</span>
             <textarea
               aria-label={f.reply}
+              aria-describedby={`reply-check-hint-${item.id}`}
               rows={7}
               maxLength={5000}
               value={value.text}
@@ -809,7 +810,7 @@ function ReplyEditor({
               {f.missing}: {value.missing.join("; ")}
             </p>
           )}
-          <p className="muted small">{f.human}</p>
+          <p id={`reply-check-hint-${item.id}`} className="muted small">{f.human} Сверьте вариант товара и детали обращения, если начали с шаблона.</p>
           <label className="p11-check">
             <Checkbox
               label={f.reviewed}

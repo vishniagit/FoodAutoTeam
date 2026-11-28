@@ -1,3 +1,4 @@
+import { FieldHelp } from "../../help/FieldHelp";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -130,6 +131,7 @@ function CalculatorForm({ idea, canSave, seed }: { idea?: Idea; canSave: boolean
       || (!!idea && ["price", "cost", "target_margin"].includes(key));
     return <Input label={fieldLabels[key]} inputMode="decimal" value={String(draft[key] ?? "").replace(".", ",")}
       readOnly={key === "target_margin" && !!idea}
+      labelAside={key === "buyout" ? <FieldHelp title={fieldLabels[key]} text="Укажите долю выкупленных заказов в процентах. При 80 выкупах из 100 укажите 80. Значение влияет на логистику в расчёте на выкупленную единицу." /> : undefined}
       hint={sources[key] ?? (showSource ? ms1.manual : undefined)}
       onChange={event => {
         setDraft({ ...draft, [key]: event.currentTarget.value });

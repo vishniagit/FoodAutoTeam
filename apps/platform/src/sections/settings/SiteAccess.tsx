@@ -391,12 +391,14 @@ function ClientEditor({
         {draft.kind === "browser" && (
           <Textarea
             label="Разрешённые сайты, по одному в строке"
+            hint="Укажите адрес вида https://example.ru без пути и завершающей косой черты. Добавьте отдельно адрес предпросмотра Tilda."
             value={originLines}
             onChange={(e) => setOriginLines(e.target.value)}
           />
         )}
         <Input
           label="Запросов в минуту"
+          hint="Лимит для этого ключа. При его превышении запросы получат статус 429."
           type="number"
           min={1}
           max={1200}

@@ -572,6 +572,7 @@ export default function Wizard({
               <FormSection>
                 <Input
                   label={t.asOf}
+                  hint="Укажите день, на который склад зафиксировал остатки в файле."
                   type="date"
                   value={asOf}
                   onChange={(e) => setAsOf(e.target.value)}

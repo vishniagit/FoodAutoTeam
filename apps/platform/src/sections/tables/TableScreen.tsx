@@ -1531,6 +1531,7 @@ function TableSettings({
           {owner && (
             <Select
               label={t.access}
+              hint="«Для команды» открывает таблицу доступным ролям компании. Ссылка сама по себе доступ не выдаёт."
               value={access}
               onChange={setAccess}
               options={[
