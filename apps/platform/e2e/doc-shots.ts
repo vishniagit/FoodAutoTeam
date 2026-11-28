@@ -205,21 +205,19 @@ export async function frameBounds(page: Page, target?: Locator): Promise<Box> {
     const container = element.closest(
       'dialog,[role="dialog"],.card,.panel,.filter-bar,.popover,.side-panel,[data-state="open"][role="listbox"],.page-header',
     );
-    return { target: toBox(element), frame: toBox(container ?? element) };
+    return {
+      target: toBox(element),
+      frame: toBox(container ?? element),
+      inDialog: !!element.closest('dialog, [role="dialog"]:not(.popover)'),
+    };
   });
-  const isModal = await target.evaluate(
-    (element) =>
-      !!element.closest(
-        'dialog, .dialog:not(.popover), .side-panel[role="dialog"]',
-      ),
-  );
   const padding = 24;
-  const left = isModal ? 0 : Math.max(0, Math.ceil(main.x));
+  const left = bounds.inDialog ? 0 : Math.max(0, Math.ceil(main.x));
   const right = Math.min(
     viewport.width,
-    isModal ? viewport.width : Math.floor(main.x + main.width),
+    bounds.inDialog ? viewport.width : Math.floor(main.x + main.width),
   );
-  const top = isModal ? 0 : Math.max(0, Math.ceil(main.y));
+  const top = bounds.inDialog ? 0 : Math.max(0, Math.ceil(main.y));
   const width = Math.floor(
     Math.min(
       right - left,
@@ -245,7 +243,7 @@ export async function frameBounds(page: Page, target?: Locator): Promise<Box> {
     Math.ceil(
       Math.max(
         bounds.frame.y + bounds.frame.height + padding,
-        bounds.target.y + bounds.target.height + (isModal ? padding : 84),
+        bounds.target.y + bounds.target.height + (bounds.inDialog ? padding : 84),
       ),
     ),
   );
@@ -260,6 +258,13 @@ async function markTarget(
 ) {
   const box = await target.boundingBox();
   if (!box) throw new Error("Цель кадра не видна");
+  if (
+    box.x >= frame.x + frame.width ||
+    box.x + box.width <= frame.x ||
+    box.y >= frame.y + frame.height ||
+    box.y + box.height <= frame.y
+  )
+    throw new Error("Цель находится за пределами кадра");
   await page.evaluate(
     ({ box, step, frame }) => {
       const left = Math.max(frame.x + 3, box.x - 3);
@@ -329,7 +334,7 @@ export async function capture(
       )
     : false;
   await expect
-    .poll(() => defects(page, box, allowEmpty, allowDialog), { timeout: 5_500 })
+    .poll(() => defects(page, box, allowEmpty, allowDialog), { timeout: 12_000 })
     .toEqual([]);
   if (target && step) await markTarget(page, target, step, box);
   let png: Buffer;

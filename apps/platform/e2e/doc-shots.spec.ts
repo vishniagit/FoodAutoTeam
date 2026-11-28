@@ -31,6 +31,7 @@ const localChanges = new Set([
   "/api/v3/products/matrix/apply",
   "/api/v3/imports/inspect",
   "/api/v3/imports/preview",
+  "/api/v3/products/catalog/import/apply",
   "/api/v3/supply/procurement/orders/preview",
   "/api/v3/settings/site/clients/check",
   "/api/v3/settings/calendar/preview",
@@ -43,9 +44,18 @@ const localChanges = new Set([
   "/api/v3/factory/products/doc-candidate/validate",
   "/api/v3/tables/system%3Aproducts/copy",
   "/api/v3/tables/system:products/copy",
-  "/api/v3/reports/batch",
+  "/api/v3/reports/query-batch",
+  "/api/v3/dashboards/doc-dashboard/data",
   "/api/v3/reports/chart-guidance",
+  "/api/v3/explain",
   "/api/v3/feedback/send", // Creates the local preview. The confirmation route is outside this allowlist.
+  "/api/v3/automations/trial",
+  "/api/v3/autopilot/rules/doc-reply-rule/trial",
+  "/api/v3/autopilot/rules/doc-rule-0/trial",
+  "/api/v3/settings/calculations/import/preview",
+  "/api/v3/dictionaries/cash/packaging_extra/merge-preview",
+  "/api/v3/finance/advanced/calculations/products/issues/preview",
+  "/api/v3/interaction/tasks/doc-task-4",
 ]);
 
 async function signIn(context: BrowserContext, role = "head") {
@@ -55,11 +65,7 @@ async function signIn(context: BrowserContext, role = "head") {
     if (url.origin !== origin) return route.abort("blockedbyclient");
     if (
       !["GET", "HEAD"].includes(request.method()) &&
-      !localChanges.has(url.pathname) &&
-      !(
-        request.method() === "PATCH" &&
-        url.pathname === "/api/v3/tasks/doc-task-4"
-      )
+      !localChanges.has(url.pathname)
     )
       return route.abort("blockedbyclient");
     return route.continue();
@@ -99,6 +105,25 @@ const moscowMonth = () =>
     })
     .replaceAll(" ", "-");
 
+async function reviewOverview(page: Page, id: string) {
+  const path = process.env.DOC_REVIEW;
+  if (!path?.startsWith("/tmp/codex-DOCS-")) return;
+  const review = await screen(page).evaluate((element) => {
+    const area = document.querySelector("main#content")!.getBoundingClientRect();
+    const visible = (node: Element) => {
+      const box = node.getBoundingClientRect();
+      return box.width > 0 && box.height > 0 && box.bottom > area.top &&
+        box.top < innerHeight && box.right > area.left && box.left < innerWidth;
+    };
+    const empty = Array.from(element.querySelectorAll("p, td, [data-empty=true], .empty, .kpi"))
+      .filter(visible)
+      .map((node) => node.textContent?.trim())
+      .filter((value) => value && /^(?:[—–-]$|нет данных|ничего не найдено)|нет загруженных данных/i.test(value));
+    return { empty, text: (element as HTMLElement).innerText.slice(0, 5000) };
+  });
+  appendFileSync(path, JSON.stringify({ id, ...review }) + "\n");
+}
+
 async function prepareExample(page: Page, address: string) {
   const url = new URL(address, origin);
   const tab = url.searchParams.get("tab");
@@ -121,7 +146,7 @@ async function prepareExample(page: Page, address: string) {
     await screen(page).getByRole("combobox", { name: "Выбрать товар" }).click();
     await page
       .getByRole("option", {
-        name: "CLEAN · Арахис без замечаний",
+        name: "TO-152 · Арахис с морской солью",
         exact: true,
       })
       .click();
@@ -138,10 +163,25 @@ async function prepareExample(page: Page, address: string) {
       .click();
     await page
       .getByRole("option", {
-        name: "ISSUES · Арахис с замечаниями",
+        name: "TO-151 · Арахис печёный с паприкой",
         exact: true,
       })
       .click();
+  }
+}
+
+async function prepareOverview(page: Page, address: string) {
+  if (["/sales?tab=overview", "/sales?tab=abc", "/insights?tab=changes"].includes(address)) {
+    const [year, month] = moscowMonth().split("-").map(Number);
+    const closed = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7);
+    await openPage(page, `${address}&period=${closed}`);
+  }
+  if (address === "/sales?tab=elasticity")
+    await openPage(page, `${address}&period=90d&provider=wb`);
+  if (address === "/supply?tab=replenishment") {
+    const registry = screen(page).locator('[data-table-id="supply.replenishment"]').first();
+    await expect(registry).toBeVisible();
+    await registry.evaluate((table) => table.scrollIntoView({ block: "start" }));
   }
 }
 
@@ -162,7 +202,7 @@ function monitor(page: Page) {
   return errors;
 }
 
-async function inspect(page: Page, failure: unknown) {
+async function inspect(page: Page, failure: unknown, id?: string) {
   const detail = failure instanceof Error ? failure.message : String(failure);
   if (!process.env.DOC_DEBUG) return detail;
   const debug = await screen(page)
@@ -187,6 +227,7 @@ async function inspect(page: Page, failure: unknown) {
     appendFileSync(
       process.env.DOC_DEBUG,
       JSON.stringify({
+        id,
         url: page.url(),
         detail,
         controls,
@@ -270,7 +311,8 @@ test("учебные иллюстрации и обход справки", async
         token.endsWith("*") ? id.startsWith(token.slice(0, -1)) : id === token,
       );
     const pending = shots.filter(
-      ({ shot }) =>
+      ({ shot, overview }) =>
+        (overview && filter?.includes("overviews")) ||
         matches(shot.id) || (shot.mobile && matches(shot.id + "-m")),
     );
     expect(pending.length, "Фильтр не нашёл ни одного кадра").toBeGreaterThan(
@@ -297,7 +339,7 @@ test("учебные иллюстрации и обход справки", async
 
     for (const { topic, scenario, shot, step, overview } of pending) {
       for (const id of [shot.id, ...(shot.mobile ? [shot.id + "-m"] : [])]) {
-        if (!matches(id)) continue;
+        if (!matches(id) && !(overview && filter?.includes("overviews"))) continue;
         try {
           if (usedScreen) {
             if (new URL(page.url()).origin === origin) {
@@ -323,6 +365,10 @@ test("учебные иллюстрации и обход справки", async
           usedScreen = true;
           errors.length = 0;
           await page.setViewportSize(id === shot.id ? desktop : mobile);
+          if (shot.id === "settings-ai-route-result") {
+            await signIn(context, "admin");
+            await page.goto("about:blank");
+          }
           await openPage(page, shot.href ?? topic.href);
           if (
             overview ||
@@ -334,8 +380,12 @@ test("учебные иллюстрации и обход справки", async
           const target = overview
             ? undefined
             : await prepareStep(page, shot, scenario?.steps[(step ?? 1) - 1]);
+          if (overview) {
+            await prepareOverview(page, topic.href);
+            await reviewOverview(page, id);
+          }
           const allowEmpty =
-            !overview && /пустое состояние|нет данных/i.test(shot.target);
+            !overview && /пустое состояние|нет данных|пропуск данных/i.test(shot.target);
           const size = await capture(
             page,
             id,
@@ -348,8 +398,13 @@ test("учебные иллюстрации и обход справки", async
           captured[id] = size;
           console.log(`OK ${id} ${size.w}×${size.h} ${size.bytes} Б`);
         } catch (error) {
-          failures.push(id + " — " + (await inspect(page, error)));
+          failures.push(id + " — " + (await inspect(page, error, id)));
           console.warn(failures.at(-1));
+        } finally {
+          if (shot.id === "settings-ai-route-result") {
+            await signIn(context);
+            await page.goto("about:blank");
+          }
         }
       }
     }
@@ -421,8 +476,11 @@ if (process.env.DOC_MODE === "check") {
     await signIn(context);
     await openPage(page, "/home");
     await expect(
-      screen(page).locator(".ai-anomaly-item").first(),
-    ).toContainText("Арахис без замечаний");
+      screen(page)
+        .locator(".ai-anomaly-item")
+        .filter({ hasText: "Арахис с морской солью" })
+        .filter({ hasText: /Продажи WB выросли до 48/ }),
+    ).toBeVisible();
     const forecast = screen(page)
       .getByText(/Выручка месяца [^;]+₽/)
       .first();

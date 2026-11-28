@@ -468,7 +468,7 @@ function SupplyView({
             ]
           : []),
         product,
-        { ...col("available", t.tableStock), size: 72 },
+        { ...col("stock", t.tableStock), id: "available", size: 72 },
         {
           id: "lost_revenue",
           header: finance ? ms1.lost : ms1.lostUnits,

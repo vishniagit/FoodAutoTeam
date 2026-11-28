@@ -22,7 +22,8 @@ TENANT = 'ms8'
 ACTOR = {'id': 'local:ms8-head', 'tenant_id': TENANT, 'roles': ['head'], 'demo': False}
 
 
-def seed(db, count=5, *, fix1=False):
+def seed(db, count=5, *, fix1=False, catalog_examples=None):
+    catalog_examples = catalog_examples or {}
     window = period_for(db, ACTOR, 28)
     yesterday = window.until
     today = yesterday + timedelta(days=1)
@@ -63,19 +64,21 @@ def seed(db, count=5, *, fix1=False):
     profiles.extend((f'bulk-{i}', f'Проверочный товар {i}', 'wb', str(i + 7)) for i in range(count - len(profiles)))
     wb_cards = []
     for id, name, provider, external in profiles:
+        code, name = catalog_examples.get(id, (id.upper(), name))
         bad = id == 'issues'
-        db.add(SKU(id=id, tenant_id=TENANT, code=id.upper(), name=name, category='Снеки',
+        db.add(SKU(id=id, tenant_id=TENANT, code=code, name=name, category='Снеки',
                    stock=0 if fix1 and id == 'no-ads' else 25, price=500,
                    cost=0 if id == 'no-cost' else 100, status='active'))
         db.add(Offer(id=f'{id}-offer', tenant_id=TENANT, account_id=provider, sku_id=id, external_sku=external,
                      product_id=external if provider == 'ozon' else None,
-                     article=id.upper(), unit_factor=1, confirmed_by='fixture'))
+                     article=code, unit_factor=1, confirmed_by='fixture'))
         db.add(PriceEconomicsPolicy(tenant_id=TENANT, sku_id=id, system=provider, enabled=True, fees_pct=15,
                                     ad_pct=5, logistics_per_unit=20, fee_source_ref='fixture', ad_source_ref='fixture',
                                     logistics_source_ref='fixture', cost_source_ref='fixture', effective_from=previous_start))
         if provider == 'wb':
             wb_cards.append({
-                'nmID': int(external), 'vendorCode': id, 'subjectName': 'Орехи', 'title': 'Арахис',
+                'nmID': int(external), 'vendorCode': code if id in catalog_examples else id,
+                'subjectName': 'Орехи', 'title': name if id in catalog_examples else 'Арахис',
                 'description': '' if bad else 'Арахис ' * 170,
                 'photos': [] if bad else [{'big': '/icon-192.png'}] * 5, 'video': '' if bad else 'video',
                 'dimensions': {'isValid': not bad},
@@ -148,7 +151,7 @@ def seed(db, count=5, *, fix1=False):
                            title='Арахис', description='Описание состава', facts={} if bad else {'Состав': 'Арахис'}))
     job('wb', wb_cards)
     job('ozon', [
-        {'sku': 4, 'id': 44, 'name': 'Карточка только Ozon', 'images': ['/icon-192.png']},
+        {'sku': 4, 'id': 44, 'name': catalog_examples.get('ozon-only', ('', 'Карточка только Ozon'))[1], 'images': ['/icon-192.png']},
         {'id': 44, 'attributes': [{'id': 4191, 'values': [{'value': 'Описание' * 200}]}],
          'height': 3, 'width': 12, 'depth': 8, 'weight': 90},
         {'sku': 4, 'rating': 55, 'groups': []},

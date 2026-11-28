@@ -4,7 +4,7 @@
  */
 export const shotTargets: Readonly<Record<string, readonly string[]>> = {
   "home-overview-day-focus": ["Сверить поставку арахиса"],
-  "products-registry-attention": [">Требует внимания", "Арахис с замечаниями"],
+  "products-registry-attention": [">Требует внимания", "Арахис печёный с паприкой"],
   "products-audit-audit": [">Только с ошибками", "~Арахис"],
   "products-matrix-matrix-export": ["Скачать матрицу"],
   "products-documents-document": ["Действует до"],
@@ -256,7 +256,7 @@ export const shotTargets: Readonly<Record<string, readonly string[]>> = {
   "finance-calculations-calculations": ["~Источник"],
   "finance-calculations-calculations-scenario": [">Рассчитать", "~Результат"],
   "finance-source-source-missing": [">~Составляющие", "~Источник"],
-  "supply-replenishment-breakdown": [">~Арахис без рекламы", "~Продажи / день"],
+  "supply-replenishment-breakdown": [">~Арахис медовой обжарки", "~Продажи / день"],
   "supply-replenishment-quantity": [">Заказать", "Количество, шт.", "!"],
   "supply-replenishment-confirm": [
     ">Заказать",
@@ -264,7 +264,7 @@ export const shotTargets: Readonly<Record<string, readonly string[]>> = {
     "Создать заказы",
     "!",
   ],
-  "supply-replenishment-first-gap": [">~Арахис без рекламы", "~Дефицит"],
+  "supply-replenishment-first-gap": [">~Арахис медовой обжарки", "~Дефицит"],
   "supply-stock-breakdown": [">~Почему так · Доступно", "!"],
   "supply-warehouse-unmatched": [
     "Поиск по артикулу или названию",
@@ -276,8 +276,8 @@ export const shotTargets: Readonly<Record<string, readonly string[]>> = {
     "~Остатки на площадках",
     "~Продажи со склада площадки",
   ],
-  "supply-stuck-row": ["~OZON-ONLY", "Что делать"],
-  "supply-stuck-turnover-check": ["~OZON-ONLY", "Деньги в остатке"],
+  "supply-stuck-row": ["~TO-154", "Что делать"],
+  "supply-stuck-turnover-check": ["~TO-154", "Деньги в остатке"],
   "supply-turnover-explain": [">~Почему так · Деньги в остатке", "!"],
   "supply-turnover-filter": [
     "Залежавшиеся: дней запаса",
@@ -285,7 +285,7 @@ export const shotTargets: Readonly<Record<string, readonly string[]>> = {
   ],
   "supply-orders-receipt-form": [">Принять", "Фактически принято, шт.=36", "!"],
   "supply-orders-receipt-result": [
-    ">~Арахис без замечаний",
+    ">~Арахис с морской солью",
     "Приёмки и партии",
   ],
   "supply-suppliers-profile": [">~Северные зёрна", "~Профиль"],

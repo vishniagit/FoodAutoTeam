@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from hashlib import sha256
 import os
+import json
 from pathlib import Path
 from random import Random
 from uuid import NAMESPACE_URL, uuid5
@@ -62,7 +63,7 @@ from PIL import Image, ImageDraw, ImageFont
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
-from apps.api.ai_table_models import AICellRun, AITable, AITableColumn, AITableRow, AITableView
+from apps.api.ai_table_models import AICellRun, AITable, AITableCellHistory, AITableColumn, AITableRow, AITableView
 from apps.api.autopilot_models import AutopilotPolicy
 from apps.api.calculation_models import ProductCostVersion
 from apps.api.catalog_matrix_models import SKUCodeAlias
@@ -75,9 +76,9 @@ from apps.api.knowledge_models import KnowledgeDocument, KnowledgeVersion
 from apps.api.local_account_models import LocalAccount
 from apps.api.main import app
 from apps.api.marketplace_analytics_models import MarketplaceStockDay
-from apps.api.marketplace_work_models import MarketplaceAccount, MarketplaceFact, MarketplaceJob, MarketplaceOffer, MarketplaceStream
+from apps.api.marketplace_work_models import MarketplaceAccount, MarketplaceFact, MarketplaceJob, MarketplaceOffer, MarketplaceSnapshot, MarketplaceStream
 from apps.api.models import SKU, Audit, Notification, Task, TaskApproval, now
-from apps.api.opex_models import CashAccount, CashMonthlyPlan, OpexEntry
+from apps.api.opex_models import CashAccount, CashCategory, CashMonthlyPlan, CashPayrollGrant, CashRule, OpexEntry
 from apps.api.platform_models import PlatformUserPrefs
 from apps.api.pnl_models import PnlBudgetLine, PnlManualLine, PnlMonth, PnlRevision
 from apps.api.report_models import BITS, Dashboard, FactSKUDay, SavedReport
@@ -89,7 +90,7 @@ from apps.api.services.site_api import SiteError
 from apps.api.services.site_credentials import PublicSiteState
 from apps.api.site_models import ApiClient, ApiClientUsage, ProductTag, ProductTagAssignment, SiteCategory, SiteHiddenReview, SiteProduct, SiteProductCategory, SiteProfile
 from apps.api.warehouse_stock_models import OnecStockSettings, WarehouseStockRow, WarehouseStockSnapshot
-from apps.api.workspace_models import BrandPreset, BundleComponent, ContentCard, DesignAsset, DesignProject, Employee, Idea, ImportBatch, PurchaseOrder, QualityDocument, Receipt, Supplier
+from apps.api.workspace_models import BrandPreset, BundleComponent, ContentCard, DesignAsset, DesignProject, Employee, Idea, ImportBatch, OutboxEvent, PurchaseOrder, QualityDocument, Receipt, SalesDay, Supplier
 from apps.api.workspace_v2_models import WorkspaceProcess, WorkspaceProductDetail, WorkspaceReplyTemplate
 from tests.ms8_fixture import TENANT, seed as seed_analytics
 
@@ -97,6 +98,16 @@ HEAD = "local:doc-head"
 PASSWORD = "doc-local-fixture-only"
 BRAND = "Тихий овёс"
 PROVIDERS = {"wb": "WB", "ozon": "Ozon", "ym": "Яндекс Маркет"}
+CATALOG_EXAMPLES = {
+    "issues": ("TO-151", "Арахис печёный с паприкой", 28),
+    "clean": ("TO-152", "Арахис с морской солью", 340),
+    "no-ads": ("TO-153", "Арахис медовой обжарки", 8),
+    "ozon-only": ("TO-154", "Арахис с чёрным перцем", 274),
+    "no-cost": ("TO-155", "Арахис в кунжуте", 96),
+    "ym-only": ("TO-156", "Арахис с душистыми травами", 121),
+}
+SINGLE_CHANNEL = {"ozon-only": "ozon", "ym-only": "ym"}
+LOW_STOCK = {"issues", "no-ads", "bulk-13", "bulk-16", "bulk-20"}
 STAFF = (
     ("head", "head", "Марина Соколова"),
     ("manager", "marketplace_manager", "Денис Крылов"),
@@ -104,6 +115,7 @@ STAFF = (
     ("buyer", "buyer", "Илья Рощин"),
     ("finance", "finance", "Вера Белова"),
     ("logistics", "logistician", "Кирилл Морозов"),
+    ("admin", "admin", "Олег Савельев"),
 )
 TASTES = (
     ("Батончики", ("какао и фундук", "смородина", "финик и миндаль", "яблоко и корица", "кокос", "вишня", "черника")),
@@ -144,6 +156,8 @@ def product_art(index, label):
 
 
 def seed_catalog(db):
+    for identity, (_, _, stock) in CATALOG_EXAMPLES.items():
+        db.get(SKU, identity).stock = stock
     profiles = [(category, taste) for category, tastes in TASTES for taste in tastes]
     extra = list(db.scalars(select(SKU).where(SKU.id.like("bulk-%")).order_by(SKU.id)))
     for index, product in enumerate(extra):
@@ -155,6 +169,8 @@ def seed_catalog(db):
         product.cost = 76 + (index * 17) % 193
         product.status = "draft" if index in (0, 8) else "archived" if index == 4 else "active"
         product.stock = 0 if index in (4, 8, 13, 25) else 18 + (index * 13) % 450
+        if product.id in LOW_STOCK:
+            product.stock = 12 + index % 4 * 6
     for identity, code, name, status in [
         ("doc-bundle", "TO-START", "Набор «Знакомство»", "active"),
         ("doc-bundle-mix", "TO-TRAIL", "Набор «В поход»", "active"),
@@ -191,14 +207,16 @@ def seed_catalog(db):
         else:
             detail.photo_url = photos[product.id]
         existing = offers.get(product.id)
-        product.channels = list(PROVIDERS.values()) if product.status == "active" else [PROVIDERS["wb"]]
+        channels = (
+            (SINGLE_CHANNEL[product.id],) if product.id in SINGLE_CHANNEL else
+            tuple(PROVIDERS) if product.status == "active" else ("wb",)
+        )
+        product.channels = [PROVIDERS[provider] for provider in channels]
         if existing:
             existing.name = product.name
             existing.article = product.code
-        for p, label in PROVIDERS.items():
+        for p in channels:
             if existing and existing.account_id == p:
-                continue
-            if p != "wb" and product.status != "active":
                 continue
             external = str(1000 + index)
             db.add(row(MarketplaceOffer, id=f"doc-{product.id}-{p}", account_id=p, sku_id=product.id,
@@ -227,6 +245,12 @@ def seed_catalog(db):
     db.add(row(ImportBatch, stream="catalog:xlsx-staging", source_key="doc-collection-2026",
                payload_hash="fixture", payload={"result": {"created": 30, "updated": 10}},
                row_count=40, created_at=AT-timedelta(days=5)))
+    from apps.api.stream_models import StreamDefinition
+    db.add(row(StreamDefinition, id="doc-local-catalog", template_key="local.catalog", account_scope="local",
+               name="Каталог · ручная сверка", import_stream="catalog:csv"))
+    db.add(row(ImportBatch, stream="catalog:csv", source_key="Осенняя линейка · 2026",
+               payload_hash="doc-autumn-catalog", payload={"result": {"created": 12, "updated": 6}},
+               row_count=18, created_at=AT-timedelta(days=5)))
     db.flush()
     return products, photos
 
@@ -244,6 +268,8 @@ def seed_trade(db, products):
     by_id = {product.id: product for product in products}
     finance_totals = {}
     stocks = {(stock.account_id, stock.offer_key, stock.day) for stock in db.scalars(select(MarketplaceStockDay))}
+    for fact in list(db.scalars(select(MarketplaceFact).where(MarketplaceFact.kind == "stocks"))):
+        db.delete(fact)
     for fact in db.scalars(select(MarketplaceFact).where(MarketplaceFact.kind == "sales", MarketplaceFact.amount.is_(None))):
         fact.amount = fact.quantity * 185
     end = TODAY-timedelta(days=1)
@@ -257,10 +283,12 @@ def seed_trade(db, products):
     for number, offer in enumerate(offers):
         p, external = offer.account_id, offer.external_sku
         product = by_id[offer.sku_id]
-        price, cost = int(product.price), int(product.cost)
+        list_price, cost = int(product.price), int(product.cost)
         for offset in range(150, 0, -1):
             day = TODAY - timedelta(days=offset)
-            out = product.id in ("issues", "no-ads", "bulk-13") and offset < 8
+            price = (list_price + (0, 45, -35, 60)[min(3, (offset-1)//28)]
+                     if product.id == "clean" and p == "wb" else list_price)
+            out = product.id in ("issues", "no-ads", "bulk-13") and offset < 4
             units = 0 if out or product.status in ("archived", "draft") else rng.randrange(1, 10)
             if offset <= 2:
                 units //= 3
@@ -275,35 +303,78 @@ def seed_trade(db, products):
             returns = int(units >= 4 and (number+offset) % 13 == 0)
             orders = units + rng.randrange(0, 4) if units else 0
             revenue = price * (units - returns)
-            ads = units * 11 if (number + offset // 7) % 3 == 0 else 0
+            ads = units * 11 if product.id != "no-ads" and (number + offset // 7) % 3 == 0 else 0
             mask = sum(BITS.values()) if offset >= 3 else sum(BITS[key] for key in ("orders", "orders_units", "units", "revenue_operational"))
             row_metrics = dict(orders=orders, orders_units=orders, units=units, returns=returns, returns_amount=returns*price,
                                revenue=revenue, revenue_operational=revenue, commission=revenue*13//100,
                                logistics=units*35, storage=4, acquiring=revenue//50, ads=ads, other_mp_costs=0,
-                               cogs=(units-returns)*cost, profit_known=revenue*85//100 - units*35 - ads - (units-returns)*cost)
+                               cogs=(units-returns)*cost if cost else None,
+                               profit_known=revenue*85//100 - units*35 - ads - (units-returns)*cost if cost else None)
+            if not cost:
+                mask &= ~(BITS["cogs"] | BITS["profit_known"])
             db.add(row(FactSKUDay, account_id=p, provider=p, day=day, sku_id=product.id, offer=external,
                        grain="offer", complete_mask=mask, seller_units=units, seller_amount=revenue,
                        buyer_amount=revenue, **row_metrics))
             finance_totals[p, day] = finance_totals.get((p, day), 0) + revenue
-            if number % 4 == 0 or offset <= 14:
+            if offset <= 45 or product.id == "clean" and p == "wb":
+                historical_stock = max(4, product.stock // 3) if not out and product.status == "active" else 0
+                db.add(row(SalesDay, sku_id=product.id, channel=p,
+                           account=p, day=day, units=units,
+                           stock=historical_stock, revenue=revenue, ad_spend=ads))
                 key = f"doc-{external}-{day}"
                 warehouse = ("Коледино", "Казань", "Екатеринбург", "Ростов-на-Дону")[(offset+number) % 4]
                 add_fact(db, p, "orders", key, external, day, "ordered", quantity=orders, warehouse=warehouse,
-                         raw={"regionName": warehouse, "cluster_to": warehouse})
+                         raw={"regionName": warehouse, "cluster_to": warehouse,
+                              "countryName": "Россия", "oblastOkrugName": "Центральный федеральный округ"})
                 if units:
                     add_fact(db, p, "sales", key, external, day, "sale", quantity=units, warehouse=warehouse, amount=price*units,
-                             raw={"priceWithDisc": price, "finishedPrice": price-20, "forPay": price*units*85//100, "regionName": warehouse})
+                             raw={"priceWithDisc": price, "finishedPrice": price-20-(offset//7)%3*25,
+                                  "forPay": price*units*85//100, "regionName": warehouse,
+                                  "countryName": "Россия", "oblastOkrugName": "Центральный федеральный округ",
+                                  "warehouseName": warehouse, "warehouseType": "Склад WB" if p == "wb" else ""})
                 if returns:
                     add_fact(db, p, "sales", key+"-return", external, day, "return", quantity=returns, amount=returns*price)
                 if offset <= 14 and (number % 3 == 0 or product.id == "no-ads") and (p, external, day) not in stocks:
                     db.add(row(MarketplaceStockDay, account_id=p, provider=p, sku_id=product.id, offer_key=external,
                                day=day, stock_end=0 if out else product.stock, in_stock=not out and product.stock > 0))
-        add_fact(db, p, "stocks", f"doc-stock-{external}", external, TODAY-timedelta(days=1), "quantity",
-                 quantity=0 if product.id in ("issues", "bulk-13", "no-ads") else product.stock, warehouse="Коледино")
+            if offset >= 3 and units and p in ("wb", "ozon"):
+                turnover = units * price
+                commission = turnover * 13 // 100
+                delivery = units * 35
+                if p == "wb":
+                    raw = {"nmId": int(external), "docTypeName": "Продажа", "sellerOperName": "Продажа",
+                           "quantity": units, "retailPriceWithDisc": price, "forPay": turnover-commission,
+                           "acquiringFee": turnover//50, "deliveryService": delivery, "paidStorage": 4,
+                           "deduction": ads, "bonusTypeName": "Продвижение"}
+                else:
+                    raw = {"total_amount": {"amount": turnover-commission-delivery}, "posting": {"products": [{
+                        "sku": int(external), "quantity": units,
+                        "commission": {"sale_amount": {"amount": turnover}, "sale_commission": {"amount": -commission}},
+                        "delivery": {"services": [{"type_id": 67, "accrued": {"amount": -delivery}}]},
+                    }]}}
+                add_fact(db, p, "finance", f"doc-accrual-{external}-{day}", external, day, "sale",
+                         amount=turnover, quantity=units, raw=raw)
+        available = (0 if product.id in ("issues", "bulk-13", "no-ads") else
+                     4 + number % 14 if product.id in LOW_STOCK else
+                     min(420, product.stock + number % 35))
+        warehouses = {
+            "wb": ("Коледино", "Электросталь"),
+            "ozon": ("Казань", "Екатеринбург"),
+            "ym": ("Ростов-на-Дону", "Софьино"),
+        }
+        for index, warehouse in enumerate(warehouses[p]):
+            quantity = available // 3 if index else available - available // 3
+            category = "available_stock_count" if p == "ozon" else "quantity"
+            add_fact(db, p, "stocks", f"doc-stock-{external}-{index}", external, end, category,
+                     quantity=quantity, warehouse=warehouse,
+                     raw={"cluster_name": warehouse, "warehouse_name": warehouse,
+                          "ads_cluster": (1 + number % 5) / (index + 1),
+                          "transit_stock_count": 24 if number % 9 == 0 and index == 0 else 0,
+                          "turnover_grade_cluster": "DEFICIT" if product.id in LOW_STOCK else "ACTUAL"})
         for offset in (1, 7, 14, 21, 28):
             day = TODAY-timedelta(days=offset)
-            add_fact(db, p, "prices", f"doc-{external}-{day}", external, day, "prices", amount=price-offset%3*15,
-                     raw={"sizes": [{"price": price}], "discount": 5 + offset % 9})
+            add_fact(db, p, "prices", f"doc-{external}-{day}", external, day, "prices", amount=list_price-offset%3*15,
+                     raw={"sizes": [{"price": list_price}], "discount": 5 + offset % 9})
         if p == "wb" and number % 4 == 0:
             for offset in (1, 7, 14, 21, 28):
                 day = TODAY-timedelta(days=offset)
@@ -319,15 +390,17 @@ def seed_trade(db, products):
                     for i in range(30, 0, -1)]
             wb_funnel_days.capture(db, row(MarketplaceJob, id="doc-daily-funnel", account_id="wb", kind="funnel_days",
                 since=TODAY-timedelta(days=30), until=end), [{"product": {"nmId": int(external)}, "history": days}])
-            for offset in (1, 4, 8, 15, 22):
+            for offset in (1, 4, 8, 15, 22) if product.id != "no-ads" else ():
                 add_fact(db, p, "ads", f"doc-{external}-{offset}", external, TODAY-timedelta(days=offset), "42",
                          quantity=14, amount=345, raw={"advertId": 42, "campaign_name": "Гранола — поиск",
                                                        "views": 7600, "clicks": 340, "orders": 14, "sum_price": 3420})
     for (provider, day), revenue in finance_totals.items():
+        # All amounts are attributed to offers. A zero provider row marks loaded fields.
         db.add(row(FactSKUDay, account_id=provider, provider=provider, day=day, offer="", grain="provider",
                    complete_mask=sum(BITS.values()) if (TODAY-day).days >= 3 else
-                   sum(BITS[key] for key in ("orders", "orders_units", "units", "revenue_operational"))))
-        if (TODAY-day).days >= 3:
+                   sum(BITS[key] for key in ("orders", "orders_units", "units", "revenue_operational")),
+                   **dict.fromkeys(BITS, 0)))
+        if provider == "ym" and (TODAY-day).days >= 3:
             add_fact(db, provider, "finance", f"doc-fin-{day}", "", day, "sale", amount=revenue,
                      raw={"docTypeName": "Продажа", "sellerOperName": "Продажа", "quantity": 1,
                           "retailPriceWithDisc": revenue, "forPay": revenue*85//100,
@@ -335,7 +408,19 @@ def seed_trade(db, products):
                           "posting": {"products": [{"sku": 4, "quantity": 1,
                           "commission": {"sale_amount": {"amount": revenue}, "sale_commission": {"amount": -(revenue*15//100)}}}]}})
     for p in PROVIDERS:
-        for kind in ("orders", "finance", "stocks"):
+        channel_offers = [offer for offer in offers if offer.account_id == p]
+        for offset in range(2, 94):
+            stock_rows = []
+            for offer in channel_offers:
+                product = by_id[offer.sku_id]
+                quantity = min(420, product.stock + (offset * 7) % 31) if product.stock else 0
+                if product.id == "bulk-3" and offset > 30 and offset % 32 in (0, 1, 2):
+                    quantity = 0
+                stock_rows.append({"kind": "stocks", "sku": offer.external_sku, "quantity": quantity})
+            db.add(row(MarketplaceSnapshot, account_id=p, kind="stocks",
+                       job_id=f"doc-stock-capture-{p}-{offset}", captured_at=AT-timedelta(days=offset),
+                       payload={"rows": stock_rows}))
+        for kind in ("orders", "sales", "finance", "stocks"):
             db.add(row(MarketplaceJob, id=f"doc-source-{p}-{kind}", account_id=p, stream_id=f"doc-finished-{p}-{kind}",
                        kind=kind, status="done", since=TODAY-timedelta(days=150),
                        until=TODAY-timedelta(days=3 if kind == "finance" else 1), next_attempt_at=AT))
@@ -361,6 +446,8 @@ def seed_trade(db, products):
         for i, d in enumerate(TODAY-timedelta(days=8+n*4) for n in range(3))]])
     add_fact(db, "wb", "reviews", "doc-unanswered-review", "1", TODAY-timedelta(days=1), "review",
              quantity=3, raw={"text": "После перевозки шов пачки разошёлся.", "state": "none"})
+    add_fact(db, "wb", "questions", "doc-unanswered-question", "2", TODAY-timedelta(days=1), "waiting",
+             raw={"text": "Сколько пачек арахиса в коробке?", "state": "none"})
     for i, offer in enumerate(offers[:9]):
         for kind in ("reviews", "questions"):
             answered = i % 2 == 0
@@ -413,6 +500,7 @@ def seed_streams(db):
 
 def seed_people(db):
     from apps.api.automation_models import Automation, AutomationRun, CompanyTaskType
+    from apps.api.custom_models import CustomField
 
     db.add(row(CompanyTaskType, code="doc_warehousing", name="Сверка поставки", role="logistician",
                priority="high", due_days=2, checklist=["Сверить накладную", "Проверить упаковку"],
@@ -423,6 +511,8 @@ def seed_people(db):
                run_count=3, last_run_at=AT-timedelta(hours=1), created_by=HEAD))
     db.add(row(AutomationRun, automation_id="doc-automation", event_key="task:doc-task-0", status="done",
                detail={"notified": ["head"]}))
+    db.add(row(OutboxEvent, event_type="task.created", payload={"id": "doc-task-0", "priority": "high"},
+               processed_at=AT-timedelta(hours=2)))
     digest = hash_password(PASSWORD)
     sections = ("shell", "home", "tasks", "products", "sales", "finance", "supply", "new-products",
                 "team", "tables", "reports", "factory", "editor", "feedback", "autopilot", "settings", "insights")
@@ -430,7 +520,7 @@ def seed_people(db):
         identity = "doc-" + slug
         subject = "local:" + identity
         db.add(row(Employee, id=identity, subject=subject, name=name, roles=[role]))
-        if slug in ("head", "manager", "designer"):
+        if slug in ("head", "manager", "designer", "admin"):
             db.add(row(LocalAccount, id=identity, login=identity, roles=[role], password_hash=digest))
             db.add(row(PlatformUserPrefs, subject=subject, prefs={
                 "theme": "light", "reduced_motion": True, "onboarding": {"dismissed": True},
@@ -461,8 +551,9 @@ def seed_people(db):
                steps=[{"key": "label", "title": "Проверить описание", "role": "designer",
                        "days": 2, "result_required": True}], author=HEAD))
     db.flush()
-    processes_v2.launch(db, {"id": HEAD, "tenant_id": TENANT, "roles": ["head"]}, "doc-process",
-                        processes_v2.RunInput(version=1, title="Гранола с черникой", start_on=TODAY))
+    run = processes_v2.launch(db, {"id": HEAD, "tenant_id": TENANT, "roles": ["head"]}, "doc-process",
+                             processes_v2.RunInput(version=1, title="Гранола с черникой", start_on=TODAY))
+    db.get(Task, run.steps[0]["task_id"]).assignee_id = "doc-designer"
     db.add(row(KnowledgeDocument, id="doc-knowledge", code="packing", access_roles=["head", "designer", "marketplace_manager"],
                current_version_id="doc-knowledge-v1", archived=False))
     db.add(row(KnowledgeVersion, id="doc-knowledge-v1", document_id="doc-knowledge", revision=1,
@@ -478,19 +569,35 @@ def seed_people(db):
                    author_label=name, seq=index, text=(
                        "Коллеги, сверим цены и состав до пятницы.",
                        "Цены по трём площадкам проверены.",
-                       "Фото пастилы готовы к проверке.",
+                       "Фото пастилы готовы к проверке. [Сверить поставку арахиса](/tasks/doc-task-0)",
                    )[index-1], request_key=f"doc-chat-{index}", request_hash=f"doc-chat-{index}"))
     db.add(row(Audit, actor=HEAD, action="catalog.view", detail={"sku_id": "doc-bundle", "note": "Учебная проверка матрицы"}))
+    db.add(row(Audit, actor=HEAD, action="role.policy_changed",
+               detail={"code": "marketplace_manager", "label": "Менеджер маркетплейсов",
+                       "operation": "updated", "added": ["reports.read"], "removed": [],
+                       "before": {"grants": [], "denies": []},
+                       "after": {"grants": ["reports.read"], "denies": []}}))
+    db.add(row(CustomField, entity="product", key="pack_storage", label="Температура хранения",
+               type="text", created_by=HEAD))
+    db.add(row(CustomField, entity="task", key="invoice_number", label="Номер накладной",
+               type="text", created_by=HEAD))
+    from apps.api.calendar_models import BusinessCalendar
+    db.add(row(BusinessCalendar, overrides=[
+        {"date": str(TODAY + timedelta(days=3)), "working": False, "reason": "Инвентаризация склада"},
+    ]))
 
 
 def seed_supply(db, products):
+    from apps.api.services import shipment_plans, supplier_sku_conditions
+
+    actor = {"id": HEAD, "tenant_id": TENANT, "roles": ["head"]}
     for index, name in enumerate(("Северные зёрна", "Ягодный берег", "Форма пакета", "Сухой фрукт")):
         db.add(row(Supplier, id=f"doc-supplier-{index}", name=name, country="Россия",
                    language="Русский", status="active", lead_days=5+index*3, moq=24*(index+1), pack_size=12))
-    for index, state in enumerate(("draft", "approved", "sent", "received")):
+    for index, state in enumerate(("draft", "approved", "in_transit", "received")):
         db.add(row(PurchaseOrder, id=f"doc-order-{index}", supplier_id=f"doc-supplier-{index}",
-                   sku_id=("issues", "clean", "bulk-1", "bulk-3")[index], quantity=120+index*60,
-                   unit_cost=93+index*14, expected_on=TODAY+timedelta(days=8-index*3),
+                   sku_id=("bulk-19", "clean", "bulk-1", "bulk-3")[index], quantity=120+index*60,
+                   unit_cost=93+index*14, expected_on=TODAY+timedelta(days=(8, 5, 2, -1)[index]),
                    status=state, note="Фасовка по 12 штук", approved_by=HEAD if index else None))
     for index in (0, 1):
         db.add(row(Receipt, id=f"doc-receipt-{index}", order_id="doc-order-3", received=120, remaining=104 if index else 53, defective=4 if index else 0,
@@ -499,24 +606,54 @@ def seed_supply(db, products):
                    quarantined=bool(index), quarantine_reason="Расхождение веса" if index else ""))
     for offset in (9, 2, 0):
         snapshot = f"doc-stock-{offset}"
-        db.add(row(WarehouseStockSnapshot, id=snapshot, as_of=TODAY-timedelta(days=offset), source="api",
-                   payload_hash=snapshot, row_count=len(products), total=sum(p.stock for p in products), author=HEAD))
-        for i, product in enumerate(products):
-            db.add(row(WarehouseStockRow, snapshot_id=snapshot, warehouse=("Основной", "Резерв")[i % 2],
-                       code=product.code, name=product.name, quantity=product.stock))
+        db.add(row(WarehouseStockSnapshot, id=snapshot, as_of=TODAY-timedelta(days=offset), source="integration",
+                   payload_hash=snapshot, row_count=2*len(products), total=sum(p.stock for p in products), author=HEAD))
+        for product in products:
+            reserve = product.stock // 4
+            for warehouse, quantity in (("Основной", product.stock - reserve), ("Резерв", reserve)):
+                db.add(row(WarehouseStockRow, snapshot_id=snapshot, warehouse=warehouse,
+                           code=product.code, name=product.name, quantity=quantity))
     db.add(row(OnecStockSettings, last_received_at=AT-timedelta(hours=4), warning_hours=24, task_hours=48))
 
 
     from apps.api.cost_models import LotCost
-    from apps.api.shipment_models import ShipmentPlan
-    from apps.api.supplier_sku_models import SupplierSKUCondition
-    from apps.api.workspace_models import InventoryIssue
-    for index, identity in enumerate(("issues", "clean", "bulk-1", "bulk-3")):
-        db.add(row(SupplierSKUCondition, id=f"doc-condition-{index}", sku_id=identity, supplier_id=f"doc-supplier-{index}",
-                   version=1, supplier_version=1, sku_version=1, assignment="primary", state="active",
-                   lead_days=7+index, moq=48, pack_units=12, conditions="Доставка на склад ФФ, аванс 30 %",
-                   source_ref=f"Договор №{101+index}", effective_on=TODAY-timedelta(days=35), head_hash="fixture",
-                   created_at=AT, updated_at=AT))
+    from apps.api.supplier_sku_models import SKUProcurementParameter, SupplierSKUCondition
+    from apps.api.workspace_models import InventoryIssue, Quote
+    supplier_by_sku = {"issues": 0, "clean": 1, "bulk-1": 2, "bulk-3": 3}
+    for index, product in enumerate(products):
+        if product.status != "active" or product.id in ("doc-bundle", "doc-bundle-mix", "no-cost"):
+            continue
+        supplier_number = supplier_by_sku.get(product.id, index % 4)
+        supplier = f"doc-supplier-{supplier_number}"
+        pack = (12, 24, 12, 18)[supplier_number]
+        lead = 5 + supplier_number * 2
+        source = f"Договор №{101+supplier_number}"
+        effective = TODAY - timedelta(days=35)
+        condition = row(SupplierSKUCondition, id=f"doc-condition-{index}", sku_id=product.id, supplier_id=supplier,
+                        version=1, supplier_version=1, sku_version=product.version, assignment="primary", state="active",
+                        lead_days=lead, moq=pack*4, pack_units=pack, conditions="Доставка на склад ФФ, аванс 30 %",
+                        source_ref=source, effective_on=effective, head_hash="",
+                        created_at=AT, updated_at=AT)
+        db.add(condition)
+        supplier_sku_conditions.append(
+            db, actor, condition, "create", str(uuid5(NAMESPACE_URL, condition.id)), "doc",
+            None, {"id": product.id, "name": product.name}, {"id": supplier, "version": 1},
+        )
+        db.add(row(SKUProcurementParameter, sku_id=product.id, supplier_id=supplier,
+                   unit_price=product.cost, production_days=lead-2, delivery_days=2, moq=pack*4,
+                   pack_units=pack, shelf_life_days=180, safety_days=14, source_ref=source, effective_on=effective))
+    for index, supplier in enumerate(("doc-supplier-0", "doc-supplier-1")):
+        db.add(row(Quote, supplier_id=supplier, sku_id="clean", quantity=480, unit_price=96+index*7,
+                   shipping=2400-index*300, duties=0, tax=0, certification=0, currency="RUB",
+                   exchange_rate=1, rate_date=TODAY-timedelta(days=3), source=f"КП № {81+index}"))
+    from apps.api.services import fulfillment
+    from apps.api.warehouse_stock_models import FulfillmentDecision
+    mapping = row(FulfillmentDecision, id="doc-ff-map", kind="article", code="FF-TO-152",
+                  name="Арахис с морской солью, ящик", confidence="high", status="pending",
+                  explanation="Код на коробе совпадает с первой поставкой",
+                  source="Накладная №114", proposal=fulfillment.Proposal(sku_id="clean", factor=12).model_dump(mode="json"))
+    db.add(mapping)
+    fulfillment.record_change(db, actor, mapping, None)
     db.add(row(InventoryIssue, reference="ТО-ВЫД-118", sku_id="bulk-3", quantity=12,
                purpose="Дегустация и проверка упаковки", actor=HEAD,
                allocations=[{"receipt_id": "doc-receipt-0", "lot": "ТО-301",
@@ -524,11 +661,12 @@ def seed_supply(db, products):
     db.add(row(LotCost, receipt_id="doc-receipt-0", effective_on=TODAY-timedelta(days=4),
                base_cost_source="Счёт Северные зёрна", charges=[], basis={}, calculation={},
                unit_cost=110, total_cost=13200, creator=HEAD))
-    db.add(row(ShipmentPlan, id="doc-shipment", sku_id="clean", sku_version=1, version=1, channel="WB",
-               account_label=BRAND, origin_label="Склад ФФ · Основной", destination_label="Коледино",
-               planned_on=TODAY+timedelta(days=5), planned_units=240, sent_units=0, accepted_units=0,
-               accepted_final=False, cancelled=False, source_ref="План №41", source_note="Четыре короба",
-               head_hash="fixture", created_at=AT, updated_at=AT))
+    shipment_plans.save(db, actor, "create", shipment_plans.PlanInput(
+        sku_id="clean", sku_version=db.get(SKU, "clean").version, channel="WB",
+        account_label="WB · " + BRAND, origin_label="Склад ФФ · Основной", destination_label="Коледино",
+        planned_on=TODAY+timedelta(days=5), planned_units=120, source_ref="План №41",
+        source_note="Четыре короба по 30 штук", idempotency_key=uuid5(NAMESPACE_URL, "doc-shipment"),
+    ).model_dump(mode="json"))
 
 def month_before(offset):
     month = TODAY.replace(day=1)
@@ -542,6 +680,13 @@ def seed_money(db):
     from apps.api.unit_sync_models import FFNorm
 
     actor = {"id": HEAD, "tenant_id": TENANT, "roles": ["head"]}
+    db.add(row(CashPayrollGrant, subject_hash=sha256(HEAD.encode()).hexdigest(),
+               source_ref="Распределение доступа учебной компании"))
+    db.add(row(CashCategory, code="packaging_extra", name="Материалы для упаковки",
+               kind="opex", direction="out", pnl_code="opex"))
+    db.add(row(CashCategory, code="packaging_supplies", name="Упаковочные материалы",
+               kind="opex", direction="out", pnl_code="opex"))
+    db.add(row(CashRule, match_text="Форма пакета", category_code="services", kind="opex"))
     periods = [item for item in payouts_v2.overview(db, actor)["items"]
                if item["closed"] and Decimal(item["amount"]) > 3000]
     for i, item in enumerate(periods[:2]):
@@ -572,22 +717,33 @@ def seed_money(db):
                        created_by=HEAD, source_key=f"doc-money-{offset}-{index}"))
             db.add(row(CashMonthlyPlan, period=month, amount=amount+5000, category_code=code, category=category,
                        kind="opex", source_key=f"doc-plan-{offset}-{index}", source={"type": "manual"}, issues=[]))
-    db.add(row(OpexEntry, day=TODAY-timedelta(days=2), period=month_before(0), category="Реклама",
+    db.add(row(OpexEntry, id="doc-ad-expense", day=TODAY-timedelta(days=2), period=month_before(0), category="Реклама",
                category_code="ads", kind="opex", amount=8500, counterparty="Городские завтраки",
                account="main", note="Размещение Telegram", created_by=HEAD))
     from apps.api.expense_models import ExpenseRequest
-    from apps.api.order_payment_models import OrderPaymentPlan, OrderPaymentStage
+    from apps.api.services import order_payments
     month = month_before(0)
     for i, title in enumerate(("Поддержка витрины", "Тара для снека", "Проверка пищевой ценности")):
         amount = 14000 + i*7200
         db.add(row(ExpenseRequest, title=title, counterparty="Форма пакета", amount=amount, pnl_code="opex",
-                   allocations=[{"month": str(month)[:7], "amount": str(amount)}], payment_schedule=[],
+                   status="confirmed" if i == 1 else "draft",
+                   allocations=[{"month": str(month)[:7], "amount": str(amount)}],
+                   payment_schedule=[{"due_on": str(TODAY+timedelta(days=2)), "label": "Аванс", "amount": str(amount)}],
                    source_note="Счёт поставщика", documents=[], created_by=HEAD))
-    db.add(row(OrderPaymentPlan, id="doc-payment", order_id="doc-order-1", order_version=1,
-               order_hash="fixture", head_hash="fixture", version=1, status="draft", total_units=1926000,
-               source_ref="Счёт П-114", source_note="Предоплата за ягоды", created_at=AT, updated_at=AT))
-    db.add(row(OrderPaymentStage, id="doc-payment-advance", plan_id="doc-payment", stage_id="advance", label="Аванс 30 %",
-               due_on=TODAY+timedelta(days=3), amount_units=577800))
+    payment = dict(order_version=1, source_ref="Счёт П-114", source_note="Условия закупки арахиса")
+    order_payments.save(db, actor, "doc-order-1", order_payments.TermsInput(
+        **payment, version=0, idempotency_key=str(uuid5(NAMESPACE_URL, "doc-payment-terms")), stages=[
+            {"stage_id": "advance", "label": "Аванс 30 %", "due_on": TODAY, "amount": "5778.00"},
+            {"stage_id": "balance", "label": "После приёмки", "due_on": TODAY+timedelta(days=5), "amount": "13482.00"},
+        ],
+    ), "terms")
+    order_payments.save(db, actor, "doc-order-1", order_payments.ActionInput(
+        **payment, version=1, idempotency_key=str(uuid5(NAMESPACE_URL, "doc-payment-confirm")),
+    ), "confirm")
+    order_payments.save(db, actor, "doc-order-1", order_payments.PaymentInput(
+        **payment, version=2, idempotency_key=str(uuid5(NAMESPACE_URL, "doc-payment-first")),
+        stage_id="advance", paid_on=TODAY, amount="3000.00",
+    ), "payment")
     db.flush()
     for offset in (0, 1, 2, 3, 6):
         month = month_before(offset)
@@ -620,11 +776,82 @@ def seed_money(db):
                        snapshot=report, fingerprint=pnl.digest(report), created_by=HEAD))
 
 
+def seed_committee(db):
+    from apps.api.ai_job_models import IdeaResearchRun
+    from apps.api.committee_models import CommitteeCase, CommitteeDecision, CommitteeItem, CommitteeMeeting, CommitteePolicy
+    from apps.api.committee_schemas import Policy
+    from apps.api.services import committee_material, committee_meetings
+
+    actor = {"id": HEAD, "tenant_id": TENANT, "roles": ["head"]}
+    policy = Policy(members=[{"employee_id": "doc-head", "chair": True}, {"employee_id": "doc-finance"},
+                             {"employee_id": "doc-manager"}], secretary_id="doc-manager", quorum=3)
+    db.add(row(CommitteePolicy, version=1, settings=policy.model_dump(mode="json"), author=HEAD))
+    source = "https://quiet-oats.example/assortment/prices"
+    for index, (state, days) in enumerate((("scheduled", 3), ("closed", -5)), start=1):
+        idea = db.get(Idea, f"doc-idea-{index}")
+        research = row(IdeaResearchRun, id=f"doc-market-{index}", idea_id=idea.id, idea_version=idea.version,
+                       job_id=f"doc-market-job-{index}", requested_by=HEAD, status="done", finance=True,
+                       snapshot={"title": idea.title},
+                       sources=[{"url": source, "title": "Учебная выборка цен"}],
+                       report={
+                           "summary": "Сравнили фасовки гранолы на полке завтраков.",
+                           "market": {"summary": "На полке преобладают пачки от 250 до 330 г."},
+                           "shelf_price": {"low_rub": 250, "high_rub": 440, "typical_rub": 320, "source_urls": [source]},
+                           "competitors": [{"name": "Гранола ягодная", "marketplace": "wb",
+                                            "price_rub": 310, "weight": "290 г", "source_url": source}],
+                           "economics": {"lines": [{"kind": "raw", "label": "Сырьё", "amount_rub": 103, "basis": "our_data"}]},
+                           "risks": [{"kind": "labeling", "text": "Сверить срок годности на этикетке"}],
+                           "verdict": {"decision": "check", "reason": "Проверить спрос в небольшой партии"},
+                           "opened_pages": [{"url": source, "title": "Учебная выборка цен"}],
+                       }, finished_at=AT-timedelta(days=8))
+        reviews = {
+            "market": {"research_ref": research.id, "expected_version": 1, "request_key": f"doc-market-review-{index}",
+                       "author": HEAD, "recorded_at": AT.isoformat(), "critical_blocker": False,
+                       "conclusion": "Фасовки и цены сопоставимы.", "price_verified": True,
+                       "risks": "Проверить стойкость маркировки", "packaging": "Дой-пак 300 г",
+                       "cannibalization": "", "conflict_disclosure": ""},
+            "finance": {"research_ref": research.id, "expected_version": 1, "request_key": f"doc-finance-review-{index}",
+                        "author": "local:doc-finance", "recorded_at": AT.isoformat(),
+                        "conclusion": "Цена партии подтверждена сметой.", "confirmed": True,
+                        "scenarios": [{"channel": "wb", "scenario": "base", "seller_revenue": "370",
+                                       "purchase": "145", "packaging": "12", "delivery": "25",
+                                       "marketplace_fees": "46", "ads": "17", "returns": "5", "tax": "10",
+                                       "fixed_cost": "3500", "basis": "Смета закупки №83"}]},
+        }
+        case = row(CommitteeCase, id=f"doc-committee-{index}", idea_id=idea.id, idea_version=idea.version,
+                   state="scheduled" if state == "scheduled" else "decided", owner_id=HEAD,
+                   research_ref=research.id, reviews=reviews, filter_result="pass",
+                   admitted_at=AT-timedelta(days=8))
+        start = AT+timedelta(days=days)
+        meeting = row(CommitteeMeeting, id=f"doc-meeting-{index}", state=state, starts_at=start,
+                      ends_at=start+timedelta(hours=1), timezone="Europe/Moscow", extraordinary=False,
+                      chair_subject=HEAD, secretary_subject="local:doc-manager", policy_version=1,
+                      policy_snapshot=policy.model_dump(mode="json"))
+        db.add_all([research, case, meeting])
+        db.flush()
+        snapshot = committee_material.build(db, idea, case, research)
+        case.snapshot_id = snapshot.id
+        item = row(CommitteeItem, id=f"doc-agenda-{index}", meeting_id=meeting.id, case_id=case.id,
+                   snapshot_id=snapshot.id, position=1, round_no=1,
+                   state="scheduled" if state == "scheduled" else "decided")
+        db.add(item)
+        db.flush()
+        if state == "closed":
+            db.add(row(CommitteeDecision, item_id=item.id, case_id=case.id, snapshot_id=snapshot.id,
+                       outcome="rework", reason="Согласовать маркировку до запуска серии.", author=HEAD,
+                       idea_version_before=idea.version, idea_version_after=idea.version,
+                       result={"system_reason": None, "quorum": {"met": True, "counted": 3, "minimum": 3,
+                               "head_present": True, "finance_present": True, "counts": {"rework": 3}},
+                               "score": 62, "recommendation": "rework"}))
+            db.flush()
+            committee_meetings.save_protocol(db, actor, meeting)
+
+
 def seed_content(db, products, photos):
     from apps.api.autopilot_models import AutopilotAction
     from apps.api.ai_job_models import AIJob
     from apps.api.mp_action_models import MPAction, MPAttribute, MPCategory
-    from apps.api.marketing_models import MarketingCreator, MarketingPlacement, MarketingPlacementItem, ShortLink, ShortLinkDay
+    from apps.api.marketing_models import MarketingCreator, MarketingExpenseLink, MarketingPlacement, MarketingPlacementItem, ShortLink, ShortLinkDay
     from apps.api.services import block_ai
     from apps.api.workspace_v2_models import WorkspaceSignalRule
 
@@ -684,18 +911,24 @@ def seed_content(db, products, photos):
         db.flush()
         for position, (key, title, kind) in enumerate((
             ("sku", "Товар", "text"), ("value", "Стоимость, ₽", "money"), ("summary", "Вывод", "ai"),
+            ("date", "Дата закупки", "date"),
         )):
             db.add(row(AITableColumn, id=f"{table_id}-column-{key}", table_id=table_id, key=key, title=title, type=kind, position=position,
                        config={"prompt": "Сформулируй вывод по полю sku"} if kind == "ai" else {}))
         db.add(row(AITableView, table_id=table_id, name="Рабочая сетка", kind="grid"))
         for position, product in enumerate(products[3:11]):
             db.add(row(AITableRow, id=f"{table_id}-row-{position}", table_id=table_id, position=position, created_by=owner, updated_by=owner,
-                       cells={"sku": product.name, "value": int(product.cost)*100, "summary": "Расчёт проверен. Цена упаковки стабильна."}))
+                       cells={"sku": product.name, "value": int(product.cost)*100,
+                              "date": str(TODAY-timedelta(days=position+1)),
+                              "summary": "Расчёт проверен. Цена упаковки стабильна."}))
     db.flush()
     db.add(row(AICellRun, table_id="doc-table-0", row_id="doc-table-0-row-0",
                column_id="doc-table-0-column-summary", batch_id="doc-teaching-ai", requested_by=HEAD,
                status="done", output={"value": "Проверьте цену с новой упаковкой.", "confidence": 0.92},
                prompt_hash="doc-fixture", snapshot={}, finished_at=AT))
+    db.add(row(AITableCellHistory, table_id="doc-table-0", row_id="doc-table-0-row-0",
+               column_key="value", actor=HEAD, before={"value": 18400}, after={"value": 19200},
+               row_version=2, created_at=AT-timedelta(hours=3)))
     query = {"source": "system", "metrics": ["revenue_operational", "units"], "dimensions": ["provider"],
              "period": {"relative": "last_30_days", "since": str(TODAY-timedelta(days=30)), "until": str(TODAY-timedelta(days=1))}}
     db.add(row(SavedReport, id="doc-sales-report", name="Продажи по площадкам", owner=HEAD, query=query))
@@ -709,7 +942,6 @@ def seed_content(db, products, photos):
         db.add(row(Idea, id=f"doc-idea-{i}", title=name, concept="Перекус из цельного овса и фруктов",
                    price=360+i*30, cost=140+i*12, fees_pct=15, min_margin_pct=18,
                    components={}, status=stage, category="Снеки", audience="Покупатели офисных перекусов"))
-    from apps.api.committee_models import CommitteeCase, CommitteeMeeting
     from apps.api.discovery_models import DevelopmentDossier
     from apps.api.sample_models import SupplierSample
     from apps.api.services.development import STAGES
@@ -725,10 +957,7 @@ def seed_content(db, products, photos):
                    due_on=TODAY+timedelta(days=5-index), criteria=["Вес пачки 300 г", "Герметичная упаковка"],
                    note="Образец новой рецептуры", status=status))
     db.flush()
-    db.add(row(CommitteeCase, id="doc-committee", idea_id="doc-idea-0", idea_version=1, state="draft", owner_id=HEAD,
-               due_at=AT+timedelta(days=4)))
-    db.add(row(CommitteeMeeting, starts_at=AT+timedelta(days=4), ends_at=AT+timedelta(days=4, hours=1),
-               timezone="Europe/Moscow", extraordinary=False, chair_subject=HEAD, secretary_subject="local:doc-manager"))
+    seed_committee(db)
     db.add(row(BrandPreset, id="doc-brand", name=BRAND, background="#f5eee0", accent="#7d9267", text_color="#2e302a", font="Inter"))
     for index, product in enumerate(products[3:7]):
         photo = work / "products" / Path(photos[product.id]).name
@@ -743,6 +972,17 @@ def seed_content(db, products, photos):
         db.add(row(ContentCard, sku_id=product.id, channel="WB", title=product.name,
                    description=f"Полезный перекус «{BRAND}» в индивидуальной упаковке.",
                    facts={"Состав": "Цельный овёс, ягоды", "Вес": "45 г"}, status="draft"))
+    package_art = (work / "products" / Path(photos["clean"]).name).read_bytes()
+    db.add(row(DesignAsset, id="doc-package", sku_id="clean", name="Этикетка · морская соль",
+               kind="result", rights="Иллюстрация учебной компании", data=package_art,
+               width=480, height=480, sha256=sha256(package_art).hexdigest(), creator="local:doc-designer"))
+    db.add(row(DesignProject, id="doc-package-project", sku_id="clean", preset_id="doc-brand",
+               source_asset_id="doc-package", result_asset_id="doc-package",
+               title="Этикетка · морская соль",
+               brief='AI упаковка · запуск учебной серии\nПараметры макета: {"deliverable":"mockup","width_mm":120,"height_mm":200}\nДой-пак, морская соль, 150 г',
+               settings={"history": [{"version": 2, "action": "approve", "actor": HEAD,
+                                      "at": AT.isoformat(), "comment": "Реквизиты и маркировка сверены"}]},
+               status="approved", approved_by=HEAD, version=2))
     for i, (name, platform) in enumerate((("Городские завтраки", "telegram"), ("Овсяная полка", "vk"), ("Еда в дорогу", "youtube"))):
         db.add(row(MarketingCreator, id=f"doc-creator-{i}", name=name, platform=platform, audience=12400+i*4100))
         db.flush()
@@ -753,6 +993,11 @@ def seed_content(db, products, photos):
         db.flush()
         db.add(MarketingPlacementItem(placement_id=f"doc-placement-{i}", sku_id="doc-bundle", providers=["wb", "ozon"]))
     db.flush()
+    db.add(MarketingExpenseLink(opex_entry_id="doc-ad-expense", placement_id="doc-placement-0",
+                                amount_share=8500, matched_by="manual", created_by=HEAD))
+    db.add(row(MarketingPlacement, id="doc-placement-imported", creator_id="doc-creator-0",
+               title="Обзор овсяных снеков", format="post", planned_on=TODAY-timedelta(days=2),
+               status="planned", planned_cost=8500, source_expense_id="doc-ad-expense", created_by=HEAD))
     link = row(ShortLink, id="doc-link", code="oatbox26", sku_id="issues", provider="wb",
                external_sku="1", placement_id="doc-placement-0", target_url="https://www.wildberries.ru/catalog/1/detail.aspx",
                label="Гранола в Telegram", auto=False, active=True, created_by=HEAD)
@@ -767,8 +1012,10 @@ def seed_content(db, products, photos):
     ))
     db.add(row(AIJob, id="doc-job-explain", task_code="block_explain", subject_type="block", subject_id=context["id"],
                requested_by=HEAD, roles=["head"], idempotency_key="doc-job-explain", status="done",
-               finished_at=AT-timedelta(minutes=25), result={"summary": "Рост по трём площадкам обеспечили вкусы с ягодами.",
-               "drivers": [], "next_steps": ["Сверить остаток пастилы."], "caveats": []}))
+               finished_at=now()-timedelta(minutes=8), result={"summary": "Продажи батончиков за 30 дней составили 342 штуки.",
+               "drivers": [{"text": "Продано, шт.", "value": "342"}],
+               "next_steps": ["Сверить наличие батончиков на складе."],
+               "caveats": ["Два последних дня помечены как предварительные."]}))
 
 
 def seed_site(db):
@@ -801,6 +1048,7 @@ def seed_site(db):
 
 def seed_reports(db):
     from apps.api.services.marketplace_analytics_worker import calculate_views, load_offers, replace
+    from apps.api.services.marketplace_analytics_reconciliation import reconcile
 
     for provider in ("wb", "ozon"):
         account = db.get(MarketplaceAccount, provider)
@@ -809,6 +1057,16 @@ def seed_reports(db):
         day = TODAY-timedelta(days=4)
         views, _ = calculate_views(db, TENANT, provider, accounts, offers, day)
         replace(db, TENANT, provider, day, AT, views)
+        owner_rows = {view: [dict(item) for item in views[view][0]]
+                      for view in ("drivers", "replenishment", "forecast", "abcxyz") if view in views}
+        owner_blocks = {view: {key: [dict(item) for item in value]
+                               for key, value in views[view][1].get("sections", {}).items() if isinstance(value, list)}
+                        for view in ("dashboard", "scenarios") if view in views}
+        if owner_rows.get("forecast"):
+            first = owner_rows["forecast"][0]
+            first["name"] = first.get("name", "Арахис") + " · файл поставщика"
+        result = reconcile(provider, views, owner_rows, owner_blocks)
+        replace(db, TENANT, provider, day, AT, {"reconciliation": ([], result)})
 
 
 def run():
@@ -823,7 +1081,9 @@ def run():
             config.attributes["connection"] = connection
             command.check(config)
     with Session(engine) as db:
-        seed_analytics(db, count=37, fix1=True)
+        seed_analytics(db, count=37, fix1=True, catalog_examples={
+            identity: (code, name) for identity, (code, name, _) in CATALOG_EXAMPLES.items()
+        })
         products, photos = seed_catalog(db)
         seed_trade(db, products)
         seed_streams(db)
@@ -838,26 +1098,52 @@ def run():
                       Employee, Task, AITable, AITableRow, SiteProduct, PurchaseOrder, Receipt, WarehouseStockSnapshot):
             count = db.scalar(select(func.count()).select_from(model).where(model.tenant_id == TENANT))
             print(f"Учебные данные {model.__tablename__}: {count}", flush=True)
-    user = {"id": HEAD, "tenant_id": TENANT, "roles": ["head"]}
-    for bucket in (7, 30):
+    from apps.api.services import insights_v3, platform_core
+    with Session(engine) as db:
+        user = platform_snapshots.current_actor(db, HEAD, TENANT)
+        windows = [platform_core.period(f"{days}d", db, user) for days in (7, 30, 90)]
+        sku_changes = insights_v3.parameters(db, user, sku_id="bulk-3")
+        closed_changes = [insights_v3.parameters(db, user, relative=month_before(1).strftime("%Y-%m"), sku_id=sku_id)
+                          for sku_id in (None, "bulk-3")]
+    platform_snapshots.enqueue(engine, user, "insights", sku_changes)
+    for params in closed_changes:
+        platform_snapshots.enqueue(engine, user, "insights", params)
+    for window in windows:
+        params = {"since": str(window.since), "until": str(window.until), "provider": "all"}
+        if (window.until - window.since).days < 31:
+            platform_snapshots.enqueue(engine, user, "sales_signals", params)
+        platform_snapshots.enqueue(engine, user, "sales_prices", params)
+        for provider in PROVIDERS:
+            platform_snapshots.enqueue(engine, user, "sales_prices", {**params, "provider": provider})
+    for days in (7, 30):
         for delay in (2, 3):
-            end = TODAY-timedelta(days=delay)
-            params = {"since": str(end-timedelta(days=bucket-1)), "until": str(end), "provider": "all"}
-            for kind in ("sales_signals", "sales_prices"):
-                platform_snapshots.enqueue(engine, user, kind, params)
-            platform_snapshots.enqueue(engine, user, "sales_prices", {**params, "provider": "wb"})
+            end = TODAY - timedelta(days=delay)
+            params = {"since": str(end-timedelta(days=days-1)), "until": str(end), "provider": "all"}
+            platform_snapshots.enqueue(engine, user, "sales_signals", params)
+            if days == 7:
+                # The shared sales period can carry the completed week from Signals into Prices.
+                platform_snapshots.enqueue(engine, user, "sales_prices", params)
     print("Учебные снимки:", platform_snapshots.tick(engine), flush=True)
     engine.dispose()
     (work / "seeded").touch()
     (work / "matrix.xlsx").write_bytes(write_book(
-        [dict(code="ISSUES", sku_id="issues", status="Выведен", name="Арахис с замечаниями")], [], [],
+        [dict(code="TO-SUMMER", sku_id="doc-paused", status="Выведен", name="Гранола · летняя ягода")], [], [],
+    ))
+    (work / "matrix-guide.xlsx").write_bytes(write_book(
+        [dict(code="TO-102", sku_id="bulk-1", status="Выведен", name="Батончики · смородина")], [], [],
     ))
     (work / "import.csv").write_text("Артикул;Название;Категория;Цена;Себестоимость\nTO-212;Гранола с грушей 300 г;Гранола;299;147\n", encoding="utf-8")
+    (work / "import-template.csv").write_text("Артикул;Название;Категория;Цена;Себестоимость\nTO-215;Гранола с миндалём 300 г;Гранола;319;162\n", encoding="utf-8")
+    (work / "warehouse.csv").write_text("Артикул;Название;Склад;Количество\nTO-152;Арахис с морской солью;Основной;255\nTO-152;Арахис с морской солью;Резерв;85\n", encoding="utf-8")
+    (work / "parameters.json").write_text(json.dumps({
+        "format": "slimteam.parameters.v1",
+        "entries": [{"key": "supply.velocity_days", "scope": "", "value": 28}]
+    }), encoding="utf-8")
     (work / "import-errors.csv").write_text("Артикул;Название;Категория;Цена;Себестоимость\nTO-213;Гранола с корицей;Гранола;299;0\nTO-214;Гранола с клюквой;Гранола;ошибка;105\n", encoding="utf-8")
     from openpyxl import Workbook
     costs = Workbook()
     costs.active.append(["SKU", "Себестоимость"])
-    costs.active.append(["ISSUES", 184.50])
+    costs.active.append([CATALOG_EXAMPLES["issues"][0], 184.50])
     costs.active.append(["НЕИЗВЕСТНЫЙ", -10])
     costs.save(work / "costs.xlsx")
     statement = Workbook()
