@@ -219,7 +219,7 @@ function BatchComposer({
                   label: p20.copy014,
                   options: options(data.suppliers),
                 },
-                { key: "quantity", label: p20.copy015, type: "number", min: 1 },
+                { key: "quantity", label: p20.copy015, type: "number", min: 1, help: "Укажите количество в учётных единицах товара. Проверьте минимальную партию и кратность поставщика." },
                 {
                   key: "unit_cost",
                   label: p20.copy016,
@@ -371,7 +371,7 @@ function CreateOne({
             key={`${draft.sku_id}:${draft.supplier_id}`}
             initial={draft}
             fields={[
-              { key: "quantity", label: p20.copy015, type: "number", min: 1 },
+              { key: "quantity", label: p20.copy015, type: "number", min: 1, help: "Укажите количество в учётных единицах товара. Проверьте минимальную партию и кратность поставщика." },
               {
                 key: "unit_cost",
                 label: p20.copy016,
@@ -775,7 +775,7 @@ function OrderAction({
           min: 1,
           hint: f1.surplus,
         },
-        { key: "defective", label: p20.copy056, type: "number", min: 0 },
+        { key: "defective", label: p20.copy056, type: "number", min: 0, help: "Брак входит в фактически принятое количество. Если из 100 принятых единиц 3 бракованные, укажите 100 и 3." },
         { key: "lot", label: p20.copy057 },
         { key: "expires_on", label: p20.copy058, type: "date" },
         { key: "close_order", label: p20.copy059, type: "checkbox" },

@@ -70,7 +70,7 @@ export function ReplyTriggers({ rows, onChange }: { rows: TriggerRow[]; onChange
           <CommaInput label={t.stopWords} initial={row.stop_words} onChange={(stop_words) => update(row.key, { stop_words })} />
           <div className="ms2-trigger-pair">
             <Input label={t.brand} value={row.brand ?? ""} maxLength={120} onChange={(event) => update(row.key, { brand: event.target.value })} />
-            <Input label={t.category} value={row.category ?? ""} maxLength={120} onChange={(event) => update(row.key, { category: event.target.value })} />
+            <Input label={t.category} hint="Оставьте поле пустым, если триггер подходит для всех категорий в области правила." value={row.category ?? ""} maxLength={120} onChange={(event) => update(row.key, { category: event.target.value })} />
           </div>
           <CommaInput label={t.triggerSku} initial={row.sku_ids} onChange={(sku_ids) => update(row.key, { sku_ids })} />
           <Toolbar>

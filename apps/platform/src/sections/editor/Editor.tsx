@@ -1055,6 +1055,7 @@ function Workspace({
             <fieldset disabled={readonly || busy} className="p10b-fieldset">
               <Select
                 label={e.exportFormat}
+                hint="Выберите размеры готового изображения для нужной площадки. Размер исходного холста задаётся отдельно."
                 value={exportFormat}
                 options={e.formats}
                 onChange={(v) => setExportFormat(v as Format)}

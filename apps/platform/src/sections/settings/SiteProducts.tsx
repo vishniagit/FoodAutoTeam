@@ -448,6 +448,7 @@ function ProductForm({
         </label>
         <Input
           label="Адрес товара"
+          hint="Короткий адрес латиницей, например oat-bar. Если изменить адрес опубликованного товара, обновите ссылки на него."
           placeholder={row.code}
           readOnly={!writable}
           value={draft.slug ?? ""}
