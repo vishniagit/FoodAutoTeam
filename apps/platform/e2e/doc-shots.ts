@@ -4,7 +4,13 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { articles } from "../src/help/articles";
-import { scenarioPictures, type Shot, type Topic } from "../src/help/article";
+import {
+  scenarioPictures,
+  type Scenario,
+  type Shot,
+  type Topic,
+} from "../src/help/article";
+import { guideSteps } from "../src/sections/settings/guide-content";
 import type { ShotSize } from "../src/help/shot-manifest";
 
 const repo = fileURLToPath(new URL("../../..", import.meta.url));
@@ -20,7 +26,8 @@ export const screen = (page: Page) =>
 type Box = { x: number; y: number; width: number; height: number };
 export type Frame = {
   section: string;
-  topic: Topic;
+  topic: Pick<Topic, "id" | "href">;
+  scenario?: Scenario;
   shot: Shot;
   step?: number;
   overview: boolean;
@@ -42,9 +49,42 @@ export function frames() {
           )
             throw new Error(`${shot.id}: номер шага вне сценария`);
           const step = shot.step ?? scenario.steps.length;
-          entries.push({ section, topic, shot, step, overview: false });
+          entries.push({
+            section,
+            topic,
+            scenario,
+            shot,
+            step,
+            overview: false,
+          });
         }
       }
+    }
+  }
+  const guideRoutes: Record<string, string> = {
+    "guide-first-setup-streams": "/settings?tab=synchronizations",
+    "guide-first-setup-tags": "/settings?tab=dictionaries",
+    "guide-first-setup-site": "/settings?tab=site",
+    "guide-marketplace-morning-attention": "/products?tab=registry",
+    "guide-marketplace-end-queue": "/autopilot?tab=queue",
+    "guide-management-dashboard": "/reports?tab=dashboards",
+    "guide-management-closing": "/finance?tab=close",
+    "guide-designer-queue": "/factory?tab=queue",
+    "guide-designer-export": "/editor",
+    "guide-problems-marketplace-limit": "/settings?tab=synchronizations",
+    "guide-problems-provisional-days": "/sales?tab=overview",
+  };
+  for (const chapter of guideSteps) {
+    for (const shot of chapter.shots ?? []) {
+      const href = guideRoutes[shot.id];
+      if (!href) throw new Error(`${shot.id}: у кадра инструкции нет маршрута`);
+      entries.push({
+        section: "guide",
+        topic: { id: chapter.id, href },
+        shot,
+        step: shot.step,
+        overview: false,
+      });
     }
   }
   const ids = new Set<string>();
@@ -99,9 +139,9 @@ export async function defects(
         );
       };
       const issues = [];
-      const dialog = [...document.querySelectorAll("[role=dialog]")].find(
-        intersects,
-      );
+      const dialog = [
+        ...document.querySelectorAll("dialog[open], [role=dialog]"),
+      ].find(intersects);
       const transients = dialog
         ? [
             ...dialog.querySelectorAll(selectors.transient),
@@ -163,13 +203,15 @@ export async function frameBounds(page: Page, target?: Locator): Promise<Box> {
       return { x, y, width, height };
     };
     const container = element.closest(
-      '[role="dialog"],.card,.panel,.filter-bar,.popover,.side-panel,[data-state="open"][role="listbox"],.page-header',
+      'dialog,[role="dialog"],.card,.panel,.filter-bar,.popover,.side-panel,[data-state="open"][role="listbox"],.page-header',
     );
     return { target: toBox(element), frame: toBox(container ?? element) };
   });
   const isModal = await target.evaluate(
     (element) =>
-      !!element.closest('.dialog:not(.popover), .side-panel[role="dialog"]'),
+      !!element.closest(
+        'dialog, .dialog:not(.popover), .side-panel[role="dialog"]',
+      ),
   );
   const padding = 24;
   const left = isModal ? 0 : Math.max(0, Math.ceil(main.x));
@@ -196,7 +238,7 @@ export async function frameBounds(page: Page, target?: Locator): Promise<Box> {
   );
   const y = Math.max(
     top,
-    Math.floor(Math.max(bounds.frame.y - padding, bounds.target.y - 360)),
+    Math.floor(Math.max(bounds.frame.y - 8, bounds.target.y - 360)),
   );
   const end = Math.min(
     viewport.height,
@@ -210,11 +252,23 @@ export async function frameBounds(page: Page, target?: Locator): Promise<Box> {
   return { x, y, width, height: end - y };
 }
 
-async function markTarget(page: Page, target: Locator, step: number) {
+async function markTarget(
+  page: Page,
+  target: Locator,
+  step: number,
+  frame: Box,
+) {
   const box = await target.boundingBox();
   if (!box) throw new Error("Цель кадра не видна");
   await page.evaluate(
-    ({ box, step }) => {
+    ({ box, step, frame }) => {
+      const left = Math.max(frame.x + 3, box.x - 3);
+      const top = Math.max(frame.y + 3, box.y + 2);
+      const right = Math.min(frame.x + frame.width - 3, box.x + box.width + 3);
+      const bottom = Math.min(
+        frame.y + frame.height - 3,
+        box.y + box.height + 3,
+      );
       const marker = document.createElement("div");
       marker.id = "doc-shot-marker";
       marker.setAttribute("aria-hidden", "true");
@@ -222,31 +276,34 @@ async function markTarget(page: Page, target: Locator, step: number) {
         position: "fixed",
         zIndex: "2147483647",
         pointerEvents: "none",
-        left: `${box.x - 3}px`,
-        top: `${box.y - 3}px`,
-        width: `${box.width + 6}px`,
-        height: `${box.height + 6}px`,
-        outline: "3px solid var(--accent)",
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${right - left}px`,
+        height: `${bottom - top}px`,
+        outline: "3px solid var(--accent, #305b37)",
         borderRadius: "var(--radius-control)",
       });
       const badge = document.createElement("span");
+      const hasLeftGutter = left - frame.x >= 31;
+      const hasTopGutter = top - frame.y >= 31;
       badge.textContent = String(step);
       Object.assign(badge.style, {
         position: "absolute",
-        top: "-12px",
-        left: "-12px",
+        top: !hasLeftGutter && hasTopGutter ? "-28px" : "4px",
+        left: hasLeftGutter ? "-28px" : "auto",
+        right: hasLeftGutter ? "auto" : "4px",
         width: "24px",
         height: "24px",
         borderRadius: "50%",
-        background: "var(--accent)",
-        color: "var(--accent-on)",
-        font: "600 14px/24px var(--font)",
+        background: "var(--accent, #305b37)",
+        color: "var(--accent-on, white)",
+        font: "600 14px/24px system-ui",
         textAlign: "center",
       });
       marker.append(badge);
-      document.body.append(marker);
+      (document.querySelector("dialog[open]") ?? document.body).append(marker);
     },
-    { box, step },
+    { box, step, frame },
   );
 }
 
@@ -268,13 +325,13 @@ export async function capture(
     throw new Error("Область кадра находится вне окна");
   const allowDialog = target
     ? await target.evaluate(
-        (element) => !!element.closest('[role="dialog"],.period-picker'),
+        (element) => !!element.closest('dialog,[role="dialog"],.period-picker'),
       )
     : false;
   await expect
     .poll(() => defects(page, box, allowEmpty, allowDialog), { timeout: 5_500 })
     .toEqual([]);
-  if (target && step) await markTarget(page, target, step);
+  if (target && step) await markTarget(page, target, step, box);
   let png: Buffer;
   try {
     png = await page.screenshot({
@@ -330,26 +387,24 @@ export function publishPictures(latest: Record<string, ShotSize>) {
       : join(output, "shot-manifest.ts");
   mkdirSync(output, { recursive: true });
   const previous: Record<string, ShotSize> = {};
-  if (process.env.DOC_FILTER) {
-    try {
-      const source = readFileSync(manifest, "utf8");
-      const assignment = source.indexOf(
-        "= {",
-        source.indexOf("export const shotManifest"),
-      );
-      if (assignment < 0) throw new Error("Некорректный манифест иллюстраций");
-      Object.assign(
-        previous,
-        JSON.parse(
-          source
-            .slice(assignment + 2)
-            .trim()
-            .replace(/;$/, ""),
-        ),
-      );
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    }
+  try {
+    const source = readFileSync(manifest, "utf8");
+    const assignment = source.indexOf(
+      "= {",
+      source.indexOf("export const shotManifest"),
+    );
+    if (assignment < 0) throw new Error("Некорректный манифест иллюстраций");
+    Object.assign(
+      previous,
+      JSON.parse(
+        source
+          .slice(assignment + 2)
+          .trim()
+          .replace(/;$/, ""),
+      ),
+    );
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
   const pictures = Object.fromEntries(
     Object.entries({ ...previous, ...latest }).sort(([a], [b]) =>

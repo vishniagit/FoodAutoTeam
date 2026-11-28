@@ -1,33 +1,60 @@
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { Button, Card } from "../../ui/primitives";
 import { effectiveRoles, type Me } from "../../shell/model";
-import { guideCopy as g, visibleSteps, type GuideBlock } from "./guide-content";
+import {
+  guideCopy as g,
+  guidePictureGroups,
+  visibleSteps,
+  type GuideBlock,
+} from "./guide-content";
 import { useScreenAddress, useScreenActive } from "../../experience/address";
+import { HelpPicture } from "../../help/HelpPicture";
+import type { Shot } from "../../help/article";
 import { InstructionLink, RichText } from "../../help/RichText";
 import "./platform-guide.css";
 
 /** «Настройки → Инструкция»: пошаговая инструкция по платформе для любой роли. */
-export default function PlatformGuide({ me }: { me: Pick<Me, "sections" | "roles"> & Partial<Pick<Me, "permissions">> & Partial<Pick<Me, "effective_roles">> }) {
+export default function PlatformGuide({
+  me,
+}: {
+  me: Pick<Me, "sections" | "roles"> &
+    Partial<Pick<Me, "permissions">> &
+    Partial<Pick<Me, "effective_roles">>;
+}) {
   const steps = visibleSteps(me.sections, effectiveRoles(me), me.permissions);
   const root = useRef<HTMLDivElement>(null);
-  const anchor = new URL(useScreenAddress(), "https://platform.invalid").hash.slice(1);
+  const anchor = new URL(
+    useScreenAddress(),
+    "https://platform.invalid",
+  ).hash.slice(1);
   const active = useScreenActive();
   useEffect(() => {
     if (!anchor.startsWith("guide-") || !active) return;
-    const target = root.current?.querySelector<HTMLElement>(`#${CSS.escape(anchor)}`);
+    const target = root.current?.querySelector<HTMLElement>(
+      `#${CSS.escape(anchor)}`,
+    );
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "start" });
   }, [anchor, active]);
   return (
     <div className="platform-guide" ref={root} lang="ru">
-      <Card title={g.title} subtitle={g.updated} aside={<Button onClick={() => window.print()}>{g.print}</Button>}>
+      <Card
+        title={g.title}
+        subtitle={g.updated}
+        aside={<Button onClick={() => window.print()}>{g.print}</Button>}
+      >
         <p>{g.lead}</p>
-        <p><InstructionLink href="/help">{g.articles}</InstructionLink></p>
+        <p>
+          <InstructionLink href="/help">{g.articles}</InstructionLink>
+        </p>
         <nav aria-label={g.contents} className="platform-guide-contents">
           <ol>
             {steps.map((step) => (
               <li key={step.id}>
-                <InstructionLink href={`/settings?tab=guide#guide-${step.id}`} className="text-link">
+                <InstructionLink
+                  href={`/settings?tab=guide#guide-${step.id}`}
+                  className="text-link"
+                >
                   {step.title}
                 </InstructionLink>
               </li>
@@ -35,20 +62,39 @@ export default function PlatformGuide({ me }: { me: Pick<Me, "sections" | "roles
           </ol>
         </nav>
       </Card>
-      {steps.map((step) => (
-        <div key={step.id} id={`guide-${step.id}`} className="platform-guide-step" tabIndex={-1}>
-          <Card
-            title={step.title}
-            aside={step.link && <InstructionLink className="text-link" href={step.link.href}>{g.open}: {step.link.label}</InstructionLink>}
+      {steps.map((step) => {
+        const pictures = guidePictureGroups(step);
+        return (
+          <div
+            key={step.id}
+            id={`guide-${step.id}`}
+            className="platform-guide-step"
+            tabIndex={-1}
           >
-            <div className="platform-guide-body">
-              {step.blocks.map((block, index) => (
-                <Fragment key={index}>{renderBlock(block)}</Fragment>
-              ))}
-            </div>
-          </Card>
-        </div>
-      ))}
+            <Card
+              title={step.title}
+              aside={
+                step.link && (
+                  <InstructionLink className="text-link" href={step.link.href}>
+                    {g.open}: {step.link.label}
+                  </InstructionLink>
+                )
+              }
+            >
+              <div className="platform-guide-body">
+                {step.blocks.map((block, index) => (
+                  <Fragment key={index}>
+                    {renderBlock(block, pictures.blocks[index])}
+                  </Fragment>
+                ))}
+                {pictures.after.map((shot) => (
+                  <HelpPicture key={shot.id} shot={shot} />
+                ))}
+              </div>
+            </Card>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -57,7 +103,7 @@ export function rich(text: string): ReactNode {
   return <RichText text={text} />;
 }
 
-function renderBlock(block: GuideBlock): ReactNode {
+function renderBlock(block: GuideBlock, pictures: Shot[][]): ReactNode {
   if (block.kind === "p") return <p>{rich(block.text)}</p>;
   if (block.kind === "h") return <h3>{block.text}</h3>;
   if (block.kind === "table")
@@ -71,16 +117,34 @@ function renderBlock(block: GuideBlock): ReactNode {
             </tr>
           </thead>
           <tbody>
-            {block.rows.map(([name, value]) => (
+            {block.rows.map(([name, value], index) => (
               <tr key={name}>
                 <td className="platform-guide-name">{rich(name)}</td>
-                <td>{rich(value)}</td>
+                <td>
+                  {rich(value)}
+                  {pictures[index].map((shot) => (
+                    <HelpPicture key={shot.id} shot={shot} />
+                  ))}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
     );
-  const items = block.items.map((item, index) => <li key={index}>{rich(item)}</li>);
-  return block.kind === "ol" ? <ol>{items}</ol> : <ul className={block.kind === "check" ? "platform-guide-check" : undefined}>{items}</ul>;
+  const items = block.items.map((item, index) => (
+    <li key={index}>
+      {rich(item)}
+      {pictures[index].map((shot) => (
+        <HelpPicture key={shot.id} shot={shot} />
+      ))}
+    </li>
+  ));
+  return block.kind === "ol" ? (
+    <ol>{items}</ol>
+  ) : (
+    <ul className={block.kind === "check" ? "platform-guide-check" : undefined}>
+      {items}
+    </ul>
+  );
 }

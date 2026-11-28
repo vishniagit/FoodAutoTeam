@@ -126,7 +126,7 @@
     .main-shell > :not(:has(.platform-guide)),
     main#content > :not(:has(.platform-guide)),
     .p12-tabs [role="tablist"],
-    .platform-guide button,
+    .platform-guide button:not(.p23-help-picture-trigger),
     .platform-guide-contents,
     .p23-route[hidden]
   ) {

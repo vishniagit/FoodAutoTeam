@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { Shot } from "../src/help/article";
+import { shotTargets } from "./doc-shot-targets";
 
 const work = process.env.TMPDIR!;
 const product = "Арахис с замечаниями";
@@ -126,7 +127,7 @@ export const legacyFlows: Record<string, Flow> = {
     return check(text(board, "Сверить поставку арахиса"));
   },
   "sales-overview": async (page) => {
-    await click(button(main(page), /^Период:/));
+    await click(button(page, /^Период:/));
     return check(page.locator(".period-picker").filter({ visible: true }));
   },
   "sales-abc": async (page) => {
@@ -310,14 +311,752 @@ function hintedElement(page: Page, instruction: string): Locator {
   return page.getByText(label, { exact: true }).filter({ visible: true });
 }
 
-/** A hint can describe a target or a chain of clicks followed by the target. */
-export async function prepareStep(page: Page, shot: Shot) {
-  if (!shot.hint && legacyFlows[shot.id]) return legacyFlows[shot.id](page);
-  const hints = (shot.hint ?? shot.target).split(/\s*→\s*/);
-  for (const action of hints.slice(0, -1))
-    await hintedElement(
+async function cardAction(page: Page, card: string, label: string) {
+  const control = button(main(page), label);
+  if (await control.isVisible()) return click(control);
+  await click(button(main(page), `Действия блока: ${card}`));
+  return click(page.getByRole("menuitem", { name: label, exact: true }));
+}
+
+function actionLabel(page: Page, label: string) {
+  const partial = label.startsWith("~");
+  const name = partial ? label.slice(1) : label;
+  const scope = page.locator(
+    ".p23-route:not([hidden]), [role=dialog], [role=listbox], [role=menu], [data-radix-popper-content-wrapper]",
+  );
+  return scope
+    .getByRole("button", { name, exact: !partial })
+    .or(scope.getByRole("menuitem", { name, exact: !partial }))
+    .or(scope.getByRole("tab", { name, exact: !partial }))
+    .or(scope.getByRole("option", { name, exact: !partial }))
+    .or(scope.getByRole("link", { name, exact: !partial }))
+    .or(scope.getByLabel(name, { exact: !partial }))
+    .or(scope.getByText(name, { exact: !partial }))
+    .filter({ visible: true })
+    .first();
+}
+
+async function exercise(page: Page, commands: readonly string[]) {
+  let target: Locator | undefined;
+  for (const command of commands) {
+    if (command === "!") target = dialog(page);
+    else if (command.startsWith("@")) {
+      target = main(page)
+        .locator(command.slice(1))
+        .filter({ visible: true })
+        .first();
+    } else if (command.startsWith(">")) {
+      const label = command.slice(1);
+      target = label.startsWith("@")
+        ? main(page).locator(label.slice(1)).filter({ visible: true }).first()
+        : actionLabel(page, label);
+      await target.click({ timeout: 1600 });
+      continue;
+    } else if (command.includes("=")) {
+      const [label, ...value] = command.split("=");
+      target = page
+        .getByLabel(label, { exact: true })
+        .filter({ visible: true })
+        .first();
+      await target.fill(value.join("="), { timeout: 1600 });
+    } else {
+      target = actionLabel(page, command);
+    }
+    await expect(target, command).toBeVisible({ timeout: 1600 });
+  }
+  if (!target) throw new Error("В задании съёмки нет цели");
+  return target;
+}
+
+function earlierMonth() {
+  const [year, month] = new Date()
+    .toLocaleDateString("sv-SE", { timeZone: "Europe/Moscow" })
+    .split("-")
+    .map(Number);
+  return new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7);
+}
+
+async function openWork(page: Page, href: string) {
+  await page.goto(href, { waitUntil: "domcontentloaded" });
+  await expect(main(page)).toBeVisible();
+}
+
+async function openProduct(page: Page, id = "issues") {
+  await click(
+    main(page).locator(`[data-focus-key="product-preview:${id}"]`).first(),
+  );
+  await expect(page).toHaveURL(new RegExp(`/products/${id}(?:[?#]|$)`));
+  await page.reload({ waitUntil: "domcontentloaded" });
+}
+
+async function openTask(page: Page) {
+  await click(text(main(page), "Сверить поставку арахиса"));
+  return check(
+    page
+      .getByText("Согласование", { exact: true })
+      .filter({ visible: true })
+      .last(),
+  );
+}
+
+async function closeMonth(page: Page) {
+  await openWork(page, "/finance?tab=close&month=" + earlierMonth());
+}
+
+async function importWorkbook(
+  page: Page,
+  preview = false,
+  file = "import.csv",
+) {
+  await main(page)
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles(join(work, file));
+  await click(button(main(page), "Прочитать файл"));
+  await check(field(main(page), "Строка заголовков"));
+  await check(text(main(page), "Куда загружаем"));
+  await filter(page, "Куда загружаем", "Товары");
+  await click(button(main(page), "Далее"));
+  await check(text(main(page), "Сопоставление колонок"));
+  if (preview) await click(button(main(page), "Предпросмотр"));
+  return check(
+    main(page)
+      .getByRole("heading", {
+        name: preview ? "Предпросмотр" : "Сопоставление колонок",
+        exact: true,
+      })
+      .last(),
+  );
+}
+
+const fixtureSiteKey = "stp_" + "DocTeachingCompany0".padEnd(40, "0");
+
+async function tildaHtml(page: Page) {
+  await click(button(main(page), "Блок для Tilda"));
+  await field(dialog(page), "Ключ для сайта").fill(fixtureSiteKey);
+  await click(button(dialog(page), "Подставить ключ"));
+  return check(field(dialog(page), "HTML для Tilda"));
+}
+
+async function siteProduct(page: Page) {
+  await click(
+    main(page).getByRole("tab", { name: "Товары на сайте", exact: true }),
+  );
+  await click(button(main(page), "Арахис без замечаний"));
+  return check(dialog(page));
+}
+
+async function factoryStep(page: Page, index: 1 | 2) {
+  await legacyFlows["factory-start"](page);
+  const steps = main(page).locator(".factory-steps");
+  for (let step = 1; step <= index; step++) {
+    await steps.getByRole("button").nth(step).click();
+    await expect(steps.locator("li").nth(step)).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+  }
+}
+
+async function layoutEditor(page: Page) {
+  await openWork(page, "/editor?mode=layout&sku=bulk-11&project=doc-layout-0");
+  return check(main(page).locator("canvas").first());
+}
+
+const stepFlows: Record<string, Flow> = {
+  "products-matrix-status-result": async (page) => {
+    await legacyFlows["matrix-upload"](page);
+    await click(button(dialog(page), "Применить"));
+    await expect(
+      page.getByRole("dialog", { name: "Предпросмотр матрицы" }),
+    ).toBeHidden();
+    await openWork(page, "/products?tab=registry&status=off");
+    const search = field(main(page), "Поиск товара");
+    await search.fill("ISSUES");
+    return check(row(page, "ISSUES"));
+  },
+  "products-matrix-matrix-format": async (page) => {
+    await openWork(
       page,
-      action.replace(/^(?:click:|нажмите)\s*/i, ""),
-    ).click();
-  return hintedElement(page, hints.at(-1)!);
+      "/settings?tab=calculations&parameter=catalog.matrix_workbook",
+    );
+    await check(text(main(page), "Лист"));
+    return check(text(main(page), "Колонка"));
+  },
+  "products-import-import-verify": async (page) => {
+    await importWorkbook(page, true);
+    await main(page)
+      .getByRole("checkbox", {
+        name: "Проверил строки и подтверждаю применение",
+      })
+      .check();
+    await click(button(main(page), "Применить импорт"));
+    return check(text(main(page), "Импорт применён"));
+  },
+  "tasks-calendar-calendar-move": async (page) => {
+    await click(button(main(page), "Сверить поставку арахиса"));
+    await click(page.locator('[data-field="due"] button').first());
+    return check(page.locator('.task-inspector [data-field="due"]'));
+  },
+  "tasks-kanban-board": async (page) => {
+    const source = main(page)
+      .locator('[draggable="true"]')
+      .filter({ hasText: "Уточнить этикетку поставки" })
+      .first();
+    const destination = main(page)
+      .locator(".p31-group")
+      .filter({ hasText: "В работе" })
+      .first();
+    await source.dragTo(destination);
+    await expect(
+      destination.getByText("Уточнить этикетку поставки", { exact: true }),
+    ).toBeVisible();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    return check(
+      destination.getByText("Уточнить этикетку поставки", { exact: true }),
+    );
+  },
+  "reports-saved-duplicate-result": async (page) => {
+    await click(button(main(page), "Дублировать"));
+    await expect(page).toHaveURL(/\/reports\/[^/?]+/);
+    const name = main(page)
+      .getByRole("textbox", { name: /Название/ })
+      .first();
+    await expect(name).toHaveValue(/Копия/);
+    return name;
+  },
+  "reports-builder-build": async (page) => {
+    const card = main(page);
+    await click(
+      card.getByRole("button", { name: "Продажи по товарам", exact: true }),
+    );
+    await card.getByRole("checkbox", { name: "Площадка", exact: true }).check();
+    await click(card.getByRole("tab", { name: "Сводная", exact: true }));
+    return check(
+      card
+        .getByText("Итого", { exact: true })
+        .filter({ visible: true })
+        .first(),
+    );
+  },
+  "reports-builder-builder-chart": async (page) => {
+    const card = main(page);
+    await click(
+      card.getByRole("button", { name: "Продажи по товарам", exact: true }),
+    );
+    await card
+      .getByRole("checkbox", { name: "Дата: день", exact: true })
+      .check();
+    await click(card.getByRole("tab", { name: "Линия", exact: true }));
+    return check(card.locator("canvas").first());
+  },
+  "finance-expenses-expense-statement": async (page) => {
+    await click(
+      main(page).getByRole("tab", { name: "Импорт и источники", exact: true }),
+    );
+    await main(page)
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles(join(work, "statement.xlsx"));
+    await click(button(main(page), "Проверить файл"));
+    const preview = page.getByRole("dialog", {
+      name: "Предпросмотр",
+      exact: true,
+    });
+    await expect(preview).toContainText("Добавится: 1");
+    await expect(preview).toContainText("Ошибок строк: 1");
+    return preview;
+  },
+  "finance-costs-costs-import": async (page) => {
+    await main(page)
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles(join(work, "costs.xlsx"));
+    await click(button(main(page), "Проверить файл"));
+    return check(
+      page
+        .getByText("Предпросмотр изменений по SKU", { exact: true })
+        .filter({ visible: true })
+        .last(),
+    );
+  },
+  "imports-errors-preview": async (page) => {
+    await importWorkbook(page, true, "import-errors.csv");
+    return check(button(main(page), "Выгрузить ошибки XLSX"));
+  },
+  "settings-import-template-result": async (page) => {
+    await stepFlows["products-import-import-verify"](page);
+    const input = field(main(page), "Название шаблона");
+    await input.fill("Матрица учебных продуктов");
+    return check(input);
+  },
+  "editor-editor-factory-check": async (page) => {
+    await factoryStep(page, 2);
+    await check(text(main(page), "Экспорты редактора"));
+    return check(main(page).locator(".p10-photos").first());
+  },
+  "supply-orders-reschedule-form": async (page) => {
+    await click(button(main(page), "Перенести"));
+    return check(dialog(page));
+  },
+  "factory-wizard-category": async (page) => {
+    await factoryStep(page, 1);
+    await filter(page, "Категория площадки", "Учебная категория · перекусы");
+    await field(main(page), "Состав *").fill("Арахис и морская соль");
+    await field(main(page), "Масса нетто, г *").fill("150");
+    return check(field(main(page), "Состав *"));
+  },
+  "factory-wizard-media": async (page) => {
+    await factoryStep(page, 2);
+    await click(button(main(page), "Добавить фото 1"));
+    return check(main(page).locator(".p10-photos li").first());
+  },
+  "factory-wizard-preview-ready": async (page) => {
+    await openWork(page, "/factory?tab=wizard&sku=doc-candidate");
+    const card = main(page);
+    for (const channel of ["WB", "Яндекс Маркет"])
+      await card
+        .getByRole("checkbox", { name: channel, exact: true })
+        .uncheck();
+    const wizard = card.locator(".factory-steps").getByRole("button");
+    await wizard.nth(1).click();
+    await filter(page, "Категория площадки", "Учебная категория · перекусы");
+    const values = [
+      ["Название карточки", "Овсяный батончик · учебный выпуск"],
+      ["Описание", "Хрустящий батончик из овса с какао."],
+      ["Состав *", "Овёс, какао, сироп топинамбура"],
+      ["Масса нетто, г *", "50"],
+      ["Длина упаковки, см", "15"],
+      ["Ширина упаковки, см", "4"],
+      ["Высота упаковки, см", "3"],
+      ["Масса брутто, г", "60"],
+      ["Цена, ₽", "279"],
+    ];
+    for (const [label, value] of values) await field(card, label).fill(value);
+    await wizard.nth(2).click();
+    await click(button(card.locator(".p10-export"), "Добавить фото"));
+    await wizard.nth(3).click();
+    await click(button(card, "Проверить все площадки"));
+    await check(text(card, "Проверка пройдена"));
+    await card
+      .getByRole("checkbox", {
+        name: "Я проверил контент, атрибуты и требования к фото",
+        exact: true,
+      })
+      .check();
+    await wizard.nth(4).click();
+    return check(card.locator(".p10-diff-head"));
+  },
+  "factory-wizard-existing-offer": async (page) => {
+    await factoryStep(page, 1);
+    await check(text(main(page), "Обновить существующую"));
+    return check(text(main(page), /^Оффер на площадке:/));
+  },
+  "editor-editor-canvas": layoutEditor,
+  "editor-editor-export-panel": async (page) => {
+    await layoutEditor(page);
+    return check(text(main(page), "Экспорт и прикрепление к товару"));
+  },
+  "guide-designer-export": async (page) =>
+    stepFlows["editor-editor-export-panel"](page),
+  "supply-orders-manual-form": async (page) => {
+    await legacyFlows["supply-order"](page);
+    return check(dialog(page));
+  },
+  "sales-overview-period-compare": async (page) => {
+    if (await button(main(page), /^Фильтры/).isVisible())
+      await click(button(main(page), /^Фильтры/));
+    const picker = await legacyFlows["sales-overview"](page);
+    await button(picker, "Диапазон").press("Enter");
+    await check(picker.locator("input").first());
+    return check(picker);
+  },
+  "sales-funnel-funnel-wb-days": async (page) => {
+    await cardAction(page, "Воронка продаж · WB", "По дням");
+    return check(
+      main(page).locator('[aria-label="Воронка WB по дням"]').last(),
+    );
+  },
+  "ai-context-explanation": async (page) => {
+    await openWork(page, "/home");
+    return stepFlows["home-overview-day-kpi"](page);
+  },
+  "ai-disabled-state": async (page) => {
+    await openWork(page, "/home");
+    return check(
+      main(page)
+        .getByText(/ИИ-функция выключена в настройках/)
+        .first(),
+    );
+  },
+  "tables-system-copy": async (page) => {
+    await click(button(main(page), "Сделать рабочую таблицу"));
+    await expect(page).toHaveURL(/\/tables\/[^/?]+/);
+    return check(button(main(page), "Обновить сейчас"));
+  },
+  "tables-system-refresh": (page) => stepFlows["tables-system-copy"](page),
+  "sales-geo-geo-coverage": async (page) => {
+    await filter(page, "Площадка", "WB");
+    await check(
+      main(page).getByRole("heading", { name: "Страны", exact: true }),
+    );
+    return check(
+      main(page).getByRole("heading", { name: "Склады", exact: true }),
+    );
+  },
+  "sales-prices-prices": async (page) => {
+    await filter(page, "Площадка", "WB");
+    await click(button(main(page), "Изменить цену"));
+    await field(dialog(page), "Цена WB до скидки, ₽").fill("520");
+    await check(button(dialog(page), "Создать черновик"));
+    return check(dialog(page));
+  },
+  "sales-prices-promo-review": async (page) => {
+    await filter(page, "Площадка", "WB");
+    await click(button(main(page), "Участвовать в акции"));
+    await field(dialog(page), "ID акции").fill("2026");
+    await field(dialog(page), "Цена в акции, ₽").fill("449");
+    return check(dialog(page));
+  },
+  "team-processes-process-result": async (page) => {
+    await click(button(main(page), "Зафиксировать результат"));
+    await field(dialog(page), "Документ или основание").fill(
+      "Учебный лист сверки №12",
+    );
+    await field(dialog(page), "Описание результата").fill(
+      "Состав и масса совпадают с упаковкой.",
+    );
+    return check(dialog(page));
+  },
+  "settings-parameter-history-result": async (page) => {
+    await click(button(main(page), "Журнал изменений"));
+    return check(main(page).getByRole("combobox", { name: /групп/i }).first());
+  },
+  "site-brand-links": async (page) => {
+    await click(main(page).getByRole("tab", { name: "Бренд", exact: true }));
+    return check(field(main(page), "Страница бренда · Wildberries"));
+  },
+  "home-overview-day-layout": async (page) => {
+    await click(text(main(page), "Настроить экран"));
+    await check(button(main(page), "Сбросить к стандартному"));
+    return check(
+      main(page).locator("[data-block]").filter({ visible: true }).first(),
+    );
+  },
+  "home-overview-day-kpi": async (page) => {
+    const metric = main(page)
+      .locator(".p3-kpis .kpi")
+      .filter({ hasText: "Выручка" })
+      .first();
+    await click(metric.locator('[title="Почему так"]').first());
+    return check(dialog(page));
+  },
+  "home-overview-day-decision": async (page) => {
+    await click(button(main(page), /^Решения/));
+    await click(button(page, "Открыть действие"));
+    return check(dialog(page));
+  },
+  "products-registry-find": async (page) => {
+    const search = field(main(page), "Поиск товара");
+    await search.fill("OLD-TO-10");
+    await check(
+      main(page).locator("[data-focus-key^=product-preview]").first(),
+    );
+    return search;
+  },
+  "products-registry-pause": (page) => legacyFlows["product-pause"](page),
+  "products-registry-resume": async (page) => {
+    await filter(page, "Статус", "Отключённые (все)");
+    await field(main(page), "Поиск товара").fill("TO-SUMMER");
+    await openProduct(page, "doc-paused");
+    await click(button(main(page), "Вернуть в работу"));
+    return check(dialog(page));
+  },
+  "products-registry-bulk-tags": async (page) => {
+    await field(main(page), "Поиск товара").fill("Арахис");
+    await check(chooseProduct(page));
+    await main(page)
+      .getByRole("checkbox", {
+        name: "Выбрать Арахис без замечаний",
+        exact: true,
+      })
+      .check();
+    await main(page)
+      .getByRole("checkbox", {
+        name: "Выбрать Арахис с замечаниями",
+        exact: true,
+      })
+      .check();
+    await click(button(main(page), "Назначить метки"));
+    await filter(page, "Действие с метками", "Добавить");
+    await dialog(page)
+      .getByRole("checkbox")
+      .filter({ visible: true })
+      .first()
+      .check();
+    return check(dialog(page));
+  },
+  "products-registry-pulse": async (page) => {
+    await openProduct(page);
+    await click(main(page).getByRole("tab", { name: "Пульт", exact: true }));
+    await check(main(page).locator(".ms1-pulse-charts").first());
+    await check(text(main(page), "WB"));
+    return check(main(page).locator(".ms1-pulse-charts .card").first());
+  },
+  "products-audit-audit-coverage": async (page) => {
+    await openWork(page, "/products/issues?tab=audit");
+    return check(
+      main(page)
+        .getByText(/^Проверено \d+ из \d+/)
+        .filter({ visible: true })
+        .first(),
+    );
+  },
+  "products-matching-link": async (page) => {
+    const form = await legacyFlows["product-link"](page);
+    await field(form, "Единиц товара в предложении").fill("2");
+    return form;
+  },
+  "products-matching-link-result": async (page) => {
+    await filter(page, "Показать", "Только привязанные");
+    await field(main(page), "Поиск предложения").fill("ISSUES");
+    return check(row(page, "ISSUES"));
+  },
+  "products-matching-linked": async (page) => {
+    const linked = await stepFlows["products-matching-link-result"](page);
+    await click(button(linked, "История привязок"));
+    return check(dialog(page));
+  },
+  "products-matrix-matrix-upload": (page) => legacyFlows["matrix-upload"](page),
+  "products-matrix-matrix-code": (page) => legacyFlows["matrix-code"](page),
+  "products-matrix-matrix-bundle": async (page) => {
+    const form = await legacyFlows["matrix-bundle"](page);
+    await click(button(form, "Добавить компонент"));
+    await check(field(form, "Количество"));
+    return form;
+  },
+  "products-import-import": (page) => importWorkbook(page, true),
+  "imports-file-mapping": (page) => importWorkbook(page),
+  "imports-file-preview": (page) => importWorkbook(page, true),
+  "settings-import-result": (page) => importWorkbook(page, true),
+  "tasks-list-create": async (page) => {
+    const form = await legacyFlows["task-create"](page);
+    await form
+      .getByRole("textbox")
+      .first()
+      .fill("Передать три проверенных макета WB");
+    return form;
+  },
+  "tasks-list-approve": openTask,
+  "tasks-list-return": async (page) => {
+    await openTask(page);
+    const comment = field(page, "Комментарий к решению");
+    await comment.fill("Добавьте дату сверки по накладной.");
+    await check(button(page, "Вернуть на доработку"));
+    return comment;
+  },
+  "tasks-kanban-board-blocked": openTask,
+  "finance-close-close": async (page) => {
+    const [year, month] = earlierMonth().split("-").map(Number);
+    const ready = new Date(Date.UTC(year, month - 6, 1))
+      .toISOString()
+      .slice(0, 7);
+    await openWork(page, "/finance?tab=close&month=" + ready);
+    await click(button(main(page), "Закрыть месяц"));
+    await field(dialog(page), "Комментарий и основание").fill(
+      "Проверены документы и начисления учебного месяца",
+    );
+    await expect(button(dialog(page), "Подтвердить закрытие")).toBeEnabled();
+    return check(dialog(page));
+  },
+  "finance-close-closed-result": async (page) => {
+    await closeMonth(page);
+    return check(text(main(page), "Месяц закрыт"));
+  },
+  "finance-close-close-reopen": async (page) => {
+    await closeMonth(page);
+    await click(button(main(page), "Открыть корректировку"));
+    await field(dialog(page), "Комментарий и основание").fill(
+      "Учебная сверка после уточнения накладной",
+    );
+    return check(dialog(page));
+  },
+  "finance-costs-costs": (page) => legacyFlows["finance-costs"](page),
+  "feedback-feed-review-editor": async (page) => {
+    const reviews = main(page)
+      .locator(".p11-row")
+      .filter({ hasText: "После перевозки шов пачки разошёлся." });
+    await click(button(reviews, "Открыть ответ"));
+    await field(dialog(page), "Ответ покупателю").fill(
+      "Спасибо, что сообщили. Проверим упаковку партии.",
+    );
+    return check(dialog(page));
+  },
+  "feedback-feed-review-confirm": (page) =>
+    legacyFlows["feedback-review"](page),
+  "feedback-feed-question-filter": async (page) => {
+    await click(button(main(page), "Ещё фильтры"));
+    await filter(page, "Тип обращения", "Вопрос");
+    if (!(await dialog(page).isVisible()))
+      await click(button(main(page), "Ещё фильтры"));
+    return check(dialog(page));
+  },
+  "feedback-feed-question-answer": async (page) => {
+    await stepFlows["feedback-feed-question-filter"](page);
+    await click(button(dialog(page), "Готово"));
+    const question = main(page)
+      .locator(".p11-row")
+      .filter({ hasText: "Сколько батончиков в коробке?" });
+    await click(button(question, "Открыть ответ"));
+    await field(dialog(page), "Ответ покупателю").fill(
+      "В коробке 12 батончиков.",
+    );
+    await dialog(page)
+      .getByRole("checkbox", { name: "Ответ проверен", exact: true })
+      .check();
+    await click(button(dialog(page), "Отправить"));
+    return check(page.locator(".p11-preview"));
+  },
+  "feedback-templates-form": (page) => legacyFlows["feedback-template"](page),
+  "autopilot-rules-form": (page) => legacyFlows["auto-rule"](page),
+  "settings-guide-result": (page) => legacyFlows["settings-guide"](page),
+  "guide-management-closing": (page) => legacyFlows["finance-close"](page),
+  "autopilot-queue-preview": async (page) => {
+    const preview = button(main(page), "Предпросмотр");
+    if (await preview.isVisible()) await click(preview);
+    else {
+      await click(button(main(page), "Действия"));
+      await click(
+        page.getByRole("menuitem", { name: "Предпросмотр", exact: true }),
+      );
+    }
+    return check(dialog(page));
+  },
+  "settings-user-disable-result": async (page) => {
+    const identity = row(page, "doc-inactive");
+    await check(identity.getByText(/Отключ/).first());
+    return identity;
+  },
+  "settings-ai-result": async (page) => {
+    const job = row(page, "block_explain");
+    await check(job.getByText("Завершена", { exact: true }));
+    return job;
+  },
+  "guide-marketplace-morning-attention": async (page) => {
+    if (await button(main(page), /^Фильтры/).isVisible())
+      await click(button(main(page), /^Фильтры/));
+    const control = button(page, "Требует внимания");
+    await click(control);
+    return check(control);
+  },
+  "settings-profile-role-menu": async (page) => {
+    return check(
+      page.locator(".sidebar-profile").filter({ hasText: "Руководитель" }),
+    );
+  },
+  "settings-guide-read-result": async (page) => {
+    await click(
+      main(page).getByRole("link", { name: "Справочный центр", exact: true }),
+    );
+    await click(
+      main(page).getByText("Настройки и профиль", { exact: true }).first(),
+    );
+    return check(main(page).getByTestId("help-article"));
+  },
+  "site-access-create": async (page) => {
+    await cardAction(page, "Ключи доступа", "Создать ключ");
+    await field(dialog(page), "Название ключа").fill("Учебная витрина");
+    await field(dialog(page), "Разрешённые сайты, по одному в строке").fill(
+      "https://quiet-oats.example",
+    );
+    return check(dialog(page));
+  },
+  "site-access-server": async (page) => {
+    await click(button(main(page), "Создать ключ"));
+    await field(dialog(page), "Название ключа").fill("Учебный сервер");
+    await filter(page, "Тип ключа", "Для своего сервера (секретный)");
+    return check(dialog(page));
+  },
+  "site-access-check": async (page) => {
+    await click(button(main(page), "Проверить"));
+    await field(dialog(page), "Ключ для проверки").fill(fixtureSiteKey);
+    await field(dialog(page), "Адрес сайта для проверки").fill(
+      "https://quiet-oats.example",
+    );
+    await click(button(dialog(page), "Проверить"));
+    await check(
+      dialog(page)
+        .getByRole("status")
+        .filter({ hasText: /Товаров: [1-9]/ }),
+    );
+    return check(dialog(page));
+  },
+  "site-tilda-html": tildaHtml,
+  "site-tilda-preview": async (page) => {
+    const html = await (await tildaHtml(page)).inputValue();
+    const demo = new URL("/doc-tilda-preview", process.env.DOC_ORIGIN).href;
+    await page.route(
+      demo,
+      (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Учебная витрина «Тихий овёс»</title><main id="content"><div class="p23-route">${html}</div></main></html>`,
+        }),
+      { times: 1 },
+    );
+    await openWork(page, demo);
+    const categories = main(page).getByRole("combobox", { name: "Категория" });
+    await expect(categories.locator("option").nth(1)).toBeAttached();
+    await categories.selectOption({ label: "Батончики" });
+    const product = main(page)
+      .locator("article")
+      .filter({ hasText: "Батончики · смородина" });
+    await click(button(product, "Подробнее"));
+    return check(page.getByRole("dialog", { name: "Подробнее о товаре" }));
+  },
+  "site-products-card": siteProduct,
+  "site-products-photos": async (page) => {
+    const product = await siteProduct(page);
+    return check(product.getByText("Фото на сайте", { exact: true }).last());
+  },
+  "settings-site-preview-pane": async (page) => {
+    const product = await siteProduct(page);
+    return check(
+      product.getByRole("region", { name: "Предпросмотр товара", exact: true }),
+    );
+  },
+  "guide-first-setup-site": async (page) =>
+    stepFlows["settings-site-preview-pane"](page),
+};
+
+export async function prepareStep(
+  page: Page,
+  shot: Shot,
+  instruction?: string,
+) {
+  if (legacyFlows[shot.id]) return legacyFlows[shot.id](page);
+  if (stepFlows[shot.id]) return stepFlows[shot.id](page);
+  if (shotTargets[shot.id]) return exercise(page, shotTargets[shot.id]);
+  const hint = shot.hint ?? shot.target;
+  if (
+    /^(?:testid:|selector:|role[=:]|(?:кнопк[ау]|вкладк[ау]|ссылк[ау]|поле|список|диалог|заголовок|строка) «[^»]+»(?: → |$))/i.test(
+      hint,
+    )
+  ) {
+    const hints = hint.split(/\s*→\s*/);
+    for (const action of hints.slice(0, -1))
+      await hintedElement(page, action).click({ timeout: 1600 });
+    return hintedElement(page, hints.at(-1)!).first();
+  }
+  // Free-form instructions without an action can be verified by an exact UI label.
+  // Actions that alter screen state must be listed above or scripted explicitly.
+  if (
+    instruction &&
+    /^(?:сверьте|прочитайте|проверьте|сравните|найдите) /i.test(instruction) &&
+    !/(?:нажмите|откройте|выберите|введите|после |сохраните)/i.test(instruction)
+  ) {
+    const names = [...hint.matchAll(/«([^»]+)»/g)].map(([, value]) => value);
+    if (names.length) return exercise(page, names);
+  }
+  throw new Error(`${shot.id}: нужен сценарий для цели «${shot.target}»`);
 }

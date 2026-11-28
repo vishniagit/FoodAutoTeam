@@ -12,7 +12,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 work = Path(os.environ["TMPDIR"]).resolve()
-if work.parent != Path("/tmp") or not work.name.startswith("codex-DOCP-browser-"):
+if work.parent != Path("/tmp") or not work.name.startswith("codex-DOCS-browser-"):
     raise SystemExit("Запустите стенд через e2e/doc-run.sh")
 if not (work / "socket/.s.PGSQL.5432").is_socket():
     raise SystemExit("Для стенда нужен собственный Unix-сокет PostgreSQL")
@@ -62,13 +62,15 @@ from PIL import Image, ImageDraw, ImageFont
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
-from apps.api.ai_table_models import AITable, AITableColumn, AITableRow, AITableView
+from apps.api.ai_table_models import AICellRun, AITable, AITableColumn, AITableRow, AITableView
 from apps.api.autopilot_models import AutopilotPolicy
 from apps.api.calculation_models import ProductCostVersion
 from apps.api.catalog_matrix_models import SKUCodeAlias
 from apps.api.chat_models import ChatMember, ChatMessage, GroupChat
 from apps.api.database import migrate
+from apps.api.domains import public_site
 from apps.api.finance_source_models import FinancialLinkedSource
+from apps.api.food_models import FoodSpecification
 from apps.api.knowledge_models import KnowledgeDocument, KnowledgeVersion
 from apps.api.local_account_models import LocalAccount
 from apps.api.main import app
@@ -79,11 +81,13 @@ from apps.api.opex_models import CashAccount, CashMonthlyPlan, OpexEntry
 from apps.api.platform_models import PlatformUserPrefs
 from apps.api.pnl_models import PnlBudgetLine, PnlManualLine, PnlMonth, PnlRevision
 from apps.api.report_models import BITS, Dashboard, FactSKUDay, SavedReport
-from apps.api.services import platform_snapshots, pnl
+from apps.api.services import platform_snapshots, pnl, processes_v2, site_api
 from apps.api.services.catalog_matrix_workbook import write_book
 from apps.api.services.local_auth import hash_password
 from apps.api.services.product_policy_defaults import initialize
-from apps.api.site_models import ApiClient, ApiClientUsage, ProductTag, ProductTagAssignment, SiteCategory, SiteProduct, SiteProductCategory
+from apps.api.services.site_api import SiteError
+from apps.api.services.site_credentials import PublicSiteState
+from apps.api.site_models import ApiClient, ApiClientUsage, ProductTag, ProductTagAssignment, SiteCategory, SiteHiddenReview, SiteProduct, SiteProductCategory, SiteProfile
 from apps.api.warehouse_stock_models import OnecStockSettings, WarehouseStockRow, WarehouseStockSnapshot
 from apps.api.workspace_models import BrandPreset, BundleComponent, ContentCard, DesignAsset, DesignProject, Employee, Idea, ImportBatch, PurchaseOrder, QualityDocument, Receipt, Supplier
 from apps.api.workspace_v2_models import WorkspaceProcess, WorkspaceProductDetail, WorkspaceReplyTemplate
@@ -207,7 +211,9 @@ def seed_catalog(db):
         if index % 4 == 0:
             db.add(row(ProductTagAssignment, sku_id=product.id, tag_id="doc-tag-sample"))
         db.add(row(SiteProduct, sku_id=product.id, published=product.status == "active" and index % 3 != 0,
-                   slug=f"tihiy-oves-{index + 1}", title=product.name, photos=[photos[product.id]], updated_by=HEAD))
+                   slug=f"tihiy-oves-{index + 1}", title=product.name, photos=[photos[product.id]],
+                   description=f"Перекус из линейки «{BRAND}». Удобная порция для работы, прогулки или поездки.",
+                   updated_by=HEAD))
         db.add(row(SiteProductCategory, sku_id=product.id, category_id=f"doc-category-{categories.index(product.category)}"))
         if product.id != "no-cost":
             for version, age in ((1, 160), (2, 40)):
@@ -260,6 +266,12 @@ def seed_trade(db, products):
                 units //= 3
             if day.weekday() in (5, 6) and units:
                 units += 2
+            if product.id == "clean" and p == "wb":
+                # A sizeable deviation with 28 days of varied, complete history.
+                if offset == 4:
+                    units = 48
+                elif offset > 4:
+                    units = 7 + (offset % 5)
             returns = int(units >= 4 and (number+offset) % 13 == 0)
             orders = units + rng.randrange(0, 4) if units else 0
             revenue = price * (units - returns)
@@ -313,7 +325,8 @@ def seed_trade(db, products):
                                                        "views": 7600, "clicks": 340, "orders": 14, "sum_price": 3420})
     for (provider, day), revenue in finance_totals.items():
         db.add(row(FactSKUDay, account_id=provider, provider=provider, day=day, offer="", grain="provider",
-                   complete_mask=sum(BITS.values()) if (TODAY-day).days >= 3 else 0))
+                   complete_mask=sum(BITS.values()) if (TODAY-day).days >= 3 else
+                   sum(BITS[key] for key in ("orders", "orders_units", "units", "revenue_operational"))))
         if (TODAY-day).days >= 3:
             add_fact(db, provider, "finance", f"doc-fin-{day}", "", day, "sale", amount=revenue,
                      raw={"docTypeName": "Продажа", "sellerOperName": "Продажа", "quantity": 1,
@@ -437,19 +450,24 @@ def seed_people(db):
         db.add(row(Task, id=f"doc-task-{i}", title=title, role=role, assignee_id="doc-"+slug,
                    status=state, priority="high" if i < 2 else "normal", due_at=AT+timedelta(days=due),
                    created_at=AT-timedelta(days=i+2), approval_state=approval))
+    db.add(row(LocalAccount, id="doc-inactive", login="doc-inactive", roles=["viewer"], active=False))
     db.add(row(TaskApproval, id="doc-approval", task_id="doc-task-0", round_no=1, step_order=1,
                approver_role="head", label="Проверка срока поставки", status="pending",
                requested_by="local:doc-manager", requested_role="marketplace_manager"))
     db.add(row(Notification, kind="task", object_ref="doc-task-0", role="head", subject=HEAD,
                title="Поставка арахиса ждёт согласования", created_at=AT))
-    db.add(row(WorkspaceProcess, title="Вывести новый вкус на витрину", owner_role="marketplace_manager",
+    db.add(row(WorkspaceProcess, id="doc-process", title="Вывести новый вкус на витрину", owner_role="marketplace_manager",
                purpose="Согласовать карточку от образца до публикации", trigger="Образец приняли",
-               steps=[{"title": "Проверить описание", "role": "designer", "days": 2}], author=HEAD))
+               steps=[{"key": "label", "title": "Проверить описание", "role": "designer",
+                       "days": 2, "result_required": True}], author=HEAD))
+    db.flush()
+    processes_v2.launch(db, {"id": HEAD, "tenant_id": TENANT, "roles": ["head"]}, "doc-process",
+                        processes_v2.RunInput(version=1, title="Гранола с черникой", start_on=TODAY))
     db.add(row(KnowledgeDocument, id="doc-knowledge", code="packing", access_roles=["head", "designer", "marketplace_manager"],
                current_version_id="doc-knowledge-v1", archived=False))
     db.add(row(KnowledgeVersion, id="doc-knowledge-v1", document_id="doc-knowledge", revision=1,
                title="Приёмка и маркировка гранолы", owner="Кирилл Морозов", source_ref="manual:warehouse",
-               effective_from=TODAY-timedelta(days=7), review_on=TODAY+timedelta(days=73),
+               effective_from=TODAY-timedelta(days=47), review_on=TODAY-timedelta(days=3),
                access_roles=["head", "designer", "marketplace_manager"], sections=[{"key": "packing", "title": "Проверка партии",
                "text": "Сверьте вес, целостность пакета и дату на этикетке."}], content_hash="doc-revision-1", creator=HEAD))
     db.add(row(GroupChat, id="doc-chat", title="Запуск линии без сахара", owner_id="doc-head", creator=HEAD,
@@ -571,11 +589,12 @@ def seed_money(db):
     db.add(row(OrderPaymentStage, id="doc-payment-advance", plan_id="doc-payment", stage_id="advance", label="Аванс 30 %",
                due_on=TODAY+timedelta(days=3), amount_units=577800))
     db.flush()
-    for offset in range(4):
+    for offset in (0, 1, 2, 3, 6):
         month = month_before(offset)
         key = month.strftime("%Y-%m")
         book = row(PnlMonth, id=f"doc-pnl-{key}", month=month, status="review" if not offset else "draft",
-                   settings={})
+                   settings={"tax_regime": "УСН", "vat_status": "not_payer",
+                             "delivery_treatment": "journal_opex", "self_buyouts": "as_source"} if offset else {})
         db.add(book)
         db.flush()
         original = pnl.report(db, actor, key)
@@ -591,7 +610,7 @@ def seed_money(db):
                            created_by=HEAD))
             if code in amounts:
                 db.add(row(PnlBudgetLine, month_id=book.id, code=code, amount=amounts[code]*11//10, created_by=HEAD))
-        if offset:
+        if offset in (1, 2, 3):
             db.flush()
             report = pnl.snapshot(pnl.report(db, actor, key))
             report["status"] = "closed"
@@ -604,11 +623,27 @@ def seed_money(db):
 def seed_content(db, products, photos):
     from apps.api.autopilot_models import AutopilotAction
     from apps.api.ai_job_models import AIJob
-    from apps.api.mp_action_models import MPAction
+    from apps.api.mp_action_models import MPAction, MPAttribute, MPCategory
     from apps.api.marketing_models import MarketingCreator, MarketingPlacement, MarketingPlacementItem, ShortLink, ShortLinkDay
     from apps.api.services import block_ai
     from apps.api.workspace_v2_models import WorkspaceSignalRule
 
+    for provider, category in (("wb", "990001"), ("ozon", "990001:1"), ("ym", "990001")):
+        db.add(row(MPCategory, provider=provider, external_id=category, name="Учебная категория · перекусы",
+                   data={"source": "fixture"}, attributes_loaded=True))
+        for key, title, kind in (("990011", "Состав", "text"), ("990012", "Масса нетто, г", "numeric")):
+            db.add(row(MPAttribute, provider=provider, category_id=category, external_id=key,
+                       name=title, required=True, data={"type": kind}, values_loaded=True))
+    db.add(row(SKU, id="doc-candidate", code="TO-DEMO-900", name="Батончик · учебный выпуск",
+               brand=BRAND, category="Батончики", price=279, cost=104, stock=0,
+               ean="2000000000909", status="draft"))
+    db.flush()
+    candidate = (work / "products" / Path(photos["clean"]).name).read_bytes()
+    db.add(row(DesignAsset, id="doc-candidate-export", sku_id="doc-candidate", name="Учебная обложка",
+               kind="export", rights="Сгенерировано для учебной компании", data=candidate,
+               width=480, height=480, sha256=sha256(candidate).hexdigest(), creator=HEAD))
+    db.add(row(Audit, actor=HEAD, action="editor.exported",
+               detail={"asset_id": "doc-candidate-export", "format": "ozon_square", "encoding": "png"}))
     db.add(row(AutopilotPolicy, id="doc-reply-rule", provider="wb", kind="reply", mode="observe",
                observed_since=AT-timedelta(days=6), creator=HEAD,
                settings={"reply_triggers": [{"template_code": "doc_quality", "kind": "review", "min_rating": 4}]}))
@@ -630,6 +665,14 @@ def seed_content(db, products, photos):
                    payload={"autopilot": {"rule_id": "doc-rule-0"}, "sku_id": "issues"},
                    preview={"before": {"price": before}, "after": {"price": after}, "diff": []},
                    status=status, created_by=HEAD, finished_at=AT if i else None))
+    db.add(row(MPAction, id="doc-decision-failed", provider="wb", kind="price", subject="doc-action-failed",
+               payload={"sku_id": "issues"}, preview={"before": {"price": 519}, "after": {"price": 559}},
+               status="failed", created_by=HEAD, finished_at=AT,
+               error="Учебная ошибка: цена превысила согласованный предел"))
+    db.add(row(MPAction, id="doc-card-checked", provider="wb", kind="card_update", subject="doc-card-checked",
+               payload={"factory": {"sku_id": "issues", "source": "fixture"}, "sku_id": "issues"},
+               preview={"before": {"title": "Арахис"}, "after": {"title": "Арахис печёный"}},
+               status="dry_run_ok", created_by=HEAD, finished_at=AT))
     db.add(row(WorkspaceSignalRule, code="S2", mode="observe", config={"days": 14, "threshold": 10}))
     for index, (owner, name, read) in enumerate((
         (HEAD, "Себестоимость упаковки", []),
@@ -642,13 +685,18 @@ def seed_content(db, products, photos):
         for position, (key, title, kind) in enumerate((
             ("sku", "Товар", "text"), ("value", "Стоимость, ₽", "money"), ("summary", "Вывод", "ai"),
         )):
-            db.add(row(AITableColumn, table_id=table_id, key=key, title=title, type=kind, position=position,
+            db.add(row(AITableColumn, id=f"{table_id}-column-{key}", table_id=table_id, key=key, title=title, type=kind, position=position,
                        config={"prompt": "Сформулируй вывод по полю sku"} if kind == "ai" else {}))
         db.add(row(AITableView, table_id=table_id, name="Рабочая сетка", kind="grid"))
         for position, product in enumerate(products[3:11]):
-            db.add(row(AITableRow, table_id=table_id, position=position, created_by=owner, updated_by=owner,
+            db.add(row(AITableRow, id=f"{table_id}-row-{position}", table_id=table_id, position=position, created_by=owner, updated_by=owner,
                        cells={"sku": product.name, "value": int(product.cost)*100, "summary": "Расчёт проверен. Цена упаковки стабильна."}))
-    query = {"source": "system", "metrics": ["revenue", "units"], "dimensions": ["provider"],
+    db.flush()
+    db.add(row(AICellRun, table_id="doc-table-0", row_id="doc-table-0-row-0",
+               column_id="doc-table-0-column-summary", batch_id="doc-teaching-ai", requested_by=HEAD,
+               status="done", output={"value": "Проверьте цену с новой упаковкой.", "confidence": 0.92},
+               prompt_hash="doc-fixture", snapshot={}, finished_at=AT))
+    query = {"source": "system", "metrics": ["revenue_operational", "units"], "dimensions": ["provider"],
              "period": {"relative": "last_30_days", "since": str(TODAY-timedelta(days=30)), "until": str(TODAY-timedelta(days=1))}}
     db.add(row(SavedReport, id="doc-sales-report", name="Продажи по площадкам", owner=HEAD, query=query))
     db.add(row(Dashboard, id="doc-dashboard", name="Перекусы в цифрах", owner=HEAD,
@@ -689,7 +737,7 @@ def seed_content(db, products, photos):
         db.add(row(DesignAsset, id=asset, sku_id=product.id, name=product.name, kind="source",
                    rights="Сгенерировано для учебного стенда", data=data, width=480, height=480,
                    sha256=sha256(data).hexdigest(), creator=HEAD))
-        db.add(row(DesignProject, sku_id=product.id, title=f"Обложка · {product.name}", brief="Подготовить фото для трёх площадок",
+        db.add(row(DesignProject, id=f"doc-layout-{index}", sku_id=product.id, title=f"Обложка · {product.name}", brief="Подготовить фото для трёх площадок",
                    preset_id="doc-brand", source_asset_id=asset, result_asset_id=asset, settings={},
                    status="approved" if index == 1 else "draft"))
         db.add(row(ContentCard, sku_id=product.id, channel="WB", title=product.name,
@@ -724,11 +772,25 @@ def seed_content(db, products, photos):
 
 
 def seed_site(db):
+    berry_bar = db.scalar(select(SKU).where(SKU.tenant_id == TENANT, SKU.code == "TO-102"))
+    product = db.get(SiteProduct, (TENANT, berry_bar.id))
+    product.description = "Овсяный батончик с сушёной смородиной. Кислинка ягод дополняет вкус цельных хлопьев."
+    db.add(row(FoodSpecification, sku_id=berry_bar.id, ingredients="Овсяные хлопья, смородина, яблочное пюре",
+               energy_kcal=363, protein_g=7, fat_g=8, carbs_g=65, net_weight_g=45, shelf_life_days=180,
+               source_note="Учебная этикетка партии ТО-102", facts_confirmed=True))
+    db.add(row(SiteProfile, brand=BRAND,
+               links={provider: f"https://quiet-oats.example/{provider}" for provider in PROVIDERS}, facts=[]))
+    db.flush()
+    reviews = site_api.Catalog(db, TENANT, ["reviews"]).reviews()
+    if reviews:
+        db.add(row(SiteHiddenReview, review_id=reviews[0][0], hidden=True))
     for index, (name, kind) in enumerate((("Витрина «Тихий овёс»", "browser"), ("Сервер каталога", "server"),
                                           ("Старая витрина", "browser"))):
         identity = f"doc-site-key-{index}"
-        db.add(row(ApiClient, id=identity, key_prefix=f"doc-fixture{index}", key_hash=sha256(identity.encode()).hexdigest(),
-                   name=name, kind=kind, scopes=["catalog", "prices"], origins=["https://quiet-oats.example"] if kind == "browser" else [],
+        key = "stp_" + "DocTeachingCompany0".ljust(40, "0") if index == 0 else identity
+        db.add(row(ApiClient, id=identity, key_prefix=key[:12], key_hash=sha256(key.encode()).hexdigest(),
+                   name=name, kind=kind, scopes=["catalog", "prices"],
+                   origins=["https://quiet-oats.example", "http://127.0.0.1:13296"] if kind == "browser" else [],
                    rate_per_minute=90, revoked_at=AT-timedelta(days=5) if index == 2 else None,
                    revoked_by=HEAD if index == 2 else None, created_by=HEAD, last_used_at=AT-timedelta(hours=2+index)))
         db.flush()
@@ -783,13 +845,35 @@ def run():
             params = {"since": str(end-timedelta(days=bucket-1)), "until": str(end), "provider": "all"}
             for kind in ("sales_signals", "sales_prices"):
                 platform_snapshots.enqueue(engine, user, kind, params)
+            platform_snapshots.enqueue(engine, user, "sales_prices", {**params, "provider": "wb"})
     print("Учебные снимки:", platform_snapshots.tick(engine), flush=True)
     engine.dispose()
     (work / "seeded").touch()
     (work / "matrix.xlsx").write_bytes(write_book(
         [dict(code="ISSUES", sku_id="issues", status="Выведен", name="Арахис с замечаниями")], [], [],
     ))
-    (work / "import.csv").write_text("Код;Название\nTO-212;Гранола с грушей 300 г\n", encoding="utf-8")
+    (work / "import.csv").write_text("Артикул;Название;Категория;Цена;Себестоимость\nTO-212;Гранола с грушей 300 г;Гранола;299;147\n", encoding="utf-8")
+    (work / "import-errors.csv").write_text("Артикул;Название;Категория;Цена;Себестоимость\nTO-213;Гранола с корицей;Гранола;299;0\nTO-214;Гранола с клюквой;Гранола;ошибка;105\n", encoding="utf-8")
+    from openpyxl import Workbook
+    costs = Workbook()
+    costs.active.append(["SKU", "Себестоимость"])
+    costs.active.append(["ISSUES", 184.50])
+    costs.active.append(["НЕИЗВЕСТНЫЙ", -10])
+    costs.save(work / "costs.xlsx")
+    statement = Workbook()
+    sheet = statement.active
+    sheet.title = "затраты факт"
+    sheet.append(["Месяц", "Статья", "", "Контрагент", "Дата", "Выбытия",
+                  "Т-банк поступления", "Т-банк кредиты", "Т-банк остаток"])
+    for index, amount in enumerate((5800, "не указано")):
+        day = TODAY - timedelta(days=index + 1)
+        sheet.append([day.replace(day=1), "Услуги", "", "Форма пакета", day, amount,
+                      None, None, 194700])
+    statement.save(work / "statement.xlsx")
+    app.state.public_site = PublicSiteState()
+    app.include_router(public_site.router)
+    app.add_exception_handler(SiteError, public_site.handle_error)
+    app.middleware("http")(public_site.boundary)
     app.mount("/doc-products", StaticFiles(directory=work / "products"))
     uvicorn.run(app, host="127.0.0.1", port=13297, access_log=False, timeout_graceful_shutdown=3)
 

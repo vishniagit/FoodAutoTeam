@@ -1,8 +1,13 @@
-import { mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { sectionTabs } from "../src/experience/section-routing";
-import { helpAddress } from "../src/help/article";
+import {
+  canonicalSectionAddress,
+  sectionTabs,
+} from "../src/experience/section-routing";
+import { articleText, helpAddress } from "../src/help/article";
+import { articles } from "../src/help/articles";
+import { guideSteps } from "../src/sections/settings/guide-content";
 import type { ShotSize } from "../src/help/shot-manifest";
 import { prepareStep } from "./doc-flows";
 import {
@@ -19,14 +24,25 @@ const origin = process.env.DOC_ORIGIN!;
 const output = join(process.env.TMPDIR!, "shots");
 const desktop = { width: 1440, height: 900 };
 const mobile = { width: 390, height: 844 };
-const previewRequests = new Set([
+const localChanges = new Set([
   "/api/v3/me/prefs",
   "/api/v3/views",
   "/api/v3/products/matrix/preview",
+  "/api/v3/products/matrix/apply",
   "/api/v3/imports/inspect",
   "/api/v3/imports/preview",
   "/api/v3/supply/procurement/orders/preview",
+  "/api/v3/settings/site/clients/check",
+  "/api/v3/settings/calendar/preview",
   "/api/v3/reports/query",
+  "/api/v3/reports",
+  "/api/v3/finance/rules/preview",
+  "/api/v3/finance/imports/preview",
+  "/api/v3/expenses/rules/preview",
+  "/api/v3/finance/cost-import/preview",
+  "/api/v3/factory/products/doc-candidate/validate",
+  "/api/v3/tables/system%3Aproducts/copy",
+  "/api/v3/tables/system:products/copy",
   "/api/v3/reports/batch",
   "/api/v3/reports/chart-guidance",
   "/api/v3/feedback/send", // Creates the local preview. The confirmation route is outside this allowlist.
@@ -39,7 +55,11 @@ async function signIn(context: BrowserContext, role = "head") {
     if (url.origin !== origin) return route.abort("blockedbyclient");
     if (
       !["GET", "HEAD"].includes(request.method()) &&
-      !previewRequests.has(url.pathname)
+      !localChanges.has(url.pathname) &&
+      !(
+        request.method() === "PATCH" &&
+        url.pathname === "/api/v3/tasks/doc-task-4"
+      )
     )
       return route.abort("blockedbyclient");
     return route.continue();
@@ -132,8 +152,8 @@ function monitor(page: Page) {
     const url = new URL(response.url());
     if (
       url.origin === origin &&
-      url.pathname.startsWith("/api/") &&
-      response.status() >= 500
+      ((url.pathname.startsWith("/api/") && response.status() >= 500) ||
+        (url.pathname.startsWith("/public/") && response.status() >= 400))
     )
       errors.push(
         `${response.request().method()} ${url.pathname}: ${response.status()}`,
@@ -148,6 +168,32 @@ async function inspect(page: Page, failure: unknown) {
   const debug = await screen(page)
     .innerText({ timeout: 600 })
     .catch(() => "");
+  if (process.env.DOC_DEBUG.startsWith("/tmp/codex-DOCS-")) {
+    const controls = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          ".p23-route:not([hidden]) :is(button,h1,h2,h3,h4,input,select,summary,[role=tab]), [role=dialog] :is(button,input,h2,h3)",
+        ),
+      ]
+        .filter((el) => el.getClientRects().length > 0)
+        .slice(0, 180)
+        .map((el) => [
+          el.tagName,
+          el.getAttribute("aria-label"),
+          el.getAttribute("placeholder"),
+          el.textContent?.trim().slice(0, 110),
+        ]),
+    );
+    appendFileSync(
+      process.env.DOC_DEBUG,
+      JSON.stringify({
+        url: page.url(),
+        detail,
+        controls,
+        text: debug.slice(0, 3300),
+      }) + "\n",
+    );
+  }
   const overlay = await page
     .getByRole("dialog")
     .last()
@@ -232,16 +278,62 @@ test("учебные иллюстрации и обход справки", async
     );
     mkdirSync(output, { recursive: true });
     const captured: Record<string, ShotSize> = {};
-    for (const { topic, shot, step, overview } of pending) {
+    const original = await context.request.get(origin + "/api/v3/me", {
+      maxRedirects: 0,
+    });
+    expect(original.ok()).toBe(true);
+    const { prefs } = (await original.json()) as {
+      prefs: Record<string, unknown>;
+    };
+    let usedScreen = false;
+    let changedPrefs = false;
+    page.on("request", (request) => {
+      if (
+        request.method() === "PUT" &&
+        request.url() === origin + "/api/v3/me/prefs"
+      )
+        changedPrefs = true;
+    });
+
+    for (const { topic, scenario, shot, step, overview } of pending) {
       for (const id of [shot.id, ...(shot.mobile ? [shot.id + "-m"] : [])]) {
         if (!matches(id)) continue;
         try {
+          if (usedScreen) {
+            if (new URL(page.url()).origin === origin) {
+              await page.evaluate(() => {
+                localStorage.clear();
+                sessionStorage.clear();
+              });
+            }
+            await page.goto("about:blank");
+            if (changedPrefs) {
+              const restored = await context.request.put(
+                origin + "/api/v3/me/prefs",
+                {
+                  maxRedirects: 0,
+                  headers: { Origin: origin },
+                  data: prefs,
+                },
+              );
+              expect(restored.ok()).toBe(true);
+              changedPrefs = false;
+            }
+          }
+          usedScreen = true;
           errors.length = 0;
           await page.setViewportSize(id === shot.id ? desktop : mobile);
-          await openPage(page, topic.href);
-          if (overview || shot.id === "report-build")
+          await openPage(page, shot.href ?? topic.href);
+          if (
+            overview ||
+            /^(?:report-build$|finance-(?:source|calculations|close-close-blockers)|(?:editor|new-products)-packaging)/.test(
+              shot.id,
+            )
+          )
             await prepareExample(page, topic.href);
-          const target = overview ? undefined : await prepareStep(page, shot);
+          const target = overview
+            ? undefined
+            : await prepareStep(page, shot, scenario?.steps[(step ?? 1) - 1]);
           const allowEmpty =
             !overview && /пустое состояние|нет данных/i.test(shot.target);
           const size = await capture(
@@ -269,6 +361,51 @@ test("учебные иллюстрации и обход справки", async
 });
 
 if (process.env.DOC_MODE === "check") {
+  test("внутренние ссылки в текстах справки и инструкции", async ({
+    page,
+    context,
+  }) => {
+    await signIn(context);
+    const errors = monitor(page);
+    const docs = [
+      ...Object.values(articles).map(articleText),
+      ...guideSteps.map(({ blocks }) => JSON.stringify(blocks)),
+    ];
+    const links = new Set(
+      docs.flatMap((doc) =>
+        Array.from(
+          doc.matchAll(/\[[^\]]+\]\((\/[^\s)]+)\)/g),
+          ([, href]) => href,
+        ),
+      ),
+    );
+    const failures: string[] = [];
+    for (const href of links) {
+      try {
+        errors.length = 0;
+        await openPage(page, canonicalSectionAddress(href) ?? href);
+        const { hash, pathname } = new URL(href, origin);
+        if (hash && (pathname === "/help" || hash.startsWith("#guide-")))
+          await expect(
+            screen(page).locator(`[id="${hash.slice(1)}"]`),
+          ).toBeVisible();
+        await expect(
+          screen(page)
+            .locator("h1, [role=tablist], article")
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible();
+        expect(errors).toEqual([]);
+      } catch (error) {
+        failures.push(`${href} — ${await inspect(page, error)}`);
+      }
+    }
+    console.log(
+      `Внутренние ссылки: ${links.size - failures.length}/${links.size}`,
+    );
+    expect(failures).toEqual([]);
+  });
+
   for (const role of ["manager", "designer"]) {
     test(`доступ к справке для роли ${role}`, async ({ page, context }) => {
       await signIn(context, role);
@@ -277,6 +414,21 @@ if (process.env.DOC_MODE === "check") {
       await expect(page.locator("#products-registry")).toBeFocused();
     });
   }
+  test("отклонение продаж и прогноз выручки на «Мой день»", async ({
+    page,
+    context,
+  }) => {
+    await signIn(context);
+    await openPage(page, "/home");
+    await expect(
+      screen(page).locator(".ai-anomaly-item").first(),
+    ).toContainText("Арахис без замечаний");
+    const forecast = screen(page)
+      .getByText(/Выручка месяца [^;]+₽/)
+      .first();
+    await expect(forecast).toBeVisible();
+    await expect(forecast).not.toContainText("Выручка месяца нет данных");
+  });
   test("состояния загрузок учебной компании", async ({ context }) => {
     await signIn(context);
     const reply = await context.request.get(
@@ -301,6 +453,26 @@ if (process.env.DOC_MODE === "check") {
     expect(data.sources.map(({ provider }) => provider)).toEqual(
       expect.arrayContaining(["onec", "google_sheets"]),
     );
+  });
+  test("иллюстрация инструкции прикреплена к своему пункту", async ({
+    page,
+    context,
+  }) => {
+    await signIn(context);
+    await openPage(page, "/settings?tab=guide#guide-first-setup");
+    const chapter = screen(page).locator("#guide-first-setup");
+    const shot = chapter.locator(
+      'li:nth-child(5) img[src="/help/guide-first-setup-tags.webp"]',
+    );
+    await expect(shot).toBeVisible();
+    const trigger = shot.locator("..").locator("..");
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog").getByRole("img")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await page.emulateMedia({ media: "print" });
+    await expect(shot).toBeVisible();
   });
   test("клавиатурный диалог с иллюстрацией", async ({ page, context }) => {
     await signIn(context);

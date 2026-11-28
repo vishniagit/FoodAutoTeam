@@ -23,6 +23,8 @@ export type Shot = {
   step?: number;
   /** For the screenshot script only: how to find the element (test id, role and name). Not shown. */
   hint?: string;
+  /** Working screen for a frame taken after navigating away from its topic. */
+  href?: string;
   /** Also shoot at phone width 390. */
   mobile?: boolean;
 };

@@ -247,7 +247,7 @@ describe("справка DOCA", () => {
     for (const id of pictures) expect(id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     for (const chapter of guideSteps.filter((step) => step.shots)) {
       const count = chapter.blocks.reduce(
-        (sum, block) => sum + ("items" in block ? block.items.length : 0),
+        (sum, block) => sum + ("items" in block ? block.items.length : block.kind === "table" ? block.rows.length : 0),
         0,
       );
       for (const shot of chapter.shots ?? []) {

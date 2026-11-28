@@ -74,7 +74,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-replenishment-breakdown",
-                  target: "/supply?tab=replenishment",
+                  target: "Раскрытая детализация строки с каналами, остатками и заказами",
                   caption: "Как сложилась потребность по товару",
                   step: 2,
                   hint: "Раскрытая детализация строки с каналами, остатками и заказами",
@@ -82,7 +82,7 @@ export const operationsArticles = {
                 },
                 {
                   id: "supply-replenishment-quantity",
-                  target: "/supply?tab=replenishment",
+                  target: "Диалог заказа из плана, поле «Количество, шт.»",
                   caption: "Количество в черновике после правки",
                   step: 4,
                   hint: "Диалог заказа из плана, поле «Количество, шт.»",
@@ -101,7 +101,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-replenishment-confirm",
-                  target: "/supply?tab=replenishment",
+                  target: "Диалог «Предпросмотр», кнопка «Создать заказы»",
                   caption: "Подтверждение заказа из плана",
                   step: 3,
                   hint: "Диалог «Предпросмотр», кнопка «Создать заказы»",
@@ -120,7 +120,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-replenishment-first-gap",
-                  target: "/supply?tab=replenishment",
+                  target: "Раскрытая детализация прогноза с ближайшей датой дефицита и заказами",
                   caption: "Дефицит до ожидаемого прихода",
                   step: 2,
                   hint: "Раскрытая детализация прогноза с ближайшей датой дефицита и заказами",
@@ -203,7 +203,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-stock-breakdown",
-                  target: "/supply?tab=stock",
+                  target: "Ячейка остатка, панель «Почему так»",
                   caption: "Из каких остатков сложилась строка",
                   step: 3,
                   hint: "Ячейка остатка, панель «Почему так»",
@@ -222,7 +222,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-stock-freshness",
-                  target: "/supply?tab=stock",
+                  target: "Блок свежести источников над таблицей",
                   caption: "Состояние двух источников остатков",
                   step: 2,
                   hint: "Блок свежести источников над таблицей",
@@ -297,7 +297,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-warehouse-snapshot",
-                  target: "/supply?tab=warehouse",
+                  target: "Блок снимка ФФ с датой и состоянием",
                   caption: "Какую дату отражает склад",
                   step: 2,
                   hint: "Блок снимка ФФ с датой и состоянием",
@@ -316,7 +316,8 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-warehouse-unmatched",
-                  target: "/supply?tab=fulfillment",
+                  target: "Вкладка «Подтверждение», поиск по артикулу нового снимка",
+                  href: "/supply?tab=fulfillment",
                   caption: "Поиск нового складского кода",
                   step: 3,
                   hint: "Вкладка «Подтверждение», поиск по артикулу нового снимка",
@@ -392,7 +393,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-fulfillment-match",
-                  target: "/supply?tab=fulfillment",
+                  target: "Диалог изменения связи с кратностью или компонентами",
                   caption: "Подтверждение связи кода ФФ",
                   step: 2,
                   hint: "Диалог изменения связи с кратностью или компонентами",
@@ -411,7 +412,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-fulfillment-history-panel",
-                  target: "/supply?tab=fulfillment",
+                  target: "Диалог истории сопоставления",
                   caption: "Как менялась связь артикула",
                   step: 3,
                   hint: "Диалог истории сопоставления",
@@ -487,7 +488,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-marketplace-regions",
-                  target: "/supply?tab=marketplace",
+                  target: "Сводка Ozon и таблица в режиме «Регионы»",
                   caption: "Остаток Ozon по регионам",
                   step: 3,
                   hint: "Сводка Ozon и таблица в режиме «Регионы»",
@@ -506,7 +507,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-marketplace-wb-note",
-                  target: "/supply?tab=marketplace",
+                  target: "Таблица WB и примечание об общей разбивке",
                   caption: "Доступная детализация WB",
                   step: 2,
                   hint: "Таблица WB и примечание об общей разбивке",
@@ -576,7 +577,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-stuck-row",
-                  target: "/supply?tab=stuck",
+                  target: "Строка с проблемным запасом и рекомендацией",
                   caption: "Основание для работы с зависшим запасом",
                   step: 2,
                   hint: "Строка с проблемным запасом и рекомендацией",
@@ -595,7 +596,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-stuck-turnover-check",
-                  target: "/supply?tab=stuck",
+                  target: "Строка залежалого товара с оценкой стоимости и датой",
                   caption: "Что проверить перед акцией или вывозом",
                   step: 2,
                   hint: "Строка залежалого товара с оценкой стоимости и датой",
@@ -676,7 +677,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-turnover-explain",
-                  target: "/supply?tab=turnover",
+                  target: "Панель «Почему так» у запаса в днях",
                   caption: "Из чего получились дни покрытия",
                   step: 3,
                   hint: "Панель «Почему так» у запаса в днях",
@@ -695,7 +696,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-turnover-filter",
-                  target: "/supply?tab=turnover",
+                  target: "Панель фильтров и группы оборачиваемости",
                   caption: "Срез медленно оборачиваемых товаров",
                   step: 2,
                   hint: "Панель фильтров и группы оборачиваемости",
@@ -777,7 +778,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-orders-manual-form",
-                  target: "/supply?tab=orders",
+                  target: "Диалог «Новый заказ поставщику»",
                   caption: "Товар и подтверждённые условия заказа",
                   step: 2,
                   hint: "Диалог «Новый заказ поставщику»",
@@ -799,14 +800,14 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-orders-receipt-form",
-                  target: "/supply?tab=orders",
+                  target: "Диалог «Принять», поле «Фактически принято, шт.»",
                   caption: "Фактическое количество, брак и номер партии",
                   step: 3,
                   hint: "Диалог «Принять», поле «Фактически принято, шт.»",
                 },
                 {
                   id: "supply-orders-receipt-result",
-                  target: "/supply?tab=orders",
+                  target: "Карточка заказа, блок «Приёмки и партии»",
                   caption: "Сохранённая приёмка",
                   step: 5,
                   hint: "Карточка заказа, блок «Приёмки и партии»",
@@ -825,7 +826,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-orders-reschedule-form",
-                  target: "/supply?tab=orders",
+                  target: "Диалог «Перенести»",
                   caption: "Перенос с основанием",
                   step: 2,
                   hint: "Диалог «Перенести»",
@@ -897,7 +898,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-suppliers-profile",
-                  target: "/supply?tab=suppliers",
+                  target: "Карточка поставщика, профиль и договор",
                   caption: "Где найти условия и реквизиты",
                   step: 2,
                   hint: "Карточка поставщика, профиль и договор",
@@ -916,7 +917,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-suppliers-quotes",
-                  target: "/supply?tab=suppliers",
+                  target: "Блок «Коммерческие предложения» у поставщика",
                   caption: "Сумма предложения и курс",
                   step: 2,
                   hint: "Блок «Коммерческие предложения» у поставщика",
@@ -988,7 +989,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-lots-row",
-                  target: "/supply?tab=lots",
+                  target: "Строка лота с количеством, сроком и состоянием",
                   caption: "Источник сведений о партии",
                   step: 2,
                   hint: "Строка лота с количеством, сроком и состоянием",
@@ -1007,7 +1008,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-lots-expiry",
-                  target: "/supply?tab=lots",
+                  target: "Таблица лотов, колонка «Дней до истечения»",
                   caption: "Партии с близким сроком",
                   step: 2,
                   hint: "Таблица лотов, колонка «Дней до истечения»",
@@ -1088,7 +1089,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-shipments-form",
-                  target: "/supply?tab=shipments",
+                  target: "Диалог «Новый план поставки», заполненная форма перед кнопкой «Создать план»",
                   caption: "Маршрут, дата и объём для резерва",
                   step: 2,
                   hint: "Диалог «Новый план поставки», заполненная форма перед кнопкой «Создать план»",
@@ -1107,7 +1108,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-shipments-detail",
-                  target: "/supply?tab=shipments",
+                  target: "Диалог «Открыть план», история и кнопки движения",
                   caption: "Факт отправки и приёмки",
                   step: 2,
                   hint: "Диалог «Открыть план», история и кнопки движения",
@@ -1126,7 +1127,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-shipments-registry",
-                  target: "/supply?tab=shipments",
+                  target: "Таблица планов отгрузок с планом и фактом",
                   caption: "Открытые планы по товару",
                   step: 2,
                   hint: "Таблица планов отгрузок с планом и фактом",
@@ -1196,7 +1197,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-conditions-form",
-                  target: "/supply?tab=conditions",
+                  target: "Диалог «Добавить условия»",
                   caption: "Срок, минимум и кратность по SKU",
                   step: 2,
                   hint: "Диалог «Добавить условия»",
@@ -1215,7 +1216,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-conditions-history",
-                  target: "/supply?tab=conditions",
+                  target: "Диалог «Условия и история» у основного поставщика",
                   caption: "Действующие и прежние условия пары",
                   step: 2,
                   hint: "Диалог «Условия и история» у основного поставщика",
@@ -1287,7 +1288,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-parameters-row",
-                  target: "/supply?tab=parameters",
+                  target: "Строка параметров закупок по товару",
                   caption: "Срок и запас в настройке товара",
                   step: 2,
                   hint: "Строка параметров закупок по товару",
@@ -1306,7 +1307,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-parameters-expiry-check",
-                  target: "/supply?tab=parameters",
+                  target: "Настройки товара со сроком годности",
                   caption: "Срок годности в планировании",
                   step: 2,
                   hint: "Настройки товара со сроком годности",
@@ -1376,7 +1377,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-risks-row",
-                  target: "/supply?tab=risks",
+                  target: "Строка риска с документом и количеством",
                   caption: "Из-за чего возник риск",
                   step: 2,
                   hint: "Строка риска с документом и количеством",
@@ -1395,7 +1396,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-risks-reschedule",
-                  target: "/supply?tab=risks",
+                  target: "Диалог «Оценить перенос»",
                   caption: "Проверка новой даты по риску",
                   step: 2,
                   hint: "Диалог «Оценить перенос»",
@@ -1474,7 +1475,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-quarantine-form",
-                  target: "/supply?tab=quarantine",
+                  target: "Диалог «В карантин» с причиной",
                   caption: "Основание изоляции партии",
                   step: 2,
                   hint: "Диалог «В карантин» с причиной",
@@ -1494,14 +1495,14 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-quarantine-disposal-form",
-                  target: "/supply?tab=quarantine",
+                  target: "Диалог «Заявка на списание» с количеством",
                   caption: "Данные для заявки",
                   step: 2,
                   hint: "Диалог «Заявка на списание» с количеством",
                 },
                 {
                   id: "supply-quarantine-disposal-result",
-                  target: "/supply?tab=quarantine",
+                  target: "Список заявок со статусом исполнения",
                   caption: "Списание зарегистрировано",
                   step: 4,
                   hint: "Список заявок со статусом исполнения",
@@ -1568,7 +1569,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-issues-detail",
-                  target: "/supply?tab=issues",
+                  target: "Диалог «Состав выдачи»",
                   caption: "Номера и количество партий в выдаче",
                   step: 2,
                   hint: "Диалог «Состав выдачи»",
@@ -1587,7 +1588,7 @@ export const operationsArticles = {
               [
                 {
                   id: "supply-issues-form",
-                  target: "/supply?tab=issues",
+                  target: "Диалог «Выдать со склада»",
                   caption: "Количество и основание выдачи",
                   step: 2,
                   hint: "Диалог «Выдать со склада»",
@@ -1685,7 +1686,7 @@ export const operationsArticles = {
               [
                 {
                   id: "feedback-feed-review-editor",
-                  target: "/feedback?tab=feed",
+                  target: "Диалог «Открыть ответ», видны отзыв и поле ответа",
                   caption: "Проверка текста отзыва и ответа",
                   step: 2,
                   hint: "Диалог «Открыть ответ», видны отзыв и поле ответа",
@@ -1693,7 +1694,7 @@ export const operationsArticles = {
                 },
                 {
                   id: "feedback-feed-review-confirm",
-                  target: "/feedback?tab=feed",
+                  target: "Диалог «Предпросмотр ответа», «Было» и «Станет»",
                   caption: "Результат, который предстоит подтвердить",
                   step: 3,
                   hint: "Диалог «Предпросмотр ответа», «Было» и «Станет»",
@@ -1713,14 +1714,14 @@ export const operationsArticles = {
               [
                 {
                   id: "feedback-feed-question-filter",
-                  target: "/feedback?tab=feed",
+                  target: "Панель фильтров, выбран «Вопрос»",
                   caption: "Отбор неотвеченных вопросов",
                   step: 1,
                   hint: "Панель фильтров, выбран «Вопрос»",
                 },
                 {
                   id: "feedback-feed-question-answer",
-                  target: "/feedback?tab=feed",
+                  target: "Предпросмотр подтверждения ответа на вопрос",
                   caption: "Проверка текста перед подтверждением",
                   step: 3,
                   hint: "Предпросмотр подтверждения ответа на вопрос",
@@ -1739,7 +1740,7 @@ export const operationsArticles = {
               [
                 {
                   id: "feedback-feed-negative-results",
-                  target: "/feedback?tab=feed",
+                  target: "Лента по одному товару, видны низкие оценки",
                   caption: "Негативные отзывы выбранного товара",
                   step: 3,
                   hint: "Лента по одному товару, видны низкие оценки",
@@ -1811,7 +1812,7 @@ export const operationsArticles = {
               [
                 {
                   id: "feedback-insights-issues",
-                  target: "/feedback?tab=insights",
+                  target: "Период аналитики и блок тем жалоб",
                   caption: "Повторяющаяся тема по товару",
                   step: 2,
                   hint: "Период аналитики и блок тем жалоб",
@@ -1830,7 +1831,7 @@ export const operationsArticles = {
               [
                 {
                   id: "feedback-insights-rating-change",
-                  target: "/feedback?tab=insights",
+                  target: "Блок сравнения оценки и числа отзывов",
                   caption: "Оценка вместе с объёмом отзывов",
                   step: 2,
                   hint: "Блок сравнения оценки и числа отзывов",
@@ -1905,7 +1906,7 @@ export const operationsArticles = {
               [
                 {
                   id: "feedback-templates-form",
-                  target: "/feedback?tab=templates",
+                  target: "Диалог «Создать шаблон» с названием и текстом",
                   caption: "Заготовка для повторяющегося обращения",
                   step: 2,
                   hint: "Диалог «Создать шаблон» с названием и текстом",
@@ -1925,7 +1926,8 @@ export const operationsArticles = {
               [
                 {
                   id: "feedback-templates-trigger-form",
-                  target: "/autopilot?tab=rules",
+                  target: "Правила, форма «Добавить триггер» с шаблоном и стоп-словами",
+                  href: "/autopilot?tab=rules",
                   caption: "Условия выбора шаблона",
                   step: 3,
                   hint: "Автопилот → Правила, форма «Добавить триггер» с шаблоном и стоп-словами",
@@ -2017,14 +2019,14 @@ export const operationsArticles = {
               [
                 {
                   id: "autopilot-rules-form",
-                  target: "/autopilot?tab=rules",
+                  target: "Диалог «Создать правило», площадка, товары и порог",
                   caption: "Границы нового правила",
                   step: 2,
                   hint: "Диалог «Создать правило», площадка, товары и порог",
                 },
                 {
                   id: "autopilot-rules-trial",
-                  target: "/autopilot?tab=rules",
+                  target: "Результат «Пробный прогон», «Готово к созданию» и исключения",
                   caption: "Проверка перед созданием черновиков",
                   step: 3,
                   hint: "Результат «Пробный прогон», «Готово к созданию» и исключения",
@@ -2043,7 +2045,7 @@ export const operationsArticles = {
               [
                 {
                   id: "autopilot-rules-scope",
-                  target: "/autopilot?tab=rules",
+                  target: "Форма редактирования с фильтрами товаров и кабинетов",
                   caption: "Ограничение области перед проверкой",
                   step: 2,
                   hint: "Форма редактирования с фильтрами товаров и кабинетов",
@@ -2062,7 +2064,7 @@ export const operationsArticles = {
               [
                 {
                   id: "autopilot-rules-exclusion",
-                  target: "/autopilot?tab=rules",
+                  target: "Список исключений пробного прогона",
                   caption: "Почему предложение не создалось",
                   step: 2,
                   hint: "Список исключений пробного прогона",
@@ -2145,7 +2147,7 @@ export const operationsArticles = {
               [
                 {
                   id: "autopilot-queue-preview",
-                  target: "/autopilot?tab=queue",
+                  target: "Диалог «Предпросмотр», было и станет, режим выполнения",
                   caption: "Проверка изменений до решения",
                   step: 2,
                   hint: "Диалог «Предпросмотр», было и станет, режим выполнения",
@@ -2165,7 +2167,7 @@ export const operationsArticles = {
               [
                 {
                   id: "autopilot-queue-cancel-action",
-                  target: "/autopilot?tab=queue",
+                  target: "Предпросмотр с действием «Отменить»",
                   caption: "Отмена неверного черновика",
                   step: 2,
                   hint: "Предпросмотр с действием «Отменить»",
@@ -2184,7 +2186,7 @@ export const operationsArticles = {
               [
                 {
                   id: "autopilot-queue-waiting",
-                  target: "/autopilot?tab=queue",
+                  target: "Очередь с фильтром ожидающих решений",
                   caption: "Черновик, оставленный на потом",
                   step: 3,
                   hint: "Очередь с фильтром ожидающих решений",
@@ -2255,7 +2257,7 @@ export const operationsArticles = {
               [
                 {
                   id: "autopilot-journal-timeline",
-                  target: "/autopilot?tab=journal",
+                  target: "Открытая запись, блок истории действия",
                   caption: "Как прочитать итог обработки",
                   step: 3,
                   hint: "Открытая запись, блок истории действия",
@@ -2274,7 +2276,7 @@ export const operationsArticles = {
               [
                 {
                   id: "autopilot-journal-error-detail",
-                  target: "/autopilot?tab=journal",
+                  target: "Детали записи со статусом ошибки и причиной",
                   caption: "Сбой и его основание",
                   step: 2,
                   hint: "Детали записи со статусом ошибки и причиной",
@@ -2350,7 +2352,7 @@ export const operationsArticles = {
               [
                 {
                   id: "autopilot-task-rules-trial",
-                  target: "/autopilot?tab=task-rules",
+                  target: "Панель пробного прогона и изменения задач",
                   caption: "Проверка результата правила",
                   step: 3,
                   hint: "Панель пробного прогона и изменения задач",
@@ -2369,7 +2371,7 @@ export const operationsArticles = {
               [
                 {
                   id: "autopilot-task-rules-run-panel",
-                  target: "/autopilot?tab=task-rules",
+                  target: "Сохранённое правило и «Проверить сейчас»",
                   caption: "Запуск после сверки условий",
                   step: 2,
                   hint: "Сохранённое правило и «Проверить сейчас»",
@@ -2454,7 +2456,7 @@ export const operationsArticles = {
               [
                 {
                   id: "autopilot-automations-trial",
-                  target: "/autopilot?tab=automations",
+                  target: "Диалог правила с кнопкой «Проверить на прошлых событиях» и числом совпадений",
                   caption: "Условия и результат проверки правила",
                   step: 3,
                   hint: "Диалог правила с кнопкой «Проверить на прошлых событиях» и числом совпадений",
@@ -2473,7 +2475,7 @@ export const operationsArticles = {
               [
                 {
                   id: "autopilot-automations-history-panel",
-                  target: "/autopilot?tab=automations",
+                  target: "Боковая панель «История срабатываний» у сохранённого правила",
                   caption: "Итог обработанного события",
                   step: 2,
                   hint: "Боковая панель «История срабатываний» у сохранённого правила",

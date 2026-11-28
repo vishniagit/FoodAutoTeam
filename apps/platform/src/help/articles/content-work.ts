@@ -55,7 +55,7 @@ export const contentArticles = {
               [
                 {
                   id: "tables-all-create",
-                  target: "/tables?tab=all",
+                  target: "Диалог «Создать таблицу», выбор шаблона и названия",
                   caption: "Начало рабочего реестра",
                   step: 2,
                   hint: "Диалог «Создать таблицу», выбор шаблона и названия",
@@ -75,14 +75,14 @@ export const contentArticles = {
               [
                 {
                   id: "tables-all-ai-column",
-                  target: "/tables?tab=all",
+                  target: "Диалог колонки, тип «ИИ», входы и формат результата",
                   caption: "Какие данные получает ИИ",
                   step: 2,
                   hint: "Диалог колонки, тип «ИИ», входы и формат результата",
                 },
                 {
                   id: "tables-all-ai-review",
-                  target: "/tables?tab=all",
+                  target: "Блок «Проверка ИИ» с предложением",
                   caption: "Проверка результата до записи",
                   step: 4,
                   hint: "Блок «Проверка ИИ» с предложением",
@@ -101,7 +101,7 @@ export const contentArticles = {
               [
                 {
                   id: "tables-all-manual-edit",
-                  target: "/tables?tab=all",
+                  target: "Сетка с ручной правкой и существующей ИИ-колонкой",
                   caption: "Работа с данными при выключенном ИИ",
                   step: 2,
                   hint: "Сетка с ручной правкой и существующей ИИ-колонкой",
@@ -174,7 +174,7 @@ export const contentArticles = {
               [
                 {
                   id: "tables-own-view",
-                  target: "/tables?tab=own",
+                  target: "Открытая таблица и список «Вид»",
                   caption: "Виды одной таблицы",
                   step: 2,
                   hint: "Открытая таблица и список «Вид»",
@@ -193,7 +193,7 @@ export const contentArticles = {
               [
                 {
                   id: "tables-own-history-panel",
-                  target: "/tables?tab=own",
+                  target: "Раздел «История таблицы» с автором, временем и изменениями",
                   caption: "Проверка последней правки",
                   step: 2,
                   hint: "«История таблицы» с автором, временем и изменениями",
@@ -263,7 +263,7 @@ export const contentArticles = {
               [
                 {
                   id: "tables-shared-list",
-                  target: "/tables?tab=shared",
+                  target: "Вкладка «Общие», строка доступной таблицы",
                   caption: "Таблицы, открытые команде",
                   step: 2,
                   hint: "Вкладка «Общие», строка доступной таблицы",
@@ -282,7 +282,7 @@ export const contentArticles = {
               [
                 {
                   id: "tables-shared-access",
-                  target: "/tables?tab=shared",
+                  target: "Диалог «Настройки таблицы», выбран доступ «Для команды»",
                   caption: "Доступ команды к таблице",
                   step: 2,
                   hint: "Диалог «Настройки таблицы», выбран доступ «Для команды»",
@@ -355,14 +355,14 @@ export const contentArticles = {
               [
                 {
                   id: "tables-system-source",
-                  target: "/tables?tab=system",
+                  target: "Список источников, кнопка «Сделать рабочую таблицу»",
                   caption: "Выбор исходной витрины",
                   step: 2,
                   hint: "Список источников, кнопка «Сделать рабочую таблицу»",
                 },
                 {
                   id: "tables-system-copy",
-                  target: "/tables?tab=system",
+                  target: "Плашка источника и дата в созданной таблице",
                   caption: "Копия готова к работе",
                   step: 3,
                   hint: "Плашка источника и дата в созданной таблице",
@@ -381,7 +381,7 @@ export const contentArticles = {
               [
                 {
                   id: "tables-system-refresh",
-                  target: "/tables?tab=system",
+                  target: "Плашка источника с «Обновить сейчас» и временем",
                   caption: "Ручное обновление копии",
                   step: 2,
                   hint: "Плашка источника с «Обновить сейчас» и временем",
@@ -483,14 +483,14 @@ export const contentArticles = {
               [
                 {
                   id: "factory-wizard-category",
-                  target: "/factory?tab=wizard",
+                  target: "Шаг «Категория и контент», обязательные атрибуты",
                   caption: "Поля для выбранной площадки",
                   step: 2,
                   hint: "Шаг «Категория и контент», обязательные атрибуты",
                 },
                 {
                   id: "factory-wizard-media",
-                  target: "/factory?tab=wizard",
+                  target: "Шаг «Фото и инфографика», порядок изображений",
                   caption: "Фото карточки перед проверкой",
                   step: 3,
                   hint: "Шаг «Фото и инфографика», порядок изображений",
@@ -509,7 +509,7 @@ export const contentArticles = {
               [
                 {
                   id: "factory-wizard-existing-offer",
-                  target: "/factory?tab=wizard",
+                  target: "Поля «Обновить существующую» и «Оффер на площадке»",
                   caption: "Как выбрать карточку для изменения",
                   step: 2,
                   hint: "Поля «Обновить существующую» и «Оффер на площадке»",
@@ -528,7 +528,7 @@ export const contentArticles = {
               [
                 {
                   id: "factory-wizard-preview-ready",
-                  target: "/factory?tab=wizard",
+                  target: "Раздел «Предпросмотр и отправка», режим и сравнение полей",
                   caption: "Перед подтверждением карточки",
                   step: 2,
                   hint: "«Предпросмотр и отправка», режим и сравнение полей",
@@ -598,7 +598,7 @@ export const contentArticles = {
               [
                 {
                   id: "factory-queue-filters",
-                  target: "/factory?tab=queue",
+                  target: "Очередь с фильтрами этапа, исполнителя и проблем",
                   caption: "Как найти черновик по ответственному",
                   step: 2,
                   hint: "Очередь с фильтрами этапа, исполнителя и проблем",
@@ -617,7 +617,7 @@ export const contentArticles = {
               [
                 {
                   id: "factory-queue-action-result",
-                  target: "/factory?tab=queue",
+                  target: "Детали действия со статусом проверки",
                   caption: "Результат по карточке",
                   step: 2,
                   hint: "Детали действия со статусом проверки",
@@ -694,7 +694,7 @@ export const contentArticles = {
               [
                 {
                   id: "editor-editor-canvas",
-                  target: "/editor?tab=editor",
+                  target: "Холст с выбранным товаром и панелью слоёв",
                   caption: "Рабочая область товарного проекта",
                   step: 3,
                   hint: "Холст с выбранным товаром и панелью слоёв",
@@ -713,7 +713,7 @@ export const contentArticles = {
               [
                 {
                   id: "editor-editor-export-panel",
-                  target: "/editor?tab=editor",
+                  target: "Панель «Экспорт и прикрепление к товару»",
                   caption: "Формат и товар для готового изображения",
                   step: 2,
                   hint: "Панель «Экспорт и прикрепление к товару»",
@@ -732,7 +732,8 @@ export const contentArticles = {
               [
                 {
                   id: "editor-editor-factory-check",
-                  target: "/factory?tab=wizard",
+                  target: "Фабрика, выбранный экспорт и порядок фото",
+                  href: "/factory?tab=wizard",
                   caption: "Как проверить итог карточки",
                   step: 3,
                   hint: "Фабрика, выбранный экспорт и порядок фото",
@@ -808,7 +809,7 @@ export const contentArticles = {
               [
                 {
                   id: "editor-packaging-project",
-                  target: "/editor?tab=packaging",
+                  target: "Экран упаковки с проектом, заданием и вариантами",
                   caption: "Задание и материалы одного проекта",
                   step: 2,
                   hint: "Экран упаковки с проектом, заданием и вариантами",
@@ -827,7 +828,7 @@ export const contentArticles = {
               [
                 {
                   id: "editor-packaging-review-ready",
-                  target: "/editor?tab=packaging",
+                  target: "Готовый вариант и материалы для проверки",
                   caption: "Комплект по выбранной версии",
                   step: 3,
                   hint: "Готовый вариант и материалы для проверки",
@@ -901,7 +902,7 @@ export const contentArticles = {
               [
                 {
                   id: "new-products-funnel-create",
-                  target: "/new-products?tab=funnel",
+                  target: "Диалог «Добавить идею»",
                   caption: "Исходные данные новой идеи",
                   step: 2,
                   hint: "Диалог «Добавить идею»",
@@ -920,7 +921,7 @@ export const contentArticles = {
               [
                 {
                   id: "new-products-funnel-stage",
-                  target: "/new-products?tab=funnel",
+                  target: "Воронка с выбранным этапом и инспектором идеи",
                   caption: "Где застряла работа",
                   step: 2,
                   hint: "Воронка с выбранным этапом и инспектором идеи",
@@ -990,7 +991,7 @@ export const contentArticles = {
               [
                 {
                   id: "new-products-research-sources",
-                  target: "/new-products?tab=research",
+                  target: "Карточка исследования с источником и рыночными показателями",
                   caption: "Срез для проверки спроса",
                   step: 2,
                   hint: "Карточка исследования с источником и рыночными показателями",
@@ -1009,7 +1010,7 @@ export const contentArticles = {
               [
                 {
                   id: "new-products-research-suppliers",
-                  target: "/new-products?tab=research",
+                  target: "Подбор поставщиков по выбранной идее",
                   caption: "Что передать закупщику",
                   step: 2,
                   hint: "Подбор поставщиков по выбранной идее",
@@ -1073,7 +1074,7 @@ export const contentArticles = {
               [
                 {
                   id: "new-products-packaging-review",
-                  target: "/new-products?tab=packaging",
+                  target: "Упаковка с заданием и выбранным вариантом",
                   caption: "Какая версия идёт на согласование",
                   step: 2,
                   hint: "Упаковка с заданием и выбранным вариантом",
@@ -1092,7 +1093,7 @@ export const contentArticles = {
               [
                 {
                   id: "new-products-packaging-assets",
-                  target: "/new-products?tab=packaging",
+                  target: "Согласованный вариант с доступными материалами",
                   caption: "Файлы к передаче",
                   step: 3,
                   hint: "Согласованный вариант с доступными материалами",
@@ -1166,7 +1167,7 @@ export const contentArticles = {
               [
                 {
                   id: "new-products-samples-evaluation",
-                  target: "/new-products?tab=samples",
+                  target: "Форма «Оценить образец» с баллом и выводом",
                   caption: "Результат проверки образца",
                   step: 3,
                   hint: "Форма «Оценить образец» с баллом и выводом",
@@ -1185,7 +1186,7 @@ export const contentArticles = {
               [
                 {
                   id: "new-products-samples-compare",
-                  target: "/new-products?tab=samples",
+                  target: "Таблица предложений и сравнение условий",
                   caption: "Цена, сроки и минимум партии",
                   step: 2,
                   hint: "Таблица предложений и сравнение условий",
@@ -1269,7 +1270,7 @@ export const contentArticles = {
               [
                 {
                   id: "new-products-launch-checklist",
-                  target: "/new-products?tab=launch",
+                  target: "Карточка SKU, готовность и основания",
                   caption: "Что блокирует переход",
                   step: 2,
                   hint: "Карточка SKU, готовность и основания",
@@ -1289,14 +1290,16 @@ export const contentArticles = {
               [
                 {
                   id: "new-products-launch-unit-inputs",
-                  target: "/new-products?tab=research",
+                  target: "Калькулятор: цена, затраты и тарифы",
+                  href: "/new-products?tab=research",
                   caption: "Допущения для нового SKU",
                   step: 2,
                   hint: "Калькулятор: цена, затраты и тарифы",
                 },
                 {
                   id: "new-products-launch-unit-result",
-                  target: "/new-products?tab=research",
+                  target: "Результат: прибыль, маржа и график затрат",
+                  href: "/new-products?tab=research",
                   caption: "Как проверить расчёт",
                   step: 4,
                   hint: "Результат: прибыль, маржа и график затрат",
@@ -1315,7 +1318,7 @@ export const contentArticles = {
               [
                 {
                   id: "new-products-launch-milestone",
-                  target: "/new-products?tab=launch",
+                  target: "Этап запуска и окно подтверждения документа",
                   caption: "Основание перехода",
                   step: 2,
                   hint: "Этап запуска и окно подтверждения документа",
@@ -1382,7 +1385,7 @@ export const contentArticles = {
               [
                 {
                   id: "new-products-committee-agenda",
-                  target: "/new-products?tab=committee",
+                  target: "Повестка и статус допуска по идее",
                   caption: "Пункт перед обсуждением",
                   step: 3,
                   hint: "Повестка и статус допуска по идее",
@@ -1401,7 +1404,7 @@ export const contentArticles = {
               [
                 {
                   id: "new-products-committee-protocol",
-                  target: "/new-products?tab=committee",
+                  target: "Протокол с результатом пункта",
                   caption: "Где проверить результат заседания",
                   step: 3,
                   hint: "Протокол с результатом пункта",
@@ -1472,7 +1475,7 @@ export const contentArticles = {
               [
                 {
                   id: "marketing-calendar-week",
-                  target: "/sales?tab=ads&marketing=calendar",
+                  target: "Неделя календаря с фильтрами и карточками плана",
                   caption: "Публикации недели",
                   step: 2,
                   hint: "Неделя календаря с фильтрами и карточками плана",
@@ -1491,7 +1494,7 @@ export const contentArticles = {
               [
                 {
                   id: "marketing-calendar-budget",
-                  target: "/sales?tab=ads&marketing=calendar",
+                  target: "Раздел «Бюджет месяца» и календарь с планом и фактом",
                   caption: "Сверка бюджета и состоявшихся размещений",
                   step: 2,
                   hint: "«Бюджет месяца» и календарь с планом и фактом",
@@ -1560,7 +1563,7 @@ export const contentArticles = {
               [
                 {
                   id: "marketing-placements-form",
-                  target: "/sales?tab=ads&marketing=placements",
+                  target: "Раздел «Новое размещение», блогер, формат, товар и дата",
                   caption: "Что заполнить до согласования",
                   step: 2,
                   hint: "«Новое размещение», блогер, формат, товар и дата",
@@ -1579,7 +1582,7 @@ export const contentArticles = {
               [
                 {
                   id: "marketing-placements-published",
-                  target: "/sales?tab=ads&marketing=placements",
+                  target: "Карточка размещения в состоянии «Вышло»",
                   caption: "Итог публикации и связанные показатели",
                   step: 3,
                   hint: "Карточка размещения в состоянии «Вышло»",
@@ -1598,7 +1601,7 @@ export const contentArticles = {
               [
                 {
                   id: "marketing-placements-import-review",
-                  target: "/sales?tab=ads&marketing=placements",
+                  target: "Черновик размещения из журнала с признаком проверки",
                   caption: "Что дополнить после импорта",
                   step: 2,
                   hint: "Черновик размещения из журнала с признаком проверки",
@@ -1667,7 +1670,7 @@ export const contentArticles = {
               [
                 {
                   id: "marketing-creators-profile",
-                  target: "/sales?tab=ads&marketing=creators",
+                  target: "Карточка блогера, контакт, канал и последнее размещение",
                   caption: "Профиль перед переговорами",
                   step: 2,
                   hint: "Карточка блогера, контакт, канал и последнее размещение",
@@ -1686,7 +1689,7 @@ export const contentArticles = {
               [
                 {
                   id: "marketing-creators-create",
-                  target: "/sales?tab=ads&marketing=creators",
+                  target: "Диалог «Новый блогер» с контактом и каналом",
                   caption: "Новый профиль автора",
                   step: 2,
                   hint: "Диалог «Новый блогер» с контактом и каналом",
@@ -1770,7 +1773,7 @@ export const contentArticles = {
               [
                 {
                   id: "marketing-links-create",
-                  target: "/sales?tab=ads&marketing=links",
+                  target: "Раздел «Новая ссылка», WB или Ozon, выбран товар",
                   caption: "Область короткой ссылки",
                   step: 2,
                   hint: "«Новая ссылка», WB или Ozon, выбран товар",
@@ -1789,7 +1792,7 @@ export const contentArticles = {
               [
                 {
                   id: "marketing-links-clicks",
-                  target: "/sales?tab=ads&marketing=links",
+                  target: "График «Клики по дням» и строки 7/30 дней",
                   caption: "Статистика по одной ссылке",
                   step: 2,
                   hint: "График «Клики по дням» и строки 7/30 дней",
@@ -1862,7 +1865,7 @@ export const contentArticles = {
               [
                 {
                   id: "marketing-expenses-link",
-                  target: "/sales?tab=ads&marketing=expenses",
+                  target: "Форма «Привязать к размещению» с суммой",
                   caption: "Распределение суммы по публикации",
                   step: 3,
                   hint: "Форма «Привязать к размещению» с суммой",
@@ -1881,7 +1884,7 @@ export const contentArticles = {
               [
                 {
                   id: "marketing-expenses-unlink",
-                  target: "/sales?tab=ads&marketing=expenses",
+                  target: "Сохранённая привязка, кнопка «Отвязать»",
                   caption: "Исправление распределения",
                   step: 2,
                   hint: "Сохранённая привязка, кнопка «Отвязать»",
@@ -1948,7 +1951,7 @@ export const contentArticles = {
               [
                 {
                   id: "marketing-campaigns-metrics",
-                  target: "/sales?tab=ads&marketing=campaigns",
+                  target: "Таблица кампаний с расходом, заказами и датами",
                   caption: "Что сравнивать с кабинетом",
                   step: 2,
                   hint: "Таблица кампаний с расходом, заказами и датами",
@@ -1967,7 +1970,8 @@ export const contentArticles = {
               [
                 {
                   id: "marketing-campaigns-source-gap",
-                  target: "/settings?tab=integrations",
+                  target: "Интеграции, состояние потока кампаний площадки",
+                  href: "/settings?tab=integrations",
                   caption: "Источник и причина пропуска",
                   step: 2,
                   hint: "Интеграции, состояние потока кампаний площадки",
@@ -2053,7 +2057,7 @@ export const contentArticles = {
               [
                 {
                   id: "ai-context-explanation",
-                  target: "/settings?tab=ai",
+                  target: "Панель «Почему так», источник и вход в ИИ",
                   caption: "Контекст объяснения",
                   step: 2,
                   hint: "Панель «Почему так», источник и вход в ИИ",
@@ -2072,7 +2076,7 @@ export const contentArticles = {
               [
                 {
                   id: "ai-saved-answer-panel",
-                  target: "/settings?tab=ai",
+                  target: "Панель «Ответ ИИ» после кнопки «Открыть результат»",
                   caption: "Как вернуться к готовому ответу",
                   step: 3,
                   hint: "Панель «Ответ ИИ» после кнопки «Открыть результат»",
@@ -2091,7 +2095,7 @@ export const contentArticles = {
               [
                 {
                   id: "ai-result-source-check",
-                  target: "/settings?tab=ai",
+                  target: "Ответ рядом с исходным показателем",
                   caption: "Проверка вывода по исходным данным",
                   step: 2,
                   hint: "Ответ рядом с исходным показателем",
@@ -2110,7 +2114,7 @@ export const contentArticles = {
               [
                 {
                   id: "ai-disabled-state",
-                  target: "/settings?tab=ai",
+                  target: "Сообщение о недоступности или статус функции в настройках",
                   caption: "Причина недоступного запуска",
                   step: 2,
                   hint: "Сообщение о недоступности или статус функции в настройках",
@@ -2209,14 +2213,14 @@ export const contentArticles = {
               [
                 {
                   id: "imports-file-mapping",
-                  target: "/settings?tab=import",
+                  target: "Мастер, лист и сопоставление колонок",
                   caption: "Как поля файла переходят в платформу",
                   step: 2,
                   hint: "Мастер, лист и сопоставление колонок",
                 },
                 {
                   id: "imports-file-preview",
-                  target: "/settings?tab=import",
+                  target: "Раздел «Предпросмотр», итог и строки ошибок",
                   caption: "Что изменится после применения",
                   step: 3,
                   hint: "«Предпросмотр», итог и строки ошибок",
@@ -2235,7 +2239,7 @@ export const contentArticles = {
               [
                 {
                   id: "imports-errors-preview",
-                  target: "/settings?tab=import",
+                  target: "Ошибки строк и кнопка выгрузки XLSX",
                   caption: "Определение причины импорта",
                   step: 2,
                   hint: "Ошибки строк и кнопка выгрузки XLSX",
@@ -2254,7 +2258,7 @@ export const contentArticles = {
               [
                 {
                   id: "imports-stock-as-of",
-                  target: "/settings?tab=import",
+                  target: "Настройки цели склада и «Дата полного снимка склада»",
                   caption: "Дата, на которую сверены остатки",
                   step: 2,
                   hint: "Настройки цели склада и «Дата полного снимка склада»",
@@ -2273,7 +2277,7 @@ export const contentArticles = {
               [
                 {
                   id: "imports-template-dialog",
-                  target: "/settings?tab=import",
+                  target: "Диалог сохранения шаблона сопоставления",
                   caption: "Настройка для повторной загрузки",
                   step: 2,
                   hint: "Диалог сохранения шаблона сопоставления",

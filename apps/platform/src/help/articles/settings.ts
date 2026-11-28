@@ -51,7 +51,7 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-site-connection",
-                target: "/settings?tab=site",
+                target: "Подключение, управление ключами",
                 caption: "Где начинать подключение",
                 step: 2,
                 hint: "Сайт и API → Подключение, управление ключами",
@@ -70,7 +70,7 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-site-preview-pane",
-                target: "/settings?tab=site",
+                target: "Карточка товара и сохранённый предпросмотр",
                 caption: "Что выйдет на витрине",
                 step: 3,
                 hint: "Карточка товара и сохранённый предпросмотр",
@@ -131,9 +131,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-import-result",
-                target: "/settings?tab=import",
-                caption:
-                  "В предпросмотре проверены строки, итог и целевое назначение.",
+                target: "Предпросмотр строк и итог импорта",
+                caption: "Проверьте и итог, и строки с предупреждениями.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Предпросмотр». В предпросмотре проверены строки, итог и целевое назначение.",
               },
@@ -151,9 +150,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-import-template-result",
-                target: "/settings?tab=import",
-                caption:
-                  "При следующей загрузке сопоставление подставляется и проверяется до применения.",
+                target: "Форма сохранения шаблона сопоставления",
+                caption: "Дайте шаблону имя, по которому его можно найти.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Название шаблона». При следующей загрузке сопоставление подставляется и проверяется до применения.",
               },
@@ -228,9 +226,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-dictionaries-result",
-                target: "/settings?tab=dictionaries",
-                caption:
-                  "Дубль исчез из выбора, связанные записи используют оставленное значение.",
+                target: "Подтверждение объединения значений справочника",
+                caption: "Сверьте, какое значение останется в справочнике.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Подтвердить объединение». Дубль исчез из выбора, связанные записи используют оставленное значение.",
               },
@@ -248,9 +245,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-reason-add-result",
-                target: "/settings?tab=dictionaries",
-                caption:
-                  "Новая причина доступна в форме отключения, а пауза предлагает срок 12 дней.",
+                target: "Выбор новой причины отключения",
+                caption: "Срок паузы задаётся в днях.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Применить выбранное». Новая причина доступна в форме отключения, а пауза предлагает срок 12 дней.",
               },
@@ -268,9 +264,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-reason-edit-result",
-                target: "/settings?tab=dictionaries",
-                caption:
-                  "Текущая подпись обновлена или причина скрыта из новой формы; прежняя история доступна.",
+                target: "Изменение записи в справочнике причин",
+                caption: "Перед применением сравните прежнее и новое значения.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Применить выбранное». Текущая подпись обновлена или причина скрыта из новой формы; прежняя история доступна.",
               },
@@ -288,7 +283,7 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-dictionaries-tag-form",
-                target: "/settings?tab=dictionaries",
+                target: "Блок меток, форма названия и адреса",
                 caption: "Метка для карточек каталога",
                 step: 2,
                 hint: "Блок меток, форма названия и адреса",
@@ -361,9 +356,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-roles-result",
-                target: "/settings?tab=roles",
-                caption:
-                  "Роль появилась в списке, предпросмотр подтвердил точный объём прав.",
+                target: "Форма прав выбранной роли",
+                caption: "Сверьте права по областям работы.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Сохранить». Роль появилась в списке, предпросмотр подтвердил точный объём прав.",
               },
@@ -381,8 +375,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-roles-history-result",
-                target: "/settings?tab=roles",
-                caption: "Найдена правка роли с датой и автором.",
+                target: "История изменения роли с датой и автором",
+                caption: "Выберите нужную правку и откройте детали.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «История». Найдена правка роли с датой и автором.",
               },
@@ -448,8 +442,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-profile-result",
-                target: "/settings?tab=profile",
-                caption: "Рабочий экран использует выбранную тему.",
+                target: "Выбор темы в профиле",
+                caption: "Палитру и тему можно выбрать отдельно.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Тема». Рабочий экран использует выбранную тему.",
               },
@@ -467,9 +461,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-display-result",
-                target: "/settings?tab=profile",
-                caption:
-                  "Экран с поддержкой настройки открывается с сохранённым срезом.",
+                target: "Личные настройки периода, площадки и копеек",
+                caption: "В профиле хранятся личные значения.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Сохранить настройки отображения». Экран с поддержкой настройки открывается с сохранённым срезом.",
               },
@@ -487,9 +480,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-display-inherit-result",
-                target: "/settings?tab=profile",
-                caption:
-                  "Профиль следует общему значению, показанному рядом с полем.",
+                target: "Общие значения рядом с настройками отображения профиля",
+                caption: "Общее значение указано у поля.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Сохранить настройки отображения». Профиль следует общему значению, показанному рядом с полем.",
               },
@@ -507,7 +499,7 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-profile-role-menu",
-                target: "/settings?tab=profile",
+                target: "Развёрнутая боковая панель, кнопка профиля с именем и ролью учебного сотрудника",
                 caption: "Основная роль у имени в боковом меню",
                 step: 1,
                 hint: "Развёрнутая боковая панель, кнопка профиля с именем и ролью учебного сотрудника",
@@ -571,8 +563,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-fields-result",
-                target: "/settings?tab=fields",
-                caption: "Поле видно на карточке выбранного объекта.",
+                target: "Форма настройки своего поля",
+                caption: "Тип поля определяет допустимые значения.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Сохранить». Поле видно на карточке выбранного объекта.",
               },
@@ -590,8 +582,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-fields-check-result",
-                target: "/settings?tab=fields",
-                caption: "Поле появилось у нужного типа задач.",
+                target: "Список своих полей для задач",
+                caption: "Выберите вкладку нужного объекта.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Свои поля». Поле появилось у нужного типа задач.",
               },
@@ -651,9 +643,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-task-types-result",
-                target: "/settings?tab=task-types",
-                caption:
-                  "Тип доступен при создании задачи, этапы читаются на доске.",
+                target: "Форма настройки типа задачи",
+                caption: "Опишите этапы и результат работы.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Сохранить». Тип доступен при создании задачи, этапы читаются на доске.",
               },
@@ -671,9 +662,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-task-type-check-result",
-                target: "/settings?tab=task-types",
-                caption:
-                  "Найдено расхождение процесса или подтверждено соответствие.",
+                target: "Шаблон чек-листа типа задачи",
+                caption: "Сверьте пункты с рабочим процессом.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Шаблон чек-листа». Найдено расхождение процесса или подтверждено соответствие.",
               },
@@ -740,9 +730,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-users-result",
-                target: "/settings?tab=users",
-                caption:
-                  "Сотрудник получил адрес, а в списке сохранены имя и назначенные роли.",
+                target: "Приглашение сотрудника со сроком действия ссылки",
+                caption: "Срок действия виден рядом со ссылкой.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Действует до». Сотрудник получил адрес, а в списке сохранены имя и назначенные роли.",
               },
@@ -760,9 +749,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-user-reset-result",
-                target: "/settings?tab=users",
-                caption:
-                  "Новый адрес готов для сотрудника и действует до указанного времени.",
+                target: "Новая ссылка для входа сотрудника",
+                caption: "Передайте новый адрес сотруднику.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Скопировать ссылку». Новый адрес готов для сотрудника и действует до указанного времени.",
               },
@@ -780,8 +768,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-user-disable-result",
-                target: "/settings?tab=users",
-                caption: "Учётная запись отключена, старые сеансы закрыты.",
+                target: "Отключённая учётная запись в списке пользователей",
+                caption: "Проверьте статус нужного входа.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Отключён». Учётная запись отключена, старые сеансы закрыты.",
               },
@@ -799,9 +787,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-user-right-result",
-                target: "/settings?tab=users",
-                caption:
-                  "В строке сотрудника видна назначенная роль, проверен её эффект.",
+                target: "Выбор ролей сотрудника",
+                caption: "Сверьте полный набор выбранных ролей.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Сохранить». В строке сотрудника видна назначенная роль, проверен её эффект.",
               },
@@ -898,9 +885,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-integrations-result",
-                target: "/settings?tab=integrations",
-                caption:
-                  "Установлено, какой ключ, доступ или подписку нужно проверить.",
+                target: "Состояние прав записи по площадкам",
+                caption: "Разрешения показаны отдельно для каждой площадки.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Права записи». Установлено, какой ключ, доступ или подписку нужно проверить.",
               },
@@ -918,9 +904,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-integration-data-result",
-                target: "/settings?tab=integrations",
-                caption:
-                  "По нужным данным найдены дата последнего успеха, следующая попытка и причина.",
+                target: "Причина задержки и время следующей попытки потока",
+                caption: "Раскройте причину у нужного потока.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Причина и действия». По нужным данным найдены дата последнего успеха, следующая попытка и причина.",
               },
@@ -938,7 +923,7 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-integrations-freshness-states",
-                target: "/settings?tab=integrations",
+                target: "Сводка «Свежесть данных» с несколькими состояниями",
                 caption: "Пауза площадки, ошибка и свежесть",
                 step: 2,
                 hint: "Сводка «Свежесть данных» с несколькими состояниями",
@@ -1016,9 +1001,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-synchronizations-result",
-                target: "/settings?tab=synchronizations",
-                caption:
-                  "Найдены причина и время следующей попытки по нужному потоку.",
+                target: "Список последних загрузок со временем следующей попытки",
+                caption: "Расписание сверяйте по конкретному потоку.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Последние загрузки». Найдены причина и время следующей попытки по нужному потоку.",
               },
@@ -1036,8 +1020,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-sync-schedule-result",
-                target: "/settings?tab=synchronizations",
-                caption: "У потока сохранились нужное состояние и период.",
+                target: "Форма настройки периода загрузки потока",
+                caption: "Период загрузки задаётся в минутах.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Сохранить». У потока сохранились нужное состояние и период.",
               },
@@ -1055,9 +1039,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-sync-file-result",
-                target: "/settings?tab=synchronizations",
-                caption:
-                  "Найдено состояние последней загрузки и решение по ожидающим строкам.",
+                target: "Предпросмотр строк загрузки из файла",
+                caption: "Проверьте источник и строки перед применением.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Предпросмотр и подтверждение». Найдено состояние последней загрузки и решение по ожидающим строкам.",
               },
@@ -1075,7 +1058,7 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-sync-check-dialog",
-                target: "/settings?tab=synchronizations",
+                target: "Потоки площадок, «Проверить загрузку» для выбранного источника",
                 caption: "Запуск проверки по конкретному потоку",
                 step: 2,
                 hint: "Потоки площадок, «Проверить загрузку» для выбранного источника",
@@ -1148,8 +1131,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-onec-result",
-                target: "/settings?tab=onec",
-                caption: "Дата снимка и количество строк сверены с обменом 1С.",
+                target: "Журнал приёмов 1С с датой и числом строк",
+                caption: "Сверьте фактическую дату и объём снимка.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Журнал приёмов». Дата снимка и количество строк сверены с обменом 1С.",
               },
@@ -1167,9 +1150,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-onec-key-result",
-                target: "/settings?tab=onec",
-                caption:
-                  "Новый ключ передан сотруднику склада, в журнале можно проверить первый успешный сухой прогон.",
+                target: "Журнал 1С с результатом учебного приёма",
+                caption: "В журнале видны учебные приёмы.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Журнал приёмов». Новый ключ передан сотруднику склада, в журнале можно проверить первый успешный сухой прогон.",
               },
@@ -1187,8 +1169,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-onec-freshness-result",
-                target: "/settings?tab=onec",
-                caption: "Сохранены сроки и нужный получатель задачи.",
+                target: "Пороги свежести 1С и получатель задачи",
+                caption: "Проверьте оба порога и получателя задачи.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Сохранить сроки». Сохранены сроки и нужный получатель задачи.",
               },
@@ -1259,9 +1241,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-notifications-result",
-                target: "/settings?tab=notifications",
-                caption:
-                  "Выбранные категории и часы видны после повторного открытия.",
+                target: "Категории и часы уведомлений",
+                caption: "Доступные события включаются по отдельности.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Сохранить». Выбранные категории и часы видны после повторного открытия.",
               },
@@ -1279,8 +1260,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-telegram-link-result",
-                target: "/settings?tab=notifications",
-                caption: "Платформа показывает «Чат привязан».",
+                target: "Состояние привязки чата Telegram",
+                caption: "Проверьте состояние личного чата.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Чат привязан». Платформа показывает «Чат привязан».",
               },
@@ -1298,9 +1279,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-telegram-preview-result",
-                target: "/settings?tab=notifications",
-                caption:
-                  "Известно содержимое отчёта и найден результат прежней отправки.",
+                target: "История отправок отчёта в Telegram",
+                caption: "В истории указаны время и состояние отправки.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «История отправок». Известно содержимое отчёта и найден результат прежней отправки.",
               },
@@ -1367,8 +1347,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-audit-result",
-                target: "/settings?tab=audit",
-                caption: "Найдена запись с автором, временем и деталями.",
+                target: "Журнал действий с автором, временем и деталями",
+                caption: "Откройте интересующую запись журнала.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Показать ещё». Найдена запись с автором, временем и деталями.",
               },
@@ -1386,8 +1366,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-audit-background-result",
-                target: "/settings?tab=audit",
-                caption: "Видны фоновые действия нужного периода.",
+                target: "Фильтр журнала действий людей и фоновых операций",
+                caption: "Фильтр определяет, видны ли фоновые события.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Только действия людей». Видны фоновые действия нужного периода.",
               },
@@ -1453,8 +1433,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-sessions-result",
-                target: "/settings?tab=sessions",
-                caption: "Текущий вход и другие активные сеансы различены.",
+                target: "Список сеансов с отметкой текущего входа",
+                caption: "Метка показывает текущий браузер.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Текущая сессия». Текущий вход и другие активные сеансы различены.",
               },
@@ -1472,7 +1452,7 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-sessions-after-revoke",
-                target: "/settings?tab=sessions",
+                target: "Список после отзыва, видна отметка текущего входа",
                 caption: "Проверка завершения других сеансов",
                 step: 3,
                 hint: "Список после отзыва, видна отметка текущего входа",
@@ -1536,9 +1516,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-ai-result",
-                target: "/settings?tab=ai",
-                caption:
-                  "Известно состояние задания и причина ожидания или ошибки.",
+                target: "Очередь ИИ с состояниями заданий",
+                caption: "Состояние видно в строке задания.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Обновить». Известно состояние задания и причина ожидания или ошибки.",
               },
@@ -1556,9 +1535,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-ai-route-result",
-                target: "/settings?tab=ai",
-                caption:
-                  "Найдено, какое условие мешает запуску, либо открыт прежний ответ.",
+                target: "Виды ИИ-задач и их доступность",
+                caption: "Проверьте нужный вид задачи.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Виды ИИ-задач». Найдено, какое условие мешает запуску, либо открыт прежний ответ.",
               },
@@ -1630,9 +1608,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-automation-result",
-                target: "/settings?tab=automation",
-                caption:
-                  "Известно, что в текущем режиме разрешено для нужного вида.",
+                target: "Режимы действий и переход в Автопилот",
+                caption: "Режим задаётся отдельно для каждого вида действия.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Открыть в Автопилоте». Известно, что в текущем режиме разрешено для нужного вида.",
               },
@@ -1650,9 +1627,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-automation-rule-result",
-                target: "/settings?tab=automation",
-                caption:
-                  "В журнале найден итог по правилу и виден применённый режим.",
+                target: "Очередь решений со статусом действия и режимом",
+                caption: "Проверьте статус конкретного решения.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Очередь решений». В журнале найден итог по правилу и виден применённый режим.",
               },
@@ -1718,9 +1694,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-calendar-result",
-                target: "/settings?tab=calendar",
-                caption:
-                  "После сохранения дата помечена нерабочей и учитывается в проверке срока.",
+                target: "Календарь с отмеченной нерабочей датой",
+                caption: "Сверьте исключение в рабочем графике.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Проверить срок». После сохранения дата помечена нерабочей и учитывается в проверке срока.",
               },
@@ -1738,8 +1713,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-calendar-deadline-result",
-                target: "/settings?tab=calendar",
-                caption: "Получена ожидаемая дата по рабочему графику.",
+                target: "Расчёт срока по рабочим дням",
+                caption: "Выберите исходную дату и длительность.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Расчётный срок». Получена ожидаемая дата по рабочему графику.",
               },
@@ -1808,9 +1783,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-system-result",
-                target: "/settings?tab=system",
-                caption:
-                  "Найдено событие, которое ждёт, повторяется или остановлено.",
+                target: "Счётчики событий фоновой очереди",
+                caption: "Остановленные задачи выделены в своём счётчике.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Остановлены». Найдено событие, которое ждёт, повторяется или остановлено.",
               },
@@ -1828,9 +1802,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-system-metrics-result",
-                target: "/settings?tab=system",
-                caption:
-                  "Найден маршрут и число наблюдений, с которым сравнивают время.",
+                target: "Метрики маршрута со временем и числом запросов",
+                caption: "Смотрите время вместе с числом запросов.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Среднее время, мс». Найден маршрут и число наблюдений, с которым сравнивают время.",
               },
@@ -1901,9 +1874,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-attention-result",
-                target: "/settings?tab=attention",
-                caption:
-                  "На исходном экране найдено объяснение с фактическим значением и границей.",
+                target: "Объяснение сигнала с фактическим значением и порогом",
+                caption: "Сравните фактическое значение с порогом.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Почему так». На исходном экране найдено объяснение с фактическим значением и границей.",
               },
@@ -1921,9 +1893,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-attention-save-result",
-                target: "/settings?tab=attention",
-                caption:
-                  "После сохранения доступное объяснение использует ожидаемый порог.",
+                target: "Объяснение сигнала после изменения порога",
+                caption: "Перечитайте порог в объяснении сигнала.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Почему так». После сохранения доступное объяснение использует ожидаемый порог.",
               },
@@ -2010,8 +1981,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-calculations-result",
-                target: "/settings?tab=calculations",
-                caption: "Найден параметр и экран, где он применяется.",
+                target: "Карточка параметра с областью применения",
+                caption: "В карточке параметра указан затронутый расчёт.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «На что влияет». Найден параметр и экран, где он применяется.",
               },
@@ -2029,9 +2000,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-parameter-edit-result",
-                target: "/settings?tab=calculations",
-                caption:
-                  "Сохранено только выбранное изменение, рабочий экран использует ожидаемое значение.",
+                target: "Предпросмотр выбранного изменения параметра",
+                caption: "Оставьте отмеченной нужную правку.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Применить выбранное». Сохранено только выбранное изменение, рабочий экран использует ожидаемое значение.",
               },
@@ -2049,9 +2019,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-parameter-transfer-result",
-                target: "/settings?tab=calculations",
-                caption:
-                  "Выбранные строки настроек применены, остальные сохранённые значения проверены.",
+                target: "Выбор строк в предпросмотре импорта параметров",
+                caption: "Выберите строки для применения.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Применить выбранное». Выбранные строки настроек применены, остальные сохранённые значения проверены.",
               },
@@ -2069,9 +2038,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-parameter-history-result",
-                target: "/settings?tab=calculations",
-                caption:
-                  "В журнале найдены автор, дата и значения до и после изменения.",
+                target: "История параметров с фильтром по группе",
+                caption: "Выберите группу параметров.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Фильтр истории по группе». В журнале найдены автор, дата и значения до и после изменения.",
               },
@@ -2138,8 +2106,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-assortment-committee-result",
-                target: "/settings?tab=assortment-committee",
-                caption: "Участник виден в составе с нужной ролью.",
+                target: "Состав комитета и роли участников",
+                caption: "Сверьте роли участников.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Сохранить». Участник виден в составе с нужной ролью.",
               },
@@ -2157,8 +2125,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-committee-votes-result",
-                target: "/settings?tab=assortment-committee",
-                caption: "Правила сохранены, ближайшая повестка проверена.",
+                target: "Настройки голосования ассортиментного комитета",
+                caption: "Проверьте кворум и порог решения.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Сохранить». Правила сохранены, ближайшая повестка проверена.",
               },
@@ -2224,9 +2192,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-guide-result",
-                target: "/settings?tab=guide",
-                caption:
-                  "В PDF или окне печати видны главы, доступные вашему входу.",
+                target: "Печать инструкции из настроек",
+                caption: "Печать открывается из шапки инструкции.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «Печать». В PDF или окне печати видны главы, доступные вашему входу.",
               },
@@ -2244,9 +2211,8 @@ export const settingsArticle = article(
             [
               {
                 id: "settings-guide-read-result",
-                target: "/settings?tab=guide",
-                caption:
-                  "Открыта статья нужной вкладки и найден требуемый сценарий.",
+                target: "Статья справки, открытая из рабочей вкладки",
+                caption: "Найдите сценарий для активной вкладки.",
                 step: 3,
                 hint: "После шага 3. Ориентир на экране — «?». Открыта статья нужной вкладки и найден требуемый сценарий.",
               },

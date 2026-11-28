@@ -99,7 +99,7 @@ export const siteArticle = article(
             [
               {
                 id: "site-access-create",
-                target: "/settings?tab=site",
+                target: "Диалог «Создать ключ», выбран браузерный тип и адреса",
                 caption: "Настройки ключа для сайта",
                 step: 2,
                 hint: "Подключение → диалог «Создать ключ», выбран браузерный тип и адреса",
@@ -107,7 +107,7 @@ export const siteArticle = article(
               },
               {
                 id: "site-access-check",
-                target: "/settings?tab=site",
+                target: "Диалог «Проверить ключ» с успешным результатом и учебным ключом",
                 caption: "Проверка ключа с адресом страницы",
                 step: 4,
                 hint: "Диалог «Проверить ключ» с успешным результатом и учебным ключом",
@@ -130,21 +130,21 @@ export const siteArticle = article(
             [
               {
                 id: "site-products-publish-list",
-                target: "/settings?tab=site",
+                target: "Диалог «Опубликовать активные товары», список артикулов",
                 caption: "Какие товары попадут на сайт",
                 step: 2,
                 hint: "Диалог «Опубликовать активные товары», список артикулов",
               },
               {
                 id: "site-products-card",
-                target: "/settings?tab=site",
+                target: "Карточка товара, свои название и описание",
                 caption: "Поля карточки витрины",
                 step: 5,
                 hint: "Карточка товара, свои название и описание",
               },
               {
                 id: "site-products-photos",
-                target: "/settings?tab=site",
+                target: "Редактор «Фото на сайте», кнопки «Выше» и «Ниже»",
                 caption: "Порядок изображений на сайте",
                 step: 6,
                 hint: "Редактор «Фото на сайте», кнопки «Выше» и «Ниже»",
@@ -165,21 +165,21 @@ export const siteArticle = article(
             [
               {
                 id: "site-categories-form",
-                target: "/settings?tab=site",
+                target: "Раздел «Добавить категорию» с названием, адресом и порядком",
                 caption: "Категория для фильтра сайта",
                 step: 1,
                 hint: "Категории → «Добавить категорию» с названием, адресом и порядком",
               },
               {
                 id: "site-characteristics-list",
-                target: "/settings?tab=site",
+                target: "Характеристики, списки «На сайте» и «Найдены в карточках»",
                 caption: "Какие характеристики увидит покупатель",
                 step: 3,
                 hint: "Характеристики, списки «На сайте» и «Найдены в карточках»",
               },
               {
                 id: "site-brand-links",
-                target: "/settings?tab=site",
+                target: "Бренд, поля ссылок на площадки",
                 caption: "Страницы бренда для витрины",
                 step: 4,
                 hint: "Бренд, поля ссылок на площадки",
@@ -198,7 +198,7 @@ export const siteArticle = article(
             [
               {
                 id: "site-reviews-hidden",
-                target: "/settings?tab=site",
+                target: "Отзывы на сайте, скрытый отзыв с «Вернуть на сайт»",
                 caption: "Проверка скрытого отзыва",
                 step: 3,
                 hint: "Отзывы на сайте, скрытый отзыв с «Вернуть на сайт»",
@@ -218,14 +218,14 @@ export const siteArticle = article(
             [
               {
                 id: "site-tilda-html",
-                target: "/settings?tab=site",
+                target: "Диалог «Блок для Tilda», HTML с учебным ключом",
                 caption: "Готовый блок перед вставкой",
                 step: 2,
                 hint: "Диалог «Блок для Tilda», HTML с учебным ключом",
               },
               {
                 id: "site-tilda-preview",
-                target: "/settings?tab=site",
+                target: "Локальный предпросмотр блока T123 с фильтром и карточкой",
                 caption: "Проверка каталога на странице",
                 step: 4,
                 hint: "Учебная опубликованная страница с фильтром и карточкой",
@@ -247,14 +247,14 @@ export const siteArticle = article(
             [
               {
                 id: "site-access-revoke",
-                target: "/settings?tab=site",
+                target: "Диалог «Отозвать ключ» с названием учебного ключа",
                 caption: "Отзыв выбранного ключа",
                 step: 5,
                 hint: "Диалог «Отозвать ключ» с названием учебного ключа",
               },
               {
                 id: "site-access-server",
-                target: "/settings?tab=site",
+                target: "Диалог «Создать ключ», выбран серверный тип, виден раздел остатков",
                 caption: "Серверный ключ с ограниченными разделами",
                 step: 2,
                 hint: "Диалог «Создать ключ», выбран серверный тип, виден раздел остатков",

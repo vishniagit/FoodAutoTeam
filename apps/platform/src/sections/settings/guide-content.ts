@@ -1,4 +1,4 @@
-import { attention, calendar, parameters, type Shot } from "../../help/article";
+import { attention, calendar, parameters, pictureSize, type Shot } from "../../help/article";
 import { parameterGroups } from "../../help/articles/parameter-groups";
 import { roleChapters } from "./guide-chapters";
 
@@ -20,7 +20,7 @@ export type GuideStep = {
   managers?: boolean;
   link?: { href: string; label: string };
   blocks: GuideBlock[];
-  /** Картинки к пунктам главы. Номера считаются по спискам главы сверху вниз. */
+  /** Картинки к пунктам главы. Номера считаются по спискам и строкам таблиц главы сверху вниз. */
   shots?: Shot[];
 };
 export const guideCopy = {
@@ -370,6 +370,7 @@ const guideChapterUpdates: Partial<
     shots: [
       {
         id: "guide-problems-marketplace-limit",
+        step: 1,
         target: "Строка потока, ожидающего лимита",
         caption:
           "По статусу и следующей попытке видно, когда проверять загрузку.",
@@ -377,6 +378,7 @@ const guideChapterUpdates: Partial<
       },
       {
         id: "guide-problems-provisional-days",
+        step: 6,
         target: "График с неполными днями",
         caption: "Для сравнения выбирайте одинаково завершённые даты.",
         hint: "Продажи → Сводка, подпись «Данные дополняются»",
@@ -941,4 +943,22 @@ export function visibleSteps(sections: readonly string[], roles: readonly string
     (step) => (!step.section || sections.includes(step.section)) && (!step.managers || manager) &&
       (!step.permission || (permissions?.includes(step.permission) ?? manager)),
   );
+}
+
+
+/** Guide shot numbers continue across the chapter's lists and table rows. */
+export function guidePictureGroups(chapter: GuideStep) {
+  const pictures = (chapter.shots ?? []).filter(({ id }) => pictureSize(id));
+  let step = 0;
+  return {
+    blocks: chapter.blocks.map((block) => {
+      if (block.kind === "h" || block.kind === "p") return [];
+      const items = block.kind === "table" ? block.rows : block.items;
+      return items.map(() => {
+        step++;
+        return pictures.filter((shot) => shot.step === step);
+      });
+    }),
+    after: pictures.filter(({ step }) => step === undefined),
+  };
 }

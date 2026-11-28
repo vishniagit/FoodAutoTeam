@@ -1,36 +1,55 @@
 // @vitest-environment node
 
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { articles } from "./articles";
-import {
-  pictureGroups,
-  pictureSize,
-  scenarioPictures,
-  type Shot,
-} from "./article";
+import { helpCoverage, pictureIds } from "./coverage";
+import { pictureGroups, pictureSize, type Shot } from "./article";
 import { shotManifest } from "./shot-manifest";
 import { instructionShot } from "./shots";
 
 const imageDir = new URL("../../public/help/", import.meta.url);
 
 describe("иллюстрации справки", () => {
-  it("использует уникальные id во всех темах и сценариях", () => {
-    const declared = Object.values(articles).flatMap((article) =>
-      (article.topics ?? []).flatMap((topic) => [
-        ...(topic.overview ? [topic.overview] : []),
-        ...topic.scenarios.flatMap(scenarioPictures),
-      ]),
-    );
-    const ids = declared.flatMap(({ id, mobile }) =>
-      mobile ? [id, id + "-m"] : [id],
-    );
+  const coverage = helpCoverage((id) =>
+    existsSync(new URL(id + ".webp", imageDir)),
+  );
+
+  it("использует уникальные id и описательный alt", () => {
+    const ids = coverage.expected.flatMap(pictureIds);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    for (const shot of coverage.expected) {
+      expect(shot.target.trim(), shot.id).toBeTruthy();
+      expect(shot.target, shot.id).not.toMatch(/^\//);
+      expect(shot.caption.trim(), shot.id).toBeTruthy();
+    }
+  });
+
+  it("публикует все заявленные кадры, включая мобильные варианты", () => {
+    expect(coverage.missingPictures).toEqual([]);
+  });
+
+  it("публикует обзор для каждой темы", () => {
+    expect(coverage.missingOverviews).toEqual([]);
+  });
+
+  it("иллюстрирует сценарии с явными исключениями не более 10 %", () => {
+    expect(coverage.exceptions.length).toBeLessThanOrEqual(
+      coverage.scenarios * 0.1,
+    );
+    expect(coverage.missingScenarios).toEqual([]);
   });
 
   it("сверяет размер каждого опубликованного WebP с манифестом", () => {
     expect(Object.keys(shotManifest).length).toBeGreaterThan(0);
+    const files = readdirSync(imageDir).filter((name) =>
+      name.endsWith(".webp"),
+    );
+    expect(files.sort()).toEqual(
+      Object.keys(shotManifest)
+        .map((id) => id + ".webp")
+        .sort(),
+    );
     let total = 0;
     for (const [id, entry] of Object.entries(shotManifest)) {
       const file = new URL(id + ".webp", imageDir);
@@ -41,6 +60,7 @@ describe("иллюстрации справки", () => {
       expect(size, id).toBe(entry.bytes);
       expect(size, id).toBeLessThanOrEqual(120_000);
       expect(entry.w, id).toBeGreaterThan(0);
+      if (id.endsWith("-m")) expect(entry.w, id).toBeLessThanOrEqual(390);
       expect(entry.h, id).toBeGreaterThan(0);
       expect(entry.h, id).toBeLessThanOrEqual(900);
       total += size;

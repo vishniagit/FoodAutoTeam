@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../../.."
 repo=$PWD
 mode=${1:-check}
 case "$mode" in shots|check|sweep) ;; *) echo "Использование: $0 shots [фильтр id] | check | sweep" >&2; exit 2 ;; esac
-work=$(mktemp -d /tmp/codex-DOCP-browser-XXXXXXXX)
+work=$(mktemp -d /tmp/codex-DOCS-browser-XXXXXXXX)
 api_pid= preview_pid= browser_pid= pg_pid=
 cleanup() {
   local status=$? pid
@@ -17,7 +17,7 @@ cleanup() {
     fi
   done
   if [[ "$status" != 0 ]]; then tail -n 22 "$work/api.log" "$work/preview.log" "$work/postgres.log" 2>/dev/null || true; fi
-  python3 -c 'from pathlib import Path; import shutil, sys; path = Path(sys.argv[1]); assert path.parent == Path("/tmp") and path.name.startswith("codex-DOCP-browser-") and not path.is_symlink(); shutil.rmtree(path)' "$work"
+  python3 -c 'from pathlib import Path; import shutil, sys; path = Path(sys.argv[1]); assert path.parent == Path("/tmp") and path.name.startswith("codex-DOCS-browser-") and not path.is_symlink(); shutil.rmtree(path)' "$work"
   ss -ltn '( sport = :13296 or sport = :13297 )'
   exit "$status"
 }
@@ -25,14 +25,14 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 if [[ -n $(ss -H -ltn '( sport = :13296 or sport = :13297 )') ]]; then
-  echo 'Порты стенда DOCP уже заняты.' >&2
+  echo 'Порты учебного стенда уже заняты.' >&2
   exit 1
 fi
 
 export PATH="$repo/.tools/node/bin:$repo/.tools/pnpm/node_modules/.bin:$PATH"
 export TMPDIR="$work" XDG_CACHE_HOME="$work/cache" XDG_CONFIG_HOME="$work/config"
 export PYTHONDONTWRITEBYTECODE=1 NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
-export P4_API_ORIGIN=http://127.0.0.1:13297 P4_CACHE_DIR="$work/vite" P2_DIST_DIR="${DOC_BUILD_DIR:-$work/dist}"
+export P2_API_ORIGIN=http://127.0.0.1:13297 P4_API_ORIGIN=http://127.0.0.1:13297 P4_CACHE_DIR="$work/vite" P2_DIST_DIR="${DOC_BUILD_DIR:-$work/dist}"
 export DOC_MODE="$mode" DOC_FILTER="${2:-}" DOC_ORIGIN=http://127.0.0.1:13296
 export DOC_SHOTS="${DOC_SHOTS:-$repo/apps/platform/public/help}"
 if [[ "$DOC_SHOTS" != /* ]]; then DOC_SHOTS="$caller/$DOC_SHOTS"; fi
@@ -89,7 +89,8 @@ done
 free -g
 if [[ "$mode" == sweep ]]; then
   export BASE="$DOC_ORIGIN" WIDTHS=1440,390 THEMES=light,dark SWEEP_ENTRY_ROUTE=/help ROLES=head
-  export ROUTES='/help,/help?section=finance#finance-close,/help?section=settings#settings-integrations'
+  export ROUTES
+  ROUTES=$(node apps/platform/scripts/export-guide.mjs --sweep-routes)
   export SWEEP_LOCAL_EVENTS=1 OUT="$work/sweep" EVIDENCE=none PAGES=none PARALLEL_CONTEXTS=1 REDUCED_MOTION=reduce
   export HEAD_LOGIN=doc-head HEAD_PASSWORD=doc-local-fixture-only
   setsid setpriv --pdeathsig TERM bash tools/ui-check/sweep.sh &

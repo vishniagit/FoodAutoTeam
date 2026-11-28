@@ -1,4 +1,5 @@
 import { registerHooks } from "node:module";
+import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -17,55 +18,49 @@ registerHooks({
   },
 });
 
-const { guideCopy, guideSteps } =
+const { guideCopy, guidePictureGroups, guideSteps } =
   await import("../src/sections/settings/guide-content.ts");
 const { articles } = await import("../src/help/articles/index.ts");
 const { instructionCopy: copy } = await import("../src/help/copy.ts");
-const { pictureGroups, pictureSize, scenarioPictures } =
+const { pictureGroups, pictureSize } =
   await import("../src/help/article.ts");
 const output = new URL("../../../docs/platform/guide/GUIDE.md", import.meta.url);
 
-if (process.argv.includes("--coverage")) {
-  const missing = { topics: [], scenarios: [], pictures: [] };
-  let topics = 0;
-  let scenarios = 0;
-  for (const [section, article] of Object.entries(articles)) {
-    for (const topic of article.topics ?? []) {
-      topics++;
-      const address = `${section}/${topic.id}`;
-      if (!topic.overview || !pictureSize(topic.overview.id))
-        missing.topics.push(address);
-      for (const scenario of topic.scenarios) {
-        scenarios++;
-        const pictures = scenarioPictures(scenario);
-        if (!pictures.some(({ id }) => pictureSize(id)))
-          missing.scenarios.push(`${address}/${scenario.id}`);
-        for (const shot of pictures) {
-          if (!pictureSize(shot.id)) missing.pictures.push(shot.id);
-          if (shot.mobile && !pictureSize(shot.id + "-m"))
-            missing.pictures.push(shot.id + "-m");
-        }
-      }
-    }
+if (process.argv.includes("--coverage") || process.argv.includes("--sweep-routes")) {
+  const { helpCoverage } = await import("../src/help/coverage.ts");
+  const coverage = helpCoverage((id) => existsSync(new URL(`../public/help/${id}.webp`, import.meta.url)));
+  if (process.argv.includes("--sweep-routes")) {
+    const topArticles = coverage.articleCounts
+      .sort((a, b) => b.pictures - a.pictures)
+      .slice(0, 3)
+      .map(({ href }) => href);
+    console.log(["/help", ...topArticles, "/settings?tab=guide"].join(","));
+    process.exit(0);
   }
-  console.log(`Темы без обзора (${missing.topics.length}/${topics})`);
-  for (const id of missing.topics) console.log("  " + id);
-  console.log(`Сценарии без картинок (${missing.scenarios.length}/${scenarios})`);
-  for (const id of missing.scenarios) console.log("  " + id);
-  console.log(`Объявленные кадры без файла (${missing.pictures.length})`);
-  for (const id of missing.pictures) console.log("  " + id);
-  process.exit(0);
+  console.log("Темы без обзора:", coverage.missingOverviews.length);
+  for (const id of coverage.missingOverviews) console.log("  " + id);
+  console.log("Объявленные кадры без файла:", coverage.missingPictures.length);
+  for (const id of coverage.missingPictures) console.log("  " + id);
+  console.log("Сценарии без картинок:", coverage.missingScenarios.length);
+  for (const id of coverage.missingScenarios) console.log("  " + id);
+  for (const { id, reason } of coverage.exceptions) console.log(`  ${id} — ${reason}`);
+  const uncovered = coverage.missingScenarios.length + coverage.exceptions.length;
+  const shown = coverage.scenarios - uncovered;
+  console.log(`Покрытие сценариев: ${(100 * shown / coverage.scenarios).toFixed(1)} % (${shown}/${coverage.scenarios})`);
+  process.exit(coverage.missingOverviews.length || coverage.missingPictures.length ||
+    coverage.missingScenarios.length || coverage.exceptions.length > coverage.scenarios * 0.1 ? 1 : 0);
 }
 
-const pictureLines = ({ id, target, caption }, indent = "") => {
+const pictureLink = ({ id, target }) => {
   const alt = target.replace(/[\\[\]]/g, "\\$&");
-  return [
-    `${indent}![${alt}](../../../apps/platform/public/help/${id}.webp)`,
-    "",
-    `${indent}${caption}`,
-    "",
-  ];
+  return `![${alt}](../../../apps/platform/public/help/${id}.webp)`;
 };
+const pictureLines = (shot, indent = "") => [
+  indent + pictureLink(shot),
+  "",
+  indent + shot.caption,
+  "",
+];
 const lines = [
   "# " + guideCopy.title,
   "",
@@ -94,22 +89,28 @@ for (const chapter of guideSteps) {
       `[${guideCopy.open} (${chapter.link.label})](${chapter.link.href})`,
       "",
     );
-  for (const block of chapter.blocks) {
+  const pictures = guidePictureGroups(chapter);
+  for (const [blockIndex, block] of chapter.blocks.entries()) {
+    const items = pictures.blocks[blockIndex];
     if (block.kind === "p") lines.push(block.text, "");
     else if (block.kind === "h") lines.push("### " + block.text, "");
-    else if (block.kind === "table") table(block.head, block.rows);
-    else
-      lines.push(
-        ...block.items.map((item, index) =>
-          block.kind === "ol"
-            ? `${index + 1}. ${item}`
-            : block.kind === "check"
-              ? `- [ ] ${item}`
-              : `- ${item}`,
-        ),
-        "",
-      );
+    else if (block.kind === "table") {
+      table(block.head, block.rows.map(([name, value], index) => [
+        name,
+        [value, ...items[index].flatMap((shot) => [pictureLink(shot), shot.caption])].join("<br>"),
+      ]));
+    } else {
+      block.items.forEach((item, index) => {
+        const marker = block.kind === "ol" ? `${index + 1}. ` : block.kind === "check" ? "- [ ] " : "- ";
+        lines.push(marker + item);
+        for (const shot of items[index]) {
+          lines.push("", ...pictureLines(shot, " ".repeat(block.kind === "check" ? 2 : marker.length)));
+        }
+      });
+      lines.push("");
+    }
   }
+  for (const shot of pictures.after) lines.push(...pictureLines(shot));
 }
 
 lines.push("# " + guideCopy.articles, "");

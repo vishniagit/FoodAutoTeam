@@ -94,62 +94,6 @@
   margin-block-start: 0;
 }
 
-.p23-help-picture,
-.p23-help-picture picture {
-  display: block;
-  min-inline-size: 0;
-}
-
-.p23-help-scenario li > .p23-help-picture {
-  margin-block: var(--s2);
-}
-
-.p23-help-picture-trigger {
-  display: block;
-  inline-size: fit-content;
-  max-inline-size: 100%;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  cursor: zoom-in;
-}
-
-.p23-help-picture-trigger:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.p23-help-picture img,
-.p23-help-picture-full img {
-  display: block;
-  block-size: auto;
-}
-
-.p23-help-picture img {
-  max-inline-size: 100%;
-}
-
-.p23-help-picture figcaption {
-  margin-block-start: var(--s1);
-  color: var(--muted);
-  font-size: var(--type-subhead-size);
-}
-
-.dialog:has(.p23-help-picture-full) {
-  width: min(calc(100vw - 2 * var(--s4)), 92rem);
-}
-
-.p23-help-picture-full {
-  overflow: auto;
-  max-block-size: 72vh;
-}
-
-.p23-help-picture-full img {
-  max-inline-size: none;
-}
-
 @page help-print {
   size: A4 portrait;
   margin: 14mm;
@@ -192,20 +136,6 @@
 
   .p23-help-topic :is(h3, h4, h5) {
     break-after: avoid;
-  }
-
-  .p23-help-picture {
-    break-inside: avoid;
-  }
-
-  .p23-help-picture-trigger,
-  .p23-help-picture img {
-    inline-size: 100%;
-  }
-
-  .dialog:has(.p23-help-picture-full),
-  .overlay:has(+ .dialog .p23-help-picture-full) {
-    display: none;
   }
 }
 
