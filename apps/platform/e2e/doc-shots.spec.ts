@@ -1,6 +1,8 @@
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import {
   canonicalSectionAddress,
   sectionTabs,
@@ -9,7 +11,7 @@ import { articleText, helpAddress } from "../src/help/article";
 import { articles } from "../src/help/articles";
 import { guideSteps } from "../src/sections/settings/guide-content";
 import type { ShotSize } from "../src/help/shot-manifest";
-import { issueShopKey, prepareStep } from "./doc-flows";
+import { issueShopKey, prepareStep, shopRowAction } from "./doc-flows";
 import {
   capture,
   frameBounds,
@@ -34,6 +36,7 @@ const localChanges = new Set([
   "/api/v3/products/catalog/import/apply",
   "/api/v3/supply/procurement/orders/preview",
   "/api/v3/settings/site/clients/check",
+  "/api/v3/settings/site/clients/profile-preview",
   "/api/v3/settings/calendar/preview",
   "/api/v3/reports/query",
   "/api/v3/reports",
@@ -69,7 +72,9 @@ async function signIn(context: BrowserContext, role = "head") {
     if (url.origin !== origin) return route.abort("blockedbyclient");
     if (
       !["GET", "HEAD"].includes(request.method()) &&
-      !localChanges.has(url.pathname)
+      !localChanges.has(url.pathname) &&
+      !(process.env.DOC_PROFILE === "shop" && request.method() === "PUT" &&
+        /^\/api\/v3\/settings\/site\/clients\/[a-z0-9-]+$/i.test(url.pathname))
     )
       return route.abort("blockedbyclient");
     return route.continue();
@@ -421,6 +426,25 @@ test("учебные иллюстрации и обход справки", async
   expect(failures.map((item) => item.split("\n")[0])).toEqual([]);
 });
 
+function curlShop(key: string, path: string) {
+  // Pass the short-lived local credential through stdin. Keep it out of logs and argv.
+  const result = spawnSync("curl", ["--disable", "--fail", "--silent", "--noproxy", "*", "--max-time", "10", "--config", "-"], {
+    input: `url = "http://127.0.0.1:13299/public/v1/${path}"\nheader = "X-Api-Key: ${key}"\n`,
+    encoding: "utf8",
+  });
+  expect(result.status).toBe(0);
+  return JSON.parse(result.stdout);
+}
+
+async function downloadHandover(page: Page, button: string) {
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: button, exact: true }).click(),
+  ]);
+  const file = await download.path();
+  return readFileSync(file, "utf8");
+}
+
 if (process.env.DOC_MODE === "check") {
   if (process.env.DOC_PROFILE === "shop") {
     test("Интернет-магазин на учебном стенде", async ({ page, context, browser }) => {
@@ -452,11 +476,50 @@ if (process.env.DOC_MODE === "check") {
       await expect(product.getByText("Исключён", { exact: true })).toBeVisible();
       await current.getByRole("button", { name: "Выгружать", exact: true }).click();
       await expect(product.locator("strong")).toHaveText("40");
-      for (const mode of ["feed", "server"] as const) {
-        await issueShopKey(page, mode);
-        await page.keyboard.press("Escape");
-        await expect(page.getByRole("dialog")).toHaveCount(0);
-      }
+      await issueShopKey(page, "feed");
+      await page.keyboard.press("Escape");
+      const issued = await issueShopKey(page, "server");
+      const key = await issued.getByLabel("Новый ключ").inputValue();
+      expect(/^sts_[a-z0-9]{40}$/i.test(key)).toBe(true);
+      const list = curlShop(key, "nomenclature?limit=5");
+      expect(list.data).toHaveLength(5);
+      expect(list.meta.fields).toContain("fulfillment.quantity");
+      expect(list.meta.fields).not.toContain("price");
+      const catalog = curlShop(key, "nomenclature/TO-152");
+      expect(Object.keys(catalog.data).sort()).toEqual(
+        ["uid", "code", "previous_codes", "barcode", "name", "brand", "category", "status", "status_label", "fulfillment", "updated_at"].sort(),
+      );
+      expect(Object.keys(catalog.data.fulfillment).sort()).toEqual(["as_of", "quantity", "stale"]);
+      const stock = curlShop(key, "stock/fulfillment?codes=TO-152");
+      expect(Object.keys(stock.data[0]).sort()).toEqual(
+        ["uid", "code", "previous_codes", "barcode", "quantity", "as_of", "stale", "updated_at"].sort(),
+      );
+      expect(stock.data[0].quantity).toBe(40);
+      const html = await downloadHandover(page, "Скачать инструкцию для магазина (HTML)");
+      expect(html.includes(key)).toBe(true);
+      expect(html.includes("Учебный товар 1")).toBe(true);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await openPage(page, "/settings?tab=site");
+      const profile = await shopRowAction(page, "Учебное подключение · API", "Состав данных");
+      await profile.getByRole("combobox", { name: "Состав данных" }).click();
+      await page.getByRole("option", { name: "Каталог и остатки", exact: true }).click();
+      await expect(profile.getByText(/Поля · .*price/)).toBeVisible();
+      await profile.getByRole("button", { name: "Сохранить состав данных" }).click();
+      await expect(profile).toHaveCount(0);
+      const amended = curlShop(key, "nomenclature/TO-152");
+      expect(amended.data.price).toBe(500);
+      expect(Array.isArray(amended.data.photos)).toBe(true);
+      await shopRowAction(page, "Учебное подключение · API", "Инструкция для магазина");
+      const md = await downloadHandover(page, "Скачать Markdown");
+      expect(md.includes(key)).toBe(false);
+      expect(md.includes("ВАШ_КЛЮЧ")).toBe(true);
+      await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+      await page.getByRole("button", { name: "Скопировать текст", exact: true }).click();
+      await expect(page.getByText("Скопировано", { exact: true })).toBeVisible();
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      expect(copied === md).toBe(true);
+      await page.keyboard.press("Escape");
       await openPage(page, "/supply?tab=warehouse&q=BOX-TO-152");
       const warehouseRow = screen(page).getByRole("row").filter({ hasText: "BOX-TO-152" });
       await expect(warehouseRow.getByText(/Остаток товара:\s*120/)).toBeVisible();
@@ -471,10 +534,38 @@ if (process.env.DOC_MODE === "check") {
         await expect(screen(readOnly).getByRole("heading", { name: "Товары для магазина" })).toBeVisible();
         await expect(screen(readOnly).getByRole("button", { name: "Подключить магазин" })).toHaveCount(0);
         await expect(screen(readOnly).getByRole("checkbox", { name: /^Не выгружать TO-/ })).toHaveCount(0);
+        await openPage(readOnly, "/settings?tab=site");
+        await shopRowAction(readOnly, "Учебное подключение · API", "Инструкция для магазина");
+        const managerCopy = await downloadHandover(readOnly, "Скачать Markdown");
+        expect(managerCopy.includes("ВАШ_КЛЮЧ")).toBe(true);
+        expect(managerCopy.includes(key)).toBe(false);
       } finally {
         await manager.close();
       }
     });
+    for (const theme of ["light", "dark"] as const) {
+      test(`Интернет-магазин на учебном стенде — доступность ${theme}`, async ({ page, context }) => {
+        await signIn(context);
+        const me = await (await context.request.get(origin + "/api/v3/me")).json();
+        const prefs = await context.request.put(origin + "/api/v3/me/prefs", {
+          headers: { Origin: origin },
+          data: { ...me.prefs, theme },
+        });
+        expect(prefs.ok()).toBe(true);
+        await openPage(page, "/settings?tab=site");
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        await expect(screen(page).getByRole("table", { name: "Ключи доступа" })).toBeVisible();
+        const check = async (selector: string) => {
+          const result = await new AxeBuilder({ page }).include(selector)
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+          expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
+        };
+        await check(".site-key-table");
+        const profile = await shopRowAction(page, "Учебный магазин · server", "Состав данных");
+        await expect(profile.getByText(/Поля · /)).toBeVisible();
+        await check('[role="dialog"]');
+      });
+    }
   }
   test("внутренние ссылки в текстах справки и инструкции", async ({
     page,

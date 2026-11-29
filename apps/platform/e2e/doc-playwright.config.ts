@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 const work = process.env.TMPDIR;
-if (!work || !/^\/tmp\/codex-(?:DOCS|SHOP)-browser-[^/]+$/.test(work)) {
+if (!work || !/^\/tmp\/codex-(?:DOCS|SHOP2)-browser-[^/]+$/.test(work)) {
   throw new Error("Запустите стенд через e2e/doc-run.sh.");
 }
 

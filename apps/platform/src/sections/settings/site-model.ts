@@ -47,6 +47,7 @@ export function clientDraft(
   return {
     name: source?.name ?? "",
     kind,
+    ...(source && { purpose: source.purpose, profile: source.profile }),
     scopes:
       source?.scopes.filter((scope) => allowsScope(kind, scope)) ??
       (kind === "browser"

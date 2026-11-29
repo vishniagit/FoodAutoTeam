@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 from sqlalchemy import and_, delete, func, select
 from sqlalchemy.exc import IntegrityError
@@ -10,13 +10,13 @@ from sqlalchemy.exc import IntegrityError
 from ...marketplace_work_models import MarketplaceFact
 from ...models import SKU, now
 from ...security import db_session, permissions, require
-from ...services import calc_settings, shop, shop_feeds, site_api as site, site_credentials as auth
+from ...services import calc_settings, shop, shop_feeds, shop_handover, shop_profiles, site_api as site, site_credentials as auth
 from ...services.audit import log
 from ...services.cash_ledger import ledger_lock
 from ...services.marketplace_work import instant
 from ...site_models import (ApiClient, ApiClientUsage, ProductTag, ProductTagAssignment, SiteCategory, SiteHiddenReview,
                             SiteProduct, SiteProductCategory, SiteProfile)
-from ..public_site import Provider, PublicSiteMeta, PublicSiteProduct, PublicSiteReview
+from ..public_site import Provider, PublicSiteMeta, PublicSiteProduct, PublicSiteReview, ShopNomenclature, ShopStockProjection
 from .ops_common import private_response
 
 router = APIRouter(tags=['platform-site'], dependencies=[Depends(private_response)])
@@ -48,6 +48,8 @@ class SiteSettingsClientInput(Input):
     allowed_ips: list[Annotated[str, StringConstraints(max_length=64)]] = Field(default_factory=list, max_length=30)
     rate_per_minute: int | None = Field(None, ge=1, le=1200)
     expires_at: datetime | None = None
+    purpose: shop_profiles.Purpose | None = None
+    profile: shop_profiles.ShopProfile | None = Field(None, description='Профиль магазина. null сохраняет поведение выпуска 52.')
 
 
 class SiteSettingsClientUpdate(SiteSettingsClientInput, Version):
@@ -59,6 +61,9 @@ class SiteSettingsClient(BaseModel):
     name: str
     kind: Kind
     scopes: list[Scope]
+    purpose: shop_profiles.Purpose
+    profile: shop_profiles.ShopProfile | None
+    profile_label: str | None
     origins: list[str]
     allowed_ips: list[str]
     rate_per_minute: int
@@ -73,6 +78,39 @@ class SiteSettingsClient(BaseModel):
     rejected: int = 0
 
 
+class SiteSettingsExportGroup(BaseModel):
+    id: shop_profiles.GroupKey
+    label: str
+    fields: list[str]
+    scopes: list[Scope]
+
+
+class SiteSettingsExportPreset(BaseModel):
+    id: str
+    label: str
+    groups: list[shop_profiles.GroupKey]
+
+
+class SiteSettingsExportOptions(BaseModel):
+    groups: list[SiteSettingsExportGroup]
+    presets: list[SiteSettingsExportPreset]
+    categories: list[str]
+    statuses: dict[shop_profiles.Status, str]
+
+
+class SiteSettingsExportPreview(Input):
+    profile: shop_profiles.ShopProfile
+    scopes: list[Scope] = Field(min_length=1, max_length=len(site.SCOPES))
+    format: Literal['nomenclature', 'fulfillment', 'catalog.csv', 'stock.csv'] = 'nomenclature'
+
+
+class SiteSettingsExportResult(BaseModel):
+    rows: list[ShopNomenclature | ShopStockProjection] | None = None
+    csv: str | None = None
+    fields: list[str]
+    count: int
+
+
 class SiteSettingsNewClient(BaseModel):
     client: SiteSettingsClient
     key: str
@@ -81,7 +119,7 @@ class SiteSettingsNewClient(BaseModel):
 class SiteSettingsVerify(Input):
     key: SecretStr
     origin: str | None = Field(None, max_length=250)
-    format: Literal['site', 'nomenclature', 'catalog.yml', 'catalog.csv', 'stock.csv'] = 'site'
+    format: Literal['site', 'nomenclature', 'fulfillment', 'catalog.yml', 'catalog.csv', 'stock.csv'] = 'site'
 
 
 class SiteSettingsVerificationRow(BaseModel):
@@ -249,7 +287,78 @@ def commit(db, tenant):
 
 
 def client_data(row):
-    return SiteSettingsClient.model_validate(row, from_attributes=True)
+    profile = shop_profiles.ShopProfile.model_validate(row.profile) if row.profile is not None else None
+    return SiteSettingsClient.model_validate({
+        **{key: getattr(row, key) for key in SiteSettingsClient.model_fields if hasattr(row, key)},
+        'purpose': row.purpose or shop_profiles.PURPOSES[row.kind],
+        'profile_label': shop_profiles.label(profile, row.scopes) if set(row.scopes) & auth.FEED_SCOPES else None,
+    })
+
+
+def export_profile(profile, scopes):
+    try:
+        shop_profiles.validate(profile, scopes)
+    except site.SiteError as error:
+        raise HTTPException(error.status, error.message) from None
+
+
+@router.get('/settings/site/clients/profile-options', response_model=SiteSettingsExportOptions)
+def profile_options(user=Depends(read_site), db=Depends(db_session)):
+    categories = db.scalars(select(SKU.category).where(SKU.tenant_id == user['tenant_id'],
+        SKU.category != '', SKU.status.in_(shop_profiles.STATUSES)).distinct().order_by(SKU.category))
+    return {'groups': [dict(id=key, label=group.label, scopes=group.scopes, fields=[field.key for field in group.fields])
+                       for key, group in shop_profiles.GROUPS.items()],
+            'presets': [dict(id=key, label=label, groups=groups) for key, (label, groups) in shop_profiles.PRESETS.items()],
+            'categories': list(categories), 'statuses': shop_profiles.STATUSES}
+
+
+@router.post('/settings/site/clients/profile-preview', response_model=SiteSettingsExportResult,
+             response_model_exclude_unset=True)
+def profile_preview(body: SiteSettingsExportPreview, user=Depends(read_site), db=Depends(db_session)):
+    scopes = set(body.scopes) & auth.FEED_SCOPES
+    export_profile(body.profile, scopes)
+    stock = body.format in ('fulfillment', 'stock.csv')
+    scope = 'fulfillment' if stock else 'nomenclature'
+    if scope not in scopes:
+        raise HTTPException(422, f'Для предпросмотра нужен раздел «{site.SCOPES[scope]}»')
+    tenant = user['tenant_id']
+    if body.format in ('catalog.csv', 'stock.csv'):
+        projection, rows = shop_feeds.generate(db, tenant, scopes, body.format, {}, profile=body.profile)
+        root, warehouse = shop_profiles.fieldsets(projection.scopes, body.profile, stock_only=stock,
+                                                  warehouses=projection.detail)
+        content = shop_feeds.render(body.format, projection, rows[:5], {}).decode('utf-8-sig')
+        return {'csv': content, 'fields': list(root | warehouse), 'count': min(5, len(rows))}
+    payload, _ = shop.response(db, tenant, {scope} if stock else scopes, 'stock' if stock else 'nomenclature',
+                               {'limit': 5}, profile=body.profile)
+    return {'rows': payload['data'], 'fields': payload['meta']['fields'], 'count': payload['meta']['count']}
+
+
+@router.get('/settings/site/clients/{identity}/handover', response_class=Response,
+            responses={200: {'content': {media: {'schema': {'type': 'string'}}
+                        for media in ('text/html', 'text/markdown')}}})
+def handover(identity: str, request: Request, format: Literal['html', 'md'] = 'html',
+             user=Depends(read_site), db=Depends(db_session)):
+    tenant = user['tenant_id']
+    row = item(db, ApiClient, tenant, identity, 'Ключ не найден')
+    scopes = set(row.scopes) & auth.FEED_SCOPES
+    if row.kind == 'browser' or not scopes & {'nomenclature', 'fulfillment'}:
+        raise HTTPException(422, 'Инструкция доступна для ключей с данными интернет-магазина')
+    profile = shop_profiles.ShopProfile.model_validate(row.profile) if row.profile is not None else None
+    brand = db.get(SiteProfile, tenant)
+    base = request.base_url.replace(path='', query='', fragment='')
+    origin = auth.option_origin(str(base)) or (
+        str(base) if base.scheme == 'http' and auth.option_origin(str(base.replace(scheme='https'))) else '')
+    if not origin:
+        raise HTTPException(422, 'Откройте платформу по её публичному адресу')
+    content = shop_handover.render(name=row.name, kind=row.kind, company=brand.brand if brand and brand.brand else 'SlimTeam',
+        base=f'{origin}/public/v1', scopes=scopes, profile=profile, rate=row.rate_per_minute,
+        allowed_ips=row.allowed_ips, expires_at=row.expires_at, stop_hours=shop.stock_stop_hours(db, tenant, profile),
+        include_paused=calc_settings.get(db, tenant, 'shop.include_paused'), format=format)
+    return Response(content, media_type='text/html' if format == 'html' else 'text/markdown', headers={
+        'Cache-Control': 'private, no-store', 'Content-Disposition': f'attachment; filename="slimteam-shop.{format}"',
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+        'X-Content-Type-Options': 'nosniff',
+    })
 
 
 @router.get('/settings/site/clients', response_model=list[SiteSettingsClient])
@@ -265,12 +374,26 @@ def clients(user=Depends(read_site), db=Depends(db_session)):
             for r in rows]
 
 
-def client_values(body):
+def client_values(body, source=None):
     try:
         values = auth.config(body.kind, body.scopes, body.origins, body.rate_per_minute, body.allowed_ips)
     except site.SiteError as error:
         raise HTTPException(error.status, error.message) from None
-    return {**values, 'name': body.name, 'expires_at': instant(body.expires_at)}
+    purpose = body.purpose or (source.purpose if source else None) or shop_profiles.PURPOSES[body.kind]
+    if (body.kind == 'browser') != (purpose == 'site') or body.kind == 'feed' and purpose != 'shop':
+        raise HTTPException(422, 'Назначение не подходит для этого типа ключа')
+    profile = body.profile
+    if 'profile' not in body.model_fields_set:
+        if source and source.profile is not None:
+            profile = shop_profiles.ShopProfile.model_validate(source.profile)
+        elif source is None and purpose == 'shop':
+            groups = shop_profiles.preset('sku_stock', values['scopes'])
+            if 'ids' not in groups:
+                raise HTTPException(422, 'Выдайте ключу раздел номенклатуры или остатков фулфилмента')
+            profile = shop_profiles.ShopProfile(groups=groups)
+    export_profile(profile, values['scopes'])
+    return {**values, 'name': body.name, 'expires_at': instant(body.expires_at), 'purpose': purpose,
+            'profile': profile.model_dump(mode='json') if profile is not None else None}
 
 
 @router.post('/settings/site/clients', response_model=SiteSettingsNewClient, status_code=201)
@@ -283,7 +406,7 @@ def create_client(body: SiteSettingsClientInput, user=Depends(write_site), db=De
     db.add(row)
     db.flush()
     log(db, user, 'site.client_created', {'key_prefix': row.key_prefix, 'kind': row.kind, 'scopes': row.scopes,
-                                         'allowed_ips': row.allowed_ips})
+                                         'allowed_ips': row.allowed_ips, 'purpose': row.purpose, 'profile': row.profile})
     commit(db, tenant)
     return {'client': client_data(row), 'key': key}
 
@@ -295,11 +418,13 @@ def edit_client(identity: str, body: SiteSettingsClientUpdate, user=Depends(writ
     version(row, body.version)
     if row.revoked_at or body.kind != row.kind:
         raise HTTPException(422, 'Тип ключа неизменяем. Отозванный ключ можно только заменить новым.')
-    for field, value in client_values(body).items():
+    before = row.profile
+    for field, value in client_values(body, row).items():
         setattr(row, field, value)
     row.version += 1
     log(db, user, 'site.client_changed', {'key_prefix': row.key_prefix, 'version': row.version, 'scopes': row.scopes,
-                                         'allowed_ips': row.allowed_ips})
+                                         'allowed_ips': row.allowed_ips, 'purpose': row.purpose,
+                                         'profile_before': before, 'profile': row.profile})
     commit(db, tenant)
     return client_data(row)
 
@@ -325,16 +450,27 @@ def verify(body: SiteSettingsVerify, request: Request, user=Depends(read_site), 
         if row.kind == 'browser' and body.origin and not auth.origin_allowed(body.origin, row.origins):
             raise site.SiteError(403, 'origin_denied', 'Сайт не разрешён для этого ключа')
         feed = body.format in shop.FEEDS
-        scope = shop_feeds.feed_scope(body.format) if feed else 'nomenclature' if body.format == 'nomenclature' else 'catalog'
+        scope = shop_feeds.feed_scope(body.format) if feed else {
+            'nomenclature': 'nomenclature', 'fulfillment': 'fulfillment', 'site': 'catalog',
+        }[body.format]
         auth.authorize(row, scope=scope, feed=feed, address=auth.peer(request))
         if body.format != 'site':
             scopes = set(row.scopes) & auth.FEED_SCOPES
+            profile = shop_profiles.ShopProfile.model_validate(row.profile) if row.profile is not None else None
+            stock = scope == 'fulfillment'
             if feed:
-                _, rows = shop_feeds.generate(db, user['tenant_id'], scopes, body.format, {})
+                projection, rows = shop_feeds.generate(db, user['tenant_id'], scopes, body.format, {}, profile=profile)
             else:
-                rows = shop.Shop(db, user['tenant_id'], scopes).products({})
-            preview = [dict(code=r['code'], **{key: r[key] for key in ('name', 'price') if key in r},
-                            quantity=(r.get('fulfillment') or r).get('quantity')) for r in rows[:20]]
+                projection = shop.Shop(db, user['tenant_id'], scopes, catalog=not stock, profile=profile)
+                rows = projection.stocks({}) if stock else projection.products({})
+            projected, _ = projection.export(rows[:20], {}, stock=stock)
+            preview = []
+            for r in projected:
+                values = r | (r.get('fulfillment') or {})
+                sample = {key: values[key] for key in ('code', 'name', 'price', 'quantity') if key in values}
+                if profile is None:
+                    sample.setdefault('quantity', None)
+                preview.append(sample)
             return {'count': len(rows), 'scopes': row.scopes, 'rows': preview}
         payload, _ = site.response(db, user['tenant_id'], row.scopes, 'meta', {})
         return {'count': payload['data']['product_count'], 'scopes': row.scopes, 'error': None}

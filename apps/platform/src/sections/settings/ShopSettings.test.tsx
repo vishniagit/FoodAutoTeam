@@ -1,18 +1,24 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-  act,
   cleanup,
   fireEvent,
   render,
   screen,
   within,
+  waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShopSettings } from "./ShopSettings";
 import { ShopWizard } from "./ShopWizard";
+import { SiteAccess } from "./SiteAccess";
 import {
   feedAddress,
+  fillHandover,
+  initialProfile,
+  profilePreset,
+  profileScopes,
+  type ProfileOptions,
   filterShop,
   shopCurl,
   type ShopProduct,
@@ -51,6 +57,41 @@ const options: SiteOptions = {
     prices: "Цены",
   },
 };
+
+const profileOptions: ProfileOptions = {
+  groups: [
+    {
+      id: "ids",
+      label: "Идентификаторы",
+      scopes: ["nomenclature", "fulfillment"],
+      fields: ["uid", "code", "barcode"],
+    },
+    {
+      id: "basic",
+      label: "Название и статус",
+      scopes: ["nomenclature"],
+      fields: ["name", "status"],
+    },
+    {
+      id: "stock",
+      label: "Остаток для продажи",
+      scopes: ["fulfillment"],
+      fields: ["quantity"],
+    },
+    { id: "prices", label: "Цены", scopes: ["prices"], fields: ["price"] },
+  ],
+  presets: [
+    {
+      id: "sku_stock",
+      label: "SKU и остатки",
+      groups: ["ids", "basic", "stock"],
+    },
+  ],
+  statuses: { active: "Активен", paused: "На паузе", archived: "В архиве" },
+  categories: ["Орехи"],
+};
+const chosen = initialProfile(profileOptions);
+const reply = (data: object) => ({ data, response: new Response() });
 
 const item: ShopProduct = {
   id: "sku-shop",
@@ -133,59 +174,209 @@ describe("Интернет-магазин", () => {
     ).toBeNull();
   });
 
-  it("создаёт ключ фида с выбранными разделами и проверяет выдачу", async () => {
+  it("показывает профиль и первые строки, создаёт ключ фида с ограничениями", async () => {
     const key = "stf_" + "A".repeat(40);
-    verbs.POST.mockResolvedValueOnce({
-      response: new Response(),
-      data: {
-        key,
-        client: {
-          scopes: ["nomenclature", "fulfillment"],
-          allowed_ips: ["192.0.2.0/24"],
-        },
-      },
-    });
-    verbs.POST.mockResolvedValueOnce({
-      response: new Response(),
-      data: { count: 1, scopes: ["nomenclature", "fulfillment"], rows: [item] },
-    });
+    verbs.GET.mockResolvedValue(reply(profileOptions));
+    verbs.POST.mockImplementation((path: string) =>
+      Promise.resolve(
+        reply(
+          path.endsWith("/profile-preview")
+            ? {
+                csv: "Код;Остаток\nTO-152;71",
+                fields: ["code", "quantity"],
+                count: 1,
+              }
+            : path.endsWith("/check")
+              ? {
+                  count: 1,
+                  scopes: ["nomenclature", "fulfillment"],
+                  rows: [item],
+                }
+              : {
+                  key,
+                  client: {
+                    id: "shop",
+                    scopes: ["nomenclature", "fulfillment"],
+                    allowed_ips: ["192.0.2.0/24"],
+                  },
+                },
+        ),
+      ),
+    );
     render(
       <QueryClientProvider client={new QueryClient()}>
         <ShopWizard options={options} close={vi.fn()} />
       </QueryClientProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    expect(await screen.findByText("Код;Остаток TO-152;71")).toBeTruthy();
+    expect(
+      screen.getByRole("combobox", { name: "Состав данных" }).textContent,
+    ).toContain("SKU и остатки");
+    expect(verbs.POST).toHaveBeenCalledWith(
+      "/v3/settings/site/clients/profile-preview",
+      expect.objectContaining({
+        body: {
+          profile: chosen,
+          scopes: ["nomenclature", "fulfillment"],
+          format: "catalog.csv",
+        },
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Включить компоненты" }),
+    );
+    fireEvent.change(screen.getByLabelText("Максимум остатка, шт."), {
+      target: { value: "10" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
     fireEvent.change(screen.getByLabelText("Разрешённые IP-адреса"), {
       target: { value: "192.0.2.0/24" },
     });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Цены" }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Создать ключ" }));
+    fireEvent.change(screen.getByLabelText("Запросов в минуту"), {
+      target: { value: "28" },
     });
+    fireEvent.change(screen.getByLabelText("Дата отзыва по сроку (UTC)"), {
+      target: { value: "2026-12-31" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Создать ключ" }));
+    expect(
+      (await screen.findByLabelText<HTMLInputElement>("Каталог YML")).value,
+    ).toBe(feedAddress(location.origin, "catalog.yml", key));
     expect(verbs.POST).toHaveBeenCalledWith("/v3/settings/site/clients", {
       body: {
         name: "Интернет-магазин",
         kind: "feed",
+        purpose: "shop",
+        profile: { ...chosen, include_components: true, max_units: 10 },
         scopes: ["nomenclature", "fulfillment"],
         allowed_ips: ["192.0.2.0/24"],
-        rate_per_minute: 30,
+        rate_per_minute: 28,
+        expires_at: "2026-12-31T00:00:00Z",
       },
     });
     expect(
-      ((await screen.findByLabelText("Каталог YML")) as HTMLInputElement).value,
-    ).toBe(feedAddress(location.origin, "catalog.yml", key));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Проверить" }));
-    });
+      screen.getByRole("button", {
+        name: "Скачать инструкцию для магазина (HTML)",
+      }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Проверить" }));
+    expect(await screen.findByText("Строк в результате · 1.")).toBeTruthy();
     expect(verbs.POST).toHaveBeenLastCalledWith(
       "/v3/settings/site/clients/check",
-      { body: { key, format: "catalog.yml" } },
+      {
+        body: { key, format: "catalog.yml" },
+      },
     );
-    expect(
-      await screen.findByText("Строк в результате: 1. Показаны первые 20."),
-    ).toBeTruthy();
     const example = shopCurl("https://shop.example", "sts_123");
     expect(example).toContain("X-Api-Key: sts_123");
     expect(example).not.toContain("key=");
   });
+
+  it("определяет пресеты и разделы и подставляет ключ только в реквизиты", () => {
+    expect(profilePreset(profileOptions, chosen)).toBe("sku_stock");
+    expect(
+      profileScopes(profileOptions, { ...chosen, groups: ["ids", "stock"] }),
+    ).toEqual(["fulfillment"]);
+    expect(
+      profileScopes(profileOptions, {
+        ...chosen,
+        groups: ["ids", "basic", "prices"],
+      }),
+    ).toEqual(["nomenclature", "prices"]);
+    const key = "sts_" + "B".repeat(40);
+    const text =
+      "Название ВАШ_КЛЮЧ; <code data-shop-credential>X-Api-Key: ВАШ_КЛЮЧ</code>";
+    expect(fillHandover(text)).toBe(text);
+    expect(fillHandover(text, key)).toBe(
+      `Название ВАШ_КЛЮЧ; <code data-shop-credential>X-Api-Key: ${key}</code>`,
+    );
+    const markdown = "<!-- shop-credential -->\n\n```\n?key=ВАШ_КЛЮЧ\n```";
+    expect(fillHandover(markdown, key)).toBe(markdown.replace("ВАШ_КЛЮЧ", key));
+  });
+
+  it.each([true, false])(
+    "действия ключа магазина с правом записи %s",
+    async (writable) => {
+      verbs.GET.mockImplementation((path: string) =>
+        Promise.resolve(
+          reply(
+            path.endsWith("/clients")
+              ? [
+                  {
+                    id: "shop",
+                    name: "Магазин 1",
+                    kind: "feed",
+                    purpose: "shop",
+                    profile: chosen,
+                    profile_label: "SKU и остатки",
+                    scopes: ["nomenclature", "fulfillment"],
+                    allowed_ips: [],
+                    version: 2,
+                    rate_per_minute: 30,
+                    created_at: "2026-11-29T00:00:00Z",
+                  },
+                ]
+              : profileOptions,
+          ),
+        ),
+      );
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <SiteAccess options={options} writable={writable} />
+        </QueryClientProvider>,
+      );
+      const trigger = await screen.findByRole("button", {
+        name: "Действия · Магазин 1",
+      });
+      fireEvent.keyDown(trigger, { key: "ArrowDown" });
+      const menu = await screen.findByRole("menu");
+      const profile = within(menu).queryByRole("menuitem", {
+        name: "Состав данных",
+      });
+      expect(!!profile).toBe(writable);
+      const handover = within(menu).getByRole("menuitem", {
+        name: "Инструкция для магазина",
+      });
+      if (profile) {
+        verbs.POST.mockResolvedValue(reply({ csv: "", fields: [], count: 0 }));
+        verbs.PUT.mockResolvedValue(reply({ version: 3 }));
+        fireEvent.click(profile);
+        const dialog = await screen.findByRole("dialog", {
+          name: "Состав данных",
+        });
+        fireEvent.click(
+          await within(dialog).findByRole("checkbox", { name: "Цены" }),
+        );
+        fireEvent.click(
+          within(dialog).getByRole("button", {
+            name: "Сохранить состав данных",
+          }),
+        );
+        await waitFor(() => {
+          expect(verbs.PUT).toHaveBeenCalledWith(
+            "/v3/settings/site/clients/{identity}",
+            expect.objectContaining({
+              body: expect.objectContaining({
+                version: 2,
+                scopes: ["nomenclature", "fulfillment", "prices"],
+              }),
+            }),
+          );
+        });
+      } else {
+        fireEvent.click(handover);
+        expect(
+          await screen.findByRole("dialog", {
+            name: "Инструкция для магазина",
+          }),
+        ).toBeTruthy();
+        expect(
+          screen.getByText(
+            "Ключ выдан при создании. Если он потерян, создайте новый ключ.",
+          ),
+        ).toBeTruthy();
+      }
+    },
+  );
 });

@@ -5697,6 +5697,27 @@
     ],
     "handler": "apps.api.domains.platform_v3.shop.update_products"
   },
+  "GET /v3/settings/site/clients/profile-options": {
+    "actor": true,
+    "permissions": [
+      "site.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.profile_options"
+  },
+  "POST /v3/settings/site/clients/profile-preview": {
+    "actor": true,
+    "permissions": [
+      "site.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.profile_preview"
+  },
+  "GET /v3/settings/site/clients/{identity}/handover": {
+    "actor": true,
+    "permissions": [
+      "site.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.site.handover"
+  },
   "GET /v3/settings/site/clients": {
     "actor": true,
     "permissions": [

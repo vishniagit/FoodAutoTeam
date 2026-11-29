@@ -143,3 +143,49 @@
 .shop-preview .p12-table {
   max-height: 160px;
 }
+
+.dialog:has(.shop-profile-layout) {
+  width: min(960px, calc(100vw - 32px));
+}
+
+.shop-profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s5);
+}
+
+.shop-export-preview {
+  min-width: 0;
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+}
+
+.shop-export-preview pre {
+  margin: 0;
+  overflow: auto;
+  max-height: 240px;
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: var(--s3);
+}
+
+.shop-group {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.shop-categories {
+  margin-block-start: var(--s2);
+}
+
+@media (max-width: 720px) {
+  .shop-profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shop-export-preview {
+    position: static;
+  }
+}

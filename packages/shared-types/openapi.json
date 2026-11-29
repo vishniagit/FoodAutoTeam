@@ -79023,6 +79023,132 @@
         }
       }
     },
+    "/v3/settings/site/clients/profile-options": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Profile Options",
+        "operationId": "profile_options_v3_settings_site_clients_profile_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsExportOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/clients/profile-preview": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Profile Preview",
+        "operationId": "profile_preview_v3_settings_site_clients_profile_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsExportPreview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsExportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/clients/{identity}/handover": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-site"
+        ],
+        "summary": "Handover",
+        "operationId": "handover_v3_settings_site_clients__identity__handover_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "html",
+                "md"
+              ],
+              "type": "string",
+              "default": "html",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/settings/site/clients": {
       "get": {
         "tags": [
@@ -142141,6 +142267,29 @@
         ],
         "title": "ShipmentWorkbook"
       },
+      "ShopComponent": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "uid",
+          "quantity"
+        ],
+        "title": "ShopComponent"
+      },
       "ShopDeduction": {
         "properties": {
           "reason": {
@@ -142170,6 +142319,310 @@
           "label"
         ],
         "title": "ShopDeduction"
+      },
+      "ShopNomenclature": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "previous_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Previous Codes"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "site_categories": {
+            "items": {
+              "$ref": "#/components/schemas/PublicSiteLabel"
+            },
+            "type": "array",
+            "title": "Site Categories"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/PublicSiteLabel"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "resume_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume On"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/PublicSitePhoto"
+            },
+            "type": "array",
+            "title": "Photos"
+          },
+          "weight_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight G"
+          },
+          "shelf_life": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Life"
+          },
+          "composition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Composition"
+          },
+          "nutrition": {
+            "$ref": "#/components/schemas/PublicSiteNutrition"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/PublicSiteFact"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "is_bundle": {
+            "type": "boolean",
+            "title": "Is Bundle"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ShopComponent"
+            },
+            "type": "array",
+            "title": "Components"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/PublicSiteLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "marketplace_prices": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PublicSitePrice"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marketplace Prices"
+          },
+          "fulfillment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShopStockProjection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated_at"
+        ],
+        "title": "ShopNomenclature"
+      },
+      "ShopProfile": {
+        "properties": {
+          "groups": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "ids",
+                "basic",
+                "content",
+                "food",
+                "bundles",
+                "links",
+                "prices",
+                "stock",
+                "stock_detail"
+              ]
+            },
+            "type": "array",
+            "maxItems": 9,
+            "minItems": 1,
+            "title": "Groups",
+            "description": "Группы полей для выгрузок магазина"
+          },
+          "statuses": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "active",
+                "paused",
+                "archived"
+              ]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Statuses"
+          },
+          "include_components": {
+            "type": "boolean",
+            "title": "Include Components",
+            "default": false
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories",
+            "description": "Пустой список разрешает все категории платформы"
+          },
+          "zero_when_stale": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zero When Stale",
+            "description": "null использует общее правило shop.zero_when_stale_hours"
+          },
+          "max_units": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Units"
+          },
+          "csv_delimiter": {
+            "type": "string",
+            "enum": [
+              ";",
+              ","
+            ],
+            "title": "Csv Delimiter",
+            "default": ";"
+          },
+          "csv_headers": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "machine"
+            ],
+            "title": "Csv Headers",
+            "default": "ru"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "groups"
+        ],
+        "title": "ShopProfile"
       },
       "ShopSettings": {
         "properties": {
@@ -142516,6 +142969,94 @@
           "stale"
         ],
         "title": "ShopStock"
+      },
+      "ShopStockProjection": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "on_hand": {
+            "type": "integer",
+            "title": "On Hand"
+          },
+          "deductions": {
+            "items": {
+              "$ref": "#/components/schemas/ShopDeduction"
+            },
+            "type": "array",
+            "title": "Deductions"
+          },
+          "warehouses": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ShopWarehouse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouses"
+          },
+          "as_of": {
+            "type": "string",
+            "title": "As Of"
+          },
+          "received_at": {
+            "type": "string",
+            "title": "Received At"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          },
+          "assemblable": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assemblable"
+          },
+          "previous_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Previous Codes"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "title": "ShopStockProjection"
       },
       "ShopWarehouse": {
         "properties": {
@@ -143312,6 +143853,36 @@
             "type": "array",
             "title": "Scopes"
           },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "site",
+              "shop",
+              "server"
+            ],
+            "title": "Purpose"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShopProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profile_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Label"
+          },
           "origins": {
             "items": {
               "type": "string"
@@ -143401,6 +143972,9 @@
           "name",
           "kind",
           "scopes",
+          "purpose",
+          "profile",
+          "profile_label",
           "origins",
           "allowed_ips",
           "rate_per_minute",
@@ -143497,6 +144071,33 @@
               }
             ],
             "title": "Expires At"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "site",
+                  "shop",
+                  "server"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShopProfile"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Профиль магазина. null сохраняет поведение выпуска 52."
           }
         },
         "additionalProperties": false,
@@ -143597,6 +144198,33 @@
               }
             ],
             "title": "Expires At"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "site",
+                  "shop",
+                  "server"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShopProfile"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Профиль магазина. null сохраняет поведение выпуска 52."
           }
         },
         "additionalProperties": false,
@@ -143608,6 +144236,240 @@
           "scopes"
         ],
         "title": "SiteSettingsClientUpdate"
+      },
+      "SiteSettingsExportGroup": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "ids",
+              "basic",
+              "content",
+              "food",
+              "bundles",
+              "links",
+              "prices",
+              "stock",
+              "stock_detail"
+            ],
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "scopes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "catalog",
+                "prices",
+                "availability",
+                "reviews",
+                "stock",
+                "nomenclature",
+                "fulfillment"
+              ]
+            },
+            "type": "array",
+            "title": "Scopes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "fields",
+          "scopes"
+        ],
+        "title": "SiteSettingsExportGroup"
+      },
+      "SiteSettingsExportOptions": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSettingsExportGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSettingsExportPreset"
+            },
+            "type": "array",
+            "title": "Presets"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "active",
+                "paused",
+                "archived"
+              ]
+            },
+            "type": "object",
+            "title": "Statuses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups",
+          "presets",
+          "categories",
+          "statuses"
+        ],
+        "title": "SiteSettingsExportOptions"
+      },
+      "SiteSettingsExportPreset": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "groups": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "ids",
+                "basic",
+                "content",
+                "food",
+                "bundles",
+                "links",
+                "prices",
+                "stock",
+                "stock_detail"
+              ]
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "groups"
+        ],
+        "title": "SiteSettingsExportPreset"
+      },
+      "SiteSettingsExportPreview": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ShopProfile"
+          },
+          "scopes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "catalog",
+                "prices",
+                "availability",
+                "reviews",
+                "stock",
+                "nomenclature",
+                "fulfillment"
+              ]
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Scopes"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "nomenclature",
+              "fulfillment",
+              "catalog.csv",
+              "stock.csv"
+            ],
+            "title": "Format",
+            "default": "nomenclature"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile",
+          "scopes"
+        ],
+        "title": "SiteSettingsExportPreview"
+      },
+      "SiteSettingsExportResult": {
+        "properties": {
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ShopNomenclature"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ShopStockProjection"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "csv": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Csv"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fields",
+          "count"
+        ],
+        "title": "SiteSettingsExportResult"
       },
       "SiteSettingsNewClient": {
         "properties": {
@@ -144510,6 +145372,7 @@
             "enum": [
               "site",
               "nomenclature",
+              "fulfillment",
               "catalog.yml",
               "catalog.csv",
               "stock.csv"

@@ -8,7 +8,7 @@ case "$mode" in shots|check|sweep) ;; *) echo "Использование: $0 sh
 profile=${DOC_PROFILE:-docs}
 case "$profile" in
   docs) api_port=13297; preview_port=13296; work_prefix=codex-DOCS-browser ;;
-  shop) api_port=13299; preview_port=13298; work_prefix=codex-SHOP-browser ;;
+  shop) api_port=13299; preview_port=13298; work_prefix=codex-SHOP2-browser ;;
   *) echo 'Неизвестный профиль учебного стенда.' >&2; exit 2 ;;
 esac
 work=$(mktemp -d "/tmp/$work_prefix-XXXXXXXX")
@@ -24,7 +24,7 @@ cleanup() {
     fi
   done
   if [[ "$status" != 0 ]]; then tail -n 22 "$work/api.log" "$work/preview.log" "$work/postgres.log" 2>/dev/null || true; fi
-  python3 -c 'from pathlib import Path; import shutil, sys; path = Path(sys.argv[1]); assert path.parent == Path("/tmp") and path.name.startswith(("codex-DOCS-browser-", "codex-SHOP-browser-")) and not path.is_symlink(); shutil.rmtree(path)' "$work"
+  python3 -c 'from pathlib import Path; import shutil, sys; path = Path(sys.argv[1]); assert path.parent == Path("/tmp") and path.name.startswith(("codex-DOCS-browser-", "codex-SHOP2-browser-")) and not path.is_symlink(); shutil.rmtree(path)' "$work"
   ss -ltn "$port_filter"
   exit "$status"
 }

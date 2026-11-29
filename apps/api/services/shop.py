@@ -15,11 +15,11 @@ from ..site_models import ProductTag, ShopProduct, SiteCategory, SiteProduct, Si
 from ..warehouse_stock_models import FulfillmentDecision, InventoryExpectedMovement, WarehouseStockSnapshot
 from ..workspace_models import BundleComponent, ProductLink, Receipt
 from ..workspace_v2_models import WorkspaceProductDetail
-from . import calc_settings, inventory, onec_stock, site_api
+from . import calc_settings, inventory, onec_stock, shop_profiles, site_api
 from .catalog_codes import lookup_key
 from .marketplace_work import instant
 
-STATUS_LABELS = {'active': 'Активен', 'paused': 'На паузе', 'archived': 'В архиве'}
+STATUS_LABELS = shop_profiles.STATUSES
 PRICE_LABELS = {'sku': 'Цена из каталога товаров', 'wb': 'Цена продавца на Wildberries',
                 'ozon': 'Цена продавца на Ozon', 'ym': 'Цена продавца на Яндекс Маркете', 'none': 'Без цены'}
 FEEDS = ('catalog.yml', 'catalog.csv', 'stock.csv')
@@ -121,8 +121,18 @@ class Assortment:
                            self.recipe_changed.get(sku.id), *(r.replaced_at for r in self.aliases[sku.id]))
 
 
+def stock_stop_hours(db, tenant, profile):
+    stop_hours = calc_settings.get(db, tenant, 'shop.zero_when_stale_hours')
+    zero = profile.zero_when_stale if profile is not None else None
+    if zero is False:
+        stop_hours = 0
+    elif zero is True and not stop_hours:
+        stop_hours = calc_settings.PARAMETERS['shop.zero_when_stale_hours'].default
+    return stop_hours
+
+
 class Availability:
-    def __init__(self, db, tenant, assortment, at, *, detail=False):
+    def __init__(self, db, tenant, assortment, at, *, detail=False, profile=None):
         self.assortment = assortment
         self.snapshot = onec_stock.latest(db, tenant)
         self.meta = None
@@ -136,7 +146,7 @@ class Availability:
         received = instant(snapshot.created_at)
         age_start = min(received, datetime.combine(snapshot.as_of + timedelta(days=1), time.min, tzinfo=onec_stock.MSK))
         stale_hours = calc_settings.get(db, tenant, 'sync.onec_stale_hours')
-        stop_hours = calc_settings.get(db, tenant, 'shop.zero_when_stale_hours')
+        stop_hours = stock_stop_hours(db, tenant, profile)
         self.stale = self.threshold(received, at, stale_hours)
         self.stopped = stop_hours > 0 and self.threshold(age_start, at, stop_hours)
         warehouse_totals = {} if detail else None
@@ -195,6 +205,8 @@ class Availability:
                 available = 0
             if override and override.max_units is not None:
                 available = min(available, override.max_units)
+            if profile is not None and profile.max_units is not None:
+                available = min(available, profile.max_units)
             row = dict(code=sku.code, uid=sku.id, barcode=sku.ean, quantity=available, on_hand=on_hand,
                        deductions=deductions, as_of=self.meta['as_of'], received_at=self.meta['received_at'], stale=self.stale)
             if detail:
@@ -217,11 +229,13 @@ class Availability:
 
 
 class Shop:
-    def __init__(self, db, tenant, scopes, *, catalog=True, detail=False, feed=False):
+    def __init__(self, db, tenant, scopes, *, catalog=True, detail=False, feed=False, profile=None):
+        self.profile = profile
+        self.detail = detail or profile is not None and 'stock_detail' in profile.groups
         self.at = now()
         self.scopes = set(scopes)
         self.assortment = Assortment(db, tenant)
-        self.availability = Availability(db, tenant, self.assortment, self.at, detail=detail) if 'fulfillment' in scopes else None
+        self.availability = Availability(db, tenant, self.assortment, self.at, detail=self.detail, profile=profile) if 'fulfillment' in scopes else None
         self.source = calc_settings.get(db, tenant, 'shop.price_source')
         self.markup = calc_settings.get(db, tenant, 'shop.price_markup_pct')
         self.include_paused = calc_settings.get(db, tenant, 'shop.include_paused')
@@ -270,27 +284,41 @@ class Shop:
         output['updated_at'] = timestamp(changed)
         return output
 
+    def selection(self, args, *, feed=False, stock=False):
+        if self.profile is not None:
+            statuses = set(self.profile.statuses)
+        elif stock and not feed or 'code' in args:
+            statuses = set(STATUS_LABELS)
+        else:
+            statuses = {'active', 'paused'} if feed and self.include_paused else {'active'}
+        if args.get('status') and args['status'] != 'all':
+            statuses = statuses & {args['status']} if self.profile is not None else {args['status']}
+        elif args.get('status') == 'all' and self.profile is None:
+            statuses = set(STATUS_LABELS)
+        components = args.get('include_components')
+        if self.profile is not None:
+            components = self.profile.include_components and components is not False
+        return statuses, bool(components)
+
     def products(self, args, *, feed=False):
-        statuses = {'active', 'paused'} if feed and self.include_paused else {'active'}
-        if args.get('status'):
-            statuses = STATUS_LABELS.keys() if args['status'] == 'all' else {args['status']}
+        statuses, components = self.selection(args, feed=feed)
         target = self.assortment.resolve(args['code']) if 'code' in args else None
-        if 'code' in args:
-            statuses = STATUS_LABELS.keys()
         since = updated_since(args.get('updated_since'))
+        categories = set(self.profile.categories) if self.profile else set()
         q = (args.get('q') or '').casefold()
         category = (args.get('category') or '').casefold()
         rows = []
         for sku, saved in sorted(self.catalog.rows, key=lambda row: (row[0].code, row[0].id)):
-            if not self.assortment.eligible(sku, include_components=args.get('include_components', False)):
+            if not self.assortment.eligible(sku, include_components=components):
                 continue
             if sku.status not in statuses or ('code' in args and sku.id != target):
                 continue
-            if category and category != sku.category.casefold():
+            if (categories and sku.category not in categories) or (category and category != sku.category.casefold()):
                 continue
             if q:
-                terms = (sku.code, sku.ean or '', self.catalog.title(sku, saved),
-                         *(alias.code for alias in self.assortment.aliases[sku.id]))
+                terms = [sku.code, sku.ean or '', *(alias.code for alias in self.assortment.aliases[sku.id])]
+                if self.profile is None or 'basic' in self.profile.groups:
+                    terms.append(self.catalog.title(sku, saved))
                 if not any(q in value.casefold() for value in terms):
                     continue
             row = self.product(sku, saved)
@@ -308,14 +336,43 @@ class Shop:
         else:
             ids = self.assortment.products.keys()
         since = updated_since(args.get('updated_since'))
-        statuses = {'active', 'paused'} if self.include_paused else {'active'}
-        if args.get('status'):
-            statuses = STATUS_LABELS.keys() if args['status'] == 'all' else {args['status']}
+        statuses, components = self.selection(args, feed=feed, stock=True)
+        categories = set(self.profile.categories) if self.profile else set()
         return [row for sku_id, row in self.availability.by_id.items()
-                if sku_id in ids and self.assortment.eligible(self.assortment.products[sku_id],
-                    include_components=args.get('include_components', False))
-                and (not feed or self.assortment.products[sku_id].status in statuses)
+                if sku_id in ids and (sku := self.assortment.products[sku_id]).status in statuses
+                and self.assortment.eligible(sku, include_components=components)
+                and (not categories or sku.category in categories)
                 and (since is None or self.availability.changed[sku_id] > since)]
+
+    def export(self, rows, args, *, stock=False, required=()):
+        requested = args.get('fields')
+        if self.profile is None and requested is None:
+            return rows, None
+        root, warehouse = shop_profiles.fieldsets(
+            self.scopes, self.profile, stock_only=stock, requested=requested, warehouses=self.detail)
+        names = list(root | warehouse) if stock else [*root, *(f'fulfillment.{key}' for key in warehouse)]
+        result = []
+        for row in rows:
+            if stock:
+                uid = row['uid']
+                values = dict(row, updated_at=timestamp(self.availability.changed[uid]),
+                              previous_codes=[alias.code for alias in self.assortment.aliases[uid]])
+                result.append({key: values[key] for key in root | warehouse if key in values})
+                continue
+            projected = {key: row[key] for key in dict.fromkeys((*root, *required)) if key in row}
+            if warehouse:
+                available = row.get('fulfillment')
+                projected['fulfillment'] = ({key: available[key] for key in warehouse if key in available}
+                                            if available is not None else None)
+            result.append(projected)
+        return result, names
+
+    def snapshot(self, fields):
+        snapshot = self.availability.meta
+        if fields is None:
+            return snapshot
+        keys = [key for key in ('as_of', 'stale') if key in fields or f'fulfillment.{key}' in fields]
+        return (None if snapshot is None else {key: snapshot[key] for key in keys}) if keys else {}
 
     def expiry(self):
         deadlines = [self.deadline]
@@ -326,17 +383,20 @@ class Shop:
         return min(deadlines)
 
 
-def response(db, tenant, scopes, route, args):
+def response(db, tenant, scopes, route, args, *, profile=None):
     stock = route == 'stock'
-    shop = Shop(db, tenant, scopes, catalog=not stock, detail=args.get('detail') == 'warehouses')
+    shop = Shop(db, tenant, scopes, catalog=not stock, detail=args.get('detail') == 'warehouses', profile=profile)
     data = shop.stocks(args) if stock else shop.products(args)
     updated = latest_time(*(shop.availability.changed[row['uid']] if stock else updated_since(row['updated_at']) for row in data))
     current, next_cursor = site_api.page(data, args.get('limit', 1), args.get('cursor'))
+    current, fields = shop.export(current, args, stock=stock)
     if route == 'item':
         if not current:
             raise site_api.SiteError(404, 'product_not_found', 'Товар не найден или исключён из магазина')
         current = current[0]
     meta = dict(updated_at=timestamp(updated), count=len(current) if isinstance(current, list) else 1, next_cursor=next_cursor)
-    if shop.availability is not None:
-        meta['snapshot'] = shop.availability.meta
+    if fields is not None:
+        meta['fields'] = fields
+    if shop.availability is not None and (snapshot := shop.snapshot(fields)) != {}:
+        meta['snapshot'] = snapshot
     return dict(data=current, meta=meta), shop.expiry()

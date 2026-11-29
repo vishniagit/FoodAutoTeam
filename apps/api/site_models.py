@@ -13,6 +13,8 @@ class ApiClient(Entity, Base):
     key_hash: Mapped[str] = mapped_column(String(64), unique=True)
     name: Mapped[str] = mapped_column(String(120))
     kind: Mapped[str] = mapped_column(String(8))
+    purpose: Mapped[str | None] = mapped_column(String(8))
+    profile: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     scopes: Mapped[list] = mapped_column(JSON)
     origins: Mapped[list] = mapped_column(JSON)
     allowed_ips: Mapped[list] = mapped_column(JSON, default=list, server_default='[]')

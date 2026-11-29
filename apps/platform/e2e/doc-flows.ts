@@ -38,16 +38,30 @@ const filter = async (page: Page, label: string, value: string | RegExp) => {
 };
 type Flow = (page: Page) => Promise<Locator>;
 
-export async function issueShopKey(page: Page, mode: "feed" | "server") {
+async function shopProfileStep(page: Page, mode: "feed" | "server", name?: string) {
   await click(button(main(page), "Подключить магазин"));
+  if (name) await field(dialog(page), "Название ключа").fill(name);
   if (mode === "server") await filter(page, "Способ подключения", "Разработчик подключает API");
   await click(button(dialog(page), "Продолжить"));
-  await field(dialog(page), "Название ключа").fill(`Учебное подключение · ${mode === "feed" ? "YML" : "API"}`);
+  await expect(dialog(page).getByRole("combobox", { name: "Состав данных" })).toHaveText("SKU и остатки");
+  await expect(dialog(page).getByText(/Поля · .*quantity/)).toBeVisible();
+  return dialog(page);
+}
+
+export async function issueShopKey(page: Page, mode: "feed" | "server") {
+  await shopProfileStep(page, mode, `Учебное подключение · ${mode === "feed" ? "YML" : "API"}`);
+  await click(button(dialog(page), "Продолжить"));
   await field(dialog(page), "Разрешённые IP-адреса").fill("127.0.0.1");
   await click(button(dialog(page), "Создать ключ"));
   await expect(field(dialog(page), mode === "feed" ? "Каталог YML" : "Запрос curl")).toBeVisible();
   await click(button(dialog(page), "Проверить"));
-  await expect(dialog(page).getByRole("status")).toContainText(/Строк в результате: [1-9]/);
+  await expect(dialog(page).getByRole("status")).toContainText(/Строк в результате · [1-9]/);
+  return dialog(page);
+}
+
+export async function shopRowAction(page: Page, name: string, action: string) {
+  await button(main(page), `Действия · ${name}`).click();
+  await page.getByRole("menuitem", { name: action, exact: true }).click();
   return dialog(page);
 }
 
@@ -485,6 +499,14 @@ async function layoutEditor(page: Page) {
 const stepFlows: Record<string, Flow> = {
   "shop-connect-yml": (page) => shopConnectionShot(page, "feed"),
   "shop-connect-api": (page) => shopConnectionShot(page, "server"),
+  "shop-profile-sku": (page) => shopProfileStep(page, "server"),
+  "shop-profile-edit": async (page) => {
+    const target = await shopRowAction(page, "Учебный магазин · feed", "Состав данных");
+    await filter(page, "Состав данных", "Каталог и остатки");
+    await expect(target.getByText(/Поля · .*price/)).toBeVisible();
+    return target;
+  },
+  "shop-handover": (page) => shopRowAction(page, "Учебный магазин · server", "Инструкция для магазина"),
   "shop-reserve": async (page) => {
     await row(page, "TO-152").getByRole("checkbox", { name: "Выбрать TO-152", exact: true }).check();
     await click(button(main(page), "Задать резерв"));

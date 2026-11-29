@@ -27,7 +27,7 @@ from apps.api.workspace_models import BundleComponent, ProductLink, PurchaseOrde
 from test_site_api import ADMIN, BROWSER, HEAD, PUBLIC, auth_header, create, stand  # noqa: F401
 
 SERVER = dict(name='Магазин', kind='server', scopes=['nomenclature', 'fulfillment', 'prices'])
-FEED = {**SERVER, 'kind': 'feed'}
+FEED = {**SERVER, 'kind': 'feed', 'profile': None}
 STOCK = f'{PUBLIC}/stock/fulfillment'
 CATALOG = f'{PUBLIC}/nomenclature'
 FEEDS = f'{PUBLIC}/feeds'
@@ -280,6 +280,8 @@ def test_feed_formats_headers_preview_and_field_allowlists(stocked):
     docs = client.get(PUBLIC+'/openapi.json').json()
     for path in (CATALOG, CATALOG+'/{code}', STOCK, *(FEEDS+'/'+name for name in ('catalog.yml','catalog.csv','stock.csv'))):
         assert set(docs['paths'][path]) == {'get', 'head'}
+        assert 'fields' in {parameter['name'] for parameter in docs['paths'][path]['get']['parameters']}
+    assert 'fields' in docs['components']['schemas']['ShopMeta']['properties']
     assert {'FeedKeyQuery': []} in docs['paths'][FEEDS+'/catalog.yml']['get']['security']
     for filename in ('catalog.csv','stock.csv'):
         result = client.get(FEEDS+'/'+filename, params={'key': key})
@@ -324,4 +326,228 @@ def test_shop_migration_roundtrip(tmp_path):
         command.upgrade(config, 'sh1a1b2c3d4e')
         assert 'shop_products' in inspect(connection).get_table_names()
         assert connection.scalar(select(client.c.allowed_ips)) == []
+    engine.dispose()
+
+
+PROFILE = {'groups': ['ids', 'basic', 'stock']}
+PROFILE_PATH = f'{ADMIN}/clients/profile'
+STOCK_FIELDS = {'uid', 'code', 'previous_codes', 'barcode', 'quantity', 'as_of', 'stale', 'updated_at'}
+CATALOG_FIELDS = {'uid', 'code', 'previous_codes', 'barcode', 'name', 'brand', 'category', 'status',
+                  'status_label', 'fulfillment', 'updated_at'}
+
+
+def test_shop_profile_presets_scope_validation_and_preview(stocked, monkeypatch):
+    from apps.api.services import shop_profiles
+
+    client, _ = stocked
+    options = client.get(PROFILE_PATH + '-options').json()
+    presets = {entry['id']: entry['groups'] for entry in options['presets']}
+    assert presets['sku_stock'] == PROFILE['groups']
+    assert set(presets['catalog_stock']) == set(shop_profiles.GROUPS) - {'links', 'stock_detail'}
+    assert set(presets['all']) == set(shop_profiles.GROUPS)
+    assert 'prices' not in shop_profiles.preset('all', ['nomenclature', 'fulfillment'])
+    assert 'Завтраки' in options['categories']
+    selected = create(client, {**SERVER, 'purpose': 'shop'})
+    assert selected['client']['profile']['groups'] == PROFILE['groups']
+    assert selected['client']['profile_label'] == 'SKU и остатки'
+    inferred = create(client, {**SERVER, 'kind': 'feed'})
+    assert inferred['client']['purpose'] == 'shop' and inferred['client']['profile']['groups'] == PROFILE['groups']
+    stock_only = create(client, {**SERVER, 'kind': 'feed', 'scopes': ['fulfillment']})
+    assert stock_only['client']['profile']['groups'] == ['ids', 'stock']
+    assert create(client)['client']['purpose'] == 'site'
+    for groups in (['ids', 'other'], ['basic']):
+        invalid = client.post(ADMIN + '/clients', json={**SERVER, 'profile': {'groups': groups}})
+        assert invalid.status_code == 422
+    denied = client.post(ADMIN + '/clients', json={
+        **SERVER, 'scopes': ['nomenclature'], 'profile': {'groups': ['ids', 'prices']},
+    })
+    assert denied.status_code == 422
+    assert denied.json()['detail'] == 'Для группы «Цены» выдайте ключу раздел «Цены»'
+    assert client.post(ADMIN + '/clients', json={**BROWSER, 'profile': PROFILE}).status_code == 422
+
+    payload = dict(profile=PROFILE, scopes=SERVER['scopes'])
+    for format, path in (('nomenclature', CATALOG), ('fulfillment', STOCK)):
+        preview = client.post(PROFILE_PATH + '-preview', json={**payload, 'format': format}).json()
+        live = read(client, path, selected['key'], limit=5)
+        assert preview == {'rows': live['data'], 'fields': live['meta']['fields'], 'count': len(live['data'])}
+    for format in ('catalog.csv', 'stock.csv'):
+        preview = client.post(PROFILE_PATH + '-preview', json={**payload, 'format': format}).json()
+        live = client.get(f'{FEEDS}/{format}', headers=auth_header(selected['key']))
+        assert preview['csv'] == live.content.decode('utf-8-sig')
+        assert 'quantity' in preview['fields'] and 'price' not in preview['fields']
+    empty = client.post(PROFILE_PATH + '-preview', json={**payload, 'profile': {**PROFILE, 'categories': ['Нет такой']}})
+    assert empty.status_code == 200 and empty.json()['rows'] == [] and empty.json()['count'] == 0
+    monkeypatch.setitem(internal.dependency_overrides, actor, lambda: {**HEAD, 'roles': ['designer']})
+    assert client.get(PROFILE_PATH + '-options').status_code == 403
+    assert client.post(PROFILE_PATH + '-preview', json=payload).status_code == 403
+
+
+def test_profile_limits_fields_products_and_feeds(stocked):
+    client, _ = stocked
+    profile = {**PROFILE, 'max_units': 5, 'csv_delimiter': ',', 'csv_headers': 'machine'}
+    key = create(client, {**SERVER, 'profile': profile})['key']
+    catalog = read(client, CATALOG, key, status='all', include_components=True)
+    assert [row['code'] for row in catalog['data']] == ['Granola-01', 'Kit', 'Unmapped']
+    assert set(catalog['data'][0]) == CATALOG_FIELDS
+    assert catalog['data'][0]['fulfillment'].keys() == {'quantity', 'as_of', 'stale'}
+    assert catalog['data'][0]['fulfillment']['quantity'] == 5
+    assert set(catalog['meta']['snapshot']) == {'as_of', 'stale'}
+    assert client.get(CATALOG + '/Paused', headers=auth_header(key)).status_code == 404
+    item = read(client, CATALOG + '/Old-01', key, fields='code,stock,prices,fulfillment.on_hand,unknown')
+    assert item['data'] == {field: catalog['data'][0][field] for field in ('code', 'fulfillment', 'updated_at')}
+    assert set(item['meta']['fields']) == {'code', 'updated_at', 'fulfillment.quantity', 'fulfillment.as_of', 'fulfillment.stale'}
+    stock = read(client, STOCK, key, detail='warehouses', include_components=True, status='all')
+    assert len(stock['data']) == 3 and set(stock['data'][0]) == STOCK_FIELDS
+    assert stock['data'][0]['quantity'] == 5
+    narrowed = read(client, STOCK, key, codes='Granola-01', fields='quantity,on_hand,price')
+    assert set(narrowed['data'][0]) == {'quantity', 'updated_at'}
+    assert set(narrowed['meta']['fields']) == {'quantity', 'updated_at'}
+    assert 'snapshot' not in narrowed['meta']
+    for file, columns in (('catalog.csv', CATALOG_FIELDS - {'fulfillment'} | {'quantity', 'as_of', 'stale', 'resume_on'}),
+                          ('stock.csv', STOCK_FIELDS)):
+        response = client.get(f'{FEEDS}/{file}', headers=auth_header(key), params={'excel': 'true'})
+        parsed = list(csv.DictReader(io.StringIO(response.content.decode('utf-8-sig')), delimiter=','))
+        assert set(parsed[0]) == columns
+        assert parsed[0]['barcode'] == '="0123456789012"' and parsed[0]['quantity'] == '5'
+        reduced = client.get(f'{FEEDS}/{file}', headers=auth_header(key), params={'fields': 'code,cost,prices'})
+        assert next(csv.reader(io.StringIO(reduced.content.decode('utf-8-sig')))) == ['code', 'updated_at']
+    yml = client.get(FEEDS + '/catalog.yml', headers=auth_header(key))
+    offer = ET.fromstring(yml.content).find('.//offer')
+    assert offer.findtext('count') == '5' and offer.find('price') is None and offer.find('description') is None
+    no_stock = create(client, {**SERVER, 'profile': {'groups': ['ids', 'basic']}})['key']
+    response = client.get(FEEDS + '/catalog.yml', headers=auth_header(no_stock), params={'fields': 'stock'})
+    offer = ET.fromstring(response.content).find('.//offer')
+    assert offer.find('count') is None and offer.find('price') is None
+    assert offer.findtext('name') == 'Granola-01' and offer.findtext('categoryId')
+    paused = create(client, {**SERVER, 'profile': {'groups': ['ids'], 'statuses': ['paused']}})['key']
+    response = client.get(FEEDS + '/catalog.yml', headers=auth_header(paused))
+    offer = ET.fromstring(response.content).find(".//offer[@id='Paused']")
+    assert offer.attrib['available'] == 'false' and offer.find('count') is None
+    selection = {**PROFILE, 'statuses': ['paused', 'active', 'archived'], 'include_components': True,
+                 'categories': ['Завтраки']}
+    filtered = create(client, {**SERVER, 'profile': selection})['key']
+    all_rows = read(client, CATALOG, filtered)['data']
+    assert {row['code'] for row in all_rows} == {'Archive', 'Granola-01', 'Part', 'Paused', 'Unmapped'}
+    assert read(client, CATALOG + '/Paused', filtered)['data']['fulfillment']['quantity'] == 0
+    assert {row['code'] for row in read(client, STOCK, filtered, include_components=False)['data']} == {
+        'Archive', 'Granola-01', 'Paused', 'Unmapped',
+    }
+    assert not any('PRIVATE-' in page.text for page in (response, yml))
+
+
+def test_profile_edit_keeps_key_and_invalidates_cache(stocked):
+    client, engine = stocked
+    account = create(client, {**SERVER, 'purpose': 'shop', 'profile': PROFILE})
+    identity, key = account['client']['id'], account['key']
+    url = ADMIN + '/clients/' + identity
+    before = client.get(CATALOG, headers=auth_header(key))
+    etag = before.headers['etag']
+    assert client.get(CATALOG, headers=auth_header(key, **{'If-None-Match': etag})).status_code == 304
+    profile = {'groups': ['ids', 'basic', 'content', 'food', 'bundles', 'prices', 'stock']}
+    change = {**SERVER, 'version': 1, 'profile': profile}
+    edit = client.put(url, json=change)
+    assert edit.status_code == 200 and edit.json()['version'] == 2
+    assert edit.json()['profile_label'] == 'Каталог и остатки'
+    assert edit.json()['purpose'] == 'shop'
+    failure = client.put(url, json=change)
+    assert failure.status_code == 409 and 'Обновите страницу' in failure.json()['detail']
+    after = client.get(CATALOG, headers=auth_header(key, **{'If-None-Match': etag}))
+    assert after.status_code == 200 and after.headers['etag'] != etag
+    assert after.json()['data'][0]['price'] == 100 and 'photos' in after.json()['data'][0]
+    with Session(engine) as db:
+        audit = db.scalar(select(Audit).where(Audit.action == 'site.client_changed'))
+        assert audit.detail['profile_before']['groups'] == PROFILE['groups']
+        assert audit.detail['profile']['groups'] == profile['groups']
+        assert key not in str(audit.detail)
+    legacy = create(client, SERVER)
+    assert legacy['client']['profile'] is None
+    original = read(client, STOCK, legacy['key'])
+    assert 'received_at' in original['data'][0] and 'updated_at' not in original['data'][0]
+    assert 'fields' not in original['meta'] and original['meta']['snapshot']['articles_unmatched'] == 1
+
+
+def test_profile_can_override_expired_stock(stocked):
+    client, engine = stocked
+    with Session(engine) as db:
+        snapshot = onec_stock.latest(db, 'site')
+        snapshot.as_of -= timedelta(days=7)
+        db.commit()
+    for flag, expected in ((None, 0), (True, 0), (False, 58)):
+        key = create(client, {**SERVER, 'profile': {**PROFILE, 'zero_when_stale': flag}})['key']
+        result = read(client, STOCK, key, codes='Granola-01')
+        assert result['data'][0]['quantity'] == expected
+
+
+@pytest.mark.parametrize('kind', ('server', 'feed'))
+def test_shop_handover_uses_same_fields_and_no_credentials(stocked, monkeypatch, kind):
+    import json
+    import re
+
+    client, _ = stocked
+    name = 'Учебный <script>alert(1)</script>'
+    entry = create(client, {**SERVER, 'kind': kind, 'purpose': 'shop', 'name': name,
+                            'allowed_ips': ['192.0.2.0/24'], 'profile': PROFILE})
+    key, row = entry['key'], entry['client']
+    url = f'{ADMIN}/clients/{row["id"]}/handover'
+    monkeypatch.setitem(internal.dependency_overrides, actor, lambda: {**HEAD, 'roles': ['marketplace_manager']})
+    md = client.get(url, params={'format': 'md'})
+    html = client.get(url, params={'format': 'html'})
+    for response, format in ((md, 'md'), (html, 'html')):
+        assert response.status_code == 200, response.text
+        assert response.headers['content-disposition'].endswith(f'.{format}"')
+        assert 'no-store' in response.headers['cache-control']
+        assert 'ВАШ_КЛЮЧ' in response.text and '192.0.2.0/24' in response.text
+        assert key not in response.text and row['key_prefix'] not in response.text
+        assert site_credentials.hash_key(key) not in response.text
+        assert 'Granola-01' not in response.text and 'PRIVATE-' not in response.text
+        assert '401' in response.text and '429' in response.text
+        assert '<script>' not in response.text
+    assert 'style' in html.text and 'script-src' not in html.text and 'text/html' in html.headers['content-type']
+    if kind == 'server':
+        assert 'X-Api-Key' in md.text and 'next_cursor' in md.text and 'ETag' in md.text
+        entries = re.findall(r'```json\n(.*?)\n```', md.text, re.S)
+        for example, route in zip(entries, (CATALOG, STOCK), strict=True):
+            demo = json.loads(example)
+            preview = client.post(PROFILE_PATH + '-preview', json={
+                'profile': PROFILE, 'scopes': row['scopes'], 'format': 'fulfillment' if route == STOCK else 'nomenclature',
+            }).json()
+            assert len(demo['data']) == 2 and demo['meta']['fields'] == preview['fields']
+            assert set(demo['data'][0]) == set(preview['rows'][0])
+    else:
+        for name in ('catalog.csv', 'catalog.yml', 'stock.csv'):
+            assert f'/feeds/{name}?key=ВАШ_КЛЮЧ' in md.text
+        for name, csv_sample in zip(('catalog.csv', 'stock.csv'), re.findall(r'```csv\n(.*?)\n```', md.text, re.S), strict=True):
+            demo = list(csv.reader(io.StringIO(csv_sample), delimiter=';'))
+            preview = client.post(PROFILE_PATH + '-preview', json={
+                'profile': PROFILE, 'scopes': row['scopes'], 'format': name,
+            }).json()
+            assert demo[0] == next(csv.reader(io.StringIO(preview['csv']), delimiter=';'))
+            assert len(demo) == 3
+    assert client.get(ADMIN + '/clients/missing/handover').status_code == 404
+    for user in ({**HEAD, 'roles': ['designer']}, {**HEAD, 'tenant_id': 'other'}):
+        monkeypatch.setitem(internal.dependency_overrides, actor, lambda: user)
+        assert client.get(url).status_code == (404 if user['tenant_id'] == 'other' else 403)
+
+
+def test_shop2_migration_roundtrip(tmp_path):
+    from apps.api.database import migrate
+
+    engine = create_engine(f'sqlite:///{tmp_path}/shop2.sqlite')
+    migrate(engine)
+    config = Config(Path(__file__).resolve().parents[1] / 'alembic.ini')
+    with engine.begin() as connection:
+        config.attributes['connection'] = connection
+        command.downgrade(config, 'sh1a1b2c3d4e')
+        assert {'purpose', 'profile'}.isdisjoint(column['name'] for column in inspect(connection).get_columns('api_clients'))
+        for kind in ('browser', 'server', 'feed'):
+            connection.exec_driver_sql(
+                "INSERT INTO api_clients (id, tenant_id, created_at, updated_at, key_prefix, key_hash, name, kind, scopes, "
+                "origins, rate_per_minute, created_by, version) VALUES (?, 'old', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, "
+                "?, ?, 'old', ?, '[\"catalog\"]', '[]', 120, 'old', 1)", (kind, kind, kind, kind))
+        command.upgrade(config, 'sh2a1b2c3d4e')
+        table = ApiClient.__table__
+        assert connection.execute(select(table.c.kind, table.c.purpose, table.c.profile)
+                                  .order_by(table.c.kind)).all() == [
+            ('browser', 'site', None), ('feed', 'shop', None), ('server', 'server', None),
+        ]
     engine.dispose()

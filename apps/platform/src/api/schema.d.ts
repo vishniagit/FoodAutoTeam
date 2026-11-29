@@ -12969,6 +12969,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/settings/site/clients/profile-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profile Options */
+        get: operations["profile_options_v3_settings_site_clients_profile_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/clients/profile-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Profile Preview */
+        post: operations["profile_preview_v3_settings_site_clients_profile_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/clients/{identity}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Handover */
+        get: operations["handover_v3_settings_site_clients__identity__handover_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/settings/site/clients": {
         parameters: {
             query?: never;
@@ -33272,6 +33323,281 @@ export interface components {
             /** Freeze Token */
             freeze_token: string;
         };
+        /** SiteSettingsExportOptions */
+        SiteSettingsExportOptions: {
+            /** Groups */
+            groups: components["schemas"]["SiteSettingsExportGroup"][];
+            /** Presets */
+            presets: components["schemas"]["SiteSettingsExportPreset"][];
+            /** Categories */
+            categories: string[];
+            /** Statuses */
+            statuses: {
+                [key: string]: string;
+            };
+        };
+        /** SiteSettingsExportGroup */
+        SiteSettingsExportGroup: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "ids" | "basic" | "content" | "food" | "bundles" | "links" | "prices" | "stock" | "stock_detail";
+            /** Label */
+            label: string;
+            /** Fields */
+            fields: string[];
+            /** Scopes */
+            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock" | "nomenclature" | "fulfillment")[];
+        };
+        /** SiteSettingsExportPreset */
+        SiteSettingsExportPreset: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Groups */
+            groups: ("ids" | "basic" | "content" | "food" | "bundles" | "links" | "prices" | "stock" | "stock_detail")[];
+        };
+        /** SiteSettingsExportPreview */
+        SiteSettingsExportPreview: {
+            profile: components["schemas"]["ShopProfile"];
+            /** Scopes */
+            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock" | "nomenclature" | "fulfillment")[];
+            /**
+             * Format
+             * @default nomenclature
+             * @enum {string}
+             */
+            format: "nomenclature" | "fulfillment" | "catalog.csv" | "stock.csv";
+        };
+        /** ShopProfile */
+        ShopProfile: {
+            /**
+             * Groups
+             * @description Группы полей для выгрузок магазина
+             */
+            groups: ("ids" | "basic" | "content" | "food" | "bundles" | "links" | "prices" | "stock" | "stock_detail")[];
+            /** Statuses */
+            statuses?: ("active" | "paused" | "archived")[];
+            /**
+             * Include Components
+             * @default false
+             */
+            include_components: boolean;
+            /**
+             * Categories
+             * @description Пустой список разрешает все категории платформы
+             */
+            categories?: string[];
+            /**
+             * Zero When Stale
+             * @description null использует общее правило shop.zero_when_stale_hours
+             */
+            zero_when_stale?: boolean | null;
+            /** Max Units */
+            max_units?: number | null;
+            /**
+             * Csv Delimiter
+             * @default ;
+             * @enum {string}
+             */
+            csv_delimiter: ";" | ",";
+            /**
+             * Csv Headers
+             * @default ru
+             * @enum {string}
+             */
+            csv_headers: "ru" | "machine";
+        };
+        /** SiteSettingsExportResult */
+        SiteSettingsExportResult: {
+            /** Rows */
+            rows?: (components["schemas"]["ShopNomenclature"] | components["schemas"]["ShopStockProjection"])[] | null;
+            /** Csv */
+            csv?: string | null;
+            /** Fields */
+            fields: string[];
+            /** Count */
+            count: number;
+        };
+        /** ShopNomenclature */
+        ShopNomenclature: {
+            /** Uid */
+            uid?: string;
+            /** Code */
+            code?: string;
+            /** Previous Codes */
+            previous_codes?: string[];
+            /** Barcode */
+            barcode?: string | null;
+            /** Name */
+            name?: string;
+            /** Brand */
+            brand?: string;
+            /** Category */
+            category?: string;
+            /** Site Categories */
+            site_categories?: components["schemas"]["PublicSiteLabel"][];
+            /** Tags */
+            tags?: components["schemas"]["PublicSiteLabel"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status?: "active" | "paused" | "archived";
+            /** Status Label */
+            status_label?: string;
+            /** Resume On */
+            resume_on?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Photos */
+            photos?: components["schemas"]["PublicSitePhoto"][];
+            /** Weight G */
+            weight_g?: number | null;
+            /** Shelf Life */
+            shelf_life?: string | null;
+            /** Composition */
+            composition?: string | null;
+            nutrition?: components["schemas"]["PublicSiteNutrition"];
+            /** Facts */
+            facts?: components["schemas"]["PublicSiteFact"][];
+            /** Is Bundle */
+            is_bundle?: boolean;
+            /** Components */
+            components?: components["schemas"]["ShopComponent"][];
+            /** Links */
+            links?: components["schemas"]["PublicSiteLink"][];
+            /** Price */
+            price?: number | null;
+            /** Marketplace Prices */
+            marketplace_prices?: components["schemas"]["PublicSitePrice"][] | null;
+            fulfillment?: components["schemas"]["ShopStockProjection"] | null;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** PublicSiteLabel */
+        PublicSiteLabel: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+        };
+        /** PublicSitePhoto */
+        PublicSitePhoto: {
+            /** Url */
+            url: string;
+            /** Width */
+            width?: number | null;
+            /** Height */
+            height?: number | null;
+        };
+        /** PublicSiteNutrition */
+        PublicSiteNutrition: {
+            /** Kcal */
+            kcal: number | null;
+            /** Protein G */
+            protein_g: number | null;
+            /** Fat G */
+            fat_g: number | null;
+            /** Carbs G */
+            carbs_g: number | null;
+        };
+        /** PublicSiteFact */
+        PublicSiteFact: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: string;
+        };
+        /** ShopComponent */
+        ShopComponent: {
+            /** Code */
+            code: string;
+            /** Uid */
+            uid: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /** PublicSiteLink */
+        PublicSiteLink: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+        };
+        /** PublicSitePrice */
+        PublicSitePrice: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Price */
+            price: number;
+            /** Old Price */
+            old_price: number | null;
+            /** Discount Pct */
+            discount_pct: number | null;
+            /** Updated At */
+            updated_at: string;
+            /** Note */
+            note: string;
+        };
+        /** ShopStockProjection */
+        ShopStockProjection: {
+            /** Code */
+            code?: string;
+            /** Uid */
+            uid?: string;
+            /** Barcode */
+            barcode?: string | null;
+            /** Quantity */
+            quantity?: number;
+            /** On Hand */
+            on_hand?: number;
+            /** Deductions */
+            deductions?: components["schemas"]["ShopDeduction"][];
+            /** Warehouses */
+            warehouses?: components["schemas"]["ShopWarehouse"][] | null;
+            /** As Of */
+            as_of?: string;
+            /** Received At */
+            received_at?: string;
+            /** Stale */
+            stale?: boolean;
+            /** Assemblable */
+            assemblable?: number | null;
+            /** Previous Codes */
+            previous_codes?: string[];
+            /** Updated At */
+            updated_at?: string;
+        };
+        /** ShopDeduction */
+        ShopDeduction: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "shipped_after_snapshot" | "quarantine" | "reserve" | "stale_snapshot" | "not_active";
+            /** Quantity */
+            quantity: number;
+            /** Label */
+            label: string;
+        };
+        /** ShopWarehouse */
+        ShopWarehouse: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+        };
         /** SiteSettingsClient */
         SiteSettingsClient: {
             /** Id */
@@ -33285,6 +33611,14 @@ export interface components {
             kind: "browser" | "server" | "feed";
             /** Scopes */
             scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock" | "nomenclature" | "fulfillment")[];
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "site" | "shop" | "server";
+            profile: components["schemas"]["ShopProfile"] | null;
+            /** Profile Label */
+            profile_label: string | null;
             /** Origins */
             origins: string[];
             /** Allowed Ips */
@@ -33341,6 +33675,10 @@ export interface components {
             rate_per_minute?: number | null;
             /** Expires At */
             expires_at?: string | null;
+            /** Purpose */
+            purpose?: ("site" | "shop" | "server") | null;
+            /** @description Профиль магазина. null сохраняет поведение выпуска 52. */
+            profile?: components["schemas"]["ShopProfile"] | null;
         };
         /** SiteSettingsNewClient */
         SiteSettingsNewClient: {
@@ -33369,6 +33707,10 @@ export interface components {
             rate_per_minute?: number | null;
             /** Expires At */
             expires_at?: string | null;
+            /** Purpose */
+            purpose?: ("site" | "shop" | "server") | null;
+            /** @description Профиль магазина. null сохраняет поведение выпуска 52. */
+            profile?: components["schemas"]["ShopProfile"] | null;
         };
         /** Version */
         apps__api__domains__platform_v3__site__Version: {
@@ -33389,7 +33731,7 @@ export interface components {
              * @default site
              * @enum {string}
              */
-            format: "site" | "nomenclature" | "catalog.yml" | "catalog.csv" | "stock.csv";
+            format: "site" | "nomenclature" | "fulfillment" | "catalog.yml" | "catalog.csv" | "stock.csv";
         };
         /** SiteSettingsVerification */
         SiteSettingsVerification: {
@@ -33541,70 +33883,6 @@ export interface components {
             rating?: components["schemas"]["PublicSiteRating"] | null;
             /** Stock */
             stock?: components["schemas"]["PublicSiteStock"][] | null;
-        };
-        /** PublicSiteLabel */
-        PublicSiteLabel: {
-            /** Slug */
-            slug: string;
-            /** Name */
-            name: string;
-        };
-        /** PublicSitePhoto */
-        PublicSitePhoto: {
-            /** Url */
-            url: string;
-            /** Width */
-            width?: number | null;
-            /** Height */
-            height?: number | null;
-        };
-        /** PublicSiteNutrition */
-        PublicSiteNutrition: {
-            /** Kcal */
-            kcal: number | null;
-            /** Protein G */
-            protein_g: number | null;
-            /** Fat G */
-            fat_g: number | null;
-            /** Carbs G */
-            carbs_g: number | null;
-        };
-        /** PublicSiteFact */
-        PublicSiteFact: {
-            /** Name */
-            name: string;
-            /** Value */
-            value: string;
-        };
-        /** PublicSiteLink */
-        PublicSiteLink: {
-            /**
-             * Provider
-             * @enum {string}
-             */
-            provider: "wb" | "ozon" | "ym";
-            /** Name */
-            name: string;
-            /** Url */
-            url: string;
-        };
-        /** PublicSitePrice */
-        PublicSitePrice: {
-            /**
-             * Provider
-             * @enum {string}
-             */
-            provider: "wb" | "ozon" | "ym";
-            /** Price */
-            price: number;
-            /** Old Price */
-            old_price: number | null;
-            /** Discount Pct */
-            discount_pct: number | null;
-            /** Updated At */
-            updated_at: string;
-            /** Note */
-            note: string;
         };
         /** PublicSiteAvailability */
         PublicSiteAvailability: {
@@ -33954,25 +34232,6 @@ export interface components {
             stale: boolean;
             /** Assemblable */
             assemblable?: number | null;
-        };
-        /** ShopDeduction */
-        ShopDeduction: {
-            /**
-             * Reason
-             * @enum {string}
-             */
-            reason: "shipped_after_snapshot" | "quarantine" | "reserve" | "stale_snapshot" | "not_active";
-            /** Quantity */
-            quantity: number;
-            /** Label */
-            label: string;
-        };
-        /** ShopWarehouse */
-        ShopWarehouse: {
-            /** Name */
-            name: string;
-            /** Quantity */
-            quantity: number;
         };
         /** ShopSettingsBatch */
         ShopSettingsBatch: {
@@ -61904,6 +62163,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RatesPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    profile_options_v3_settings_site_clients_profile_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsExportOptions"];
+                };
+            };
+        };
+    };
+    profile_preview_v3_settings_site_clients_profile_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteSettingsExportPreview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsExportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handover_v3_settings_site_clients__identity__handover_get: {
+        parameters: {
+            query?: {
+                format?: "html" | "md";
+            };
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                    "text/markdown": string;
                 };
             };
             /** @description Validation Error */

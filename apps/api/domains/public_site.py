@@ -3,22 +3,24 @@ import hashlib
 import json
 import logging
 from functools import lru_cache
-from typing import Generic, Literal, TypeVar
+from typing import Annotated, Generic, Literal, TypeVar
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
 
 from ..security import db_session
-from ..services import shop, shop_feeds, site_api as service, site_credentials as auth
+from ..services import shop, shop_feeds, shop_profiles, site_api as service, site_credentials as auth
 
 router = APIRouter(prefix='/public/v1', tags=['Публичный API сайта'])
 Provider = Literal['wb', 'ozon', 'ym']
 ShopStatus = Literal['active', 'paused', 'archived', 'all']
 StockDetail = Literal['warehouses']
+ShopFields = Annotated[str | None, Query(max_length=1200,
+    description='Группы или поля через запятую. Сужает профиль ключа. Доступные поля перечислены в meta.fields.')]
 T = TypeVar('T')
 VARY = 'Origin, X-Api-Key'
 LOGGER = logging.getLogger(__name__)
@@ -122,8 +124,18 @@ class ShopSnapshot(BaseModel):
     articles_unmatched: int
 
 
+class ShopPublicSnapshot(BaseModel):
+    as_of: str = None
+    received_at: str = None
+    stale: bool = None
+    articles_unmatched: int = None
+
+
 class ShopMeta(PublicSiteMeta):
-    snapshot: ShopSnapshot | None = None
+    snapshot: ShopPublicSnapshot | None = None
+    fields: list[str] = Field(default=None, description=(
+        'Поля после пересечения разделов ключа, профиля и параметра fields. '
+        'Для вложенных полей используется префикс fulfillment.'))
 
 
 class ShopEnvelope(BaseModel, Generic[T]):
@@ -156,6 +168,22 @@ class ShopStock(BaseModel):
     assemblable: int | None = None
 
 
+class ShopStockProjection(BaseModel):
+    code: str = None
+    uid: str = None
+    barcode: str | None = None
+    quantity: int = None
+    on_hand: int = None
+    deductions: list[ShopDeduction] = None
+    warehouses: list[ShopWarehouse] | None = None
+    as_of: str = None
+    received_at: str = None
+    stale: bool = None
+    assemblable: int | None = None
+    previous_codes: list[str] = None
+    updated_at: str = None
+
+
 class ShopComponent(BaseModel):
     code: str
     uid: str
@@ -163,31 +191,31 @@ class ShopComponent(BaseModel):
 
 
 class ShopNomenclature(BaseModel):
-    uid: str
-    code: str
-    previous_codes: list[str]
-    barcode: str | None
-    name: str
-    brand: str
-    category: str
-    site_categories: list[PublicSiteLabel]
-    tags: list[PublicSiteLabel]
-    status: Literal['active', 'paused', 'archived']
-    status_label: str
+    uid: str = None
+    code: str = None
+    previous_codes: list[str] = None
+    barcode: str | None = None
+    name: str = None
+    brand: str = None
+    category: str = None
+    site_categories: list[PublicSiteLabel] = None
+    tags: list[PublicSiteLabel] = None
+    status: Literal['active', 'paused', 'archived'] = None
+    status_label: str = None
     resume_on: str | None = None
-    description: str | None
-    photos: list[PublicSitePhoto]
-    weight_g: float | None
-    shelf_life: str | None
-    composition: str | None
-    nutrition: PublicSiteNutrition
-    facts: list[PublicSiteFact]
-    is_bundle: bool
-    components: list[ShopComponent]
-    links: list[PublicSiteLink]
+    description: str | None = None
+    photos: list[PublicSitePhoto] = None
+    weight_g: float | None = None
+    shelf_life: str | None = None
+    composition: str | None = None
+    nutrition: PublicSiteNutrition = None
+    facts: list[PublicSiteFact] = None
+    is_bundle: bool = None
+    components: list[ShopComponent] = None
+    links: list[PublicSiteLink] = None
     price: int | None = None
     marketplace_prices: list[PublicSitePrice] | None = None
-    fulfillment: ShopStock | None = None
+    fulfillment: ShopStockProjection | None = None
     updated_at: str
 
 
@@ -359,13 +387,15 @@ def serve_shop(request, db, client, route, args, model=None, *, filename=None):
         scopes = ('fulfillment',)
     stamp = shop.cache_stamp(db, client.tenant_id, stock='fulfillment' in scopes,
                              catalog=not stock_only, prices='prices' in scopes)
-    key = (client.tenant_id, 'shop', route, filename, tuple(sorted(args.items())), scopes, stamp)
+    profile = shop_profiles.ShopProfile.model_validate(client.profile) if client.profile is not None else None
+    key = (client.tenant_id, 'shop', route, filename, tuple(sorted(args.items())), scopes,
+           client.id, client.version, profile.model_dump_json() if profile else None, stamp)
 
     def build():
         if filename:
-            projection, rows = shop_feeds.generate(db, client.tenant_id, scopes, filename, args)
+            projection, rows = shop_feeds.generate(db, client.tenant_id, scopes, filename, args, profile=profile)
             return shop_feeds.render(filename, projection, rows, args), projection.expiry()
-        payload, deadline = shop.response(db, client.tenant_id, scopes, route, args)
+        payload, deadline = shop.response(db, client.tenant_id, scopes, route, args, profile=profile)
         return encode(payload, model), deadline
 
     media = f'{shop_feeds.MEDIA_TYPES[filename]}; charset=utf-8' if filename else 'application/json'
@@ -412,41 +442,43 @@ def meta(request: Request, client=Depends(catalog_key), db=Depends(db_session)):
 
 @router.get('/nomenclature', response_model=ShopEnvelope[list[ShopNomenclature]], responses=ERRORS, openapi_extra=DOC_SHOP_AUTH)
 @router.head('/nomenclature', response_class=Response, responses=HEAD_ERRORS, openapi_extra=DOC_SHOP_AUTH)
-def nomenclature(request: Request, status: ShopStatus = 'active',
-                 include_components: bool = False, q: str | None = Query(None, max_length=120),
+def nomenclature(request: Request, status: ShopStatus | None = None,
+                 include_components: bool | None = None, fields: ShopFields = None, q: str | None = Query(None, max_length=120),
                  category: str | None = Query(None, max_length=160), updated_since: str | None = Query(None, max_length=40),
                  limit: int = Query(100, ge=1, le=500), cursor: str | None = Query(None, max_length=24),
                  client=Depends(nomenclature_key), db=Depends(db_session)):
     return serve_shop(request, db, client, 'nomenclature', dict(status=status, include_components=include_components,
-        q=q, category=category, updated_since=updated_since, limit=limit, cursor=cursor), ShopEnvelope[list[ShopNomenclature]])
+        q=q, category=category, updated_since=updated_since, limit=limit, cursor=cursor, fields=fields), ShopEnvelope[list[ShopNomenclature]])
 
 
 @router.get('/nomenclature/{code:path}', response_model=ShopEnvelope[ShopNomenclature],
             responses={**ERRORS, 404: {'model': PublicSiteError, 'description': 'Товар не найден или исключён'}}, openapi_extra=DOC_SHOP_AUTH)
 @router.head('/nomenclature/{code:path}', response_class=Response, responses=HEAD_ERRORS, openapi_extra=DOC_SHOP_AUTH)
-def nomenclature_item(code: str, request: Request, include_components: bool = False,
+def nomenclature_item(code: str, request: Request, include_components: bool | None = None, fields: ShopFields = None,
                       client=Depends(nomenclature_key), db=Depends(db_session)):
-    return serve_shop(request, db, client, 'item', dict(code=code, include_components=include_components), ShopEnvelope[ShopNomenclature])
+    return serve_shop(request, db, client, 'item', dict(code=code, include_components=include_components, fields=fields), ShopEnvelope[ShopNomenclature])
 
 
-@router.get('/stock/fulfillment', response_model=ShopEnvelope[list[ShopStock]], responses=ERRORS, openapi_extra=DOC_SHOP_AUTH)
+@router.get('/stock/fulfillment', response_model=ShopEnvelope[list[ShopStockProjection]], responses=ERRORS, openapi_extra=DOC_SHOP_AUTH)
 @router.head('/stock/fulfillment', response_class=Response, responses=HEAD_ERRORS, openapi_extra=DOC_SHOP_AUTH)
 def fulfillment(request: Request, codes: str | None = Query(None, max_length=13000),
                 updated_since: str | None = Query(None, max_length=40), detail: StockDetail | None = None,
+                status: ShopStatus | None = None, include_components: bool | None = None, fields: ShopFields = None,
                 limit: int = Query(200, ge=1, le=1000), cursor: str | None = Query(None, max_length=24),
                 client=Depends(fulfillment_key), db=Depends(db_session)):
     return serve_shop(request, db, client, 'stock', dict(codes=codes, updated_since=updated_since,
-        detail=detail, limit=limit, cursor=cursor), ShopEnvelope[list[ShopStock]])
+        detail=detail, limit=limit, cursor=cursor, status=status, include_components=include_components, fields=fields),
+        ShopEnvelope[list[ShopStockProjection]])
 
 
 def feed_routes(filename):
     dependency = feed_stock_key if filename == 'stock.csv' else feed_catalog_key
 
-    def feed(request: Request, status: ShopStatus | None = None, include_components: bool = False,
+    def feed(request: Request, status: ShopStatus | None = None, include_components: bool | None = None, fields: ShopFields = None,
              excel: bool = Query(False, description='Удержать штрихкоды текстом при открытии CSV в Excel'),
              client=Depends(dependency), db=Depends(db_session)):
         return serve_shop(request, db, client, 'feed', dict(status=status, include_components=include_components,
-            excel=excel and filename.endswith('.csv')), filename=filename)
+            excel=excel and filename.endswith('.csv'), fields=fields), filename=filename)
 
     path = '/feeds/' + filename
     name = filename.replace('.', '_')

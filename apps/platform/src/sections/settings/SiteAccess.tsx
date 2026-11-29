@@ -3,7 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
-import { Dialog } from "../../ui/overlays";
+import { Dialog, Menu } from "../../ui/overlays";
 import {
   Button,
   Card,
@@ -13,12 +13,16 @@ import {
   Textarea,
 } from "../../ui/primitives";
 import { DateValue, Failure, Table } from "../../ui/Operations";
+import { HandoverActions } from "./ShopHandover";
+import { ShopProfileEditor } from "./ShopProfileForm";
+import { ShopWizard } from "./ShopWizard";
 import { feedFormats, type VerificationFormat } from "./shop-model";
 import {
   browserKey,
   allowsScope,
   clientDraft,
   keys,
+  shopScopes,
   tildaBlock,
   splitIPs,
   type ClientInput,
@@ -31,6 +35,19 @@ export const keyTypes = {
   server: "Для своего сервера (секретный)",
   feed: "Для выгрузки по ссылке (фид)",
 };
+const purposes = {
+  site: "Сайт",
+  shop: "Интернет-магазин",
+  server: "Свой сервер",
+};
+
+function hasShopData(row: SiteClient) {
+  return (
+    row.kind !== "browser" &&
+    (row.scopes.includes("nomenclature") || row.scopes.includes("fulfillment"))
+  );
+}
+
 const toDate = (value: string | null | undefined) =>
   value ? value.slice(0, 10) : "";
 
@@ -60,6 +77,9 @@ export function SiteAccess({
     key: string;
     kind: ClientInput["kind"];
   } | null>(null);
+  const [profile, setProfile] = useState<SiteClient | null>(null);
+  const [handover, setHandover] = useState<SiteClient | null>(null);
+  const [wizard, setWizard] = useState(false);
   const [check, setCheck] = useState(false);
   const [block, setBlock] = useState(false);
   const client = useQueryClient();
@@ -105,16 +125,18 @@ export function SiteAccess({
         )}
         {!!query.data?.length && (
           <Table
-            label="Ключи доступа к сайту"
+            label="Ключи доступа"
             numericHeadings={["Лимит в минуту"]}
             headings={[
               "Название и тип",
+              "Назначение",
+              "Состав данных",
               "Разделы",
               "Разрешённые сайты или IP",
               "Лимит в минуту",
               "Даты",
               "За 7 дней",
-              ...(writable ? ["Действия"] : []),
+              "Действия",
             ]}
           >
             {query.data.map((row) => (
@@ -134,6 +156,8 @@ export function SiteAccess({
                     )
                   )}
                 </th>
+                <td>{purposes[row.purpose]}</td>
+                <td>{row.profile_label ?? "По разделам"}</td>
                 <td>
                   {row.scopes.map((scope) => options.scopes[scope]).join(", ")}
                 </td>
@@ -167,26 +191,58 @@ export function SiteAccess({
                     <span>Ошибки · {row.errors ?? 0}</span>
                   </div>
                 </td>
-                {writable && (
-                  <td>
-                    {!row.revoked_at && (
-                      <div className="site-actions">
-                        <Button size="compact" onClick={() => setEditor(row)}>
-                          Изменить
-                        </Button>
+                <td>
+                  {!row.revoked_at && (writable || hasShopData(row)) && (
+                    <Menu
+                      modal={false}
+                      trigger={
                         <Button
                           size="compact"
-                          onClick={() => {
-                            revokeKey.reset();
-                            setRevoke(row);
-                          }}
+                          aria-label={`Действия · ${row.name}`}
                         >
-                          Отозвать
+                          Действия
                         </Button>
-                      </div>
-                    )}
-                  </td>
-                )}
+                      }
+                      items={[
+                        ...(writable
+                          ? [
+                              {
+                                label: "Изменить",
+                                action: () => setEditor(row),
+                              },
+                              ...(hasShopData(row)
+                                ? [
+                                    {
+                                      label: "Состав данных",
+                                      action: () => setProfile(row),
+                                    },
+                                  ]
+                                : []),
+                            ]
+                          : []),
+                        ...(hasShopData(row)
+                          ? [
+                              {
+                                label: "Инструкция для магазина",
+                                action: () => setHandover(row),
+                              },
+                            ]
+                          : []),
+                        ...(writable
+                          ? [
+                              {
+                                label: "Отозвать",
+                                action: () => {
+                                  revokeKey.reset();
+                                  setRevoke(row);
+                                },
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
+                  )}
+                </td>
               </tr>
             ))}
           </Table>
@@ -235,11 +291,35 @@ export function SiteAccess({
           options={options}
           row={editor === "new" ? undefined : editor}
           close={() => setEditor(null)}
+          shop={() => {
+            setEditor(null);
+            setWizard(true);
+          }}
           issued={(value) => {
             setEditor(null);
             setIssued(value);
           }}
         />
+      )}
+      {wizard && (
+        <ShopWizard options={options} close={() => setWizard(false)} />
+      )}
+      {profile && (
+        <ShopProfileEditor
+          row={profile}
+          options={options}
+          close={() => setProfile(null)}
+        />
+      )}
+      {handover && (
+        <Dialog
+          open
+          title="Инструкция для магазина"
+          description="Ключ выдан при создании. Если он потерян, создайте новый ключ."
+          onOpenChange={(value) => !value && setHandover(null)}
+        >
+          <HandoverActions identity={handover.id} />
+        </Dialog>
       )}
       {issued && (
         <Dialog
@@ -297,11 +377,13 @@ function ClientEditor({
   options,
   row,
   close,
+  shop,
   issued,
 }: {
   options: SiteOptions;
   row?: SiteClient;
   close: () => void;
+  shop: () => void;
   issued: (value: { key: string; kind: ClientInput["kind"] }) => void;
 }) {
   const client = useQueryClient();
@@ -369,8 +451,11 @@ function ClientEditor({
               label,
             }))}
             onChange={(value) => {
-              if (value !== "browser" && value !== "server" && value !== "feed")
+              if (value === "feed") {
+                shop();
                 return;
+              }
+              if (value !== "browser" && value !== "server") return;
               const next = clientDraft(options, value);
               setDraft({
                 ...next,
@@ -383,13 +468,22 @@ function ClientEditor({
         )}
         <fieldset className="site-fieldset">
           <legend>Разделы</legend>
+          {row?.profile && (
+            <p className="muted">
+              Разделы магазина меняются в пункте «Состав данных».
+            </p>
+          )}
           {Object.entries(options.scopes).map(([value, label]) => {
             const scope = value as ClientInput["scopes"][number];
             return (
               <label className="site-check" key={scope}>
                 <Checkbox
                   label={label}
-                  disabled={!allowsScope(draft.kind, scope)}
+                  disabled={
+                    !allowsScope(draft.kind, scope) ||
+                    (!!row?.profile &&
+                      shopScopes.some((shopScope) => shopScope === scope))
+                  }
                   checked={draft.scopes.includes(scope)}
                   onChange={(checked) =>
                     setDraft({

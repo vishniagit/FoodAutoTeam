@@ -137,7 +137,7 @@ POST_V60_TABLES.update(MX_TABLES)
 
 # Platform columns added to shared tables after the historical heads these tests pin.
 PLATFORM_COLUMNS = {
-    ('api_clients', 'allowed_ips'),
+    ('api_clients', 'allowed_ips'), ('api_clients', 'purpose'), ('api_clients', 'profile'),
     ('marketplace_sync_streams', 'promo_state'), ('marketplace_offers', 'product_id'),
     ('price_economics_policies', 'storage_per_unit'), ('price_economics_policies', 'fact_source'),  # MS7
     ('tasks', 'parent_id'), ('tasks', 'schedule_id'), ('tasks', 'schedule_on'),

@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 work = Path(os.environ["TMPDIR"]).resolve()
 shop_profile = os.getenv("DOC_PROFILE") == "shop"
 api_port, preview_port = (13299, 13298) if shop_profile else (13297, 13296)
-work_prefix = "codex-SHOP-browser-" if shop_profile else "codex-DOCS-browser-"
+work_prefix = "codex-SHOP2-browser-" if shop_profile else "codex-DOCS-browser-"
 if work.parent != Path("/tmp") or not work.name.startswith(work_prefix):
     raise SystemExit("Запустите стенд через e2e/doc-run.sh")
 if not (work / "socket/.s.PGSQL.5432").is_socket():
@@ -1132,7 +1132,7 @@ def run():
             config.attributes["connection"] = connection
             if shop_profile:
                 command.downgrade(config, "sa1a1b2c3d4e")
-                command.upgrade(config, "sh1a1b2c3d4e")
+                command.upgrade(config, "head")
             command.check(config)
     with Session(engine) as db:
         seed_analytics(db, count=37, fix1=True, catalog_examples={
