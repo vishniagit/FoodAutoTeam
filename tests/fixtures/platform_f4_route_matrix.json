@@ -1690,6 +1690,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.unit_sync.synchronizations"
   },
+  "GET /v3/settings/system-health": {
+    "actor": true,
+    "permissions": [
+      "system_health.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.settings.health_screen"
+  },
   "GET /v3/settings/task-telegram": {
     "actor": true,
     "permissions": [

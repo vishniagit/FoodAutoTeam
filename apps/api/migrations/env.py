@@ -45,6 +45,7 @@ from apps.api import custom_models
 from apps.api import automation_models
 from apps.api import role_policy_models
 from apps.api import import_models, catalog_matrix_models, site_models
+from apps.api import system_health_models
 
 config = context.config
 target_metadata = Base.metadata

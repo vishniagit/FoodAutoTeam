@@ -51,7 +51,8 @@ export function availableTabs(
     ...(me.permissions.includes("notifications.read")
       ? ["notifications", "ai"]
       : []),
-    ...(me.permissions.includes("audit.read") ? ["audit", "system"] : []),
+    ...(me.permissions.includes("audit.read") ? ["audit"] : []),
+    ...(me.permissions.some((p) => p === "system_health.read" || p === "audit.read") ? ["system"] : []),
     "sessions",
     "attention",
     "calculations",

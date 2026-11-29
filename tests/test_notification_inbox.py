@@ -162,6 +162,7 @@ def seed_supported(db):
     notice('integration.onec_stock_stale', 'onec_stock')
     notice('integration.key_issued', 'onec-stock-test-issued')
     notice('integration.key_revoked', 'onec-stock-test-revoked')
+    notice('system.health', 'disk')
     at = now()
     decision = MPAction(tenant_id=TENANT, provider='wb', kind='price', subject='Учебная цена',
                         status='deferred', payload={}, preview={}, created_by='alice',
@@ -196,8 +197,8 @@ def test_every_active_notification_kind_has_verified_context_and_a_real_target(r
     assert response.status_code==200,response.text
     rows=response.json()['items']
     assert {row['kind'] for row in rows}==set(inbox.SUPPORTED_KINDS)
-    assert len(rows)==39 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
-    assert api.get(ROOT+'/summary').json()['unread_count']==39
+    assert len(rows)==40 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
+    assert api.get(ROOT+'/summary').json()['unread_count']==40
     decision_notice = next(row for row in rows if row['kind'] == DEFERRED_NOTICE)
     assert decision_notice['href'] == '/autopilot?tab=queue&action=' + ids['action']
     assert any('Разбор коммерческого предложения' in row['title'] for row in rows if row['kind'] == 'ai.job')

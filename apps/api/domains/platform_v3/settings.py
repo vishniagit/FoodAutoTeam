@@ -10,11 +10,17 @@ from sqlalchemy import select
 from ...security import db_session, require, actor, permissions
 from ...ai_job_models import AIJob
 from ...services import settings_v2, audit_v2, ai_jobs, telegram_report_settings, onec_stock, integration_requests
+from ...services import system_health
 from ...domains import notification_settings, sessions as session_api, ai_gateway
 from . import ops_schemas as s
 from .ops_common import private_response
 
 router = APIRouter(prefix='/settings', tags=['platform-settings'], dependencies=[Depends(private_response)])
+
+
+@router.get('/system-health', response_model=system_health.SystemHealthResponse)
+def health_screen(user=Depends(require('system_health.read')), db=Depends(db_session)):
+    return system_health.view(db, user['tenant_id'])
 
 
 @router.get('/integrations', response_model=s.Integrations)

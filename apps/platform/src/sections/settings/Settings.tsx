@@ -72,6 +72,7 @@ import { ConnectionOwner } from "./ConnectionRequests";
 import { Freshness } from "./Freshness";
 import TelegramReport from "./TelegramReport";
 import SystemDiagnostics from "./SystemDiagnostics";
+import { PlatformHealth } from "./PlatformHealth";
 import AIAdmin from "./AIAdmin";
 import SiteSettings from "./SiteSettings";
 import PlatformGuide from "./PlatformGuide";
@@ -136,7 +137,10 @@ export default function Settings({
                   ) : value === "audit" ? (
                     <Audit />
                   ) : value === "system" ? (
-                    <SystemDiagnostics me={me} />
+                    <>
+                      {me.permissions.includes("system_health.read") && <PlatformHealth />}
+                      {me.permissions.includes("audit.read") && <SystemDiagnostics me={me} />}
+                    </>
                   ) : value === "sessions" ? (
                     <Sessions />
                   ) : value === "ai" ? (

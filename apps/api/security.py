@@ -52,6 +52,8 @@ for domain, writers in DOMAIN_ROLES.items():
         if role in readers or (domain in {'suppliers', 'procurement'} and role == 'finance'):
             PERMISSIONS[role].add(domain + '.read')
 PERMISSIONS['marketplace_manager'].add('site.read')
+for role in ('head', 'admin', 'marketplace_manager'):
+    PERMISSIONS[role].add('system_health.read')
 for role in ROLES:
     PERMISSIONS[role] |= {'quality.read', 'integrations.read'}
     if role != 'viewer':

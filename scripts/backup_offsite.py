@@ -43,7 +43,7 @@ for folder, slot, keep in [('daily',stamp.strftime('%Y-%m-%d'),14),('weekly',sta
     successful=sorted([p for p in directory.glob('*.dump') if p.with_suffix('.dump.json').is_file()],reverse=True)
     for old in successful[keep:]: old.unlink(); old.with_suffix('.dump.json').unlink()
 partial.unlink(); manifest_path.unlink()
-print(json.dumps({'verified':True,'bytes':manifest['bytes'],'daily':14,'weekly':8}))
+print(json.dumps({'verified':True,'backup':name,'bytes':manifest['bytes'],'daily':14,'weekly':8}))
 '''
 
 

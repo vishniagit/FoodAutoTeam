@@ -1,0 +1,42 @@
+.platform-health-checked {
+  margin-block-end: var(--s3);
+}
+
+.platform-health-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--s3);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.platform-health-list li {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--s2);
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+}
+
+.platform-health-list :is(h3, p) {
+  margin: 0;
+}
+
+.platform-health-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.platform-health-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 32px;
+  margin-block-start: auto;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

@@ -23,6 +23,7 @@ EXTRA_LABELS = {
     'approvals.read': 'Просматривать согласования', 'approvals.create': 'Создавать согласования',
     'approvals.decide': 'Принимать решения по согласованиям', 'approvals.configure': 'Настраивать согласования',
     'tasks.approve': 'Подтверждать выполнение задач', 'notifications.read': 'Получать уведомления',
+    'system_health.read': 'Просматривать состояние платформы',
     'mp_actions.read': 'Просматривать действия в кабинетах', 'mp_actions.write': 'Готовить и подтверждать действия в кабинетах',
     'marketplace_reports.sync': 'Запускать загрузку отчётов площадок', 'reports.read': 'Просматривать отчёты',
     'reports.write': 'Изменять отчёты', 'tables.read': 'Просматривать ИИ-таблицы', 'tables.write': 'Изменять ИИ-таблицы',
