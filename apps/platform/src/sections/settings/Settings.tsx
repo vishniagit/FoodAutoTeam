@@ -105,7 +105,7 @@ export default function Settings({
           items={tabs.map((value) => ({
             value,
             label:
-              value === "site" ? "Сайт и API" : value === "guide" ? guideCopy.tab : value === "calculations" ? calculations.title : value === "attention" ? explainCopy.settings : value === "assortment-committee" ? ak12.title : value === "import" ? x14.title : value === "dictionaries" ? x14.dictionaries : value === "roles" ? e13.title : value === "task-types"
+              value === "guide" ? guideCopy.tab : value === "calculations" ? calculations.title : value === "attention" ? explainCopy.settings : value === "assortment-committee" ? ak12.title : value === "import" ? x14.title : value === "dictionaries" ? x14.dictionaries : value === "roles" ? e13.title : value === "task-types"
                 ? k10.types
                 : value === "fields"
                   ? q9.fields

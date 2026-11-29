@@ -464,16 +464,9 @@ async function importWorkbook(
 
 const fixtureSiteKey = "stp_" + "DocTeachingCompany0".padEnd(40, "0");
 
-async function tildaHtml(page: Page) {
-  await click(button(main(page), "Блок для Tilda"));
-  await field(dialog(page), "Ключ для сайта").fill(fixtureSiteKey);
-  await click(button(dialog(page), "Подставить ключ"));
-  return check(field(dialog(page), "HTML для Tilda"));
-}
-
 async function siteProduct(page: Page) {
   await click(
-    main(page).getByRole("tab", { name: "Товары на сайте", exact: true }),
+    main(page).getByRole("tab", { name: "Карточки товаров", exact: true }),
   );
   await click(button(main(page), "Арахис с морской солью"));
   return check(dialog(page));
@@ -1422,21 +1415,21 @@ const stepFlows: Record<string, Flow> = {
   "site-access-create": async (page) => {
     await cardAction(page, "Ключи доступа", "Создать ключ");
     await field(dialog(page), "Название ключа").fill("Учебная витрина");
-    await field(dialog(page), "Разрешённые сайты, по одному в строке").fill(
-      "https://quiet-oats.example",
-    );
+    const origins = field(dialog(page), "Разрешённые адреса витрин, по одному в строке");
+    await expect(origins).toHaveValue("");
+    await origins.fill("https://quiet-oats.example");
     return check(dialog(page));
   },
   "site-access-server": async (page) => {
     await click(button(main(page), "Создать ключ"));
     await field(dialog(page), "Название ключа").fill("Учебный сервер");
-    await filter(page, "Тип ключа", "Для своего сервера (секретный)");
+    await filter(page, "Тип ключа", "Для сервера магазина (секретный)");
     return check(dialog(page));
   },
   "site-access-check": async (page) => {
     await click(button(main(page), "Проверить"));
     await field(dialog(page), "Ключ для проверки").fill(fixtureSiteKey);
-    await field(dialog(page), "Адрес сайта для проверки").fill(
+    await field(dialog(page), "Адрес витрины для проверки").fill(
       "https://quiet-oats.example",
     );
     await click(button(dialog(page), "Проверить"));
@@ -1447,33 +1440,11 @@ const stepFlows: Record<string, Flow> = {
     );
     return check(dialog(page));
   },
-  "site-tilda-html": tildaHtml,
-  "site-tilda-preview": async (page) => {
-    const html = await (await tildaHtml(page)).inputValue();
-    const demo = new URL("/doc-tilda-preview", process.env.DOC_ORIGIN).href;
-    await page.route(
-      demo,
-      (route) =>
-        route.fulfill({
-          contentType: "text/html",
-          body: `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Учебная витрина «Тихий овёс»</title><main id="content"><div class="p23-route">${html}</div></main></html>`,
-        }),
-      { times: 1 },
-    );
-    await openWork(page, demo);
-    const categories = main(page).getByRole("combobox", { name: "Категория" });
-    await expect(categories.locator("option").nth(1)).toBeAttached();
-    await categories.selectOption({ label: "Батончики" });
-    const product = main(page)
-      .locator("article")
-      .filter({ hasText: "Батончики · смородина" });
-    await click(button(product, "Подробнее"));
-    return check(page.getByRole("dialog", { name: "Подробнее о товаре" }));
-  },
+  "site-access-revoke": (page) => shopRowAction(page, "Витрина «Тихий овёс»", "Отозвать"),
   "site-products-card": siteProduct,
   "site-products-photos": async (page) => {
     const product = await siteProduct(page);
-    return check(product.getByText("Фото на сайте", { exact: true }).last());
+    return check(product.getByText("Фото для магазина", { exact: true }).last());
   },
   "settings-site-preview-pane": async (page) => {
     const product = await siteProduct(page);

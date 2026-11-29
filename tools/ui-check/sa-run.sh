@@ -15,7 +15,7 @@ SA_PIDS=()
 cleanup() {
   for pid in "${SA_PIDS[@]}"; do kill -TERM -- "-$pid" 2>/dev/null || true; done
   for pid in "${SA_PIDS[@]}"; do wait "$pid" 2>/dev/null || true; done
-  ss -ltn '( sport = :13292 or sport = :13293 or sport = :13294 )'
+  ss -ltn '( sport = :13292 or sport = :13293 )'
   .venv/bin/python - "$SA_TMP" <<'PY'
 from pathlib import Path
 import shutil
@@ -34,8 +34,6 @@ SA_PIDS+=("$!")
 setsid env P2_API_ORIGIN=http://127.0.0.1:13293 P2_DIST_DIR="$SA_DIST" P4_CACHE_DIR="$SA_TMP/vite-cache" \
   "$SA_ROOT/apps/platform/node_modules/.bin/vite" preview --host 127.0.0.1 --port 13292 --strictPort --outDir "$SA_DIST" --config "$SA_ROOT/apps/platform/vite.config.ts" >"$SA_TMP/preview.log" 2>&1 &
 SA_PIDS+=("$!")
-setsid .venv/bin/python -m http.server 13294 --bind 127.0.0.1 --directory "$SA_TMP/example" >"$SA_TMP/site.log" 2>&1 &
-SA_PIDS+=("$!")
 for url in http://127.0.0.1:13293/public/v1/openapi.json http://127.0.0.1:13292/; do
   if ! curl -fsS --retry 45 --retry-connrefused --retry-delay 1 "$url" >/dev/null 2>"$SA_TMP/probe.log"; then
     tail -35 "$SA_TMP/api.log" "$SA_TMP/preview.log"
@@ -50,7 +48,7 @@ export CH=${CH:-$(ls -d "$PWD"/.tools/browsers/chromium-*/chrome-linux64/chrome 
 export PW=${PW:-$(ls -d "$PWD"/node_modules/.pnpm/playwright-core@*/node_modules/playwright-core | tail -1)}
 SA_BROWSER_DIR="$SA_TMP/example" node tools/ui-check/sa-browser.cjs
 mkdir -p docs/platform/reports/SA-screenshots
-cp "$SA_TMP/example/settings.png" "$SA_TMP/example/tilda.png" docs/platform/reports/SA-screenshots/
+cp "$SA_TMP/example/settings.png" docs/platform/reports/SA-screenshots/
 if [[ "${SA_SWEEP:-1}" == 1 ]]; then
   BASE=http://127.0.0.1:13292 ROLES=head,manager HEAD_LOGIN=sa-head MANAGER_LOGIN=sa-manager \
     HEAD_PASSWORD=sa-offline-fixture MANAGER_PASSWORD=sa-offline-fixture WIDTHS=1440,390 THEMES=light,dark \

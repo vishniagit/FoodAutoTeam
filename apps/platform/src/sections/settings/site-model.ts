@@ -1,4 +1,3 @@
-import template from "../../../../../docs/platform/site-api/tilda-block.html?raw";
 import type { components } from "../../api/schema";
 
 export type SiteClient = components["schemas"]["SiteSettingsClient"];
@@ -24,23 +23,21 @@ export const productStatuses: Record<string, string> = {
 export const keys = ["platform", "settings", "site"] as const;
 export const tagKey = ["platform", "product-tags"] as const;
 
-export function browserKey(value: string) {
-  return /^stp_[A-Za-z0-9]{40}$/.test(value.trim());
-}
-
-export function tildaBlock(base: string, key = "") {
-  const url = new URL(base);
-  if (url.origin !== base || !["https:", "http:"].includes(url.protocol))
-    throw new Error("Некорректный адрес API");
-  const quote = (value: string) =>
-    JSON.stringify(value).replaceAll("<", "\\u003c");
-  return template
-    .replace('"__SITE_API_BASE__"', quote(url.origin))
-    .replace('"__SITE_API_KEY__"', quote(browserKey(key) ? key.trim() : ""));
+export function showUnusedKeyNotice(
+  row: Pick<SiteClient, "name" | "purpose" | "revoked_at" | "last_used_at" | "created_at">,
+  now = Date.now(),
+) {
+  const week = 7 * 24 * 60 * 60 * 1000;
+  return (
+    row.purpose === "site" &&
+    !row.revoked_at &&
+    /\u0054ilda/i.test(row.name) &&
+    now - Date.parse(row.last_used_at ?? row.created_at) >= week
+  );
 }
 
 export function clientDraft(
-  options: Pick<SiteOptions, "origins" | "rates">,
+  options: Pick<SiteOptions, "rates">,
   kind: ClientInput["kind"],
   source?: SiteClient,
 ): ClientInput {
@@ -55,7 +52,7 @@ export function clientDraft(
         : kind === "feed"
           ? [...shopScopes]
           : ["catalog"]),
-    origins: kind === "browser" ? (source?.origins ?? options.origins) : [],
+    origins: kind === "browser" ? (source?.origins ?? []) : [],
     allowed_ips: kind === "browser" ? [] : (source?.allowed_ips ?? []),
     rate_per_minute: source?.rate_per_minute ?? options.rates[kind],
     expires_at: source?.expires_at,

@@ -15,11 +15,12 @@ sys.path.insert(0, str(ROOT))
 work = Path(os.environ["TMPDIR"]).resolve()
 shop_profile = os.getenv("DOC_PROFILE") == "shop"
 ux4_profile = os.getenv("DOC_PROFILE") == "ux4"
-api_port, preview_port, work_prefix = {
-    "docs": (13297, 13296, "codex-DOCS-browser-"),
-    "shop": (13299, 13298, "codex-SHOP2-browser-"),
-    "ux4": (13303, 13302, "codex-UX4-browser-"),
+api_port, preview_port = {
+    "docs": (13297, 13296),
+    "shop": (13299, 13298),
+    "ux4": (13303, 13302),
 }[os.getenv("DOC_PROFILE", "docs")]
+work_prefix = os.environ["DOC_WORK_PREFIX"] + "-"
 if work.parent != Path("/tmp") or not work.name.startswith(work_prefix):
     raise SystemExit("Запустите стенд через e2e/doc-run.sh")
 if not (work / "socket/.s.PGSQL.5432").is_socket():

@@ -376,7 +376,8 @@ def clients(user=Depends(read_site), db=Depends(db_session)):
 
 def client_values(body, source=None):
     try:
-        values = auth.config(body.kind, body.scopes, body.origins, body.rate_per_minute, body.allowed_ips)
+        values = auth.config(body.kind, body.scopes, body.origins, body.rate_per_minute, body.allowed_ips,
+                             saved_origins=source.origins if source else ())
     except site.SiteError as error:
         raise HTTPException(error.status, error.message) from None
     purpose = body.purpose or (source.purpose if source else None) or shop_profiles.PURPOSES[body.kind]
@@ -448,7 +449,7 @@ def verify(body: SiteSettingsVerify, request: Request, user=Depends(read_site), 
     try:
         row = auth.authenticate(db, header=body.key.get_secret_value(), tenant=user['tenant_id'])
         if row.kind == 'browser' and body.origin and not auth.origin_allowed(body.origin, row.origins):
-            raise site.SiteError(403, 'origin_denied', 'Сайт не разрешён для этого ключа')
+            raise site.SiteError(403, 'origin_denied', 'Адрес витрины не разрешён для этого ключа')
         feed = body.format in shop.FEEDS
         scope = shop_feeds.feed_scope(body.format) if feed else {
             'nomenclature': 'nomenclature', 'fulfillment': 'fulfillment', 'site': 'catalog',
@@ -544,7 +545,7 @@ def save_product(db, user, sku, row, values):
 def validate_slug(sku, value, catalog):
     effective = value or sku.code
     if not effective or len(effective) > 160 or any(c in effective for c in '/\\?#'):
-        raise HTTPException(422, 'Задайте адрес товара для сайта')
+        raise HTTPException(422, 'Задайте адрес товара для витрины магазина')
     if any(other.id != sku.id and (effective == other.code or effective == catalog.slug(other, row))
            for other, row in catalog.rows):
         raise HTTPException(409, 'Такой адрес уже используется другим товаром')

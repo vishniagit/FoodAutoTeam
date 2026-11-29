@@ -2,7 +2,9 @@ import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 const work = process.env.TMPDIR;
-if (!work || !/^\/tmp\/codex-(?:DOCS|SHOP2|UX4)-browser-[^/]+$/.test(work)) {
+const prefix = process.env.DOC_WORK_PREFIX;
+if (!work || !prefix || !/^\/tmp\/codex-[A-Z0-9]+-browser-[a-zA-Z0-9]+$/.test(work) ||
+    !work.startsWith(`/tmp/${prefix}-`)) {
   throw new Error("Запустите стенд через e2e/doc-run.sh.");
 }
 

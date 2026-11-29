@@ -52,7 +52,7 @@ export function ProductTags({ writable }: { writable: boolean }) {
           headings={[
             "Метка",
             "Адрес",
-            "На сайте",
+            "В магазине",
             "В справочнике",
             "Порядок",
             ...(writable ? ["Действия"] : []),
@@ -141,7 +141,7 @@ function TagEditor({ tag, close }: { tag?: Tag; close: () => void }) {
       open
       onOpenChange={(v) => !v && close()}
       title={tag ? "Изменить метку" : "Добавить метку"}
-      description="Метки помогают фильтровать товары и могут отображаться на сайте."
+      description="Метки помогают фильтровать товары и могут отображаться в магазине."
     >
       <form
         className="stack"
@@ -188,11 +188,11 @@ function TagEditor({ tag, close }: { tag?: Tag; close: () => void }) {
         />
         <label className="site-check">
           <Checkbox
-            label="Показывать на сайте"
+            label="Показывать в магазине"
             checked={draft.on_site}
             onChange={(on_site) => setDraft({ ...draft, on_site })}
           />
-          Показывать на сайте
+          Показывать в магазине
         </label>
         <label className="site-check">
           <Checkbox

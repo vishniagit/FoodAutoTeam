@@ -22,6 +22,7 @@ import { ExperienceProvider } from "../experience/context";
 import { Breadcrumbs, ScrollMemory } from "../experience/Navigation";
 import { HelpCenter, SectionHelp } from "../help/Help";
 import { p23 } from "../i18n/p23";
+import { p12 } from "../i18n/p12";
 import { adSearchCopy } from "../sections/ads-search/copy";
 import { p22 } from "../i18n/p22";
 const PeriodPicker = lazy(() => import("../ui/PeriodPicker"));
@@ -321,7 +322,9 @@ function Workspace({
   }
   const [sectionName, objectId] = pathname.split("/").slice(1);
   const section = (sectionName || "home") as Section;
-  const seoSelected = section === "insights" && new URLSearchParams(address.split("?")[1]).get("tab") === "seo";
+  const activeTab = new URL(address, "https://platform.invalid").searchParams.get("tab");
+  const seoSelected = section === "insights" && activeTab === "seo";
+  const shopSelected = section === "settings" && activeTab === "site" && me.permissions.includes("site.read");
   const permitted = sectionName === "help" || sections.includes(section);
   const objectKind = (
     Object.keys(objectSection) as (keyof typeof objectSection)[]
@@ -346,7 +349,7 @@ function Workspace({
     me.prefs.open_tabs.find(
       (t) => t.id === activeObject?.id && t.kind === activeObject?.kind,
     )?.title ||
-    (sectionName === "help" ? p23.help : s.sections[section]) ||
+    (shopSelected ? p12.settingsTabs.site : sectionName === "help" ? p23.help : s.sections[section]) ||
     s.unavailable;
   const tabPath = useCallback(
     (item: Parameters<typeof objectPath>[0]) =>
