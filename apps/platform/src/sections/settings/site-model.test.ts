@@ -2,19 +2,15 @@ import { describe, expect, it } from "vitest";
 import { canonicalSectionAddress } from "../../experience/section-routing";
 import { availableTabs } from "./model";
 import {
-  browserKey,
   allowsScope,
   clientDraft,
   presetProducts,
   splitIPs,
-  tildaBlock,
+  showUnusedKeyNotice,
   type SiteProductRow,
 } from "./site-model";
 
-const browser = "stp_" + "A".repeat(40);
-const server = "sts_" + "B".repeat(40);
-
-describe("Сайт и API", () => {
+describe("Интернет-магазин и API", () => {
   it("использует право просмотра и сохраняет адрес вкладки", () => {
     expect(
       availableTabs({
@@ -25,18 +21,19 @@ describe("Сайт и API", () => {
     expect(
       availableTabs({ roles: ["designer"], permissions: ["catalog.read"] }),
     ).not.toContain("site");
-    const route = "/settings?tab=site";
-    expect(canonicalSectionAddress(route) ?? route).toBe(route);
+    for (const pane of ["", "access", "shop", "products", "categories", "facts", "reviews", "brand"]) {
+      const route = `/settings?tab=site${pane ? `&sitePane=${pane}` : ""}`;
+      expect(canonicalSectionAddress(route) ?? route).toBe(route);
+    }
   });
 
-  it("выдаёт разные значения по умолчанию для сайта и для сервера", () => {
+  it("заполняет разделы и лимиты по типу и оставляет адреса пустыми", () => {
     const options = {
-      origins: ["https://slimteam.ru"],
       rates: { browser: 600, server: 120, feed: 30 },
     };
     expect(clientDraft(options, "browser")).toMatchObject({
       rate_per_minute: 600,
-      origins: options.origins,
+      origins: [],
       scopes: ["catalog", "prices", "availability"],
     });
     expect(clientDraft(options, "server")).toMatchObject({
@@ -60,20 +57,22 @@ describe("Сайт и API", () => {
     ]);
   });
 
-  it("подставляет в исходник Tilda только ключ сайта", () => {
-    expect(browserKey(browser)).toBe(true);
-    expect(browserKey(server)).toBe(false);
-    const block = tildaBlock("https://platform.slimteam.ru", browser);
-    expect(block).toContain('base: "https://platform.slimteam.ru"');
-    expect(block).toContain(browser);
-    expect(block).not.toContain("__SITE_API_KEY__");
-    expect(tildaBlock("https://platform.slimteam.ru", server)).not.toContain(
-      server,
-    );
-    expect(block).toContain("textContent");
-    expect(() =>
-      tildaBlock("https://platform.slimteam.ru/path", browser),
-    ).toThrow();
+  it("помечает только действующие прежние ключи витрины с неделей простоя", () => {
+    const now = Date.parse("2026-11-29T12:00:00Z");
+    const row = {
+      name: "Витрина \u0074ILDA",
+      purpose: "site" as const,
+      created_at: "2026-11-01T12:00:00Z",
+      last_used_at: "2026-11-22T12:00:00Z",
+      revoked_at: null,
+    };
+    expect(showUnusedKeyNotice(row, now)).toBe(true);
+    expect(showUnusedKeyNotice({ ...row, last_used_at: null }, now)).toBe(true);
+    expect(showUnusedKeyNotice(row, now - 1)).toBe(false);
+    expect(showUnusedKeyNotice({ ...row, purpose: "shop" }, now)).toBe(false);
+    expect(showUnusedKeyNotice({ ...row, name: "Другая витрина" }, now)).toBe(false);
+    expect(showUnusedKeyNotice({ ...row, revoked_at: row.last_used_at }, now)).toBe(false);
+    expect(showUnusedKeyNotice({ ...row, last_used_at: null, created_at: "2026-11-28T12:00:00Z" }, now)).toBe(false);
   });
 
   it("в массовый предпросмотр входят только активные товары с карточками", () => {

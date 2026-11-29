@@ -18,12 +18,11 @@ import { ShopProfileEditor } from "./ShopProfileForm";
 import { ShopWizard } from "./ShopWizard";
 import { feedFormats, type VerificationFormat } from "./shop-model";
 import {
-  browserKey,
   allowsScope,
   clientDraft,
   keys,
   shopScopes,
-  tildaBlock,
+  showUnusedKeyNotice,
   splitIPs,
   type ClientInput,
   type SiteClient,
@@ -31,12 +30,12 @@ import {
 } from "./site-model";
 
 export const keyTypes = {
-  browser: "Для сайта (виден в коде страницы)",
-  server: "Для своего сервера (секретный)",
-  feed: "Для выгрузки по ссылке (фид)",
+  browser: "Для витрины в браузере (виден в коде страницы)",
+  server: "Для сервера магазина (секретный)",
+  feed: "Для выгрузки по ссылке (YML/CSV)",
 };
 const purposes = {
-  site: "Сайт",
+  site: "Витрина",
   shop: "Интернет-магазин",
   server: "Свой сервер",
 };
@@ -73,15 +72,11 @@ export function SiteAccess({
   });
   const [editor, setEditor] = useState<SiteClient | "new" | null>(null);
   const [revoke, setRevoke] = useState<SiteClient | null>(null);
-  const [issued, setIssued] = useState<{
-    key: string;
-    kind: ClientInput["kind"];
-  } | null>(null);
+  const [issued, setIssued] = useState<string | null>(null);
   const [profile, setProfile] = useState<SiteClient | null>(null);
   const [handover, setHandover] = useState<SiteClient | null>(null);
   const [wizard, setWizard] = useState(false);
   const [check, setCheck] = useState(false);
-  const [block, setBlock] = useState(false);
   const client = useQueryClient();
   const revokeKey = useMutation({
     mutationFn: (row: SiteClient) =>
@@ -120,7 +115,7 @@ export function SiteAccess({
         {query.error && <Failure error={query.error} />}
         {query.data?.length === 0 && (
           <p className="muted">
-            Ключей пока нет. Создайте ключ для сайта, сервера или фида.
+            Ключей пока нет. Создайте ключ для сервера магазина, выгрузки или витрины.
           </p>
         )}
         {!!query.data?.length && (
@@ -132,7 +127,7 @@ export function SiteAccess({
               "Назначение",
               "Состав данных",
               "Разделы",
-              "Разрешённые сайты или IP",
+              "Разрешённые адреса витрин или IP",
               "Лимит в минуту",
               "Даты",
               "За 7 дней",
@@ -146,6 +141,11 @@ export function SiteAccess({
                   <div className="muted">
                     {keyTypes[row.kind]} · {row.key_prefix}…
                   </div>
+                  {showUnusedKeyNotice(row) && (
+                    <div className="muted">
+                      Ключ не используется магазином — отзовите, если он не нужен
+                    </div>
+                  )}
                   {row.revoked_at ? (
                     <span>Отозван</span>
                   ) : (
@@ -248,23 +248,13 @@ export function SiteAccess({
           </Table>
         )}
       </Card>
-      <Card
-        title="Документация и подключение"
-        aside={<Button onClick={() => setBlock(true)}>Блок для Tilda</Button>}
-      >
+      <Card title="Документация и подключение">
         <ol className="site-steps">
-          <li>
-            Создайте ключ для сайта и добавьте адрес сайта и предпросмотра
-            Tilda.
-          </li>
-          <li>Опубликуйте товары в разделе «Товары на сайте».</li>
-          <li>
-            Скопируйте готовый блок с ключом и вставьте его в T123 в Tilda.
-          </li>
-          <li>
-            Проверьте каталог в предпросмотре Tilda и на опубликованном сайте.
-          </li>
+          <li>Для подключения по API или ссылке откройте «Остатки и выгрузка» → «Подключить магазин».</li>
+          <li>Если витрина берёт описания и фото с платформы, опубликуйте товары в разделе «Карточки товаров».</li>
+          <li>Создайте ключ для сервера магазина или для запросов напрямую из браузера. Для браузерного ключа укажите адрес витрины.</li>
         </ol>
+        <p>Для витрины магазина, если она берёт описания, фото и отзывы с платформы.</p>
         <Table label="Маршруты API" headings={["Маршрут", "Данные"]}>
           {Object.entries({
             products: "Товары, поиск, категории, метки и фильтр по площадке",
@@ -329,17 +319,10 @@ export function SiteAccess({
           description="Скопируйте ключ — больше он показан не будет."
         >
           <div className="stack">
-            <Input label="Новый ключ" value={issued.key} readOnly />
-            <div className="site-actions">
-              <Button onClick={() => void copySiteValue(issued.key)}>
-                Скопировать ключ
-              </Button>
-              {issued.kind === "browser" && (
-                <Button variant="primary" onClick={() => setBlock(true)}>
-                  Блок для Tilda
-                </Button>
-              )}
-            </div>
+            <Input label="Новый ключ" value={issued} readOnly />
+            <Button onClick={() => void copySiteValue(issued)}>
+              Скопировать ключ
+            </Button>
           </div>
         </Dialog>
       )}
@@ -363,12 +346,6 @@ export function SiteAccess({
         </Dialog>
       )}
       {check && <CheckKey close={() => setCheck(false)} />}
-      {block && (
-        <Tilda
-          initial={issued?.kind === "browser" ? issued.key : ""}
-          close={() => setBlock(false)}
-        />
-      )}
     </>
   );
 }
@@ -384,7 +361,7 @@ function ClientEditor({
   row?: SiteClient;
   close: () => void;
   shop: () => void;
-  issued: (value: { key: string; kind: ClientInput["kind"] }) => void;
+  issued: (value: string) => void;
 }) {
   const client = useQueryClient();
   const [draft, setDraft] = useState(() =>
@@ -409,7 +386,7 @@ function ClientEditor({
         const value = await result(
           api.POST("/v3/settings/site/clients", { body: input }),
         );
-        issued({ key: value.key, kind: value.client.kind });
+        issued(value.key);
       }
       await client.invalidateQueries({ queryKey: [...keys, "clients"] });
     },
@@ -501,8 +478,8 @@ function ClientEditor({
         </fieldset>
         {draft.kind === "browser" && (
           <Textarea
-            label="Разрешённые сайты, по одному в строке"
-            hint="Укажите адрес вида https://example.ru без пути и завершающей косой черты. Добавьте отдельно адрес предпросмотра Tilda."
+            label="Разрешённые адреса витрин, по одному в строке"
+            hint="Адрес витрины интернет-магазина, например https://shop.example.ru"
             value={originLines}
             onChange={(e) => setOriginLines(e.target.value)}
           />
@@ -606,7 +583,7 @@ function CheckKey({ close }: { close: () => void }) {
           label="Что проверить"
           value={format}
           options={Object.entries({
-            site: "Витрина сайта",
+            site: "Витрина магазина",
             nomenclature: "Номенклатура магазина",
             ...feedFormats,
           }).map(([value, label]) => ({ value, label }))}
@@ -617,8 +594,8 @@ function CheckKey({ close }: { close: () => void }) {
         />
         {format === "site" && (
           <Input
-            label="Адрес сайта для проверки"
-            placeholder="https://slimteam.ru"
+            label="Адрес витрины для проверки"
+            placeholder="https://shop.example.ru"
             value={origin}
             onChange={(e) => setOrigin(e.target.value)}
           />
@@ -634,37 +611,6 @@ function CheckKey({ close }: { close: () => void }) {
           </p>
         )}
       </form>
-    </Dialog>
-  );
-}
-
-function Tilda({ initial, close }: { initial: string; close: () => void }) {
-  const [key, setKey] = useState(initial);
-  const [used, setUsed] = useState(initial);
-  const html = tildaBlock(location.origin, used);
-  return (
-    <Dialog
-      open
-      onOpenChange={(v) => !v && close()}
-      title="Блок для Tilda"
-      description="Вставьте HTML в блок T123 и опубликуйте страницу."
-    >
-      <div className="stack">
-        <Input
-          label="Ключ для сайта"
-          type="password"
-          autoComplete="off"
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-        />
-        <div className="site-actions">
-          <Button disabled={!browserKey(key)} onClick={() => setUsed(key)}>
-            Подставить ключ
-          </Button>
-          <Button onClick={() => void copySiteValue(html)}>Скопировать</Button>
-        </div>
-        <Textarea label="HTML для Tilda" value={html} readOnly rows={9} />
-      </div>
     </Dialog>
   );
 }

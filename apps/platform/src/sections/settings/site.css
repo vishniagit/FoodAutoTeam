@@ -99,8 +99,19 @@
 }
 
 .site-key-table .p12-table :is(th, td) {
+  padding-inline: var(--s2);
   white-space: normal;
   overflow-wrap: anywhere;
+}
+.site-key-table .p12-table th:first-child {
+  min-width: 184px;
+}
+.site-key-table .p12-table :is(th, td).numeric {
+  min-width: 80px;
+  overflow-wrap: normal;
+}
+.site-key-table .p12-table td.numeric {
+  white-space: nowrap;
 }
 .site-key-table .site-key-dates {
   display: grid;

@@ -1,4 +1,5 @@
 import { n8 } from "../sections/finance/n8-copy";
+import { p12 } from "../i18n/p12";
 import { articleText, type Article } from "./article";
 import { articles, type ArticleId } from "./articles";
 export type HelpStep = {
@@ -486,6 +487,31 @@ const tours: Guide[] = [
         "Проверьте входы",
         "В «Сессии» видны ваши активные входы. Руководитель приглашает сотрудников и назначает права на вкладке «Пользователи и роли».",
         "/settings?tab=sessions",
+      ),
+    ],
+  },
+  {
+    id: "site-api",
+    title: p12.settingsTabs.site,
+    roles: all,
+    steps: [
+      step(
+        "Проверьте доступ магазина",
+        "В «Подключении» откройте список ключей и проверьте их тип, разделы и ограничения по адресу.",
+        "/settings?tab=site",
+        ".site-key-table",
+      ),
+      step(
+        "Сверьте остатки и выгрузку",
+        "В «Остатках и выгрузке» проверьте снимок 1С и доступное количество. Здесь руководитель может запустить мастер «Подключить магазин».",
+        "/settings?tab=site&sitePane=shop",
+        ".site-pane",
+      ),
+      step(
+        "Посмотрите карточки товаров",
+        "Если витрина берёт карточки с платформы, проверьте опубликованные товары, категории и сохранённый предпросмотр.",
+        "/settings?tab=site&sitePane=products",
+        ".site-pane",
       ),
     ],
   },

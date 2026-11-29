@@ -15,7 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from ..security import db_session
 from ..services import shop, shop_feeds, shop_profiles, site_api as service, site_credentials as auth
 
-router = APIRouter(prefix='/public/v1', tags=['Публичный API сайта'])
+router = APIRouter(prefix='/public/v1', tags=['Публичный API интернет-магазина'])
 Provider = Literal['wb', 'ozon', 'ym']
 ShopStatus = Literal['active', 'paused', 'archived', 'all']
 StockDetail = Literal['warehouses']
@@ -253,7 +253,7 @@ class PublicSiteError(BaseModel):
 ERRORS = {status: {'model': PublicSiteError, 'description': description} for status, description in {
     400: 'Некорректный запрос', 401: 'Нужен действующий ключ', 403: 'Нет доступа',
     405: 'Метод не разрешён', 422: 'Некорректные параметры', 429: 'Лимит запросов',
-    500: 'Ошибка обработки запроса', 503: 'Сайт временно недоступен'}.items()}
+    500: 'Ошибка обработки запроса', 503: 'API интернет-магазина временно недоступен'}.items()}
 HEAD_ERRORS = {status: {'description': error['description']} for status, error in ERRORS.items()}
 DOC_AUTH = {'security': [{'ApiKeyHeader': []}, {'BrowserKeyQuery': []}]}
 DOC_SHOP_AUTH = {'security': [{'ApiKeyHeader': []}]}
@@ -288,9 +288,9 @@ async def boundary(request, call_next):
             raise service.SiteError(405, 'method_not_allowed', 'Доступны методы GET и HEAD')
         # Reject framed bodies without consuming a potentially unbounded stream.
         if request.headers.get('transfer-encoding') or request.headers.get('content-length', '0') != '0':
-            raise service.SiteError(400, 'body_not_allowed', 'Запрос к сайту не должен содержать тело')
+            raise service.SiteError(400, 'body_not_allowed', 'Запрос к API интернет-магазина не должен содержать тело')
         if request.method != 'OPTIONS' and await request.body():
-            raise service.SiteError(400, 'body_not_allowed', 'Запрос к сайту не должен содержать тело')
+            raise service.SiteError(400, 'body_not_allowed', 'Запрос к API интернет-магазина не должен содержать тело')
         response = await call_next(request)
         if response.status_code in (404, 405, 422) and not getattr(request.state, 'site_error', False):
             code, message = {404: ('not_found', 'Маршрут не найден'), 405: ('method_not_allowed', 'Доступны методы GET и HEAD'),
@@ -299,11 +299,11 @@ async def boundary(request, call_next):
     except service.SiteError as error:
         response = errors_response(request, error)
     except SQLAlchemyError:
-        LOGGER.warning('Хранилище API сайта недоступно')
-        response = errors_response(request, service.SiteError(503, 'unavailable', 'API сайта временно недоступен'))
+        LOGGER.warning('Хранилище API интернет-магазина недоступно')
+        response = errors_response(request, service.SiteError(503, 'unavailable', 'API интернет-магазина временно недоступен'))
     except Exception:
-        LOGGER.error('Ошибка обработки запроса API сайта')
-        response = errors_response(request, service.SiteError(500, 'internal_error', 'Ошибка обработки запроса сайта'))
+        LOGGER.error('Ошибка обработки запроса API интернет-магазина')
+        response = errors_response(request, service.SiteError(500, 'internal_error', 'Ошибка обработки запроса к API интернет-магазина'))
     if client_id := getattr(request.state, 'site_client', None):
         state.usage.record(client_id, response.status_code)
     if value := getattr(request.state, 'site_origin', None):
@@ -333,7 +333,7 @@ def credential(scope, *, feed=False):
         if not request.app.state.public_site.clients.allow(client.id, limit=client.rate_per_minute):
             raise service.SiteError(429, 'rate_limit', 'Слишком много запросов. Повторите через минуту')
         if browser_origin and not getattr(request.state, 'site_origin', None):
-            raise service.SiteError(403, 'origin_denied', 'Сайт не разрешён для этого ключа')
+            raise service.SiteError(403, 'origin_denied', 'Адрес витрины не разрешён для этого ключа')
         auth.authorize(client, scope=scope, feed=feed, address=auth.peer(request))
         return client
     return access
@@ -502,7 +502,7 @@ def preflight(path: str, request: Request, db=Depends(db_session)):
     if not known:
         raise service.SiteError(404, 'not_found', 'Маршрут не найден')
     if requested != 'GET' or headers - {'x-api-key'} or not auth.preflight_allowed(db, origin):
-        raise service.SiteError(403, 'origin_denied', 'Сайт не разрешён для этого ключа')
+        raise service.SiteError(403, 'origin_denied', 'Адрес витрины не разрешён для этого ключа')
     return Response(status_code=204, headers={'Access-Control-Allow-Origin': origin,
         'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': 'X-Api-Key',
         'Access-Control-Max-Age': '600', 'Vary': 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers'})
@@ -510,10 +510,10 @@ def preflight(path: str, request: Request, db=Depends(db_session)):
 
 @lru_cache(maxsize=1)
 def contract():
-    schema = get_openapi(title='SlimTeam — API сайта', version='1.0.0', routes=router.routes)
+    schema = get_openapi(title='SlimTeam — API интернет-магазина', version='1.0.0', routes=router.routes)
     schema['components']['securitySchemes'] = {
         'ApiKeyHeader': {'type': 'apiKey', 'in': 'header', 'name': 'X-Api-Key'},
-        'BrowserKeyQuery': {'type': 'apiKey', 'in': 'query', 'name': 'key', 'description': 'Только ключ для сайта'},
+        'BrowserKeyQuery': {'type': 'apiKey', 'in': 'query', 'name': 'key', 'description': 'Только браузерный ключ витрины'},
         'FeedKeyQuery': {'type': 'apiKey', 'in': 'query', 'name': 'key', 'description': 'Ключ stf_, только для маршрутов /feeds/*'}}
     return schema
 

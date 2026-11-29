@@ -387,7 +387,7 @@ class Catalog:
         ozon, oz_attributes = data.get('ozon', ({}, {}))
         wb_values, oz = attributes(wb, oz_attributes)
         description = next(((text, label) for value, label in (
-            (saved.description if saved else None, 'Настройки сайта'), (wb.get('description'), 'Карточка Wildberries'),
+            (saved.description if saved else None, 'Настройки витрины магазина'), (wb.get('description'), 'Карточка Wildberries'),
             (ozon.get('description') or scalar_text(oz.get(str(content_v2.OZON_DESCRIPTION))), 'Карточка Ozon'))
             if (text := plain(value))), (None, 'Нет описания'))
         photos_by_url = {photo['url']: photo for photo in self.photos_for(product)} if saved and saved.photos else {}

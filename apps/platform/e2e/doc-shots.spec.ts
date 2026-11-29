@@ -447,13 +447,55 @@ async function downloadHandover(page: Page, button: string) {
 
 if (process.env.DOC_MODE === "check") {
   if (process.env.DOC_PROFILE === "shop") {
+    test("Интернет-магазин на учебном стенде сохраняет адреса вкладок", async ({ page, context }) => {
+      await signIn(context);
+      const address = "/settings?tab=site";
+      await openPage(page, address);
+      await expect(screen(page).getByRole("heading", { name: "Интернет-магазин и API", exact: true })).toBeVisible();
+      await expect(screen(page).getByRole("tab", { name: "Интернет-магазин и API", selected: true })).toBeVisible();
+      await expect(screen(page).getByRole("tab", { name: "Подключение", selected: true })).toBeVisible();
+      for (const [pane, label] of Object.entries({
+        access: "Подключение",
+        shop: "Остатки и выгрузка",
+        products: "Карточки товаров",
+        categories: "Категории",
+        facts: "Характеристики",
+        reviews: "Отзывы",
+        brand: "Бренд",
+      })) {
+        await openPage(page, `${address}&sitePane=${pane}`);
+        await expect(screen(page).getByRole("tab", { name: label, selected: true, exact: true })).toBeVisible();
+      }
+      await openPage(page, address);
+      await screen(page).getByRole("button", { name: "Создать ключ", exact: true }).click();
+      await expect(page.getByLabel("Разрешённые адреса витрин, по одному в строке")).toHaveValue("");
+      await page.keyboard.press("Escape");
+      await openPage(page, `${address}&sitePane=shop`);
+      await screen(page).getByRole("button", { name: "Подключить магазин" }).click();
+      await page.getByRole("combobox", { name: "Способ подключения" }).click();
+      await expect(page.getByRole("option")).toHaveText([
+        "Магазин забирает файл по ссылке (YML или CSV)",
+        "Разработчик подключает API",
+      ]);
+      await openPage(page, "/home");
+      await page.keyboard.press("Control+k");
+      await page.getByPlaceholder("Название, код или команда…").fill("Интернет-магазин");
+      await page.getByRole("option", { name: "Интернет-магазин и API", exact: true }).click();
+      await expect(page).toHaveURL(new URL(address, origin).href);
+      await page.getByRole("button", { name: /справка.*Интернет-магазин и API/i }).click();
+      await expect(screen(page).locator("h3#site-api-site")).toBeVisible();
+      await screen(page).getByText("Экскурсия", { exact: true }).click();
+      await screen(page).getByRole("link", { name: "Знакомство с разделом" }).click();
+      await expect(page.getByRole("dialog", { name: "Знакомство с разделом: Интернет-магазин и API" })).toBeVisible();
+    });
+
     test("Интернет-магазин на учебном стенде", async ({ page, context, browser }) => {
       await signIn(context);
       const address = "/settings?tab=site&sitePane=shop";
       const errors = monitor(page);
       await openPage(page, address);
       const current = screen(page);
-      await expect(current.getByRole("heading", { name: "Интернет-магазин", exact: true })).toBeVisible();
+      await expect(current.getByRole("heading", { name: "Остатки и выгрузка", exact: true })).toBeVisible();
       await expect(current.getByText("Цена из каталога товаров")).toBeVisible();
       const search = current.getByLabel("Поиск по названию, коду или штрихкоду");
       await search.fill("0123456789012");

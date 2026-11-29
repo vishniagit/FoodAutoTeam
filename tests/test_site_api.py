@@ -18,13 +18,13 @@ from apps.api.platform_main import create_app
 from apps.api.security import actor
 from apps.api.services import calc_settings, site_credentials, stream_health
 from apps.api.services.request_limits import RequestLimiter, config_from_env
-from apps.api.site_models import ApiClientUsage
+from apps.api.site_models import ApiClient, ApiClientUsage
 from sa_site_fixture import seed_site
 
 ADMIN = '/api/v3/settings/site'
 PUBLIC = '/public/v1'
-ORIGIN = 'https://site.example'
-BROWSER = dict(name='Сайт', kind='browser', scopes=['catalog', 'prices', 'availability', 'reviews'], origins=[ORIGIN, 'https://*.tilda.ws'])
+ORIGIN = 'https://shop.example.ru'
+BROWSER = dict(name='Витрина', kind='browser', scopes=['catalog', 'prices', 'availability', 'reviews'], origins=[ORIGIN])
 SERVER = dict(name='Сервер', kind='server', scopes=[*BROWSER['scopes'], 'stock'])
 HEAD = {'id': 'owner', 'tenant_id': 'site', 'roles': ['head'], 'demo': False}
 
@@ -85,15 +85,14 @@ def test_credentials_cors_revocation_and_logs(stand, caplog):
     data = create(client)
     key, row = data['key'], data['client']
     assert site_credentials.KEY.fullmatch(key) and row['key_prefix'] == key[:12]
-    for origin in (ORIGIN, 'https://foo.tilda.ws'):
-        actual = client.get(route, params={'key': key}, headers={'Origin': origin})
-        assert actual.status_code == 200, actual.text
-        assert actual.headers['Access-Control-Allow-Origin'] == origin
-        assert 'Access-Control-Allow-Credentials' not in actual.headers
-        preflight = client.options(route, headers={'Origin': origin, 'Access-Control-Request-Method': 'GET',
-                                                   'Access-Control-Request-Headers': 'x-api-key'})
-        assert preflight.status_code == 204 and preflight.headers['Access-Control-Max-Age'] == '600'
-    for origin in ('https://tilda.ws', 'https://foo.tilda.ws.attacker.example', 'http://site.example'):
+    actual = client.get(route, params={'key': key}, headers={'Origin': ORIGIN})
+    assert actual.status_code == 200, actual.text
+    assert actual.headers['Access-Control-Allow-Origin'] == ORIGIN
+    assert 'Access-Control-Allow-Credentials' not in actual.headers
+    preflight = client.options(route, headers={'Origin': ORIGIN, 'Access-Control-Request-Method': 'GET',
+                                               'Access-Control-Request-Headers': 'x-api-key'})
+    assert preflight.status_code == 204 and preflight.headers['Access-Control-Max-Age'] == '600'
+    for origin in ('https://www.shop.example.ru', 'https://shop.example.ru.other.example', 'http://shop.example.ru'):
         assert client.get(route, params={'key': key}, headers={'Origin': origin}).status_code == 403
     assert client.get(route, params={'key': key}, headers=auth_header(key)).status_code == 401
     assert key not in client.get(f'{ADMIN}/clients').text
@@ -110,6 +109,30 @@ def test_credentials_cors_revocation_and_logs(stand, caplog):
     client.app.state.public_site.usage.flush(engine, final=True)
     assert client.get(f'{ADMIN}/clients').json()[0]['requests'] > 0
     assert key not in caplog.text and server['key'] not in caplog.text and '?key=' not in caplog.text
+
+
+def test_browser_origins_default_empty_and_legacy_mask_is_inert(stand):
+    client, engine = stand
+    route = f'{PUBLIC}/products'
+    data = {field: value for field, value in BROWSER.items() if field != 'origins'}
+    legacy_host = '\u0074ilda.ws'
+    mask = f'https://*.{legacy_host}'
+    assert client.get(ADMIN).json()['origins'] == []
+    new = create(client, data)
+    assert new['client']['origins'] == []
+    assert client.get(route, headers=auth_header(new['key'], Origin=ORIGIN)).status_code == 403
+    assert client.post(f'{ADMIN}/clients', json={**data, 'origins': [mask]}).status_code == 422
+
+    with Session(engine) as db, db.begin():
+        db.get(ApiClient, new['client']['id']).origins = [mask, ORIGIN]
+    for origin in (mask, f'https://preview.{legacy_host}'):
+        denied = client.get(route, headers=auth_header(new['key'], Origin=origin))
+        assert denied.status_code == 403 and denied.json()['error']['code'] == 'origin_denied'
+        assert 'Access-Control-Allow-Origin' not in denied.headers
+        assert client.options(route, headers={'Origin': origin, 'Access-Control-Request-Method': 'GET'}).status_code == 403
+    assert client.get(route, headers=auth_header(new['key'], Origin=ORIGIN)).headers['Access-Control-Allow-Origin'] == ORIGIN
+    edited = client.put(f'{ADMIN}/clients/{new["client"]["id"]}', json={**data, 'name': 'Магазин', 'version': 1})
+    assert edited.status_code == 200 and edited.json()['origins'] == [mask, ORIGIN]
 
 
 def test_public_contract_and_all_data_sources(stand):
@@ -211,7 +234,6 @@ def test_public_scopes_cache_rate_and_tenant(stand, monkeypatch):
 def test_settings_edit_preview_reviews_tags_and_permissions(stand, monkeypatch):
     client, _ = stand
     headers = auth_header(create(client)['key'])
-    assert client.get(ADMIN).json()['origins'][0] == 'https://slimteam.ru'
     assert client.post(f'{ADMIN}/clients/check', json={'key': headers['X-Api-Key'], 'origin': ORIGIN}).json()['count'] == 1
     assert len(client.get(f'{ADMIN}/products').json()['items']) == 2
     preview = client.get(f'{ADMIN}/products/site-sku').json()

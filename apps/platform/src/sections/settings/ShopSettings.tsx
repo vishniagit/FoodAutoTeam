@@ -71,7 +71,7 @@ export function ShopSettings({
   return (
     <>
       <Card
-        title="Интернет-магазин"
+        title="Остатки и выгрузка"
         aside={
           writable && (
             <Button variant="primary" onClick={() => setWizard(true)}>

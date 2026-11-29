@@ -3,6 +3,7 @@ import { imagesCopy, imagesHref } from "../sections/editor/images-copy";
 import { NavIcon } from "../ui/NavIcon";
 import { commandQuestion } from "../sections/ai-data/model";
 import { a9 } from "../i18n/a9";
+import { p12 } from "../i18n/p12";
 import { safeAccents } from "../ui/safe-accents";
 import { helpCommands } from "../help/Help";
 import { useEffect, useState } from "react";
@@ -50,6 +51,9 @@ export function Commands({
   });
   const question = commandQuestion(text);
   const commands = [...helpCommands(sections, me, go, text), ...[
+    ...(sections.includes("settings") && me.permissions.includes("site.read")
+      ? [{ id: "shop-settings", label: p12.settingsTabs.site, action: () => go("/settings?tab=site") }]
+      : []),
     ...(["catalog.write", "finance.write", "procurement.write", "tables.write"].some((p) => me.permissions.includes(p)) ? [{ id: "import-data", label: x14.title, action: () => go("/settings?tab=import") }] : []),
     ...(sections.includes("editor")
       ? [

@@ -404,6 +404,7 @@ export function SectionHelp({
   const suppress = useRef(new Set<string>());
   const guide = guides.find((g) => g.id === section);
   const target = context ? helpTopic(section, address, context.me) : null;
+  const siteGuide = target?.section === "site-api" ? guides.find((g) => g.id === target.section) : undefined;
   const articleHref = helpAddress(target?.section ?? section, target?.tab);
   const steps =
     tour === "shell"
@@ -419,7 +420,7 @@ export function SectionHelp({
     const requestedTour = url.searchParams.get("help_tour");
     if (
       requestedTour &&
-      (requestedTour === "shell" || requestedTour === section)
+      (requestedTour === "shell" || requestedTour === section || requestedTour === siteGuide?.id)
     ) {
       const timer = setTimeout(() => {
         setTour(requestedTour);
@@ -443,7 +444,7 @@ export function SectionHelp({
       }
     }, 600);
     return () => clearTimeout(timer);
-  }, [context, guide, section, address, progress, router, tour]);
+  }, [context, guide, section, address, progress, router, siteGuide, tour]);
   useEffect(() => {
     const scheduled = timers.current;
     return () => {
@@ -498,7 +499,7 @@ export function SectionHelp({
     <>
       <div className="p23-help-trigger">
         <IconButton
-          label={`${t.sectionHelp}: ${guide.title}`}
+          label={`${t.sectionHelp}: ${(siteGuide ?? guide).title}`}
           onClick={() => {
             const screen = document.querySelector(".p23-route:not([hidden])");
             const selected = activeHelpTopic(

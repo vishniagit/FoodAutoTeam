@@ -89,6 +89,9 @@ export function helpTopic(section: string, address: string, me: Me) {
           : "list",
     };
   }
+  if (section === "settings" && requested === "site" && me.permissions.includes("site.read")) {
+    return { section: "site-api", tab: url.searchParams.get("sitePane") === "shop" ? "shop" : "site" };
+  }
   if (section === "settings" && !requested) return { section, tab: "profile" };
   if (section === "finance" && !requested) {
     try {

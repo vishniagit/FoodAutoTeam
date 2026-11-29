@@ -1,4 +1,4 @@
-"""Disposable offline acceptance fixture for the settings and Tilda block."""
+"""Disposable offline acceptance fixture for internet-store settings."""
 import os
 from pathlib import Path
 import socket

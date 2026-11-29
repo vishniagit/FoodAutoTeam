@@ -23,7 +23,7 @@ from .published_media import PublicMediaLimiter
 from .site_api import BROWSER_SCOPES, SCOPES, SiteError
 
 LOGGER = logging.getLogger(__name__)
-DEFAULT_ORIGINS = ('https://slimteam.ru', 'https://www.slimteam.ru', 'https://*.tilda.ws')
+DEFAULT_ORIGINS = ()
 DEFAULT_RATES = {'browser': 600, 'server': 120, 'feed': 30}
 PREFIXES = {'browser': 'stp_', 'server': 'sts_', 'feed': 'stf_'}
 KEY = re.compile(r'st[psf]_[0-9a-zA-Z]{40}')
@@ -31,9 +31,7 @@ FEED_SCOPES = {'nomenclature', 'prices', 'fulfillment'}
 ORIGIN_HOST = re.compile(r'[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?')
 
 
-def option_origin(value, *, wildcard=False):
-    if wildcard and value == DEFAULT_ORIGINS[-1]:
-        return value
+def option_origin(value):
     if not value or len(value) > 250 or any(c.isspace() for c in value):
         return ''
     try:
@@ -52,14 +50,7 @@ def option_origin(value, *, wildcard=False):
 
 def origin_allowed(value, allowed):
     origin = option_origin(value)
-    if not origin:
-        return False
-    if origin in allowed:
-        return True
-    part = urlsplit(origin)
-    return bool(DEFAULT_ORIGINS[-1] in allowed and part.scheme == 'https' and part.port is None and
-                part.hostname.endswith('.tilda.ws') and all(label and not label.startswith('-') and not label.endswith('-')
-                    for label in part.hostname.split('.')))
+    return bool(origin and origin in allowed)
 
 
 def hash_key(secret):
@@ -71,16 +62,16 @@ def new_key(kind):
         secrets.choice(string.ascii_letters + string.digits) for _ in range(40))
 
 
-def config(kind, scopes, origins, rate, allowed_ips=()):
+def config(kind, scopes, origins, rate, allowed_ips=(), *, saved_origins=()):
     if any(scope not in SCOPES for scope in scopes) or kind == 'browser' and set(scopes) - BROWSER_SCOPES:
-        raise SiteError(422, 'invalid_scope', 'Номенклатура и точные остатки недоступны ключу для сайта')
+        raise SiteError(422, 'invalid_scope', 'Номенклатура и точные остатки недоступны браузерному ключу')
     if kind == 'feed' and set(scopes) - FEED_SCOPES:
         raise SiteError(422, 'invalid_scope', 'Ключу фида доступны номенклатура, цены и остатки фулфилмента')
-    origins = DEFAULT_ORIGINS if origins is None and kind == 'browser' else origins or ()
+    origins = (saved_origins or DEFAULT_ORIGINS) if origins is None else origins
     if kind != 'browser' and origins:
-        raise SiteError(422, 'invalid_origin', 'Адреса сайтов задаются только для браузерного ключа')
-    if any(not option_origin(origin, wildcard=True) for origin in origins):
-        raise SiteError(422, 'invalid_origin', 'Введите адрес сайта со схемой, без пути, например https://slimteam.ru')
+        raise SiteError(422, 'invalid_origin', 'Адреса витрин задаются только для браузерного ключа')
+    if any(origin not in saved_origins and not option_origin(origin) for origin in origins):
+        raise SiteError(422, 'invalid_origin', 'Введите адрес витрины со схемой, без пути, например https://shop.example.ru')
     if kind == 'browser' and allowed_ips:
         raise SiteError(422, 'invalid_ip', 'Ограничение по IP доступно для серверных ключей и фидов')
     try:
@@ -222,7 +213,7 @@ class Usage:
                             field: getattr(usage, field) + getattr(stmt.excluded, field)
                             for field in ('requests', 'errors', 'rejected')}))
         except Exception:
-            LOGGER.warning('Не удалось записать статистику сайта')
+            LOGGER.warning('Не удалось записать статистику API интернет-магазина')
             with self.lock:
                 for client_id, (_, last, days) in due.items():
                     _, latest, current = self.pending.setdefault(client_id, (at, last, defaultdict(lambda: [0, 0, 0])))

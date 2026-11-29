@@ -4,13 +4,18 @@ caller=$PWD
 cd "$(dirname "$0")/../../.."
 repo=$PWD
 mode=${1:-check}
-case "$mode" in shots|check|sweep) ;; *) echo "Использование: $0 shots [фильтр id] | check | sweep" >&2; exit 2 ;; esac
+case "$mode" in shots|check|sweep) ;; *) echo "Использование: $0 shots [фильтр id] | check | sweep [адреса через запятую]" >&2; exit 2 ;; esac
 profile=${DOC_PROFILE:-docs}
 case "$profile" in
   docs) api_port=13297; preview_port=13296; work_prefix=codex-DOCS-browser ;;
   shop) api_port=13299; preview_port=13298; work_prefix=codex-SHOP2-browser ;;
   *) echo 'Неизвестный профиль учебного стенда.' >&2; exit 2 ;;
 esac
+work_prefix=${DOC_WORK_PREFIX:-$work_prefix}
+if [[ ! "$work_prefix" =~ ^codex-[A-Z0-9]+-browser$ ]]; then
+  echo 'Недопустимый префикс учебного стенда.' >&2
+  exit 2
+fi
 work=$(mktemp -d "/tmp/$work_prefix-XXXXXXXX")
 port_filter="( sport = :$preview_port or sport = :$api_port )"
 api_pid= preview_pid= browser_pid= pg_pid=
@@ -24,7 +29,7 @@ cleanup() {
     fi
   done
   if [[ "$status" != 0 ]]; then tail -n 22 "$work/api.log" "$work/preview.log" "$work/postgres.log" 2>/dev/null || true; fi
-  python3 -c 'from pathlib import Path; import shutil, sys; path = Path(sys.argv[1]); assert path.parent == Path("/tmp") and path.name.startswith(("codex-DOCS-browser-", "codex-SHOP2-browser-")) and not path.is_symlink(); shutil.rmtree(path)' "$work"
+  python3 -c 'from pathlib import Path; import shutil, sys; path = Path(sys.argv[1]); assert path.parent == Path("/tmp") and path.name.startswith(sys.argv[2] + "-") and not path.is_symlink(); shutil.rmtree(path)' "$work" "$work_prefix"
   ss -ltn "$port_filter"
   exit "$status"
 }
@@ -40,7 +45,7 @@ export PATH="$repo/.tools/node/bin:$repo/.tools/pnpm/node_modules/.bin:$PATH"
 export TMPDIR="$work" XDG_CACHE_HOME="$work/cache" XDG_CONFIG_HOME="$work/config"
 export PYTHONDONTWRITEBYTECODE=1 NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 export P2_API_ORIGIN="http://127.0.0.1:$api_port" P4_API_ORIGIN="http://127.0.0.1:$api_port" P4_CACHE_DIR="$work/vite" P2_DIST_DIR="${DOC_BUILD_DIR:-$work/dist}"
-export DOC_PROFILE="$profile" DOC_MODE="$mode" DOC_FILTER="${2:-}" DOC_ORIGIN="http://127.0.0.1:$preview_port"
+export DOC_PROFILE="$profile" DOC_WORK_PREFIX="$work_prefix" DOC_MODE="$mode" DOC_FILTER="${2:-}" DOC_ORIGIN="http://127.0.0.1:$preview_port"
 export DOC_SHOTS="${DOC_SHOTS:-$repo/apps/platform/public/help}"
 if [[ "$DOC_SHOTS" != /* ]]; then DOC_SHOTS="$caller/$DOC_SHOTS"; fi
 browser_libs="$repo/.tools/browser-libs/root"
@@ -83,7 +88,7 @@ for attempt in {1..30}; do
 done
 
 setsid setpriv --pdeathsig TERM env -i PATH=/usr/bin:/bin LANG=C.UTF-8 TMPDIR="$work" \
-  PYTHONDONTWRITEBYTECODE=1 DOC_PROFILE="$profile" DOC_SCHEMA_CHECK="${DOC_SCHEMA_CHECK:-0}" "$repo/.venv/bin/python" apps/platform/e2e/doc-fixture.py >"$work/api.log" 2>&1 &
+  PYTHONDONTWRITEBYTECODE=1 DOC_PROFILE="$profile" DOC_WORK_PREFIX="$work_prefix" DOC_SCHEMA_CHECK="${DOC_SCHEMA_CHECK:-0}" "$repo/.venv/bin/python" apps/platform/e2e/doc-fixture.py >"$work/api.log" 2>&1 &
 api_pid=$!
 (cd apps/platform && exec setsid setpriv --pdeathsig TERM node node_modules/vite/bin/vite.js preview \
   --configLoader runner --host 127.0.0.1 --port "$preview_port" --strictPort) >"$work/preview.log" 2>&1 &
@@ -94,6 +99,10 @@ for attempt in {1..90}; do
   sleep 1
 done
 free -g
+while (( $(free -g | awk '/^Mem:/ { print $7 }') < 6 )); do
+  echo 'Ожидание 6 ГБ доступной памяти перед запуском браузера.'
+  sleep 15
+done
 if [[ "$mode" == sweep ]]; then
   export BASE="$DOC_ORIGIN" WIDTHS=1440,390 THEMES=light,dark SWEEP_ENTRY_ROUTE=/help ROLES=head
   export ROUTES
@@ -103,8 +112,13 @@ if [[ "$mode" == sweep ]]; then
   if [[ "$profile" == shop ]]; then
     export ROLES=head,manager MANAGER_LOGIN=doc-manager MANAGER_PASSWORD=doc-local-fixture-only
     export MAX_TABS=0 MATRIX=1
-    export ROUTES='/settings?tab=site,/settings?tab=site&sitePane=shop,/help?section=settings'
+    ROUTES='/settings?tab=site'
+    for pane in access shop products categories facts reviews brand; do
+      ROUTES+=",/settings?tab=site&sitePane=$pane"
+    done
+    ROUTES+=',/help?section=settings'
   fi
+  ROUTES=${2:-$ROUTES}
   setsid setpriv --pdeathsig TERM bash tools/ui-check/sweep.sh &
 else
   args=()

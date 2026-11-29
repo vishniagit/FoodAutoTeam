@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useAddressTab } from "../../experience/Navigation";
+import { p12 } from "../../i18n/p12";
 import { result, type Me } from "../../shell/model";
 import { Tabs } from "../../ui/ContentTabs";
 import { DateValue, Failure, Table } from "../../ui/Operations";
@@ -21,8 +22,8 @@ import "./site.css";
 
 const panes = {
   access: "Подключение",
-  shop: "Интернет-магазин",
-  products: "Товары на сайте",
+  shop: "Остатки и выгрузка",
+  products: "Карточки товаров",
   categories: "Категории",
   facts: "Характеристики",
   reviews: "Отзывы",
@@ -45,13 +46,13 @@ export default function SiteSettings({ me }: { me: Me }) {
     <div className="stack dashboard-gap site-settings">
       {query.isPending && (
         <p role="status" aria-busy="true">
-          Загружаем настройки сайта…
+          Загружаем настройки интернет-магазина…
         </p>
       )}
       {query.error && <Failure error={query.error} />}
       {options && (
         <Tabs
-          label="Настройки сайта и API"
+          label={p12.settingsTabs.site}
           value={active}
           onChange={(value) => setActive(value as Pane)}
           items={Object.entries(panes).map(([value, label]) => ({
@@ -112,7 +113,7 @@ function Categories({
   const [editor, setEditor] = useState<SiteCategory | "new" | null>(null);
   return (
     <Card
-      title="Категории сайта"
+      title="Категории магазина"
       aside={
         writable && (
           <Button onClick={() => setEditor("new")}>Добавить категорию</Button>
@@ -120,7 +121,7 @@ function Categories({
       }
     >
       <Table
-        label="Категории сайта"
+        label="Категории магазина"
         headings={[
           "Название",
           "Адрес",
@@ -267,7 +268,7 @@ function Profile({
   return (
     <Card
       title={
-        kind === "brand" ? "Бренд на площадках" : "Характеристики для сайта"
+        kind === "brand" ? "Бренд для магазина" : "Характеристики для магазина"
       }
     >
       <form
@@ -309,7 +310,7 @@ function Profile({
         ) : (
           <div className="site-pair">
             <div className="stack">
-              <h3>На сайте</h3>
+              <h3>В магазине</h3>
               {draft.facts.length ? (
                 draft.facts.map((name) => (
                   <div className="site-actions" key={name}>
@@ -401,7 +402,7 @@ function Reviews({ writable }: { writable: boolean }) {
       client.invalidateQueries({ queryKey: [...keys, "reviews"] }),
   });
   return (
-    <Card title="Отзывы на сайте">
+    <Card title="Отзывы для магазина">
       {(query.error || save.error) && (
         <Failure error={query.error || save.error} />
       )}
@@ -428,7 +429,7 @@ function Reviews({ writable }: { writable: boolean }) {
                   busy={save.isPending && row.id === save.variables?.id}
                   onClick={() => save.mutate(row)}
                 >
-                  {row.hidden ? "Вернуть на сайт" : "Скрыть с сайта"}
+                  {row.hidden ? "Вернуть в магазин" : "Скрыть из магазина"}
                 </Button>
               )}
             </article>

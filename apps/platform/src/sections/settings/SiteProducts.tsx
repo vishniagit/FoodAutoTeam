@@ -94,7 +94,7 @@ export function SiteProducts({
   }));
   return (
     <Card
-      title="Товары на сайте"
+      title="Карточки товаров"
       aside={
         writable && (
           <Button
@@ -128,17 +128,17 @@ export function SiteProducts({
           ]}
         />
         <Select
-          label="Видимость на сайте"
+          label="Видимость в магазине"
           value={visibility}
           onChange={setVisibility}
           options={[
             { value: "all", label: "Все товары" },
-            { value: "visible", label: "На сайте" },
+            { value: "visible", label: "В магазине" },
             { value: "hidden", label: "Скрыты" },
           ]}
         />
         <Select
-          label="Категория сайта"
+          label="Категория магазина"
           value={category}
           onChange={setCategory}
           options={[
@@ -198,13 +198,13 @@ export function SiteProducts({
       )}
       {!!filtered.length && (
         <Table
-          label="Товары на сайте"
+          label="Карточки товаров"
           headings={[
             ...(writable ? ["Выбор"] : []),
             "Товар",
             "Статус",
-            "Категории сайта",
-            "Показывать на сайте",
+            "Категории магазина",
+            "Показывать в магазине",
             "Порядок",
             "Площадки",
           ]}
@@ -280,7 +280,7 @@ export function SiteProducts({
           open
           onOpenChange={(v) => !v && setPublishAll(false)}
           title="Опубликовать активные товары"
-          description={`На сайт уйдут ${eligible.length} товаров, связанных с карточками площадок.`}
+          description={`В магазине появятся ${eligible.length} товаров, связанных с карточками площадок.`}
         >
           <div className="stack">
             <ul className="site-list">
@@ -357,7 +357,7 @@ function ProductEditor({
     <Dialog
       open
       onOpenChange={(v) => !v && close()}
-      title={query.data?.row.name ?? "Товар на сайте"}
+      title={query.data?.row.name ?? "Карточка товара"}
       description="Настройки карточки и предпросмотр опубликованных полей."
     >
       {query.error && <Failure error={query.error} />}
@@ -411,7 +411,7 @@ function ProductForm({
     onSuccess: async (value) => {
       client.setQueryData([...keys, "product", row.id], value);
       await client.invalidateQueries({ queryKey: keys });
-      toast.success("Карточка сайта сохранена");
+      toast.success("Карточка для магазина сохранена");
     },
   });
   const edit = (change: Partial<SiteProductInput>) =>
@@ -433,18 +433,18 @@ function ProductForm({
         }}
       >
         {row.status === "archived" && (
-          <p className="muted">Архивный товар скрыт с сайта.</p>
+          <p className="muted">Архивный товар скрыт в магазине.</p>
         )}
         <label className="site-check">
           <Checkbox
-            label="Показывать на сайте"
+            label="Показывать в магазине"
             checked={!!draft.published}
             disabled={
               !writable || (row.status === "archived" && !draft.published)
             }
             onChange={(published) => edit({ published })}
           />
-          Показывать на сайте
+          Показывать в магазине
         </label>
         <Input
           label="Адрес товара"
@@ -455,7 +455,7 @@ function ProductForm({
           onChange={(e) => edit({ slug: e.target.value.trim() || null })}
         />
         <Input
-          label="Название для сайта"
+          label="Название для магазина"
           placeholder={row.name}
           maxLength={300}
           readOnly={!writable}
@@ -470,7 +470,7 @@ function ProductForm({
           onChange={(e) => edit({ subtitle: e.target.value || null })}
         />
         <Textarea
-          label="Описание для сайта"
+          label="Описание для магазина"
           placeholder="Возьмём описание из Wildberries, затем из Ozon"
           rows={4}
           maxLength={12000}
@@ -482,7 +482,7 @@ function ProductForm({
           Источник сохранённого описания · {detail.description_source}
         </small>
         <Input
-          label="Порядок на сайте"
+          label="Порядок в магазине"
           type="number"
           min={-10000}
           max={10000}
@@ -491,7 +491,7 @@ function ProductForm({
           onChange={(e) => edit({ sort: e.target.valueAsNumber || 0 })}
         />
         <fieldset className="site-fieldset">
-          <legend>Категории сайта</legend>
+          <legend>Категории магазина</legend>
           {categories.map((category) => (
             <label className="site-check" key={category.id}>
               <Checkbox
@@ -546,7 +546,7 @@ function ProductForm({
           })}
         </fieldset>
         <fieldset className="site-fieldset">
-          <legend>Фото на сайте</legend>
+          <legend>Фото для магазина</legend>
           {!photos.length && (
             <span className="muted">Автоматически из главной карточки.</span>
           )}

@@ -24,6 +24,7 @@ export const p12 = {
     lots: "Лоты",
   },
   settingsTabs: {
+    site: "Интернет-магазин и API",
     synchronizations: "Синхронизации",
     profile: "Профиль",
     users: "Пользователи и роли",

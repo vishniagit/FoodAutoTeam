@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 
 origin = "http://127.0.0.1:13299"
 work = Path(os.environ["TMPDIR"])
-if work.parent != Path("/tmp") or not work.name.startswith("codex-SHOP2-browser-"):
+if work.parent != Path("/tmp") or not work.name.startswith(os.environ["DOC_WORK_PREFIX"] + "-"):
     raise SystemExit("Запустите DOC_PROFILE=shop apps/platform/e2e/doc-run.sh check")
 keys = json.loads((work / "shop-keys.json").read_text())
 
