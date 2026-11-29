@@ -6,13 +6,13 @@ An old scope is never a fallback for a new one, including payroll revocation.
 """
 from ..security import effective_roles
 from copy import deepcopy
-from datetime import timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from hashlib import sha256
 import json
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session, defer
@@ -36,6 +36,21 @@ LEASE = timedelta(minutes=5)
 PERMISSIONS = {'insights': 'reports.read', 'pnl_month': 'finance.read', 'myday': 'tasks.read', 'product_economics': 'finance.read',
                'insight_analyses': 'reports.read',
                'expense_structure': 'finance.read', 'sales_focus': 'sales.read', 'sales_signals': 'sales.read', 'sales_prices': 'sales.read'}
+BACKGROUND = frozenset({'sales_focus', 'sales_signals', 'sales_prices', 'insights', 'insight_analyses'})
+PREPARING_RESPONSE = {202: {
+    'description': 'Снимок готовится. Повторите запрос через Retry-After секунд.',
+    'headers': {'Retry-After': {'schema': {'type': 'integer'}}},
+}}
+MOSCOW = ZoneInfo('Europe/Moscow')
+
+
+class SnapshotPreparing(HTTPException):
+    def __init__(self):
+        super().__init__(202, 'Готовим данные…', headers={'Retry-After': '2'})
+
+
+async def preparing_response(_request, error):
+    return Response(status_code=error.status_code, headers=error.headers)
 
 
 def digest(value):
@@ -46,14 +61,14 @@ def aware(value):
     return value.replace(tzinfo=timezone.utc) if value and value.tzinfo is None else value
 
 
-def access_key(db, user, kind=None):
+def access_key(db, user, kind=None, *, at=None):
     context = context_for_actor(user)
     scope = [(d.mode, sorted(d.values), d.allow_unknown) for d in (context.brands, context.categories)]
     personal = kind in (None, 'myday')
     return digest([user['tenant_id'], user['id'] if personal else None,
                    sorted(user['roles']), sorted(permissions(user)), scope, context.blocked,
                    context.policy_hash if personal else None, can_payroll(db, user),
-                   str(now().astimezone(ZoneInfo('Europe/Moscow')).date())])
+                   str((at or now()).astimezone(MOSCOW).date())])
 
 
 def authorize(user, kind, params):
@@ -107,8 +122,8 @@ def due(row, at, mark):
     return interval is not None and age >= interval
 
 
-def identity(db, user, kind, params):
-    acl = access_key(db, user, kind)
+def identity(db, user, kind, params, *, at=None):
+    acl = access_key(db, user, kind, at=at)
     # My day now uses operational sales (the P1 basis), not accrual revenue.
     # Never serve a previously cached financial value under the sales label.
     if kind in ('myday', 'insights'):
@@ -122,7 +137,7 @@ def enqueue(engine, user, kind, params, *, at=None):
     at = at or now()
     with Session(engine) as db:
         authorize(user, kind, params)
-        pk, acl = identity(db, user, kind, params)
+        pk, acl = identity(db, user, kind, params, at=at)
         from sqlalchemy.dialects.postgresql import insert as pg_insert
         from sqlalchemy.dialects.sqlite import insert as sqlite_insert
         insert = pg_insert if db.bind.dialect.name == 'postgresql' else sqlite_insert
@@ -142,22 +157,28 @@ def read(db, user, kind, params, compute):
     # A request projection already releases every SELECT independently.
     if cacheable(db) and not db.in_nested_transaction():
         db.rollback()
+    at = now()
+    in_background = kind in BACKGROUND
     with Session(engine) as lookup:
-        pk, _ = identity(lookup, user, kind, params)
+        pk, _ = identity(lookup, user, kind, params, at=at)
         row = lookup.get(Snapshot, pk)
-        at = now()
         stale = due(row, at, watermark(lookup, user['tenant_id'], kind))
         payload = row.payload if row is not None else None
         computed_at = aware(row.computed_at) if row is not None else None
         running = bool(row and row.lease_token and row.lease_until and aware(row.lease_until) > at)
+        if in_background and payload is None:
+            # Look up the same filters and current ACL under yesterday's key.
+            # A different period, tenant or permission set cannot supply a fallback.
+            previous, _ = identity(lookup, user, kind, params, at=at-timedelta(days=1))
+            row = lookup.get(Snapshot, previous)
+            if row is not None and row.payload is not None:
+                payload, computed_at = row.payload, aware(row.computed_at)
     if stale:
         enqueue(engine, user, kind, params, at=at)
     if payload is not None:
-        # A queued request (or failed worker) is not an active calculation.
-        return {**deepcopy(payload), 'computed_at': computed_at, 'refreshing': running}
-    if kind in ('sales_focus', 'sales_signals', 'sales_prices', 'insights', 'insight_analyses'):
-        raise HTTPException(503, 'Данные готовятся; повторите запрос через несколько секунд',
-                            headers={'Retry-After': '2'})
+        return {**deepcopy(payload), 'computed_at': computed_at, 'refreshing': running or (in_background and stale)}
+    if in_background:
+        raise SnapshotPreparing()
     # Previously every cold read recalculated without persisting its result and
     # advertised refreshing forever when no worker served the key. Warm once
     # using the same lease/ACL/publication path as the worker.
@@ -289,7 +310,9 @@ def refresh(engine, pk, *, at=None):
 def tick(engine, *, at=None, months=None):
     """Only local reads; safe to run separately from marketplace worker stages."""
     at = at or now()
-    today = at.astimezone(ZoneInfo('Europe/Moscow')).date()
+    today = at.astimezone(MOSCOW).date()
+    day_start = datetime.combine(today, time.min, MOSCOW)
+    previous_day_start = day_start-timedelta(days=1)
     previous = today.replace(day=1)-timedelta(days=1)
     third = previous.replace(day=1)-timedelta(days=1)
     default_months = sorted(set([str(today)[:7], str(previous)[:7], str(third)[:7], *(months or [])]))
@@ -310,11 +333,17 @@ def tick(engine, *, at=None, months=None):
                 desired = [('myday', {'role': role}) for role in user['roles']
                            if role in {'head', 'admin', 'marketplace_manager', 'designer'}]
                 if 'sales.read' in permissions(user):
+                    from ..marketplace_work_models import MarketplaceAccount
+                    from .workspace_signals import weekly_end
                     # Match the HTTP rolling period when materialized data lags.
                     end = core.period('7d', db=db, user=user).until
+                    providers = db.scalars(select(MarketplaceAccount.provider).where(
+                        MarketplaceAccount.tenant_id == tenant).distinct()).all()
+                    settled = weekly_end(db, tenant, today, providers)
+                    windows = sorted({(end, 7), (end, 30), (settled, 7)})
                     desired += [('sales_focus', {})]
                     desired += [(kind, {'since': str(end-timedelta(days=days-1)), 'until': str(end), 'provider': 'all'})
-                                for kind in ('sales_signals', 'sales_prices') for days in (7, 30)]
+                                for end, days in windows for kind in ('sales_signals', 'sales_prices')]
                 if 'finance.read' in permissions(user):
                     desired += [(kind, {'month': month}) for kind in ('pnl_month', 'product_economics', 'expense_structure') for month in default_months]
                 if 'reports.read' in permissions(user):
@@ -332,7 +361,7 @@ def tick(engine, *, at=None, months=None):
                         pass
             for kind, params in desired:
                 with Session(engine) as db:
-                    pk, _ = identity(db, user, kind, params)
+                    pk, _ = identity(db, user, kind, params, at=at)
                     if pk in seen:
                         continue
                     seen.add(pk)
@@ -348,12 +377,15 @@ def tick(engine, *, at=None, months=None):
         # The table also stores rows owned by other services (e.g. AI block contexts,
         # kind 'ai_block_context'). They are not snapshots: never refresh or discard them here.
         rows = list(db.scalars(select(Snapshot).where(Snapshot.kind.in_(tuple(PERMISSIONS))).options(defer(Snapshot.payload))))
-        versions = {(r.tenant_id, r.kind): watermark(db, r.tenant_id, r.kind) for r in rows if (r.tenant_id, r.kind) not in versions} | versions
+        for tenant_kind in {(r.tenant_id, r.kind) for r in rows} - versions.keys():
+            versions[tenant_kind] = watermark(db, *tenant_kind)
         pending = [(r.tenant_id, r.kind, r.key) for r in rows if
                    (r.lease_until is None or aware(r.lease_until) <= at) and
+                   not (r.kind in BACKGROUND and r.computed_at is not None
+                        and previous_day_start <= aware(r.computed_at) < day_start) and
                    (r.computed_at is None or at-aware(r.computed_at) >= MIN_REFRESH) and
                    (r.requested_at is not None or due(r, at, versions[r.tenant_id, r.kind]))]
-    for pk in pending:
+    for pk in sorted(pending, key=lambda pk: (pk not in seen, pk[1] not in BACKGROUND)):
         try:
             refreshed += bool(refresh(engine, pk, at=at))
         except HTTPException as error:

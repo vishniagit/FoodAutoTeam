@@ -46,6 +46,9 @@ import {
   providerName,
   seriesFor,
   breakdownSeries,
+  lastClosedSalesDay,
+  signalPeriod,
+  signalPeriodMaxDays,
   type Filters,
 } from "./model";
 import { useOverview, useTrends } from "./queries";
@@ -101,8 +104,11 @@ export default function Sales({
   const calculations = useCalculationSettings(tab === "trends");
   const trendDays = calculationValues(calculations.data, storedFilters.provider)["trends.analytics_days"];
   const [periodTouched, setPeriodTouched] = useState(() => new URLSearchParams(location.search).has("period"));
-  const filters = tab === "trends" && !periodTouched && !display.period && storedFilters.period === "30d" && typeof trendDays === "number"
-    ? { ...storedFilters, period: `${trendDays}d` } : storedFilters;
+  const lastClosedDay = tab === "signals" ? lastClosedSalesDay() : undefined;
+  const period = lastClosedDay ? signalPeriod(storedFilters.period, lastClosedDay)
+    : tab === "trends" && !periodTouched && !display.period && storedFilters.period === "30d" && typeof trendDays === "number"
+      ? `${trendDays}d` : storedFilters.period;
+  const filters = period === storedFilters.period ? storedFilters : { ...storedFilters, period };
   const change = (patch: Partial<Filters>) => {
     if (patch.period) setPeriodTouched(true);
     const next = { ...filters, ...patch };
@@ -138,6 +144,8 @@ export default function Sales({
             mode="period"
             label={t.period}
             value={filters.period}
+            max={lastClosedDay}
+            maxDays={lastClosedDay ? signalPeriodMaxDays : undefined}
             onChange={(period) => change({ period })}
           />}
           <Select

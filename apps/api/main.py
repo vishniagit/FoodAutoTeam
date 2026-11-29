@@ -141,6 +141,7 @@ from .services.request_limits_http import enforce_peer_limit
 from .services.request_metrics import RequestMetrics
 from .services.http_observability import configure_http_logging, observe_http
 from .services.request_body_limit import RequestBodyLimitMiddleware, body_limit_from_env
+from .services.platform_snapshots import SnapshotPreparing, preparing_response
 from .domains.role_dashboard import router as role_dashboard_router
 from .domains.paged_lists import router as paged_lists_router
 from .domains.process_maps import router as process_maps_router
@@ -217,6 +218,7 @@ from .domains.workspace_v2 import router as workspace_v2_router
 
 app = FastAPI(title='Slim Team API', version='0.62.0', lifespan=lifespan,
               docs_url=None, redoc_url=None, openapi_url=None)
+app.add_exception_handler(SnapshotPreparing, preparing_response)
 @app.middleware('http')
 async def transport_security_headers(request, call_next):
     response = await call_next(request)

@@ -2,7 +2,9 @@
 import asyncio
 import hashlib
 import json
+import logging
 import os
+import traceback
 from collections import defaultdict
 from datetime import date, timedelta, timezone
 from decimal import Decimal
@@ -46,6 +48,14 @@ EXPENSES = {'cost': 'Себестоимость периода', 'commission': '
     'storage': 'Хранение', 'ads': 'Реклама', 'other': 'Прочие расходы товара',
     'overhead': 'Общие расходы', 'tax': 'Налоги'}
 ACTIVE = ('queued', 'running', 'retry')
+LOGGER = logging.getLogger(__name__)
+
+
+def log_worker_failure(error):
+    # Exception messages and chained values can contain response bodies or credentials.
+    frame = traceback.extract_tb(error.__traceback__)[-1]
+    LOGGER.warning('Marketplace worker failed: %s at %s:%s', type(error).__name__,
+                   os.path.basename(frame.filename), frame.lineno)
 
 
 def digest(payload):
@@ -805,6 +815,8 @@ async def process_one(engine, lease):
             db.commit()
         return True
     except Exception as error:
+        if not isinstance(error, (RateLimitError, CapabilityError)):
+            log_worker_failure(error)
         with Session(engine) as db:
             job = db.scalar(select(Job).where(Job.id == lease['id'], Job.tenant_id == lease['tenant'], Job.lease_token == lease['token']).with_for_update())
             if not job: return False
@@ -877,6 +889,14 @@ async def process_one(engine, lease):
 
 
 def tick(engine):
+    try:
+        return _tick(engine)
+    except Exception as error:
+        log_worker_failure(error)
+        raise
+
+
+def _tick(engine):
     lease = claim_job(engine)
     if not lease: return {'processed': 0}
     succeeded = asyncio.run(process_one(engine, lease))

@@ -124,3 +124,56 @@ def test_health_says_whether_corporate_login_is_configured(client,monkeypatch):
     assert client.get('/health').json()['oidc'] is False
     for key in ('OIDC_ISSUER','OIDC_CLIENT_ID','OIDC_REDIRECT_URI','OIDC_AUDIENCE'):monkeypatch.setenv(key,'https://idp.example')
     assert client.get('/health').json()['oidc'] is True
+
+
+@pytest.mark.parametrize('mounted,path', [
+    (False, '/health'), (True, '/api/health'), (True, '/public/v1/products'),
+])
+def test_disconnected_upload_does_not_raise_or_report_5xx(mounted, path, tmp_path, monkeypatch):
+    import asyncio
+    from apps.api import main
+    from apps.api.platform_main import create_app
+
+    seen = []
+    monkeypatch.setattr(main, 'observe_http', lambda _request, status, _elapsed: seen.append(status))
+    application = create_app(dist=tmp_path) if mounted else app
+    sent = []
+
+    async def receive():
+        return {'type': 'http.disconnect'}
+
+    async def send(message):
+        sent.append(message)
+
+    asyncio.run(application({
+        'type': 'http', 'method': 'GET', 'path': path, 'root_path': '', 'query_string': b'',
+        'headers': [], 'scheme': 'http', 'http_version': '1.1', 'client': ('127.0.0.1', 12345),
+        'server': ('localhost', 80),
+    }, receive, send))
+
+    assert sent[0]['status'] == 499
+    assert seen == ([] if path.startswith('/public/') else [499])
+
+
+def test_chat_availability_matches_team_route_for_unlinked_and_inactive_employee(client):
+    from sqlalchemy import select
+    from sqlalchemy.orm import Session
+    from apps.api.workspace_models import Employee
+
+    login(client)
+    identity = client.get('/v3/me').json()
+    assert client.get('/v3/team/chats').status_code == 403
+    assert identity['can_read_chats'] is False
+
+    with Session(app.state.engine) as db:
+        person = Employee(tenant_id='demo', name='Test employee', subject=identity['id'], roles=['head'])
+        db.add(person)
+        db.commit()
+    assert client.get('/v3/me').json()['can_read_chats'] is True
+    assert client.get('/v3/team/chats').status_code == 200
+
+    with Session(app.state.engine) as db:
+        db.scalar(select(Employee).where(Employee.subject == identity['id'])).active = False
+        db.commit()
+    assert client.get('/v3/me').status_code == 403
+    assert client.get('/v3/team/chats').status_code == 403

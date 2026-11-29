@@ -270,7 +270,8 @@ def test_real_http_projection_load_and_pool_measurements(engine, monkeypatch, mo
             for index in (0, 6, 12):
                 recovered.append(request(index))
             assert all(row['status'] == 200 for row in recovered)
-        assert {row['status'] for row in results} <= {200, 503}
+        assert {row['status'] for row in results if not row['path'].startswith('/v3/insights')} <= {200, 503}
+        assert all(row['status'] == 202 for row in results if row['path'].startswith('/v3/insights'))
         home = sorted(row['elapsed_ms'] for row in results if row['path'] == '/v3/myday')
         assert all(row['status'] == 200 for row in results if row['path'] in ('/v3/products', '/v3/factory/queue'))
         report = {'fixture': 'PA1: 3 marketplaces, 70 days, 420 fact_sku_day rows, local product cards',

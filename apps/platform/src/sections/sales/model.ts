@@ -1,5 +1,6 @@
 import type { components } from "../../api/schema";
 import type { ChartSeries } from "../../ui/Chart";
+import { monthEnd } from "../../lib/format";
 import { sales as t } from "./copy";
 export type Measure = components["schemas"]["Measure"];
 export type Filters = components["schemas"]["SalesPrefs"];
@@ -72,7 +73,7 @@ export function breakdownSeries(
     metric,
   );
 }
-export function validRange(since: string, until: string) {
+export function validRange(since: string, until: string, maxDays = 366) {
   const a = Date.parse(since),
     b = Date.parse(until);
   return (
@@ -83,10 +84,27 @@ export function validRange(since: string, until: string) {
     new Date(a).toISOString().slice(0, 10) === since &&
     new Date(b).toISOString().slice(0, 10) === until &&
     a <= b &&
-    b - a <= 365 * 86400000 &&
+    b - a < maxDays * 86_400_000 &&
     since >= "2000-01-01" &&
     until <= "2100-12-31"
   );
+}
+
+export const signalPeriodMaxDays = 31;
+const moscowCalendar = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Moscow", year: "numeric", month: "2-digit", day: "2-digit",
+});
+export function lastClosedSalesDay(at = new Date()) {
+  return moscowCalendar.format(new Date(at.getTime() - 86_400_000));
+}
+export function signalPeriod(period: string, lastClosedDay: string) {
+  const days = /^\d{1,3}d$/.test(period) ? Number(period.slice(0, -1)) : 0;
+  if (days >= 1 && days <= signalPeriodMaxDays) return period;
+  const [since, until, extra] = /^\d{4}-(0[1-9]|1[0-2])$/.test(period)
+    ? [`${period}-01`, monthEnd(period)] : period.split(":");
+  if (extra === undefined && validRange(since, until, signalPeriodMaxDays) && until <= lastClosedDay)
+    return period;
+  return "7d";
 }
 export function hasValues(series: ChartSeries[]) {
   return series.some((s) => s.values.some((v) => v !== null));

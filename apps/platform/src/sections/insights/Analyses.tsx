@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BarChart3 } from "lucide-react";
 import type { components } from "../../api/schema";
 import { api } from "../../api/client";
+import { snapshotRefresh } from "../../api/resilience";
 import { result } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import { Card, Select } from "../../ui/primitives";
@@ -44,6 +45,7 @@ export function useAnalyses(
     until = "until" in params ? params.until : undefined,
     relative = "relative" in params ? params.relative : undefined;
   return useQuery({
+    ...snapshotRefresh,
     queryKey: [
       "platform",
       "analyses",

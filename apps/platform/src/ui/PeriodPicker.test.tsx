@@ -125,4 +125,18 @@ describe("Russian periods", () => {
     );
     expect(change).toHaveBeenCalledWith("7d");
   });
+  it("limits commercial signals to 31 completed days", () => {
+    const change = vi.fn();
+    render(<PeriodPicker mode="period" label="Период" value="2026-10" onChange={change}
+      maxDays={31} max="2026-11-28" />);
+    fireEvent.click(screen.getByRole("button", { name: /Период:/ }));
+    expect(screen.queryByRole("button", { name: "90 дней" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Ноябрь 2026" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: t.range }));
+    fireEvent.change(screen.getByRole("textbox", { name: t.since }), { target: { value: "01.10.2026" } });
+    fireEvent.change(screen.getByRole("textbox", { name: t.until }), { target: { value: "01.11.2026" } });
+    expect(change).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole("textbox", { name: t.until }), { target: { value: "31.10.2026" } });
+    expect(change).toHaveBeenCalledWith("2026-10-01:2026-10-31");
+  });
 });

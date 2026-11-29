@@ -1,5 +1,4 @@
 """Small screen projections over the existing platform core; no external I/O."""
-from ..security import effective_roles
 from sqlalchemy import func, select
 from ..ai_job_models import AIJob
 from ..marketplace_work_models import MarketplaceAccount, MarketplaceStream
@@ -21,6 +20,7 @@ SECTION_PERMISSIONS = {
 def me(db, user):
     from ..domains.platform_v3.schemas import readable_prefs
     from . import display_settings
+    from .calculation_center import has_whole_workspace
     grants = permissions(user)
     from .role_policies import stored
     role_rows = stored(db, user['tenant_id']) if not user.get('demo') else {}
@@ -28,6 +28,8 @@ def me(db, user):
     row = db.get(PlatformUserPrefs, (user['tenant_id'], user['id']))
     return {'id': user['id'], 'tenant_id': user['tenant_id'], 'name': employee.name if employee else None,
             'roles': user['roles'], 'effective_roles': sorted(effective_roles(user)), 'permissions': sorted(grants),
+            'can_read_chats': bool(employee and employee.active and {'team.read', 'tasks.read'} <= grants
+                                   and has_whole_workspace(user)),
             'sections': [section for section, permission in SECTION_PERMISSIONS.items()
                          if permission in grants or (section == 'sales' and 'marketing.read' in grants)
                          or (section == 'new-products' and ('committee.read' in grants or 'supplier_research.read' in grants))],

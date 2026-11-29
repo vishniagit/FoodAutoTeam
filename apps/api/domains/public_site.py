@@ -11,6 +11,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.requests import ClientDisconnect
 
 from ..security import db_session
 from ..services import shop, shop_feeds, shop_profiles, site_api as service, site_credentials as auth
@@ -298,6 +299,8 @@ async def boundary(request, call_next):
             response = errors_response(request, service.SiteError(response.status_code, code, message))
     except service.SiteError as error:
         response = errors_response(request, error)
+    except ClientDisconnect:
+        response = Response(status_code=499)
     except SQLAlchemyError:
         LOGGER.warning('Хранилище API интернет-магазина недоступно')
         response = errors_response(request, service.SiteError(503, 'unavailable', 'API интернет-магазина временно недоступен'))

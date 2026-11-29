@@ -1,7 +1,7 @@
 """Bound request bytes before JSON/file parsing, including chunked bodies."""
 import re
 from typing import Mapping
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.types import ASGIApp,Scope,Receive,Send,Message
 from . import onec_attempts
@@ -39,7 +39,11 @@ class RequestBodyLimitMiddleware:
         data=bytearray()
         while True:
             message=await receive()
-            if message['type']=='http.disconnect':return
+            if message['type']=='http.disconnect':
+                # Complete the middleware contract so the disconnect reaches HTTP
+                # metrics as 499. The ASGI server drops the response on the closed socket.
+                await Response(status_code=499)(scope,receive,send)
+                return
             if message['type']!='http.request':continue
             chunk=message.get('body',b'')
             if len(data)+len(chunk)>limit:

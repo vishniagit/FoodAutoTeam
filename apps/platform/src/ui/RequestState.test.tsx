@@ -2,7 +2,7 @@ import { CancelledError, QueryClient, QueryClientProvider, useQuery } from "@tan
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ApiError, NetworkError, RequestTimeoutError, result } from "../api/result";
-import { queryDefaults, resilientFetch } from "../api/resilience";
+import { queryDefaults, resilientFetch, snapshotRefresh } from "../api/resilience";
 import { shell as copy } from "../i18n/shell";
 import { canRetry, failure, QueryState } from "./RequestState";
 
@@ -70,4 +70,35 @@ it("keeps the previous published snapshot time visible during refresh", () => {
     data: { refreshing: true, computed_at }, refetch: vi.fn() }} />);
   expect(screen.getByRole("status").textContent).toContain(copy.preparingData);
   expect(container.querySelector("time")?.dateTime).toBe(computed_at);
+});
+
+it.each([true, false])("polls a queued snapshot until publication or unmount (%s)", async (publish) => {
+  vi.useFakeTimers();
+  const fetch = vi.fn().mockImplementation(() => new Response(null, {
+    status: 202, headers: { "Retry-After": "2" },
+  }));
+  vi.stubGlobal("fetch", fetch);
+  const client = new QueryClient({ defaultOptions: { queries: queryDefaults } });
+  function Snapshot() {
+    const query = useQuery({ ...snapshotRefresh, queryKey: ["snapshot"], queryFn: async ({ signal }) => {
+      const response = await resilientFetch("https://platform.invalid/api/v3/sales/prices", { signal });
+      return result(Promise.resolve({ response, data: { title: "Готово", refreshing: false } }));
+    } });
+    return <><QueryState query={query} />{query.data?.title}</>;
+  }
+  const { unmount } = render(<QueryClientProvider client={client}><Snapshot /></QueryClientProvider>);
+  await act(async () => vi.advanceTimersByTimeAsync(15_000));
+  expect(fetch).toHaveBeenCalledTimes(4);
+  expect(screen.getByRole("status").textContent).toBe(copy.preparingData);
+  expect(screen.queryByText(copy.failed)).toBeNull();
+  if (publish) {
+    fetch.mockImplementation(() => new Response(null, { status: 200 }));
+    await act(async () => vi.advanceTimersByTimeAsync(10_100));
+    expect(screen.getByText("Готово")).toBeTruthy();
+  }
+  const count = fetch.mock.calls.length;
+  unmount();
+  await act(async () => vi.advanceTimersByTimeAsync(20_000));
+  expect(fetch).toHaveBeenCalledTimes(count);
+  client.clear();
 });

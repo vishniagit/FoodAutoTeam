@@ -1,5 +1,6 @@
 export const t = {
   team: "Команда",
+  chatsUnavailable: "Чаты недоступны для вашей учётной записи",
   launch: "Запустить процесс",
   stopRun: "Остановить запуск",
   startOn: "Дата начала",

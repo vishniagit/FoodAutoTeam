@@ -17,20 +17,6 @@ from apps.api.security import actor
 from apps.api.marketplace_work_models import MarketplaceAccount as Account, MarketplaceJob as Job, MarketplaceFact as Fact
 
 
-def ready_get(client, path):
-    response = client.get(path)
-    if response.status_code == 503:
-        from apps.api.services import platform_snapshots
-        from apps.api.platform_snapshot_models import PlatformReadSnapshot
-        assert response.headers['Retry-After'] == '2'
-        with Session(app.state.engine) as db:
-            pending = [(r.tenant_id, r.kind, r.key) for r in db.scalars(select(PlatformReadSnapshot).where(PlatformReadSnapshot.payload.is_(None)))]
-        for key in pending:
-            assert platform_snapshots.refresh(app.state.engine, key)
-        response = client.get(path)
-    return response
-
-
 @pytest.fixture(autouse=True)
 def stored_reports(tmp_path, monkeypatch):
     monkeypatch.setenv('MARKETPLACE_TENANT_ID', 'pa1')
@@ -114,7 +100,7 @@ def test_missing_reports_and_invalid_periods(client):
     data = client.get('/v3/sales/marketplaces?period=2026-10').json()
     assert all(s['totals'] is None and s['reason'] and not s['complete'] for s in data['sources'])
     assert client.get('/v3/sales/marketplaces?period=90d').status_code == 422
-    assert ready_get(client, '/v3/sales/signals?period=90d').status_code == 422
+    assert client.get('/v3/sales/signals?period=90d').status_code == 422
     app.dependency_overrides[actor] = lambda: user(tenant='other')
     assert client.get('/v3/sales/marketplaces?period=2026-10').status_code == 403
 
@@ -203,7 +189,7 @@ def test_xlsx_formula_injection_missing_values_and_dates(client, sales_history, 
 
 
 def test_decision_lifecycle_reuses_core_cas_idempotence_and_audit(client, sales_history, engine):
-    data = ready_get(client, '/v3/sales/signals?period=2026-10&provider=wb').json()
+    data = client.get('/v3/sales/signals?period=2026-10&provider=wb').json()
     item = next(i for i in data['items'] if i['can_create'])
     body = dict(request_key=str(uuid4()), offer_id=item['offer_id'], kind='price', since=data['since'], until=data['until'],
         source_hash=item['source_hash'], note='Проверить цену по сигналу', due_on=str(business_today()))
@@ -229,7 +215,7 @@ def test_decision_lifecycle_reuses_core_cas_idempotence_and_audit(client, sales_
 
 
 def test_reject_signal_atomically_and_replay(client, sales_history):
-    data = ready_get(client, '/v3/sales/signals?period=2026-10&provider=wb').json()
+    data = client.get('/v3/sales/signals?period=2026-10&provider=wb').json()
     item = next(i for i in data['items'] if i['can_create'])
     body = dict(request_key=str(uuid4()), offer_id=item['offer_id'], kind='price', since=data['since'], until=data['until'],
         source_hash=item['source_hash'], note='Отклонить: цена проверена', due_on=str(business_today()))
@@ -281,12 +267,12 @@ def test_marketplace_search_sort_share_and_export_match(client, sales_history, e
 
 
 def test_full_weekly_focus_reuses_all_legacy_cards_and_gates_finance(client, populated):
-    response = ready_get(client, '/v3/sales/focus')
+    response = client.get('/v3/sales/focus')
     assert response.status_code == 200, response.text
     assert {r['key'] for r in response.json()['items']} == {'month','leaders','price','funnel','wb','stuck','turnover','ozon-fees','trends','channels'}
     assert 'secret' not in response.text
     app.dependency_overrides[actor] = lambda: user('marketplace_manager')
-    response = ready_get(client, '/v3/sales/focus')
+    response = client.get('/v3/sales/focus')
     assert response.status_code == 200, response.text
     assert 'ozon-fees' not in {r['key'] for r in response.json()['items']}
 

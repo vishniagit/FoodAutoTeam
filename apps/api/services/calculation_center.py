@@ -41,9 +41,13 @@ def allowed(user, permission):
     if permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав')
 
 
-def whole_workspace(user):
+def has_whole_workspace(user):
     context = context_for_actor(user)
-    if context.blocked or context.brands.mode != 'all' or context.categories.mode != 'all':
+    return not context.blocked and context.brands.mode == context.categories.mode == 'all'
+
+
+def whole_workspace(user):
+    if not has_whole_workspace(user):
         raise HTTPException(403, 'Работа с общими документами требует доступа ко всему ассортименту')
 
 

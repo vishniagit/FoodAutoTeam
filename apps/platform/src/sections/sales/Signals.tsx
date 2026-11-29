@@ -7,6 +7,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { DataTable } from "../../ui/data";
 import { date } from "../../lib/format";
 import { api } from "../../api/client";
+import { snapshotRefresh } from "../../api/resilience";
 import type { components } from "../../api/schema";
 import type { Me } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
@@ -45,9 +46,10 @@ export default function Signals({ filters, me,
   const [edit, setEdit] = useState<Observation | null>(null),
     [draftOffer, setDraftOffer] = useState("");
   const query = useQuery({
+    ...snapshotRefresh,
     queryKey: [...key, filters.period, filters.provider],
-    queryFn: () =>
-      response(api.GET("/v3/sales/signals", { params: { query: filters } })),
+    queryFn: ({ signal }) =>
+      response(api.GET("/v3/sales/signals", { params: { query: filters }, signal })),
     staleTime: 60_000,
   });
   const decisions = useInfiniteQuery({
@@ -63,9 +65,10 @@ export default function Signals({ filters, me,
       page.has_more ? pages.length * 25 : undefined,
   });
   const prices = useQuery({
+    ...snapshotRefresh,
     queryKey: ["platform", "sales", "prices", filters],
-    queryFn: () =>
-      response(api.GET("/v3/sales/prices", { params: { query: filters } })),
+    queryFn: ({ signal }) =>
+      response(api.GET("/v3/sales/prices", { params: { query: filters }, signal })),
     enabled: !!draftOffer && me.permissions.includes("mp_actions.write"),
     staleTime: 60_000,
   });

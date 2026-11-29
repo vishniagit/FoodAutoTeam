@@ -145,7 +145,7 @@ def test_http_cold_warm_permissions_and_tenant(client, engine, populated):
     app.dependency_overrides[actor] = lambda: who
     url = '/v3/insights?since=2026-10-03&until=2026-10-04'
     r = client.get(url)
-    assert r.status_code == 503 and r.headers['retry-after'] == '2'
+    assert r.status_code == 202 and r.headers['retry-after'] == '2' and not r.content
     pk = snapshots.enqueue(engine, who, 'insights', PARAMS)
     assert snapshots.refresh(engine, pk)
     r = client.get(url)
@@ -156,7 +156,7 @@ def test_http_cold_warm_permissions_and_tenant(client, engine, populated):
     assert client.get(url).status_code == 403
     assert client.get('/v3/insights/explain/estimate').status_code == 403
     app.dependency_overrides[actor] = lambda: user(tenant='other')
-    assert client.get(url).status_code == 503
+    assert client.get(url).status_code == 202
 
 
 def test_periods(engine):

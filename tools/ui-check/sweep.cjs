@@ -51,6 +51,7 @@ const MENU_LIMIT = Number(process.env.MENU_LIMIT || 40);
 const PARALLEL_CONTEXTS = Math.max(1, Number(process.env.PARALLEL_CONTEXTS) || 1);
 const CHECKS = new Set((process.env.CHECKS || 'legacy,content,hover,focus,axe,layout-rhythm,block-rules,table-text-cut,menu-offscreen,empty-fields').split(','));
 const V20 = CHECKS.has('v20');
+const CONSOLE_ONLY = CHECKS.size === 1 && CHECKS.has('console');
 const SAMPLE_EVIDENCE = process.env.EVIDENCE === 'sample';
 const NO_EVIDENCE = process.env.EVIDENCE === 'none';
 const ALL_PAGES = process.env.PAGES === 'all';
@@ -568,7 +569,7 @@ async function sweepCombo(role, theme, widths, onState, routesForRole, preparePa
             await page.setViewportSize({width, height:900});
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           }
-          if (!V20) await page.evaluate(async () => { const height = document.documentElement.scrollHeight; for (let y = 0; y < height; y += 900) { scrollTo(0, y); await new Promise(r => setTimeout(r, 16)); } scrollTo(0, 0); });
+          if (!V20 && !CONSOLE_ONLY) await page.evaluate(async () => { const height = document.documentElement.scrollHeight; for (let y = 0; y < height; y += 900) { scrollTo(0, y); await new Promise(r => setTimeout(r, 16)); } scrollTo(0, 0); });
           await onState?.({page, role, theme, width, route, tab: tab.name});
           const checks = new Set(CHECKS);
           if (BASIC_WIDTHS.includes(width))

@@ -9,14 +9,17 @@ from random import Random
 from uuid import NAMESPACE_URL, uuid5
 from zoneinfo import ZoneInfo
 import sys
+from threading import Event, Thread
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 work = Path(os.environ["TMPDIR"]).resolve()
 shop_profile = os.getenv("DOC_PROFILE") == "shop"
 ux4_profile = os.getenv("DOC_PROFILE") == "ux4"
+err_profile = os.getenv("DOC_PROFILE") == "err"
 api_port, preview_port = {
     "docs": (13297, 13296),
+    "err": (13297, 13296),
     "shop": (13299, 13298),
     "ux4": (13303, 13302),
 }[os.getenv("DOC_PROFILE", "docs")]
@@ -1237,7 +1240,25 @@ def run():
     app.add_exception_handler(SiteError, public_site.handle_error)
     app.middleware("http")(public_site.boundary)
     app.mount("/doc-products", StaticFiles(directory=work / "products"))
-    uvicorn.run(app, host="127.0.0.1", port=api_port, access_log=False, timeout_graceful_shutdown=3)
+    stop = Event()
+
+    def refresh_snapshots():
+        snapshot_engine = create_engine(os.environ["DATABASE_URL"])
+        try:
+            while not stop.wait(5):
+                platform_snapshots.tick(snapshot_engine)
+        finally:
+            snapshot_engine.dispose()
+
+    worker = Thread(target=refresh_snapshots, daemon=True)
+    if err_profile:
+        worker.start()
+    try:
+        uvicorn.run(app, host="127.0.0.1", port=api_port, access_log=False, timeout_graceful_shutdown=3)
+    finally:
+        stop.set()
+        if err_profile:
+            worker.join(timeout=5)
 
 
 if __name__ == "__main__":

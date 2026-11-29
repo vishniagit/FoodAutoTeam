@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { snapshotRefresh } from "../../api/resilience";
 import { QueryState } from "../../shell/Screens";
 import { response } from "../tables/shared";
 import { Card } from "../../ui/primitives";
@@ -9,8 +10,9 @@ import { p17 as t } from "./p17-copy";
 export default function Focus() {
   const [open, setOpen] = useState(false);
   const query = useQuery({
+    ...snapshotRefresh,
     queryKey: ["platform", "sales", "focus"],
-    queryFn: () => response(api.GET("/v3/sales/focus")),
+    queryFn: ({ signal }) => response(api.GET("/v3/sales/focus", { signal })),
     enabled: open,
     staleTime: 60_000,
   });

@@ -369,3 +369,48 @@ def test_pnl_byte_equivalence_to_original_double_read(engine, monkeypatch, month
     finally:
         if target is not engine:
             target.dispose()
+
+
+def test_sales_serves_yesterdays_matching_snapshot_while_today_is_prepared(engine, monkeypatch):
+    from datetime import datetime, timezone
+
+    yesterday = datetime(2026, 11, 28, 20, tzinfo=timezone.utc)
+    monkeypatch.setattr(service, 'now', lambda: yesterday)
+    user = actor(engine)
+    monkeypatch.setattr(service, 'compute', lambda *_: {'items': ['previous publication']})
+    warm(engine, user, 'sales_focus', {})
+
+    monkeypatch.setattr(service, 'now', lambda: yesterday + timedelta(hours=2))
+    result = read(engine, user, 'sales_focus', {})
+    assert result == {'items': ['previous publication'], 'computed_at': yesterday, 'refreshing': True}
+
+    with pytest.raises(HTTPException) as pending:
+        read(engine, actor(engine, 'other', 'two'), 'sales_focus', {})
+    assert pending.value.status_code == 202 and pending.value.headers['Retry-After'] == '2'
+
+    assert service.tick(engine)['failed'] == 0
+    published = read(engine, user, 'sales_focus', {})
+    assert published['computed_at'] > yesterday and not published['refreshing']
+
+
+def test_worker_warms_the_settled_signal_week_and_prices_without_page_traffic(engine, monkeypatch):
+    from apps.api.marketplace_work_models import MarketplaceAccount
+    from apps.api.report_models import FactSKUDay
+    from apps.api.services import sales_settlement
+
+    today = now().astimezone(service.ZoneInfo('Europe/Moscow')).date()
+    last_fact, settled = today - timedelta(days=1), today - timedelta(days=5)
+    with Session(engine) as db:
+        db.add(MarketplaceAccount(id='account', tenant_id='one', provider='wb', account_key='test',
+                                  label='Fixture', secret_ref='fixture'))
+        db.add(FactSKUDay(tenant_id='one', day=last_fact, account_id='account', provider='wb', offer='', grain='provider'))
+        db.commit()
+    monkeypatch.setattr(sales_settlement, 'cutoff', lambda *_: settled)
+    monkeypatch.setattr(service, 'compute', lambda db, user, kind, params: {'params': params})
+
+    assert service.tick(engine)['failed'] == 0
+    user = actor(engine)
+    for kind in ('sales_prices', 'sales_signals'):
+        for end, days in [(last_fact, 7), (last_fact, 30), (settled, 7)]:
+            params = {'since': str(end-timedelta(days=days-1)), 'until': str(end), 'provider': 'all'}
+            assert read(engine, user, kind, params)['params'] == params

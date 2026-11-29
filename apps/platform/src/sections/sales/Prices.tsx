@@ -16,6 +16,7 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../../api/client";
+import { snapshotRefresh } from "../../api/resilience";
 import type { components } from "../../api/schema";
 import { result, type Me } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
@@ -60,6 +61,7 @@ export default function Prices({ filters, me, tabs }: { filters: Filters; me: Me
     } | null>(null),
     [queue, setQueue] = useState(false);
   const query = useQuery({
+      ...snapshotRefresh,
       queryKey: ["platform", "sales", "prices", filters],
       queryFn: ({ signal }) =>
         result(

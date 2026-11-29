@@ -40007,6 +40007,16 @@
               }
             }
           },
+          "202": {
+            "description": "Снимок готовится. Повторите запрос через Retry-After секунд.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -44221,6 +44231,16 @@
               }
             }
           },
+          "202": {
+            "description": "Снимок готовится. Повторите запрос через Retry-After секунд.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -44734,6 +44754,16 @@
               }
             }
           },
+          "202": {
+            "description": "Снимок готовится. Повторите запрос через Retry-After секунд.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -44816,6 +44846,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SalesFocus"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Снимок готовится. Повторите запрос через Retry-After секунд.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
                 }
               }
             }
@@ -73564,6 +73604,16 @@
               }
             }
           },
+          "202": {
+            "description": "Снимок готовится. Повторите запрос через Retry-After секунд.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -73686,6 +73736,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Insights"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Снимок готовится. Повторите запрос через Retry-After секунд.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
                 }
               }
             }
@@ -73821,6 +73881,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Insights"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Снимок готовится. Повторите запрос через Retry-After секунд.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
                 }
               }
             }
@@ -123473,6 +123543,11 @@
             },
             "type": "array",
             "title": "Permissions"
+          },
+          "can_read_chats": {
+            "type": "boolean",
+            "title": "Can Read Chats",
+            "default": false
           },
           "sections": {
             "items": {

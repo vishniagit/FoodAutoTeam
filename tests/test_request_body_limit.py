@@ -54,7 +54,7 @@ def test_length_mismatch_is_not_passed_to_parser():
 
 def test_disconnect_never_invokes_business_application():
     called,sent,_=run_body([{'type':'http.request','body':b'abc','more_body':True},{'type':'http.disconnect'}])
-    assert not called and not sent
+    assert not called and sent[0]['status'] == 499 and not sent[1]['body']
 
 
 def test_default_preserves_existing_encoded_png_upload_contract():

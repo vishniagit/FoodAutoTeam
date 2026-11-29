@@ -1068,3 +1068,28 @@ def test_wb_statistics_orders_and_sales_do_not_share_a_cooldown():
     from apps.api.connectors.marketplace_work import wb_peers
     assert wb_peers('orders')==() and wb_peers('sales')==()
     assert wb_peers('reviews')==('questions',) and wb_peers('questions')==('reviews',)
+
+
+@pytest.mark.parametrize('inside_job', [False, True])
+def test_marketplace_worker_logs_only_exception_type_and_location(client, monkeypatch, caplog, inside_job):
+    def failing_stage(*_):
+        raise RuntimeError('private fixture credential')
+
+    if inside_job:
+        account = setup(client, monkeypatch)['wb']
+        capture(client, account)
+        due()
+
+        async def failed_fetch(*_args, **_kwargs):
+            failing_stage()
+
+        monkeypatch.setattr(service, 'fetch_page', failed_fetch)
+        assert service.tick(app.state.engine)['retried'] == 1
+    else:
+        monkeypatch.setattr(service, 'claim_job', failing_stage)
+        with pytest.raises(RuntimeError):
+            service.tick(app.state.engine)
+
+    assert 'RuntimeError at test_marketplace_work.py:' in caplog.text
+    assert 'private fixture credential' not in caplog.text
+    assert 'Traceback' not in caplog.text

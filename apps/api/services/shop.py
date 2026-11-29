@@ -147,7 +147,7 @@ class Availability:
         age_start = min(received, datetime.combine(snapshot.as_of + timedelta(days=1), time.min, tzinfo=onec_stock.MSK))
         stale_hours = calc_settings.get(db, tenant, 'sync.onec_stale_hours')
         stop_hours = stock_stop_hours(db, tenant, profile)
-        self.stale = self.threshold(received, at, stale_hours)
+        self.stale = self.threshold(age_start, at, stale_hours)
         self.stopped = stop_hours > 0 and self.threshold(age_start, at, stop_hours)
         warehouse_totals = {} if detail else None
         items = onec_stock.snapshot_items(db, tenant, snapshot)

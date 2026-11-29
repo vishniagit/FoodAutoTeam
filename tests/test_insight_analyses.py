@@ -169,7 +169,7 @@ def test_http_validation_permissions_cache(client, engine):
     app.dependency_overrides[actor] = lambda: who
     url = '/v3/insights/analyses?since=2026-10-01&until=2026-10-31'
     response = client.get(url)
-    assert response.status_code == 503 and response.headers['retry-after'] == '2'
+    assert response.status_code == 202 and response.headers['retry-after'] == '2' and not response.content
     pk = snapshots.enqueue(engine, who, 'insight_analyses', PARAMS)
     assert snapshots.refresh(engine, pk)
     response = client.get(url)
@@ -187,7 +187,7 @@ def test_http_validation_permissions_cache(client, engine):
     assert client.get('/v3/sales/elasticity').status_code == 403
     assert client.get('/v3/finance/channels').status_code == 403
     # Different ACL snapshot cannot fall back to the head's financial payload.
-    assert client.get(url).status_code == 503
+    assert client.get(url).status_code == 202
     app.dependency_overrides[actor] = lambda: {**user(), 'roles': []}
     assert client.get(url).status_code == 403
     for path in paths:

@@ -261,6 +261,12 @@ def switched_off(db,tenant):
     return set(db.scalars(select(SKU.id).where(SKU.tenant_id==tenant,SKU.status.in_(OFF))))
 
 
+def weekly_end(db, tenant, today, providers):
+    from .sales_settlement import cutoff, cutoffs
+    limits = cutoffs(db, tenant, today)
+    return min(today-timedelta(days=1), *(cutoff(limits, provider) for provider in providers)) if providers else today-timedelta(days=1)
+
+
 def weekly_changes(db,tenant,skus,today):
     """Last 7 complete days against the weekly average of the 3 weeks before.
 
@@ -270,9 +276,7 @@ def weekly_changes(db,tenant,skus,today):
     'all_empty'}.
     """
     accounts={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
-    from .sales_settlement import cutoff, cutoffs
-    limits = cutoffs(db, tenant, today)
-    end = min(today-timedelta(days=1), *(cutoff(limits, a.provider) for a in accounts.values())) if accounts else today-timedelta(days=1)
+    end = weekly_end(db, tenant, today, [account.provider for account in accounts.values()])
     start=end-timedelta(days=27);split=end-timedelta(days=6)
     jobs=list(db.scalars(select(Job).where(Job.tenant_id==tenant,Job.kind=='sales',Job.status=='done',Job.since<=end,Job.until>=start)))
     ready={a for a in accounts if coverage([j for j in jobs if j.account_id==a],start,end)}

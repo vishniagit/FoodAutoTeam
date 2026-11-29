@@ -23,8 +23,6 @@ export function queryParams(filters: Filters) {
     ...(filters.category ? { category: filters.category } : {}),
   };
 }
-// All transient retries are bounded by the shared API transport.
-export const retry = () => false;
 export function amount(
   value: string | null | undefined,
   unit = "",

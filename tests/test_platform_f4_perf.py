@@ -268,7 +268,7 @@ def test_cold_sales_read_only_enqueues_worker_work(engine, monkeypatch):
     with Session(engine) as db:
         with pytest.raises(HTTPException) as error:
             snapshots.read(db, user, 'sales_focus', {}, lambda: pytest.fail('No synchronous fallback'))
-        assert error.value.status_code == 503 and error.value.headers['Retry-After'] == '2'
+        assert error.value.status_code == 202 and error.value.headers['Retry-After'] == '2'
     with Session(engine) as db:
         row = db.scalar(select(Snapshot).where(Snapshot.kind == 'sales_focus'))
         assert row.payload is None and row.requested_at is not None

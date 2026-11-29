@@ -26,6 +26,10 @@ export function date(value: string | null) {
     ? msg("net_dannyh")
     : calendar.format(parsed);
 }
+export function monthEnd(value: string) {
+  const [year, month] = value.split("-").map(Number);
+  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+}
 export function delta(value: number | null) {
   return value === null || !Number.isFinite(value)
     ? msg("net_dannyh")

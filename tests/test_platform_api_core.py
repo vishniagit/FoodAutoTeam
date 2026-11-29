@@ -57,7 +57,7 @@ def client(engine, monkeypatch):
     class WorkerClient(TestClient):
         def request(self, method, url, *args, **kwargs):
             response = super().request(method, url, *args, **kwargs)
-            if response.status_code == 503 and response.headers.get('Retry-After') == '2':
+            if response.status_code in (202, 503) and response.headers.get('Retry-After') == '2':
                 from apps.api.platform_snapshot_models import PlatformReadSnapshot
                 with Session(engine) as db:
                     pending = [(r.tenant_id, r.kind, r.key) for r in db.scalars(select(PlatformReadSnapshot).where(PlatformReadSnapshot.payload.is_(None)))]

@@ -1,6 +1,7 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { monthEnd } from "../lib/format";
 import { Button } from "./primitives";
 import { periodCopy as t } from "./period-copy";
 import "./period-picker.css";
@@ -22,6 +23,7 @@ type Props = (Single | Multiple) & {
   disabled?: boolean;
   min?: string;
   max?: string;
+  maxDays?: number;
   portalContainer?: HTMLElement | null;
 };
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -47,12 +49,12 @@ export function periodLabel(value: string) {
   const [year, month] = value.split("-").map(Number);
   return month >= 1 && month <= 12 ? `${t.months[month - 1]} ${year}` : t.month;
 }
-export function validPeriodRange(since: string, until: string) {
+export function validPeriodRange(since: string, until: string, maxDays = 366) {
   return (
     !!parseRussianDate(russianDate(since)) &&
     !!parseRussianDate(russianDate(until)) &&
     since <= until &&
-    (Date.parse(until) - Date.parse(since)) / 86400000 < 366
+    (Date.parse(until) - Date.parse(since)) / 86400000 < maxDays
   );
 }
 
@@ -118,7 +120,7 @@ export default function PeriodPicker(props: Props) {
 }
 
 function Picker(props: Props) {
-  const { label, name, disabled } = props;
+  const { label, name, disabled, max, maxDays = 366 } = props;
   const id = useId();
   const [open, setOpen] = useState(false);
   const values = Array.isArray(props.value) ? props.value : [props.value];
@@ -150,7 +152,7 @@ function Picker(props: Props) {
   function rangeChange(start: string, end: string) {
     setSince(start);
     setUntil(end);
-    if (props.mode === "period" && validPeriodRange(start, end))
+    if (props.mode === "period" && validPeriodRange(start, end, maxDays))
       props.onChange(`${start}:${end}`);
   }
   function move(event: KeyboardEvent, index: number) {
@@ -211,7 +213,7 @@ function Picker(props: Props) {
           {props.mode === "period" && (
             <>
               <div className="period-shortcuts">
-                {[7, 30, 90].map((days) => (
+                {[7, 30, 90].filter(days => days <= maxDays).map((days) => (
                   <Button
                     variant="ghost"
                     type="button"
@@ -248,15 +250,17 @@ function Picker(props: Props) {
               <DateField
                 label={t.since}
                 value={since}
+                max={max}
                 onChange={(value) => rangeChange(value, until)}
               />
               <DateField
                 label={t.until}
                 value={until}
+                max={max}
                 onChange={(value) => rangeChange(since, value)}
               />
-              {since && until && !validPeriodRange(since, until) && (
-                <small role="alert">{t.invalidRange}</small>
+              {since && until && !validPeriodRange(since, until, maxDays) && (
+                <small role="alert">{maxDays === 366 ? t.invalidRange : t.invalidRangeWithin(maxDays)}</small>
               )}
             </div>
           ) : (
@@ -287,6 +291,7 @@ function Picker(props: Props) {
               <div className="period-months" role="group" aria-label={t.month}>
                 {t.months.map((month, index) => {
                   const value = `${year}-${pad(index + 1)}`;
+                  const end = monthEnd(value);
                   return (
                     <Button
                       variant="ghost"
@@ -297,6 +302,7 @@ function Picker(props: Props) {
                       aria-label={`${month} ${year}`}
                       aria-pressed={values.includes(value)}
                       tabIndex={index === focused ? 0 : -1}
+                      disabled={props.mode === "period" && ((!!max && end > max) || Number(end.slice(-2)) > maxDays)}
                       aria-disabled={
                         multiple &&
                         values.length === 3 &&

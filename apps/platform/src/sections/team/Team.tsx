@@ -55,22 +55,25 @@ export default function Team({
     "tab",
     (params) => (params.get("tab") || "people") as Tab,
   );
-  const active = id ? "knowledge" : tab;
+  const items = Object.entries(t.tabs)
+    .filter(([value]) => value !== "chats" || me.can_read_chats)
+    .map(([value, label]) => ({ value, label }));
+  const chatsDenied = !id && tab === "chats" && !me.can_read_chats;
+  const active = id ? "knowledge" : items.some(item => item.value === tab) ? tab : "people";
   return (
     <div className="stack dashboard-gap p13b-team" data-p13b-team={active}>
       <Tabs
         label={t.team}
-        value={active}
+        value={chatsDenied ? "" : active}
         onChange={(value) => {
           if (id) go("/team");
           setTab(value as Tab);
         }}
-        items={Object.entries(t.tabs).map(([value, label]) => ({
-          value,
-          label,
-        }))}
+        items={items}
       />
-      {active === "people" || active === "workload" ? (
+      {chatsDenied ? (
+        <EmptyState title={t.tabs.chats} reason={t.chatsUnavailable} />
+      ) : active === "people" || active === "workload" ? (
         <People
           key={active}
           me={me}

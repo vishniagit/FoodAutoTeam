@@ -13640,6 +13640,11 @@ export interface components {
             effective_roles?: string[];
             /** Permissions */
             permissions: string[];
+            /**
+             * Can Read Chats
+             * @default false
+             */
+            can_read_chats: boolean;
             /** Sections */
             sections: ("home" | "tasks" | "products" | "sales" | "feedback" | "supply" | "finance" | "settings" | "new-products" | "team" | "autopilot")[];
             /** Domain Roles */
@@ -38075,6 +38080,14 @@ export interface operations {
                     "application/json": components["schemas"]["ExplainResponse"];
                 };
             };
+            /** @description Снимок готовится. Повторите запрос через Retry-After секунд. */
+            202: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -40058,6 +40071,14 @@ export interface operations {
                     "application/json": components["schemas"]["Prices"];
                 };
             };
+            /** @description Снимок готовится. Повторите запрос через Retry-After секунд. */
+            202: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -40320,6 +40341,14 @@ export interface operations {
                     "application/json": components["schemas"]["Signals"];
                 };
             };
+            /** @description Снимок готовится. Повторите запрос через Retry-After секунд. */
+            202: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -40381,6 +40410,14 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SalesFocus"];
                 };
+            };
+            /** @description Снимок готовится. Повторите запрос через Retry-After секунд. */
+            202: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -59108,6 +59145,14 @@ export interface operations {
                     "application/json": components["schemas"]["Analyses"];
                 };
             };
+            /** @description Снимок готовится. Повторите запрос через Retry-After секунд. */
+            202: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -59143,6 +59188,14 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Insights"];
                 };
+            };
+            /** @description Снимок готовится. Повторите запрос через Retry-After секунд. */
+            202: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -59181,6 +59234,14 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Insights"];
                 };
+            };
+            /** @description Снимок готовится. Повторите запрос через Retry-After секунд. */
+            202: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

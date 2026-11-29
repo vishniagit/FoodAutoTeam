@@ -8,6 +8,7 @@ case "$mode" in shots|check|sweep) ;; *) echo "Использование: $0 sh
 profile=${DOC_PROFILE:-docs}
 case "$profile" in
   docs) api_port=13297; preview_port=13296; work_prefix=codex-DOCS-browser ;;
+  err) api_port=13297; preview_port=13296; work_prefix=codex-ERR-browser ;;
   ux4) api_port=13303; preview_port=13302; work_prefix=codex-UX4-browser ;;
   shop) api_port=13299; preview_port=13298; work_prefix=codex-SHOP2-browser ;;
   *) echo 'Неизвестный профиль учебного стенда.' >&2; exit 2 ;;
@@ -110,6 +111,21 @@ if [[ "$mode" == sweep ]]; then
   ROUTES=$(node apps/platform/scripts/export-guide.mjs --sweep-routes)
   export SWEEP_LOCAL_EVENTS=1 OUT="$work/sweep" EVIDENCE=none PAGES=none PARALLEL_CONTEXTS=1 REDUCED_MOTION=reduce
   export HEAD_LOGIN=doc-head HEAD_PASSWORD=doc-local-fixture-only
+  if [[ "$profile" == err ]]; then
+    export ROLES=head,manager,designer MANAGER_LOGIN=doc-manager MANAGER_PASSWORD=doc-local-fixture-only
+    export DESIGNER_LOGIN=doc-designer DESIGNER_PASSWORD=doc-local-fixture-only
+    export THEMES=light MAX_TABS=0 MATRIX=1 CHECKS=console SPA_NAVIGATION=1
+    ROUTES=$(node --input-type=module -e '
+      import {sectionTabs} from "./apps/platform/src/experience/section-routing.ts";
+      const routes = ["/home", "/help", ...Object.entries(sectionTabs).flatMap(([section, tabs]) =>
+        tabs.map(tab => `/${section}?tab=${tab}`))];
+      for (const priceTab of ["own", "competition", "promos", "floors", "economics"])
+        routes.push(`/sales?tab=prices&priceTab=${priceTab}`);
+      for (const sitePane of ["access", "shop", "products", "categories", "facts", "reviews", "brand"])
+        routes.push(`/settings?tab=site&sitePane=${sitePane}`);
+      console.log(routes.join(","));
+    ')
+  fi
   if [[ "$profile" == shop ]]; then
     export ROLES=head,manager MANAGER_LOGIN=doc-manager MANAGER_PASSWORD=doc-local-fixture-only
     export MAX_TABS=0 MATRIX=1

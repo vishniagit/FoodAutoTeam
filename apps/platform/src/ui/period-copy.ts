@@ -21,6 +21,7 @@ export const periodCopy = {
   invalidDate:
     "Введите существующую дату в формате дд.мм.гггг в допустимых границах",
   invalidRange: "Начало должно быть не позже конца; диапазон — до 366 дней",
+  invalidRangeWithin: (days: number) => `Начало должно быть не позже конца. Максимум дней — ${days}.`,
   previousYear: "Предыдущий год",
   nextYear: "Следующий год",
   year: "Год",

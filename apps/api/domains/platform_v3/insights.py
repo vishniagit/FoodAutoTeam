@@ -7,6 +7,7 @@ from ...security import db_session, require
 from ...services import insights_v3 as service, insights_explain as explain, reports_v3_features
 from . import insights_schemas as s
 from ...services import attention_rules
+from ...services.platform_snapshots import PREPARING_RESPONSE
 from ...services.explain.insight_signals import annotate
 
 router = APIRouter(tags=['platform-insights'])
@@ -18,7 +19,7 @@ def anomalies(days: int = Query(28, ge=1, le=28), user=Depends(require('reports.
     return service.cached(db, user, days)
 
 
-@router.get('/insights/analyses', response_model=s.Analyses)
+@router.get('/insights/analyses', response_model=s.Analyses, responses=PREPARING_RESPONSE)
 def analyses(since: date | None = None, until: date | None = None,
              relative: str = Query('30d', max_length=32), provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all',
              threshold: int = Query(90, ge=1, le=730),
@@ -33,12 +34,12 @@ def options(since: date | None = None, until: date | None = None, relative: str 
     return dict(since=since, until=until, relative=relative, compare=compare, provider=provider, category=category)
 
 
-@router.get('/insights', response_model=s.Insights)
+@router.get('/insights', response_model=s.Insights, responses=PREPARING_RESPONSE)
 def overview(opts=Depends(options), user=Depends(require('reports.read')), db=Depends(read_session)):
     return annotate(service.read(db, user, **opts), attention_rules.read(db, user), opts["provider"], opts["category"])
 
 
-@router.get('/insights/sku/{sku_id}', response_model=s.Insights)
+@router.get('/insights/sku/{sku_id}', response_model=s.Insights, responses=PREPARING_RESPONSE)
 def sku(sku_id: str, opts=Depends(options), user=Depends(require('reports.read')), db=Depends(read_session)):
     return annotate(service.read(db, user, **opts, sku_id=sku_id), attention_rules.read(db, user), opts["provider"], opts["category"])
 

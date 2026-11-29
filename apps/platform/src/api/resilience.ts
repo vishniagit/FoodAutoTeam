@@ -7,15 +7,22 @@ export const retryDelay = (attempt: number) =>
 export const queryDefaults = {
   staleTime: 60_000,
   retry: (failures: number, error: unknown) =>
-    failures < 2 && error instanceof ApiError && error.retryAfterMs !== undefined,
+    error instanceof ApiError && (error.snapshotPreparing || failures < 2 && error.retryAfterMs !== undefined),
   retryDelay: (attempt: number, error: unknown) =>
-    (error instanceof ApiError ? error.retryAfterMs : undefined) ?? retryDelay(attempt),
+    error instanceof ApiError && error.snapshotPreparing
+      ? Math.max(error.retryAfterMs ?? 0, Math.min(10_000, 2_000 * 2 ** attempt))
+      : (error instanceof ApiError ? error.retryAfterMs : undefined) ?? retryDelay(attempt),
   refetchOnWindowFocus: (query: { state: { dataUpdatedAt: number; errorUpdatedAt: number } }) =>
     Date.now() - Math.max(query.state.dataUpdatedAt, query.state.errorUpdatedAt) >= 60_000,
   refetchIntervalInBackground: false,
   retryOnMount: false,
   refetchOnMount: (query: { state: { error: unknown } }) => !query.state.error,
 } as const;
+
+export const snapshotRefresh = {
+  refetchInterval: (query: { state: { data?: { refreshing?: boolean }; error: unknown } }) =>
+    !query.state.error && query.state.data?.refreshing ? 10_000 : false as const,
+};
 
 function requestCancelled(signal: AbortSignal) {
   const reason: unknown = signal.reason;

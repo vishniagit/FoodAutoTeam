@@ -3,8 +3,10 @@ import {
   actionPayload,
   breakdownSeries,
   filters,
+  lastClosedSalesDay,
   numeric,
   seriesFor,
+  signalPeriod,
   validRange,
 } from "./model";
 const measure = (value: string | null, complete = true) => ({
@@ -12,6 +14,16 @@ const measure = (value: string | null, complete = true) => ({
   complete,
 });
 describe("P5 live projections", () => {
+  it("falls back to a week for a signal filter rejected by the API", () => {
+    const end = lastClosedSalesDay(new Date("2026-11-28T21:30:00Z"));
+    expect(end).toBe("2026-11-28");
+    expect(signalPeriod("31d", end)).toBe("31d");
+    expect(signalPeriod("90d", end)).toBe("7d");
+    expect(signalPeriod("2026-11", end)).toBe("7d");
+    expect(signalPeriod("2026-10", end)).toBe("2026-10");
+    expect(signalPeriod("2026-10-29:2026-11-29", end)).toBe("7d");
+    expect(signalPeriod("2026-10-29:2026-11-28", end)).toBe("2026-10-29:2026-11-28");
+  });
   it("keeps unknown and incomplete cells unknown, including known subtotals", () => {
     expect(numeric({ ...measure(null, false), known_value: "42" })).toBeNull();
     expect(numeric(measure("0"))).toBe(0);

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from ...security import actor, db_session, require
 from ...services import platform_sales_ui as service, platform_core as core
 from ...services import attention_rules, calc_settings
+from ...services.platform_snapshots import PREPARING_RESPONSE
 from ...services.explain import secondary_sales
 from . import core_schemas as s, sales_schemas as ui
 
@@ -86,7 +87,7 @@ def funnel(provider: Literal['wb', 'ozon', 'ym'] = 'wb', period: str | None = Qu
     return service.funnel(db, user, core.period(period, db, user) if period else None, provider, None if compare == 'none' else compare)
 
 
-@router.get('/prices', response_model=ui.Prices)
+@router.get('/prices', response_model=ui.Prices, responses=PREPARING_RESPONSE)
 def prices(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
     from ...services import platform_snapshots
     params = dict(since=str(opts['window'].since), until=str(opts['window'].until), provider=opts['provider'])

@@ -1,9 +1,10 @@
 """Sales reports and queue-only synchronization. No marketplace execution."""
 from typing import Literal
 from uuid import NAMESPACE_URL, uuid5
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from ...security import actor, db_session, require
 from ...services import platform_core as core, platform_sales_reports as service, sales_decisions, competition
+from ...services.platform_snapshots import PREPARING_RESPONSE
 from .. import marketplace_reports as legacy, sales_decisions as decisions
 from . import export_schemas as s
 from .sales import options, sales_user
@@ -33,7 +34,7 @@ def job(job_id: str, user=Depends(require('marketplace_reports.read')), db=Depen
     return legacy.job_status(job_id, user, db)
 
 
-@router.get('/signals', response_model=s.Signals)
+@router.get('/signals', response_model=s.Signals, responses=PREPARING_RESPONSE)
 def signals(period: str = Query('7d', max_length=32), provider: s.Provider = 'all',
             user=Depends(sales_user), db=Depends(db_session)):
     return service.signals(db, user, core.period(period, db, user), provider)
@@ -43,10 +44,13 @@ def signals(period: str = Query('7d', max_length=32), provider: s.Provider = 'al
 def signal_detail(offer_id: str, period: str = Query('7d', max_length=32), user=Depends(sales_user), db=Depends(db_session)):
     window = core.period(period, db, user)
     start, end = service.sales_decision_metrics.window(window.since, window.until)
-    return service.sales_decision_metrics.observations(db, user, start, end, offer_id=offer_id)['items'][0]
+    items = service.sales_decision_metrics.observations(db, user, start, end, offer_id=offer_id)['items']
+    if not items:
+        raise HTTPException(404, 'Предложение недоступно')
+    return items[0]
 
 
-@router.get('/focus', response_model=s.SalesFocus)
+@router.get('/focus', response_model=s.SalesFocus, responses=PREPARING_RESPONSE)
 def focus(user=Depends(sales_user), db=Depends(db_session)):
     from ...services.platform_sales_focus import overview
     from ...services import platform_snapshots

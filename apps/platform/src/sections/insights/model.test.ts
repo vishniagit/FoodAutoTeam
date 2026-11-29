@@ -4,7 +4,6 @@ import {
   defaults,
   factorWidths,
   queryParams,
-  retry,
   type Item,
 } from "./model";
 describe("insights presentation", () => {
@@ -44,8 +43,5 @@ describe("insights presentation", () => {
     const widths = factorWidths(item);
     expect(widths.map((f) => f.width)).toEqual([25, 0, 75]);
     expect(widths[1].value).toBeNull();
-  });
-  it("leaves retries to the shared transport", () => {
-    expect(retry()).toBe(false);
   });
 });

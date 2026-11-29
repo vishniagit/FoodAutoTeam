@@ -551,3 +551,21 @@ def test_shop2_migration_roundtrip(tmp_path):
             ('browser', 'site', None), ('feed', 'shop', None), ('server', 'server', None),
         ]
     engine.dispose()
+
+
+def test_recent_upload_of_old_stock_is_marked_stale_at_moscow_boundary(stocked, monkeypatch):
+    from datetime import datetime, timezone
+
+    client, engine = stocked
+    key = create(client, SERVER)['key']
+    # 00:30 Moscow on the 29th: the stock date ended 72.5 hours ago.
+    instant = datetime(2026, 11, 28, 21, 30, tzinfo=timezone.utc)
+    with Session(engine) as db, db.begin():
+        snapshot = onec_stock.latest(db, 'site')
+        snapshot.as_of = instant.astimezone(onec_stock.MSK).date() - timedelta(days=4)
+        snapshot.created_at = instant - timedelta(minutes=15)
+    monkeypatch.setattr(shop, 'now', lambda: instant)
+    result = read(client, STOCK, key, codes='Granola-01')
+    row = result['data'][0]
+    assert row['quantity'] == 0 and row['deductions'][-1]['reason'] == 'stale_snapshot'
+    assert row['stale'] and result['meta']['snapshot']['stale']
