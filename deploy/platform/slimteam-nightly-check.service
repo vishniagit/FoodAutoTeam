@@ -1,0 +1,12 @@
+[Unit]
+Description=SlimTeam nightly local checks
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Foodautoteam-platform
+ExecStart=%h/Foodautoteam-platform/scripts/nightly-check.sh
+Nice=10
+MemoryMax=6G
+TimeoutStartSec=5h
+UMask=0077
+NoNewPrivileges=true

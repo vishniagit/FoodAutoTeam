@@ -202,6 +202,7 @@ export const p12 = {
     "task.overdue": "Просроченные задачи",
     "task.escalation": "Эскалации",
     "task.halfway": "Напоминания о сроках",
+    "system.health": "Состояние платформы (только внутри SlimTeam)",
     event: "События",
   },
   who: "Кто",

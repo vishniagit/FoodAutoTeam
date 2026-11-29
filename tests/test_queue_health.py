@@ -204,7 +204,8 @@ def test_old_cycle_does_not_claim_stage_success(queue):
     cycles=begin_cycle(engine,['one']);finish_cycle(engine,cycles,True)
     with Session(engine) as db:
         stages=health(db,'one')['worker']['stages']
-        assert len(stages) == 23
+        assert len(stages) == 24
+        assert next(item for item in stages if item['stage'] == 'system_health')['status'] == 'unknown'
         assert {'marketing', 'financial_validation', 'platform_snapshots', 'anomalies',
                 'marketplace_analytics', 'autopilot_deferral'} <= {stage['stage'] for stage in stages}
         assert all(stage['status']=='unknown' and stage['age_seconds'] is None for stage in stages)

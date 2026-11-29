@@ -57470,6 +57470,28 @@
         }
       }
     },
+    "/v3/settings/system-health": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-settings"
+        ],
+        "summary": "Health Screen",
+        "operationId": "health_screen_v3_settings_system_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemHealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/settings/integrations": {
       "get": {
         "tags": [
@@ -96892,7 +96914,7 @@
               "$ref": "#/components/schemas/CalcEntry"
             },
             "type": "array",
-            "maxItems": 620,
+            "maxItems": 644,
             "minItems": 1,
             "title": "Entries"
           }
@@ -96930,7 +96952,7 @@
               ]
             },
             "type": "object",
-            "maxProperties": 620,
+            "maxProperties": 644,
             "title": "Changes"
           },
           "scoped": {
@@ -96938,7 +96960,7 @@
               "$ref": "#/components/schemas/CalcScopedChange"
             },
             "type": "array",
-            "maxItems": 620,
+            "maxItems": 644,
             "title": "Scoped"
           }
         },
@@ -97428,7 +97450,7 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 620,
+            "maxItems": 644,
             "minItems": 1,
             "title": "Keys"
           }
@@ -151604,6 +151626,92 @@
         ],
         "title": "SyncRequest"
       },
+      "SystemHealthCheckResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warning",
+              "critical",
+              "unknown"
+            ],
+            "title": "Status"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "status",
+          "since",
+          "checked_at",
+          "detail",
+          "href",
+          "action"
+        ],
+        "title": "SystemHealthCheckResponse"
+      },
+      "SystemHealthResponse": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/SystemHealthCheckResponse"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checks"
+        ],
+        "title": "SystemHealthResponse"
+      },
       "TableAIEstimate": {
         "properties": {
           "rows": {
@@ -162214,11 +162322,12 @@
                 "task.overdue",
                 "task.escalation",
                 "task.halfway",
-                "event"
+                "event",
+                "system.health"
               ]
             },
             "type": "array",
-            "maxItems": 6,
+            "maxItems": 7,
             "title": "Kinds"
           },
           "timezone": {

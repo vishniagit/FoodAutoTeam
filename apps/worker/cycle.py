@@ -30,6 +30,7 @@ from apps.api.services.pnl_validation import tick as financial_validation_tick
 from apps.api.services.platform_snapshots import tick as platform_snapshots_tick
 from apps.api.services.automations import tick as automations_tick
 from apps.api.services.anomalies import tick as anomalies_tick
+from apps.api.services.system_health import tick as system_health_tick
 
 
 def run_cycle(engine):
@@ -50,6 +51,7 @@ def run_cycle(engine):
         ('mp_actions', mp_actions_tick), ('mp_catalog', mp_catalog_tick),
         ('telegram_menu', telegram_menu_tick), ('onec_freshness', onec_freshness_tick),
         ('financial_validation', financial_validation_tick), ('marketing', marketing_tick), ('committee', committee_tick), ('anomalies', anomalies_tick), ('automations', automations_tick),
+        ('system_health', system_health_tick),
     ):
         if stage == 'platform_snapshots' and os.getenv('PLATFORM_SNAPSHOTS_IN_SHARED_WORKER', 'false').lower() != 'true':
             results[stage] = {'status': 'dedicated_service'}
@@ -81,4 +83,4 @@ def run_cycle(engine):
     return {**{stage: results.get(stage, {}) for stage in (
         'scheduler', 'delivery', 'digests', 'sales_signals', 'forecast_quality', 'personal_delivery',
         'automatic_capture', 'marketplace', 'workspace_signals', 'discovery', 'lifecycle', 'autopilot', 'mp_actions', 'mp_catalog',
-        'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation', 'facts_v3', 'marketplace_analytics', 'platform_snapshots', 'report_schedules', 'anomalies', 'automations', 'marketing', 'committee')}, 'errors': errors}
+        'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation', 'facts_v3', 'marketplace_analytics', 'platform_snapshots', 'report_schedules', 'anomalies', 'automations', 'marketing', 'committee', 'system_health')}, 'errors': errors}

@@ -340,6 +340,8 @@ export const shotManifest: Readonly<Record<string, ShotSize>> = {
   "settings-parameter-edit-result": {"w":720,"h":251,"bytes":13832},
   "settings-parameter-history-result": {"w":1192,"h":125,"bytes":3194},
   "settings-parameter-transfer-result": {"w":720,"h":327,"bytes":17808},
+  "settings-platform-health-result": {"w":1144,"h":564,"bytes":47836},
+  "settings-platform-health-result-m": {"w":324,"h":158,"bytes":6824},
   "settings-profile-overview": {"w":1192,"h":844,"bytes":38230},
   "settings-profile-result": {"w":1192,"h":591,"bytes":18722},
   "settings-profile-role-menu": {"w":720,"h":70,"bytes":1646},

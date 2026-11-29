@@ -34,6 +34,7 @@ from .audit import log
 from .catalog_code_reservation import writer_lease
 from .pagination import Cursor, CursorError, decode, encode, fingerprint, utc
 from .task_visibility import task_predicates
+from .system_health import NOTICE_KIND, SYSTEM_LINK
 
 Category=Literal['all','tasks','approvals','events']
 State=Literal['unread','all']
@@ -46,7 +47,7 @@ INTEGRATION_TITLES={
 }
 INTEGRATION_KINDS=tuple(INTEGRATION_TITLES)
 LAUNCH_KINDS=('committee.launch_review_due',)
-OTHER_KINDS=('ai.job','table.refresh_failed','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue','autopilot.decision_returned')+INTEGRATION_KINDS+COMMITTEE_KINDS+LAUNCH_KINDS
+OTHER_KINDS=('ai.job','table.refresh_failed','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue','autopilot.decision_returned',NOTICE_KIND)+INTEGRATION_KINDS+COMMITTEE_KINDS+LAUNCH_KINDS
 SUPPORTED_KINDS=TASK_KINDS+APPROVAL_KINDS+OTHER_KINDS
 EVENTS={
     'payout.mismatch':('finance.read','Обнаружено расхождение выплаты','/finance','Проверить выплаты'),
@@ -130,6 +131,8 @@ def approval_identity():
 
 def visible_predicate(user):
     grants=permissions(user);allowed=[]
+    if 'system_health.read' in grants and effective_roles(user) & {'head', 'admin'}:
+        allowed.append(Notice.kind == NOTICE_KIND)
     if 'integrations.read' in grants:
         allowed.append(Notice.kind.in_(INTEGRATION_KINDS))
     if {'autopilot.read', 'mp_actions.read'} <= grants:
@@ -351,6 +354,9 @@ def item(row,user,context):
         identity = quote(n.object_ref.rsplit(':', 1)[0], safe='')
         result.update(role_label='Личное', href='/autopilot?tab=queue&action='+identity,
                       action_label='Открыть решение')
+    elif n.kind == NOTICE_KIND:
+        result.update(href=SYSTEM_LINK, action_label='Открыть состояние платформы',
+                      priority='normal' if n.object_ref.endswith(':recovered') else 'warning')
     elif n.kind=='table.refresh_failed':
         result.update(role_label='Личное',href='/tables/'+quote(n.object_ref,safe=''),action_label='Открыть таблицу',priority='warning',
             description='Ежедневное обновление из источника пропущено. Причина — на плашке источника в таблице.')

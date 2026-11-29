@@ -65,6 +65,7 @@ SECTIONS = (
     ('myday', 'Мой день'),
     ('catalog', 'Каталог и матрица'),
     ('sync', 'Загрузки'),
+    ('watch', 'Присмотр'),
     ('site', 'Витрина магазина'),
     ('shop', 'Остатки и выгрузка'),
     ('new_product', 'Значения по умолчанию для нового товара'),
@@ -72,6 +73,18 @@ SECTIONS = (
 )
 
 PARAMETERS = {
+    'watch.backup_hours': Parameter('Свежесть резервных копий', 'ч', 'int', 30, '1', '168', '1',
+        'Через сколько часов без проверенного локального или внешнего бэкапа предупреждать.', 'Система и запросы'),
+    'watch.disk_warning': Parameter('Предупреждение о месте на диске', '%', 'int', 85, '1', '100', '1',
+        'Доля занятого места, выше которой появляется предупреждение.', 'Система и запросы'),
+    'watch.disk_critical': Parameter('Критический порог места на диске', '%', 'int', 92, '1', '100', '1',
+        'Доля занятого места, выше которой требуется срочное действие.', 'Система и запросы'),
+    'watch.stream_error_hours': Parameter('Длительность ошибок потоков', 'ч', 'int', 24, '1', '720', '1',
+        'Сколько часов подряд включённый поток может находиться в ошибке.', 'Система и запросы'),
+    'watch.nightly_hours': Parameter('Свежесть ночной проверки', 'ч', 'int', 36, '1', '720', '1',
+        'Часы с последнего завершившегося запуска ночных проверок.', 'Система и запросы'),
+    'watch.queue_minutes': Parameter('Ожидание обработки событий', 'мин', 'int', 30, '1', '1440', '1',
+        'Сколько минут готовое событие может ждать обработки в очереди воркера.', 'Система и запросы'),
     'shop.price_source': Parameter('Источник цены магазина', '', 'enum', 'sku', '', '', '',
         'Цена из каталога платформы, свежая цена продавца на выбранной площадке или выдача без цены.',
         'Интернет-магазин и API', ('sku', 'wb', 'ozon', 'ym', 'none')),
@@ -213,6 +226,7 @@ def options(label, default, choices, description, screen):
 
 
 LINKS = {
+    'Система и запросы': '/settings?tab=system',
     'Интернет-магазин и API': '/settings?tab=site', 'Интеграции': '/settings?tab=integrations',
     'Свежесть данных': '/settings?tab=integrations',
     'Аудит карточки': '/products?tab=audit', 'Мой день': '/home', 'Товары': '/products',
@@ -484,6 +498,7 @@ ORDERED = (
     ('abc.a_pct', 'abc.b_pct'), ('abc.x_pct', 'abc.y_pct'), ('ads.position_min', 'ads.position_max'),
     ('stock.turnover_fast', 'stock.turnover_normal'), ('stock.turnover_normal', 'stock.turnover_slow'),
     ('channels.effect_hold_pct', 'channels.effect_step_pct'),
+    ('watch.disk_warning', 'watch.disk_critical'),
 )
 
 

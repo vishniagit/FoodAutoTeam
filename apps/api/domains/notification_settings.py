@@ -12,14 +12,14 @@ from ..services.audit import log
 from .notifications import visible_query
 
 router = APIRouter(prefix='/notification-settings', tags=['notification-settings'])
-KINDS = ['approval.waiting', 'approval.result', 'task.overdue', 'task.escalation', 'task.halfway', 'event']
-Kind = Literal['approval.waiting', 'approval.result', 'task.overdue', 'task.escalation', 'task.halfway', 'event']
+KINDS = ['approval.waiting', 'approval.result', 'task.overdue', 'task.escalation', 'task.halfway', 'event', 'system.health']
+Kind = Literal['approval.waiting', 'approval.result', 'task.overdue', 'task.escalation', 'task.halfway', 'event', 'system.health']
 
 
 class Settings(BaseModel):
     version: int = Field(ge=0)
     enabled: bool = True
-    kinds: list[Kind] = Field(default_factory=lambda: list(KINDS), max_length=6)
+    kinds: list[Kind] = Field(default_factory=lambda: list(KINDS), max_length=len(KINDS))
     timezone: Literal['Europe/Moscow', 'UTC'] = 'Europe/Moscow'
     quiet_start: int | None = Field(default=None, ge=0, le=1439)
     quiet_end: int | None = Field(default=None, ge=0, le=1439)

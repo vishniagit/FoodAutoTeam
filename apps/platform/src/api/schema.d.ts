@@ -6374,6 +6374,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/settings/system-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Health Screen */
+        get: operations["health_screen_v3_settings_system_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/settings/integrations": {
         parameters: {
             query?: never;
@@ -22674,6 +22691,33 @@ export interface components {
             /** Purpose */
             purpose: string;
         };
+        /** SystemHealthResponse */
+        SystemHealthResponse: {
+            /** Checks */
+            checks: components["schemas"]["SystemHealthCheckResponse"][];
+        };
+        /** SystemHealthCheckResponse */
+        SystemHealthCheckResponse: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "warning" | "critical" | "unknown";
+            /** Since */
+            since: string | null;
+            /** Checked At */
+            checked_at: string | null;
+            /** Detail */
+            detail: string;
+            /** Href */
+            href: string;
+            /** Action */
+            action: string;
+        };
         /** Integrations */
         Integrations: {
             /** Streams */
@@ -22800,7 +22844,7 @@ export interface components {
              */
             enabled: boolean;
             /** Kinds */
-            kinds?: ("approval.waiting" | "approval.result" | "task.overdue" | "task.escalation" | "task.halfway" | "event")[];
+            kinds?: ("approval.waiting" | "approval.result" | "task.overdue" | "task.escalation" | "task.halfway" | "event" | "system.health")[];
             /**
              * Timezone
              * @default Europe/Moscow
@@ -48332,6 +48376,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    health_screen_v3_settings_system_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemHealthResponse"];
                 };
             };
         };

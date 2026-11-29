@@ -1,4 +1,4 @@
-from ..security import effective_roles
+from ..security import effective_roles, permissions
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import select, and_, or_, exists
 from ..models import Approval, Notification, now
@@ -12,6 +12,8 @@ def visible_query(user):
     query=select(Notification).where(Notification.tenant_id==user['tenant_id'])
     role = True if 'admin' in effective_roles(user) else Notification.role.in_(effective_roles(user))
     query=query.where(or_(Notification.subject==user['id'],and_(Notification.subject.is_(None),role)))
+    if 'system_health.read' not in permissions(user) or not effective_roles(user) & {'admin', 'head'}:
+        query=query.where(Notification.kind != inbox.NOTICE_KIND)
     query=query.where(or_(Notification.kind!='task.assigned',Notification.subject==user['id']))
     query=query.where(or_(Notification.kind!='approval.result',exists(select(Approval.id).where(
         Approval.tenant_id==user['tenant_id'],Approval.id==Notification.object_ref,Approval.requester==user['id']))))

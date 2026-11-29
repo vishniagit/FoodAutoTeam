@@ -11,10 +11,11 @@ describe("Настройки: права и формы", () => {
   it("скрывает управление пользователями, аудит и автоматизацию от менеджера", () => {
     const tabs = availableTabs({
       roles: ["marketplace_manager"],
-      permissions: ["team.read", "integrations.read", "notifications.read"],
+      permissions: ["team.read", "integrations.read", "notifications.read", "system_health.read"],
     });
     expect(tabs).toContain("profile");
     expect(tabs).toContain("sessions");
+    expect(tabs).toContain("system");
     expect(tabs).not.toContain("users");
     expect(tabs).not.toContain("audit");
     expect(tabs).not.toContain("automation");
