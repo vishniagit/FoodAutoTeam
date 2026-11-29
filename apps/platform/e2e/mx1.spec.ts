@@ -46,13 +46,13 @@ async function signIn(context: BrowserContext, role: string, theme = "light") {
 async function openMatrix(page: Page) {
   await page.goto(matrix);
   await expect(
-    page.getByRole("button", { name: "Загрузить матрицу" }),
+    page.getByRole("button", { name: "Сверить матрицу и статусы" }),
   ).toBeVisible();
 }
 
 async function upload(page: Page, path: string) {
   await page.locator('input[type="file"][accept=".xlsx"]').setInputFiles(path);
-  const dialog = page.getByRole("dialog", { name: "Предпросмотр матрицы" });
+  const dialog = page.getByRole("dialog", { name: "Расхождения матрицы и статусов" });
   await expect(dialog).toBeVisible();
   return dialog;
 }
@@ -129,7 +129,7 @@ test("owner matrix, decisions, batch retry, code history and export", async ({
       .getByRole("button", { name: "Сохранить", exact: true })
       .click();
     await expect(review).toBeHidden();
-    dialog = page.getByRole("dialog", { name: "Предпросмотр матрицы" });
+    dialog = page.getByRole("dialog", { name: "Расхождения матрицы и статусов" });
     await expect(dialog.locator("li").filter({ hasText: match })).toHaveCount(
       match.source.includes("повторяется") ? 1 : 0,
     );

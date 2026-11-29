@@ -80,6 +80,7 @@ export const f = {
   closeConfirm: "Подтвердить закрытие",
   closeDescription:
     "Суммы месяца будут зафиксированы. Проверьте источники и укажите основание.",
+  backToClose: "← К закрытию месяца",
   goSource: "К источнику",
   steps: {
     complete: "Готово",

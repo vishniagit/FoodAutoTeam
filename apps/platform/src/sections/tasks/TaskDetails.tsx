@@ -23,6 +23,7 @@ import { ReorderList, useObjectFileDrop } from "../../ui/DragDrop";
 import { useTaskInteractions } from "./interactions";
 import { DrillLink } from "../../experience/Navigation";
 import { n8 } from "../finance/n8-copy";
+import { connections } from "../settings/connections-copy";
 export default function TaskDetails({
   id,
   select,
@@ -271,6 +272,8 @@ export default function TaskDetails({
                   >
                     {task.product.code} · {task.product.name}
                   </Button>
+                ) : task.source === "integration.connection_request" && task.href ? (
+                  <DrillLink href={task.href} title={connections.stream} />
                 ) : (
                   <p className="muted">{t.noRelated}</p>
                 )}

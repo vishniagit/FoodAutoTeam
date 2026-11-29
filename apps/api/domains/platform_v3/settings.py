@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from ...security import db_session, require, actor, permissions
 from ...ai_job_models import AIJob
-from ...services import settings_v2, audit_v2, ai_jobs, telegram_report_settings, onec_stock
+from ...services import settings_v2, audit_v2, ai_jobs, telegram_report_settings, onec_stock, integration_requests
 from ...domains import notification_settings, sessions as session_api, ai_gateway
 from . import ops_schemas as s
 from .ops_common import private_response
@@ -28,6 +28,12 @@ def integrations(user=Depends(require('integrations.read')), db=Depends(db_sessi
         'wb': ('WB_API_TOKEN',), 'ozon': ('OZON_CLIENT_ID', 'OZON_API_KEY'), 'ym': ('YANDEX_API_TOKEN',),
     }.items()}
     streams = stream_health.integration_rows(db, user['tenant_id'])
+    for stream in streams:
+        need = stream['connection_need']
+        stream['connection_hint'] = integration_requests.hint(stream['provider'], stream['kind'], need)
+        if need:
+            stream['connection_request'] = integration_requests.recent(
+                stream['connection_task_id'], stream['connection_requested_at'], at)
     warehouse = onec_stock.overview(db, user['tenant_id'])['snapshot']
     tenant = user['tenant_id']
     onec_hours = calc_settings.get(db, tenant, 'sync.onec_stale_hours')
@@ -59,7 +65,18 @@ def integrations(user=Depends(require('integrations.read')), db=Depends(db_sessi
         sources.append({'provider': 'google_sheets', 'name': 'Google Sheets', 'state': 'no_data',
                         'reason': 'Нет доступных подключённых таблиц', 'last_success_at': None})
     return {'streams': streams, 'tokens': tokens, 'sources': jsonable_encoder(sources),
-            'write_access': {provider: 'Права на запись не проверены' for provider in tokens}}
+            'write_access': {provider: 'Права на запись не проверены' for provider in tokens},
+            'connection_owner': integration_requests.view(db, user)}
+
+
+@router.put('/integrations/owner', response_model=s.ConnectionOwner)
+def connection_owner(body: s.ConnectionOwnerInput, user=Depends(require('integrations.write')), db=Depends(db_session)):
+    return integration_requests.save(db, user, body)
+
+
+@router.post('/integrations/streams/{identity}/request', response_model=s.ConnectionResponse)
+def request_connection(identity: str, user=Depends(require('integrations.request')), db=Depends(db_session)):
+    return integration_requests.request(db, user, identity)
 
 
 @router.get('/notifications', response_model=s.Notifications)

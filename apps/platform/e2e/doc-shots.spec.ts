@@ -73,6 +73,9 @@ async function signIn(context: BrowserContext, role = "head") {
     if (
       !["GET", "HEAD"].includes(request.method()) &&
       !localChanges.has(url.pathname) &&
+      !(["docs", "ux4"].includes(process.env.DOC_PROFILE ?? "") &&
+        request.method() === "POST" &&
+        /^\/api\/v3\/(?:autopilot\/decisions\/doc-decision-[a-z0-9-]+\/(?:defer|return)|settings\/integrations\/streams\/[a-z0-9_-]+\/request)$/.test(url.pathname)) &&
       !(process.env.DOC_PROFILE === "shop" && request.method() === "PUT" &&
         /^\/api\/v3\/settings\/site\/clients\/[a-z0-9-]+$/i.test(url.pathname))
     )
@@ -695,5 +698,59 @@ if (process.env.DOC_MODE === "check") {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
+  });
+}
+
+
+if (process.env.DOC_PROFILE === "ux4" && process.env.DOC_MODE === "check") {
+  test("UX4 — переходы между матрицами и возврат к проверке месяца", async ({page, context}) => {
+    await signIn(context);
+    await openPage(page, "/products?tab=import");
+    await page.getByRole("link", {name: "Сверить матрицу и статусы", exact: true}).click();
+    await expect(page.getByRole("button", {name: "Сверить матрицу и статусы", exact: true})).toBeVisible();
+    await page.getByRole("link", {name: "Импорт матрицы товаров", exact: true}).click();
+    await expect(page).toHaveURL(/tab=import/);
+
+    await openPage(page, "/finance?tab=close&month=2026-10");
+    const article = page.locator('.p6-checklist a[href*="tab=source"][href*="source="]').first();
+    await expect(article).toBeVisible();
+    const source = new URL((await article.getAttribute("href"))!, origin);
+    expect(source.searchParams.get("month")).toBe("2026-10");
+    const step = source.searchParams.get("closeStep");
+    await article.click();
+    await expect(page).toHaveURL(/tab=source/);
+    await page.getByRole("link", {name: "← К закрытию месяца"}).click();
+    await expect(screen(page).locator(`[data-close-check="${step}"]`)).toBeFocused();
+    await expect(page).toHaveURL(/tab=close&month=2026-10&closeStep=/);
+  });
+
+  test("UX4 — менеджер откладывает черновик и открывает задачу по подключению", async ({page, context}) => {
+    await signIn(context, "manager");
+    await openPage(page, "/autopilot?tab=queue&action=doc-decision-deferred");
+    await page.getByRole("button", {name: "Вернуть сейчас"}).click();
+    await expect(page.getByRole("dialog").getByText("Вернулось после отложения", {exact: true})).toBeVisible();
+    await page.getByRole("button", {name: "Отложить", exact: true}).click();
+    const form = page.getByRole("dialog", {name: "Отложить решение"});
+    await form.getByLabel("Причина (необязательно)").fill("Нужна сверка затрат");
+    await form.getByRole("button", {name: "Отложить", exact: true}).click();
+    await expect(page.getByRole("dialog").getByRole("button", {name: "Вернуть сейчас"})).toBeVisible();
+
+    await openPage(page, "/settings?tab=integrations");
+    const stream = page.getByRole("row").filter({hasText: "Реклама Ozon по дням"}).first();
+    await expect(stream.getByText("Подключает: Олег Савельев")).toBeVisible();
+    await stream.getByRole("button", {name: "Попросить подключить"}).click();
+    const task = stream.getByRole("link", {name: "Открыть задачу"});
+    await expect(task).toBeVisible();
+    const taskUrl = await task.getAttribute("href");
+    await page.reload();
+    await expect(task).toHaveAttribute("href", taskUrl!);
+    await expect(stream.getByText(/Запрос уже отправлен/)).toBeVisible();
+    await task.click();
+    const details = page.locator(".p3-task-detail").filter({ visible: true });
+    await expect(details.getByText(/Нужен ключ API/)).toBeVisible();
+    await details.getByRole("link", {name: "К строке потока"}).click();
+    await expect(page).toHaveURL(/tab=integrations&stream=/);
+    await expect(stream).toHaveAttribute("data-linked-stream", "true");
+    await expect(stream).toBeInViewport();
   });
 }

@@ -206,9 +206,9 @@ test("формат матрицы: синоним «Статус товара» 
 
   await page.goto("/products?tab=matrix");
   await page
-    .getByLabel("Файл матрицы XLSX")
+    .getByLabel("XLSX для сверки матрицы")
     .setInputFiles(join(work, "renamed-matrix.xlsx"));
-  const matrix = page.getByRole("dialog", { name: "Предпросмотр матрицы" });
+  const matrix = page.getByRole("dialog", { name: "Расхождения матрицы и статусов" });
   await expect(matrix.getByText("Распознанные синонимы колонок")).toBeVisible();
   await expect(matrix.getByText(/Статус товара → Статус/)).toBeVisible();
 });

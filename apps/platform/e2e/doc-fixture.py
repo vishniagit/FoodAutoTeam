@@ -14,8 +14,12 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 work = Path(os.environ["TMPDIR"]).resolve()
 shop_profile = os.getenv("DOC_PROFILE") == "shop"
-api_port, preview_port = (13299, 13298) if shop_profile else (13297, 13296)
-work_prefix = "codex-SHOP2-browser-" if shop_profile else "codex-DOCS-browser-"
+ux4_profile = os.getenv("DOC_PROFILE") == "ux4"
+api_port, preview_port, work_prefix = {
+    "docs": (13297, 13296, "codex-DOCS-browser-"),
+    "shop": (13299, 13298, "codex-SHOP2-browser-"),
+    "ux4": (13303, 13302, "codex-UX4-browser-"),
+}[os.getenv("DOC_PROFILE", "docs")]
 if work.parent != Path("/tmp") or not work.name.startswith(work_prefix):
     raise SystemExit("Запустите стенд через e2e/doc-run.sh")
 if not (work / "socket/.s.PGSQL.5432").is_socket():
@@ -31,8 +35,8 @@ os.environ.update(
     OZON_ACCOUNT_ID="one",
     OZON_CLIENT_ID="fixture",
     OZON_API_KEY="fixture",
-    OZON_PERFORMANCE_CLIENT_ID="fixture",
-    OZON_PERFORMANCE_CLIENT_SECRET="fixture",
+    OZON_PERFORMANCE_CLIENT_ID="fixture" if shop_profile else "",
+    OZON_PERFORMANCE_CLIENT_SECRET="fixture" if shop_profile else "",
     YANDEX_API_TOKEN="fixture",
     YANDEX_BUSINESS_ID="1",
     WEB_ORIGIN=f"http://127.0.0.1:{preview_port}",
@@ -504,6 +508,9 @@ def seed_streams(db):
 def seed_people(db):
     from apps.api.automation_models import Automation, AutomationRun, CompanyTaskType
     from apps.api.custom_models import CustomField
+    from apps.api.platform_models import PlatformIntegrationOwner
+
+    db.add(PlatformIntegrationOwner(tenant_id=TENANT, employee_id="doc-admin", version=1))
 
     db.add(row(CompanyTaskType, code="doc_warehousing", name="Сверка поставки", role="logistician",
                priority="high", due_days=2, checklist=["Сверить накладную", "Проверить упаковку"],
@@ -856,6 +863,7 @@ def seed_content(db, products, photos):
     from apps.api.mp_action_models import MPAction, MPAttribute, MPCategory
     from apps.api.marketing_models import MarketingCreator, MarketingExpenseLink, MarketingPlacement, MarketingPlacementItem, ShortLink, ShortLinkDay
     from apps.api.services import block_ai
+    from apps.api.services.mp_actions import transition
     from apps.api.workspace_v2_models import WorkspaceSignalRule
 
     for provider, category in (("wb", "990001"), ("ozon", "990001:1"), ("ym", "990001")):
@@ -895,6 +903,14 @@ def seed_content(db, products, photos):
                    payload={"autopilot": {"rule_id": "doc-rule-0"}, "sku_id": "issues"},
                    preview={"before": {"price": before}, "after": {"price": after}, "diff": []},
                    status=status, created_by=HEAD, finished_at=AT if i else None))
+    deferred = row(MPAction, id="doc-decision-deferred", provider="wb", kind="price",
+                   subject="Отложенная учебная проверка цены", payload={"sku_id": "clean"},
+                   preview={"before": {"price": "379.00"}, "after": {"price": "395.00"}},
+                   status="draft", created_by=HEAD, deferred_until=TODAY + timedelta(days=7), deferred_by=HEAD)
+    db.add(deferred)
+    db.flush()
+    transition(db, deferred, "deferred", HEAD, deferred_until=deferred.deferred_until.isoformat(),
+               defer_reason="Сверим новую себестоимость через неделю")
     db.add(row(MPAction, id="doc-decision-failed", provider="wb", kind="price", subject="doc-action-failed",
                payload={"sku_id": "issues"}, preview={"before": {"price": 519}, "after": {"price": 559}},
                status="failed", created_by=HEAD, finished_at=AT,
@@ -1130,6 +1146,9 @@ def run():
         with engine.begin() as connection:
             config = Config(str(ROOT / "alembic.ini"))
             config.attributes["connection"] = connection
+            if ux4_profile:
+                command.downgrade(config, "sh2a1b2c3d4e")
+                command.upgrade(config, "head")
             if shop_profile:
                 command.downgrade(config, "sa1a1b2c3d4e")
                 command.upgrade(config, "head")

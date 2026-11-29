@@ -50,9 +50,13 @@ def test_native_every_kind_predicate_and_json_lookup_is_portable(postgres):
     with Session(postgres) as db:seed_supported(db);db.commit()
     admin={**USER,'roles':['admin']}
     with Session(postgres) as db:
-        first=inbox.listing(db,admin,state='all',limit=11)
-        second=inbox.listing(db,admin,state='all',limit=11,cursor=first['next_cursor'])
-        rows=first['items']+second['items']
-        assert len(rows)==len({row['id'] for row in rows})==19
+        cursor, rows = None, []
+        while True:
+            page = inbox.listing(db, admin, state='all', limit=11, cursor=cursor)
+            rows.extend(page['items'])
+            cursor = page['next_cursor']
+            if not cursor:
+                break
+        assert len(rows)==len({row['id'] for row in rows})==39
         assert {row['kind'] for row in rows}==set(inbox.SUPPORTED_KINDS)
-        assert inbox.summary(db,admin)['unread_count']==19
+        assert inbox.summary(db,admin)['unread_count']==39

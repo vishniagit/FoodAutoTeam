@@ -1,7 +1,7 @@
 """P13c contracts reuse the exact core configuration and P7 action schemas."""
 from ...services.attention_rules import AttentionSignal
 from ...services.price_economics import RateOrigin
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 from pydantic import Field, StrictBool, StrictInt, field_validator, model_validator
@@ -214,6 +214,19 @@ class JournalEvent(Strict):
     action: str
     actor: str
     created_at: datetime
+    deferred_until: date | None = None
+    reason: str | None = None
+    early_return: bool = False
+
+
+class DeferDecision(Strict):
+    version: StrictInt = Field(ge=1)
+    until: date
+    reason: str = Field(default='', max_length=2000)
+
+
+class ReturnDecision(Strict):
+    version: StrictInt = Field(ge=1)
 
 
 class Journal(Strict):

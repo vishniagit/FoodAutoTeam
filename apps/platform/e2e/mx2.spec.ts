@@ -69,13 +69,13 @@ async function json(page: Page, path: string) {
 async function openMatrix(page: Page) {
   await page.goto(matrix);
   await expect(
-    page.getByRole("button", { name: "Загрузить матрицу" }),
+    page.getByRole("button", { name: "Сверить матрицу и статусы" }),
   ).toBeVisible();
 }
 
 async function upload(page: Page, path: string) {
   await page.locator('input[type="file"][accept=".xlsx"]').setInputFiles(path);
-  const dialog = page.getByRole("dialog", { name: "Предпросмотр матрицы" });
+  const dialog = page.getByRole("dialog", { name: "Расхождения матрицы и статусов" });
   await expect(dialog).toBeVisible();
   const statuses = dialog
     .locator("details")

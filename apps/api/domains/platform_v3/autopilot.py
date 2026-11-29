@@ -3,6 +3,8 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from ...security import db_session, require
 from ...services import platform_autopilot as service
+from ...services import autopilot_deferral
+from .actions import Action, Status
 from . import autopilot_schemas as s
 from .ops_common import private_response
 
@@ -40,12 +42,22 @@ def drafts(identity: str, body: s.TrialCreate, user=Depends(require('automation.
 
 @router.get('/decisions', response_model=s.DecisionPage)
 def decisions(provider: Literal['wb', 'ozon', 'ym'] | None = None, kind: str | None = Query(None, max_length=40),
-              rule_id: str | None = Query(None, max_length=100), status: Literal['draft', 'confirmed', 'running', 'done', 'failed', 'verify_failed', 'cancelled', 'dry_run_ok'] | None = None,
+              rule_id: str | None = Query(None, max_length=100), status: Status | None = None,
               cursor: str | None = Query(None, max_length=2048), limit: int = Query(50, ge=1, le=100),
               only_attention: bool = False,
               user=Depends(require('autopilot.read')), db=Depends(db_session)):
     return service.decisions(db, user, provider=provider, kind=kind, rule_id=rule_id, status=status, cursor=cursor,
                              limit=limit, only_attention=only_attention)
+
+
+@router.post('/decisions/{identity}/defer', response_model=Action)
+def defer(identity: str, body: s.DeferDecision, user=Depends(require('autopilot.read')), db=Depends(db_session)):
+    return autopilot_deferral.defer(db, user, identity, body)
+
+
+@router.post('/decisions/{identity}/return', response_model=Action)
+def return_now(identity: str, body: s.ReturnDecision, user=Depends(require('autopilot.read')), db=Depends(db_session)):
+    return autopilot_deferral.return_now(db, user, identity, body.version)
 
 
 @router.get('/journal/{identity}', response_model=s.Journal)

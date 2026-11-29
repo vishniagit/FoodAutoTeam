@@ -1,10 +1,13 @@
+import { useScreenParams } from "../../experience/Navigation";
+import { useScreenActive } from "../../experience/address";
+import { RequestConnection } from "./ConnectionRequests";
 import { AttentionLabel } from "../../explain/AttentionLabel";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { countRequest } from "../../explain/operational";
 import { attentionOf } from "../../explain/model";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { FormSection } from "../../ui/primitives";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../../api/client";
@@ -31,7 +34,13 @@ import { StreamState } from "./Freshness";
 import { canRetry } from "../../ui/RequestState";
 import "./p18.css";
 
-export default function Streams({ me }: { me: Me }) {
+export default function Streams({ me, integrations }: {
+  me: Me;
+  integrations?: components["schemas"]["Integrations"];
+}) {
+  const focus = useScreenParams().get("stream");
+  const active = useScreenActive();
+  const focusTarget = useRef<HTMLTableRowElement>(null);
   const client = useQueryClient();
   const query = useQuery({
     queryKey: [...adminKey, "streams"],
@@ -39,6 +48,15 @@ export default function Streams({ me }: { me: Me }) {
       result(api.GET("/v3/settings/streams", { signal })),
     staleTime: 60_000,
   });
+  useEffect(() => {
+    if (!active || !focus || !query.isSuccess) return;
+    const frame = requestAnimationFrame(() => {
+      focusTarget.current?.scrollIntoView({ block: "center", inline: "nearest" });
+      focusTarget.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active, focus, query.isSuccess]);
+  const connections = new Map(integrations?.streams.map((stream) => [stream.id, stream]));
   const requestLimits = rows(query.data?.request_limits);
   const jobs = useAttentionFilter(rows(query.data?.jobs), (job) => !!attentionOf(job.attention));
   const [selection, setSelection] = useState<{
@@ -127,13 +145,18 @@ export default function Streams({ me }: { me: Me }) {
                     t.actions,
                   ]}
                 >
-                  {rows(account.streams).map((stream) => (
-                    <tr key={text(stream.id)}>
+                  {rows(account.streams).map((stream) => {
+                    const connection = connections.get(text(stream.id));
+                    return <tr key={text(stream.id)} ref={focus === stream.id ? focusTarget : undefined}
+                      data-linked-stream={focus === stream.id || undefined} tabIndex={-1}>
                       <th scope="row">
                         {t.kinds[text(stream.kind) as keyof typeof t.kinds] ??
                           text(stream.kind)}
                       </th>
-                      <td><StreamState state={stream.state} stale={stream.stale} /></td>
+                      <td>
+                        <StreamState state={stream.state} stale={stream.stale} />
+                        {connection?.connection_need && <RequestConnection stream={connection} owner={integrations?.connection_owner} me={me} />}
+                      </td>
                       <td className="numeric">
                         {text(stream.interval_minutes)}
                       </td>
@@ -200,8 +223,8 @@ export default function Streams({ me }: { me: Me }) {
                           )}
                         </div>
                       </td>
-                    </tr>
-                  ))}
+                    </tr>;
+                  })}
                 </Table>
               </section>
             ))

@@ -54,6 +54,8 @@ for domain, writers in DOMAIN_ROLES.items():
 PERMISSIONS['marketplace_manager'].add('site.read')
 for role in ROLES:
     PERMISSIONS[role] |= {'quality.read', 'integrations.read'}
+    if role != 'viewer':
+        PERMISSIONS[role].add('integrations.request')
 for role in ('head', 'admin', 'buyer'):
     PERMISSIONS[role].add('procurement.order.write')
 PERMISSIONS['product_manager'].add('marketing.read')

@@ -57,7 +57,8 @@ def can_cancel(user, row, batch_leader):
 
 def output(row, db=None, *, user=None):
     value = {key: getattr(row, key) for key in ('id', 'tenant_id', 'provider', 'kind', 'subject', 'payload', 'preview', 'request',
-        'status', 'response', 'error', 'batch_id', 'created_by', 'confirmed_by', 'created_at', 'updated_at', 'confirmed_at', 'finished_at', 'version')}
+        'status', 'response', 'error', 'batch_id', 'created_by', 'confirmed_by', 'created_at', 'updated_at', 'confirmed_at', 'finished_at', 'version',
+        'deferred_until', 'returned_at')}
     value['can_cancel'] = can_cancel(user, row, row.response.get('bid_batch_leader'))
     if db is not None:
         value['preview'] = {**row.preview, 'product': None if row.kind == 'ads_campaign_pause' else
@@ -156,15 +157,15 @@ def create(db, user, bodies, *, commit=True, bidder=False):
 
 
 
-def transition(db, row, status, actor, *, error=None):
+def transition(db, row, status, actor, *, error=None, **detail):
     previous = row.status
     row.status, row.updated_at, row.error = status, now(), error
     row.version += 1
-    if status in ('done', 'failed', 'verify_failed', 'cancelled', 'dry_run_ok'):
+    if status in ('done', 'failed', 'verify_failed', 'cancelled', 'dry_run_ok', 'obsolete'):
         row.finished_at = now()
     log(db, {'id': actor, 'tenant_id': row.tenant_id}, 'mp_action.' + status,
         {'id': row.id, 'from': previous, 'status': status, 'created_by': row.created_by,
-         'confirmed_by': row.confirmed_by, 'version': row.version, 'error': error})
+         'confirmed_by': row.confirmed_by, 'version': row.version, 'error': error, **detail})
     db.flush()
 
 
@@ -264,7 +265,8 @@ def list_output(result, db=None, *, user=None):
     ids = (sku_id or factory_id, external_sku, offer_id, account_id, source_id)
     keys = {k: v for k, v in zip(('sku_id', 'external_sku', 'offer_id', 'account_id', 'source_id'), ids) if v not in (None, '')}
     fields = ('id', 'tenant_id', 'provider', 'kind', 'subject', 'status', 'error', 'batch_id',
-              'created_by', 'confirmed_by', 'created_at', 'updated_at', 'confirmed_at', 'finished_at', 'version')
+              'created_by', 'confirmed_by', 'created_at', 'updated_at', 'confirmed_at', 'finished_at', 'version',
+              'deferred_until', 'returned_at')
     payload = {'autopilot': autopilot} if autopilot else {}
     if text is not None:
         payload.update(text=text, before=before)

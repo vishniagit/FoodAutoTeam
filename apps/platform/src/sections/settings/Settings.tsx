@@ -68,6 +68,7 @@ import {
 } from "./model";
 import NotificationDigest from "./NotificationDigest";
 import Streams from "./Streams";
+import { ConnectionOwner } from "./ConnectionRequests";
 import { Freshness } from "./Freshness";
 import TelegramReport from "./TelegramReport";
 import SystemDiagnostics from "./SystemDiagnostics";
@@ -435,6 +436,11 @@ function Integrations({ me }: { me: Me }) {
   return (
     <>
       <State query={query} />
+      {data?.connection_owner && <ConnectionOwner
+        key={data.connection_owner.version}
+        owner={data.connection_owner}
+        canWrite={me.permissions.includes("integrations.write")}
+      />}
       {data && <Freshness data={data} />}
       {data && (
         <Card
@@ -460,7 +466,7 @@ function Integrations({ me }: { me: Me }) {
           <p className="muted">{data.limits_reason}</p>
         </Card>
       )}
-      <Streams me={me} />
+      <Streams me={me} integrations={data} />
     </>
   );
 }

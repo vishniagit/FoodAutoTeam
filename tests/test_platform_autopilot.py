@@ -330,3 +330,89 @@ def test_draft_and_audit_rollback_together(client, engine, planned, monkeypatch)
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(MPAction)) == 0
         assert db.scalar(select(Audit.id).where(Audit.action == 'mp_action.draft')) is None
+
+
+def test_deferred_decision_deduplicates_and_rechecks_on_moscow_date(client, engine, planned, monkeypatch):
+    from datetime import datetime, date, timezone
+    from apps.api.models import Notification
+    from apps.api.services import autopilot_deferral, notification_inbox
+
+    at = datetime(2026, 11, 29, 10, tzinfo=timezone.utc)
+    monkeypatch.setattr(autopilot_deferral, 'now', lambda: at)
+    rule = create_rule(client)
+    entry = generate(client, rule, trial(client, rule)).json()['items'][0]
+    path = ROOT + '/decisions/' + entry['id']
+    command = {'version': entry['version'], 'until': '2026-11-30', 'reason': 'Сверяем цену'}
+    assert client.post(ROOT+'/decisions/missing/defer', json=command).status_code == 404
+    assert client.post(path+'/defer', json={**command, 'until': '2026-11-29'}).status_code == 422
+    assert client.post(path+'/defer', json=command).json()['status'] == 'deferred'
+    assert client.post(path+'/defer', json=command).status_code == 409
+    assert client.get(ROOT+'/decisions').json()['items'] == []
+    visible = client.get(ROOT+'/decisions?status=deferred').json()['items']
+    assert [(row['id'], row['deferred_until']) for row in visible] == [(entry['id'], '2026-11-30')]
+    assert client.post(f"/v3/actions/{entry['id']}/confirm", json={'version': visible[0]['version']}).status_code == 409
+    assert autopilot_deferral.tick(engine, datetime(2026, 11, 29, 20, 59, tzinfo=timezone.utc))['returned'] == 0
+
+    planned[0] = proposal(price='103')
+    assert generate(client, rule, trial(client, rule)).json()['items'] == []
+    scheduled = datetime(2026, 11, 29, 21, tzinfo=timezone.utc)
+    monkeypatch.setattr(notification_inbox, 'now', lambda: scheduled)
+    assert autopilot_deferral.tick(engine, scheduled) == {'returned': 0, 'obsolete': 1}
+    history = client.get(ROOT+'/journal/'+entry['id']).json()
+    assert history['item']['status'] == 'obsolete'
+    deferred = next(e for e in history['events'] if e['action'] == 'mp_action.deferred')
+    assert deferred['deferred_until'] == '2026-11-30' and deferred['reason'] == 'Сверяем цену'
+
+    replacement = generate(client, rule, trial(client, rule)).json()['items'][0]
+    new_path = ROOT + '/decisions/' + replacement['id']
+    command['version'] = replacement['version']
+    deferred = client.post(new_path+'/defer', json=command).json()
+    assert autopilot_deferral.tick(engine, scheduled) == {'returned': 1, 'obsolete': 0}
+    assert autopilot_deferral.tick(engine, scheduled) == {'returned': 0, 'obsolete': 0}
+    current = client.get(ROOT+'/decisions?status=draft').json()['items'][0]
+    assert current['id'] == replacement['id'] and current['returned_at']
+    assert client.post(new_path+'/return', json={'version': deferred['version']}).status_code == 409
+    with Session(engine) as db:
+        notice = db.scalar(select(Notification).where(Notification.kind == autopilot_deferral.NOTICE))
+        assert notice.subject == USER['id'] and notice.role == 'personal'
+        personal = [item for item in notification_inbox.listing(db, USER)['items'] if item['id'] == notice.id]
+        assert personal[0]['href'] == '/autopilot?tab=queue&action='+replacement['id']
+        assert all(item['id'] != notice.id for item in notification_inbox.listing(db, {**USER, 'id': 'someone-else'})['items'])
+        assert date.fromisoformat(current['deferred_until']) == date(2026, 11, 30)
+
+
+def test_early_return_checks_permissions_and_audits_actor(client, planned):
+    rule = create_rule(client)
+    entry = generate(client, rule, trial(client, rule)).json()['items'][0]
+    path = ROOT + '/decisions/' + entry['id']
+    command = {'version': entry['version'], 'until': '2099-01-01'}
+    client.app.state.user['roles'] = ['designer']
+    assert client.post(path+'/defer', json=command).status_code == 403
+    client.app.state.user['roles'] = ['head']
+    deferred = client.post(path+'/defer', json=command).json()
+    client.app.state.user['roles'] = ['marketplace_manager']
+    returned = client.post(path+'/return', json={'version': deferred['version']})
+    assert returned.status_code == 200 and returned.json()['status'] == 'draft'
+    history = client.get(ROOT+'/journal/'+entry['id']).json()['events']
+    assert any(event['action'] == 'mp_action.draft' and event['early_return'] and event['actor'] for event in history)
+
+
+def test_manual_price_becomes_obsolete_after_new_local_snapshot(client, engine):
+    from datetime import timedelta
+
+    at = now()
+    with Session(engine) as db:
+        db.add(MPAction(id='manual-price', tenant_id=USER['tenant_id'], kind='price', provider='wb',
+            subject='Цена товара', payload={'external_sku': '42', 'before': {'price': '100', 'discount': 0}},
+            preview={}, status='draft', created_by=USER['id'], created_at=at-timedelta(hours=1)))
+        db.add(MarketplaceFact(tenant_id=USER['tenant_id'], account_id='account', kind='prices',
+            external_sku='42', source_id='ux4-local-price', day=at.date(), category='price',
+            raw={'sizes': [{'price': 102}], 'discount': 0}, payload_hash='fixture', job_id='fixture',
+            updated_at=at))
+        db.commit()
+    path = ROOT + '/decisions/manual-price'
+    deferred = client.post(path+'/defer', json={'version': 1, 'until': '2099-01-01'}).json()
+    returned = client.post(path+'/return', json={'version': deferred['version']})
+    assert returned.status_code == 200, returned.text
+    assert returned.json()['status'] == 'obsolete'
+    assert 'локальном снимке' in returned.json()['error']

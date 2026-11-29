@@ -80,20 +80,29 @@ def test_different_accounts_on_same_marketplace_cannot_cover_each_others_deficit
             source_ref='Review terms',effective_on=day))
         for index,offer_id in enumerate(offers):
             offer=db.get(Offer,offer_id)
-            db.add(Job(tenant_id='demo',account_id=offer.account_id,stream_id='review-'+str(index),kind='sales',
-                since=day-timedelta(days=29),until=day,status='done',next_attempt_at=now()))
+            capture = Job(tenant_id='demo', account_id=offer.account_id, stream_id=f'review-{index}', kind='sales',
+                          since=day-timedelta(days=29), until=day, status='done', next_attempt_at=now())
+            db.add(capture)
+            db.flush()
             fact=db.scalar(select(Fact).where(Fact.kind=='stocks',Fact.account_id==offer.account_id))
             fact.quantity=1000 if index==0 else 0
             fact.day=day
-            for offset in range(1,30):
-                db.add(SalesDay(tenant_id='demo',sku_id=sku,channel='WB',account=offer.account_id,
-                                day=day-timedelta(days=offset),stock=10,units=1,revenue=0))
+            for offset in range(1, 30):
+                sold_on = day - timedelta(days=offset)
+                db.add(Fact(tenant_id='demo', account_id=offer.account_id, kind='sales', category='sale',
+                            source_id=f'review-sale-{offset}', external_sku=offer.external_sku, day=sold_on,
+                            quantity=1, raw={}, payload_hash='a'*64, job_id=capture.id))
+                db.add(SalesDay(tenant_id='demo', sku_id=sku, channel='WB', account=offer.account_id,
+                                day=sold_on, stock=10, units=1, revenue=0))
         db.commit()
     login(client)
     response=client.get('/v2/supply/recommendations');assert response.status_code==200,response.text
     row=next(i for i in response.json()['items'] if i['id']==sku)
-    assert not row['enough'] and row['quantity'] is not None and row['quantity']>0,row
-    assert row['days_stock']=='0.0',row
+    assert not row['enough'] and row['quantity'] is not None and row['quantity'] > 0, row
+    assert row['days_stock'] == '0.0', row
+    channels = {channel['account']: channel for channel in row['pipeline']['channels']}
+    assert channels['Кабинет 1']['need'] == 0
+    assert channels['Кабинет 2']['need'] > 0
 
 
 def test_new_warehouse_snapshot_after_sent_shipment_does_not_subtract_sent_units_twice(client,commercial):

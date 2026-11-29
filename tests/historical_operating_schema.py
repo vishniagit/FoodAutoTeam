@@ -128,6 +128,7 @@ POST_V60_TABLES.add('marketplace_price_floors')
 PLATFORM_TABLES.add('marketplace_promo_items')
 POST_V60_TABLES.add('marketplace_promo_items')
 PLATFORM_TABLES.add('platform_calc_settings')
+PLATFORM_TABLES.add('platform_integration_owners')
 POST_V60_TABLES.add('platform_calc_settings')
 
 MX_TABLES = {'sku_code_aliases', 'catalog_matrix_previews', 'catalog_matrix_batches'}
@@ -137,6 +138,8 @@ POST_V60_TABLES.update(MX_TABLES)
 
 # Platform columns added to shared tables after the historical heads these tests pin.
 PLATFORM_COLUMNS = {
+    ('mp_actions', 'deferred_until'), ('mp_actions', 'deferred_by'), ('mp_actions', 'returned_at'),
+    ('marketplace_sync_streams', 'connection_task_id'), ('marketplace_sync_streams', 'connection_requested_at'),
     ('api_clients', 'allowed_ips'), ('api_clients', 'purpose'), ('api_clients', 'profile'),
     ('marketplace_sync_streams', 'promo_state'), ('marketplace_offers', 'product_id'),
     ('price_economics_policies', 'storage_per_unit'), ('price_economics_policies', 'fact_source'),  # MS7
@@ -160,6 +163,7 @@ PLATFORM_COLUMNS = {
     ('skus', 'policy_defaults'), ('skus', 'status_reason_label'), ('sku_status_events', 'reason_label'),  # ST
 }
 PLATFORM_INDEXES = {
+    'ix_mp_actions_deferred_due',
     'ix_marketplace_offer_product',
     'ix_marketing_creators_tenant_id', 'ix_marketing_placements_tenant_id', 'ix_marketing_placement_plan',
     'ix_marketing_expense_placement', 'ix_short_links_tenant_id', 'ix_short_link_placement',

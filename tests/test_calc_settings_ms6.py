@@ -1,5 +1,5 @@
 """MS6 transactions and calculation consumers on local fixtures."""
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -188,8 +188,14 @@ def test_forecast_window_is_frozen_and_legacy_replays(engine):
         assert scoped_forecast.replay(before)['matches'] and scoped_forecast.replay(after)['matches']
 
 
-def test_product_pulse_uses_adjusted_comparison(engine, populated):
+def test_product_pulse_uses_adjusted_comparison(engine, populated, monkeypatch):
     from apps.api.services import product_pulse
+    import ms1_fixture
+
+    # Leave the shared 13 November sale outside the consecutive stockout days.
+    as_of = date(2026, 12, 1)
+    monkeypatch.setattr(ms1_fixture, 'today', lambda: as_of)
+    monkeypatch.setattr(product_pulse, 'today', lambda: as_of)
     with Session(engine) as db:
         start, _ = seed(db)
         db.commit()

@@ -1,7 +1,7 @@
 import { effectiveRoles } from "../../shell/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Me } from "../../shell/model";
@@ -11,27 +11,14 @@ import { f2 } from "./f2Copy";
 import { f } from "./copy";
 import { canClose, monthLabel, response } from "./model";
 import { Failure, financeKey, State, useWrite } from "./shared";
-import type { Tab } from "./Finance";
-const destinations: Record<string, Tab> = {
-  sources: "expenses",
-  costs: "costs",
-  marketplace: "structure",
-  advertising: "structure",
-  company: "expenses",
-  execution: "expenses",
-  financing: "pnl",
-  taxes: "pnl",
-  close: "pnl",
-};
-export default function Closing({
-  month,
-  me,
-  go,
-}: {
-  month: string;
-  me: Me;
-  go: (tab: Tab) => void;
-}) {
+import { DrillLink, useScreenParams } from "../../experience/Navigation";
+import { useScreenActive } from "../../experience/address";
+import { closingSource } from "./close-navigation";
+
+export default function Closing({ month, me }: { month: string; me: Me }) {
+  const focus = useScreenParams().get("closeStep");
+  const active = useScreenActive();
+  const focusTarget = useRef<HTMLLIElement>(null);
   const query = useQuery({
     queryKey: [...financeKey, "close", month],
     queryFn: () =>
@@ -39,6 +26,11 @@ export default function Closing({
         api.GET("/v3/pnl/{month}/close", { params: { path: { month } } }),
       ),
   });
+  useEffect(() => {
+    if (!active || !focus || !query.isSuccess) return;
+    const frame = requestAnimationFrame(() => focusTarget.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [active, focus, query.isSuccess]);
   const [confirm, setConfirm] = useState(false);
   const [reason, setReason] = useState("");
   const mutation = useWrite(
@@ -63,8 +55,8 @@ export default function Closing({
   return (
     <ScreenLayout page="finance:close">
       <>
-      <State query={query} />
-      {query.data && (
+        <State query={query} />
+        {query.data && (
           <ScreenBlock
             id="details"
             title={blockTitle(
@@ -73,88 +65,124 @@ export default function Closing({
             )}
           >
             <Card
-          title={`${f.tabs.close} · ${monthLabel(month)}`}
-          aside={
-            <Badge
-              tone={query.data.status === "closed" ? "success" : "warning"}
+              title={`${f.tabs.close} · ${monthLabel(month)}`}
+              aside={
+                <Badge
+                  tone={query.data.status === "closed" ? "success" : "warning"}
+                >
+                  {query.data.status === "closed" ? f.closed : f.onReview}
+                </Badge>
+              }
             >
-              {query.data.status === "closed" ? f.closed : f.onReview}
-            </Badge>
-          }
-        >
-          <p className="muted">{f.closeHint}</p>
-          <ol className="p6-checklist">
-            {query.data.steps.map((step) => (
-              <li key={step.code}>
-                <div className="row-between">
-                  <strong>{step.label}</strong>
-                  <Badge
-                    tone={step.state === "complete" ? "success" : "warning"}
-                  >
-                    {f.steps[step.state]}
-                  </Badge>
-                  <Button onClick={() => go(destinations[step.code] || "pnl")}
-                      >
-                        {f.goSource}
-                  </Button>
-                </div>
-                {step.issues.length > 0 && (
-                  <ul>
-                    {step.issues.map((issue) => (
-                      <li key={issue}>{issue}</li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ol>
-          {me.permissions.includes("finance.write") && <Button
-            variant="primary"
-            disabled={
-              query.data.status === "closed"
-                ? !effectiveRoles(me).includes("head")
-                : !canClose(me, query.data)
-            }
-            onClick={() => setConfirm(true)}
-          >
-            {query.data.status === "closed" ? f2.reopen : f.close}
-          </Button>}
-        </Card>
+              <p className="muted">{f.closeHint}</p>
+              <ol className="p6-checklist">
+                {query.data.steps.map((step) => {
+                  const summary = closingSource(month, step.code);
+                  return (
+                    <li
+                      key={step.code}
+                      data-close-check={step.code}
+                      ref={focus === step.code ? focusTarget : undefined}
+                      tabIndex={-1}
+                    >
+                      <div className="row-between">
+                        <strong>{step.label}</strong>
+                        <Badge
+                          tone={
+                            step.state === "complete" ? "success" : "warning"
+                          }
+                        >
+                          {f.steps[step.state]}
+                        </Badge>
+                        {!step.sources?.length && (
+                          <DrillLink href={summary.href} title={f.goSource} />
+                        )}
+                      </div>
+                      {!step.sources?.length && (
+                        <p className="muted">{summary.hint}</p>
+                      )}
+                      {step.issues.length > 0 && (
+                        <ul>
+                          {step.sources?.length
+                            ? step.sources.map((source) => {
+                                const destination = closingSource(
+                                  month,
+                                  step.code,
+                                  source,
+                                );
+                                return (
+                                  <li key={source.key}>
+                                    {source.title}{" "}
+                                    <DrillLink
+                                      href={destination.href}
+                                      title={f.goSource}
+                                    />
+                                    {destination.hint && (
+                                      <p className="muted">
+                                        {destination.hint}
+                                      </p>
+                                    )}
+                                  </li>
+                                );
+                              })
+                            : step.issues.map((issue) => (
+                                <li key={issue}>{issue}</li>
+                              ))}
+                        </ul>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+              {me.permissions.includes("finance.write") && (
+                <Button
+                  variant="primary"
+                  disabled={
+                    query.data.status === "closed"
+                      ? !effectiveRoles(me).includes("head")
+                      : !canClose(me, query.data)
+                  }
+                  onClick={() => setConfirm(true)}
+                >
+                  {query.data.status === "closed" ? f2.reopen : f.close}
+                </Button>
+              )}
+            </Card>
           </ScreenBlock>
         )}
-      <Dialog
-        open={confirm}
-        onOpenChange={setConfirm}
-        title={query.data?.status === "closed" ? f2.reopen : f.closeConfirm}
-        description={
-          query.data?.status === "closed"
-            ? f2.reopenDescription
-            : f.closeDescription
-        }
-      >
-        <Input
-          label={f.comment}
-          value={reason}
-          minLength={3}
-          onChange={(e) => setReason(e.target.value)}
-        />
-        <Failure error={mutation.error} />
-        <Button
-          variant="primary"
-          disabled={
-            mutation.isPending ||
-            reason.trim().length < 3 ||
-            !query.data ||
-            (query.data.status === "closed"
-              ? !effectiveRoles(me).includes("head")
-              : !canClose(me, query.data))
+        <Dialog
+          open={confirm}
+          onOpenChange={setConfirm}
+          title={query.data?.status === "closed" ? f2.reopen : f.closeConfirm}
+          description={
+            query.data?.status === "closed"
+              ? f2.reopenDescription
+              : f.closeDescription
           }
-          onClick={() => mutation.mutate(undefined)}
         >
-          {query.data?.status === "closed" ? f2.reopen : f.closeConfirm}
-        </Button>
-      </Dialog>
-    </>
+          <Input
+            label={f.comment}
+            value={reason}
+            minLength={3}
+            onChange={(e) => setReason(e.target.value)}
+          />
+          <Failure error={mutation.error} />
+          <Button
+            variant="primary"
+            disabled={
+              mutation.isPending ||
+              reason.trim().length < 3 ||
+              !query.data ||
+              (query.data.status === "closed"
+                ? !effectiveRoles(me).includes("head")
+                : !canClose(me, query.data))
+            }
+            onClick={() => mutation.mutate(undefined)}
+          >
+            {query.data?.status === "closed" ? f2.reopen : f.closeConfirm}
+          </Button>
+        </Dialog>
+      </>
     </ScreenLayout>
   );
 }

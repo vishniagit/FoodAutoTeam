@@ -89,6 +89,11 @@
   white-space: normal;
 }
 
+.p18-stream-account tr[data-linked-stream] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 @container p18-streams (min-width: 58rem) {
   .p18-stream-account .p12-table table {
     table-layout: fixed;

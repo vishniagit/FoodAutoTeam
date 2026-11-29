@@ -61,7 +61,7 @@ describe("F2: период и денежные решения", () => {
           new QueryClient({ defaultOptions: { queries: { retry: false } } })
         }
       >
-        <Closing month="2026-10" me={{ roles: ["head"], permissions: ["finance.write"] } as Me} go={() => {}} />
+        <Closing month="2026-10" me={{ roles: ["head"], permissions: ["finance.write"] } as Me} />
       </QueryClientProvider>,
     );
     expect(

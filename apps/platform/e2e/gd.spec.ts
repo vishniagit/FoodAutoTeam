@@ -176,7 +176,7 @@ const flows: Record<string, Flow> = {
     await page
       .locator('input[type="file"][accept=".xlsx"]')
       .setInputFiles(join(work, "matrix.xlsx"));
-    const preview = page.getByRole("dialog", { name: "Предпросмотр матрицы" });
+    const preview = page.getByRole("dialog", { name: "Расхождения матрицы и статусов" });
     const statuses = preview
       .locator("details")
       .filter({

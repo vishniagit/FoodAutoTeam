@@ -164,6 +164,8 @@ export const sales = {
     failed: "Ошибка",
     verify_failed: "Ошибка проверки",
     cancelled: "Отменено",
+    deferred: "Отложено",
+    obsolete: "Устарело",
     dry_run_ok: "dry_run_ok · Проверка без публикации",
   },
   readOnly: "Только чтение",

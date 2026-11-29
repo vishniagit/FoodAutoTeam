@@ -144,11 +144,18 @@ class CustomArticlesInput(BaseModel):
     items: list[PnlCustomInput] = Field(default_factory=list, max_length=100)
 
 
+class CloseSource(BaseModel):
+    key: str
+    title: str
+    article: str | None = None
+
+
 class CloseStep(BaseModel):
     code: str
     label: str
     state: Literal['complete', 'blocked', 'pending']
     issues: list[str]
+    sources: list[CloseSource] = Field(default_factory=list)
 
 
 class CloseScreen(BaseModel):
@@ -398,7 +405,34 @@ class SupplyTask(Input):
     role: str = Field(min_length=1, max_length=40)
 
 
+class ConnectionEmployee(BaseModel):
+    id: str
+    name: str
+
+
+class ConnectionOwner(BaseModel):
+    version: int
+    selected_id: str | None
+    employee: ConnectionEmployee | None
+    options: list[ConnectionEmployee]
+
+
+class ConnectionOwnerInput(Input):
+    version: int = Field(ge=0, strict=True)
+    employee_id: str | None = Field(max_length=128)
+
+
+class ConnectionRequest(BaseModel):
+    task_id: str
+    requested_at: datetime
+
+
+class ConnectionResponse(ConnectionRequest):
+    created: bool
+
+
 class Stream(BaseModel):
+    id: str | None = None
     attention: AttentionSignal | None = None
     provider: str
     kind: str
@@ -411,6 +445,9 @@ class Stream(BaseModel):
     reason: str | None = None
     stale: bool = False
     data_through: date | None = None
+    connection_need: Literal['key', 'subscription', 'access'] | None = None
+    connection_hint: str | None = None
+    connection_request: ConnectionRequest | None = None
 
 
 class Integrations(BaseModel):
@@ -419,6 +456,7 @@ class Integrations(BaseModel):
     sources: list[Data] = Field(default_factory=list)
     limits_reason: str = 'Остаток квоты не передаётся источниками; показан интервал синхронизации'
     write_access: dict[str, str] = Field(default_factory=dict)
+    connection_owner: ConnectionOwner | None = None
 
 
 class RevokedSessions(BaseModel):

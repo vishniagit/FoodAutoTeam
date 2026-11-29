@@ -5,6 +5,7 @@ import { countRequest } from "../../explain/operational";
 import { AttentionFilter } from "../../explain/AttentionFilter";
 import { AttentionLabel } from "../../explain/AttentionLabel";
 import { decisionResult, DecisionError } from "./decision-result";
+import { DecisionDeferral } from "./DecisionDeferral";
 import DecisionPreview from "./DecisionPreview";
 import { decisionName } from "./decision-preview";
 import { f3 } from "./f3-copy";
@@ -892,9 +893,15 @@ function DecisionList({
     code: item.id, href: `/#action=${encodeURIComponent(item.id)}`,
   });
   const statusBadge = (item: Decision) => (
+    <div>
     <ExplainValue request={countRequest("work_queue", { view: "decisions", record_id: item.id })} attention={item.attention}>
       {t.statuses[item.status]}
     </ExplainValue>
+    {item.status === "deferred" && item.deferred_until && (
+      <div>{t.deferredUntil} <DateValue value={item.deferred_until} /></div>
+    )}
+    {item.status === "draft" && item.returned_at && <div>{t.returned}</div>}
+    </div>
   );
   const phoneColumns: ColumnDef<Decision>[] = [
     {id: "subject", header: t.subject, cell: ({row}) => decisionName(row.original.preview, row.original.subject)},
@@ -1145,6 +1152,10 @@ function ActionInspector({
             {decisionName(item.preview, item.subject)}
           </h3>
           <Badge>{t.statuses[item.status]}</Badge>
+          {item.status === "deferred" && item.deferred_until && (
+            <p>{t.deferredUntil} <DateValue value={item.deferred_until} /></p>
+          )}
+          {item.status === "draft" && item.returned_at && <p>{t.returned}</p>}
           <DecisionPreview preview={item.preview} subject={item.subject} kind={item.kind} />
           {Array.isArray(item.preview.validation_errors) &&
             item.preview.validation_errors.length > 0 && (
@@ -1177,6 +1188,7 @@ function ActionInspector({
               </div>
             </>
           )}
+          {canDecide && item.preview.can_confirm !== false && <DecisionDeferral key={item.version} item={item} />}
           <Failure
             error={decide.error instanceof DecisionError ? null : decide.error}
           />
@@ -1223,11 +1235,14 @@ function ActionInspector({
               {query.data?.events.map((event) => (
                 <li key={event.id}>
                   <strong>
-                    {t.events[event.action as keyof typeof t.events] ??
-                      event.action}
+                    {event.early_return && event.action === "mp_action.draft" ? t.returnedEarly :
+                      event.deferred_until && event.action === "mp_action.draft" ? t.returned :
+                        t.events[event.action as keyof typeof t.events] ?? event.action}
                   </strong>
                   <span>{event.actor}</span>
                   <DateValue value={event.created_at} time />
+                  {event.deferred_until && <span>{t.deferredUntil} <DateValue value={event.deferred_until} /></span>}
+                  {event.reason && <span>{event.reason}</span>}
                 </li>
               ))}
             </ol>

@@ -1,3 +1,5 @@
+import { DrillLink } from "../../experience/Navigation";
+import { c } from "./catalog-copy";
 import { matrixFormatCopy } from "../settings/matrix-format-copy";
 import { FieldHelp } from "../../help/FieldHelp";
 import { fieldHelp } from "../../help/field-copy";
@@ -113,6 +115,7 @@ export function CatalogMatrix({ me }: { me: Me }) {
           hidden
           ref={file}
           aria-label={t.input}
+          aria-describedby="matrix-upload-purpose"
           onChange={(event) => {
             const doc = event.target.files?.[0];
             if (doc) upload.mutate(doc);
@@ -129,6 +132,7 @@ export function CatalogMatrix({ me }: { me: Me }) {
         )}
         <Button
           disabled={upload.isPending}
+          aria-describedby="matrix-upload-purpose"
           onClick={() => file.current?.click()}
         >
           {t.upload}
@@ -137,6 +141,9 @@ export function CatalogMatrix({ me }: { me: Me }) {
           {t.download}
         </Button>
       </div>
+      <p id="matrix-upload-purpose" className="muted">
+        {t.uploadHint} <DrillLink href="/products?tab=import" title={c.imports} />.
+      </p>
       {upload.error && <p role="alert">{upload.error.message}</p>}
       {outcome && (
         <div role="status" className="inline">

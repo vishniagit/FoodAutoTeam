@@ -10,6 +10,7 @@ from test_api import client as client
 
 from apps.api.main import app
 from apps.api.models import Approval, Notification, NotificationRead, SKU, Task, now
+from apps.api.mp_action_models import MPAction
 from apps.api.security import actor
 from apps.api.workspace_models import Employee, ImportBatch, OutboxEvent, PurchaseOrder, QualityDocument, Review
 from apps.api.discovery_models import DiscoverySearch
@@ -21,6 +22,7 @@ from apps.api.ai_models import AIBudget, AIBudgetAlert
 from apps.api.ai_job_models import AIJob
 from apps.api.services.platform_jobs import notify as notify_job
 from apps.api.services import notification_inbox as inbox
+from apps.api.services.autopilot_deferral import NOTICE as DEFERRED_NOTICE, resume
 from apps.api.services.event_worker import _handle_event
 from apps.api.services.marketing_worker import reminders
 from apps.api.services.committee_meetings import NOTICE_KINDS as COMMITTEE_KINDS
@@ -160,6 +162,12 @@ def seed_supported(db):
     notice('integration.onec_stock_stale', 'onec_stock')
     notice('integration.key_issued', 'onec-stock-test-issued')
     notice('integration.key_revoked', 'onec-stock-test-revoked')
+    at = now()
+    decision = MPAction(tenant_id=TENANT, provider='wb', kind='price', subject='Учебная цена',
+                        status='deferred', payload={}, preview={}, created_by='alice',
+                        deferred_by='alice', deferred_until=at.date())
+    db.add(decision); db.flush()
+    resume(db, decision, None, 'system:autopilot', at, early=False)
     creator = MarketingCreator(tenant_id=TENANT, name='Маркетинг', platform='telegram')
     db.add(creator); db.flush()
     for offset in (-1, 1):
@@ -178,7 +186,7 @@ def seed_supported(db):
     for kind in (*COMMITTEE_KINDS, 'committee.launch_review_due'):
         db.add(Notification(tenant_id=TENANT,role='head',kind=kind,object_ref='committee-meeting-fixture',subject='alice',title='Known '+kind))
     db.flush()
-    return {'sku':sku.id,'search':search.id,'document':document.id,'order':order.id}
+    return {'sku':sku.id,'search':search.id,'document':document.id,'order':order.id,'action':decision.id}
 
 
 def test_every_active_notification_kind_has_verified_context_and_a_real_target(reader):
@@ -188,8 +196,10 @@ def test_every_active_notification_kind_has_verified_context_and_a_real_target(r
     assert response.status_code==200,response.text
     rows=response.json()['items']
     assert {row['kind'] for row in rows}==set(inbox.SUPPORTED_KINDS)
-    assert len(rows)==38 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
-    assert api.get(ROOT+'/summary').json()['unread_count']==38
+    assert len(rows)==39 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
+    assert api.get(ROOT+'/summary').json()['unread_count']==39
+    decision_notice = next(row for row in rows if row['kind'] == DEFERRED_NOTICE)
+    assert decision_notice['href'] == '/autopilot?tab=queue&action=' + ids['action']
     assert any('Разбор коммерческого предложения' in row['title'] for row in rows if row['kind'] == 'ai.job')
     fulfillment = [row for row in rows if row['kind'].startswith('integration.')]
     assert all(row['href'] == '/supply?tab=warehouse' and row['title'].startswith('Склад фулфилмента') for row in fulfillment)
@@ -207,11 +217,12 @@ def test_deleted_sources_unknown_kinds_and_permission_loss_are_hidden_before_cou
     with Session(engine) as db:
         ids=seed_supported(db)
         db.get(SKU,ids['sku']).status='archived'
+        db.delete(db.get(MPAction, ids['action']))
         db.add(Notification(tenant_id=TENANT,role='head',kind='unknown.private',object_ref='opaque',title='PRIVATE UNKNOWN'))
         db.commit()
     response=api.get(ROOT+'?state=all&limit=100')
     assert 'PRIVATE UNKNOWN' not in response.text
-    assert not any(row['kind'] in {'quality.expiry','forecast.quality.weekly'} for row in response.json()['items'])
+    assert not any(row['kind'] in {'quality.expiry','forecast.quality.weekly',DEFERRED_NOTICE} for row in response.json()['items'])
     assert api.get(ROOT+'/summary').json()['unread_count']==sum(row['unread'] for row in response.json()['items'])
     user['roles']=['buyer']
     buyer=api.get(ROOT+'?state=all&limit=100').json()['items']

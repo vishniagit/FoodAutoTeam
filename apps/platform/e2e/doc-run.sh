@@ -8,6 +8,7 @@ case "$mode" in shots|check|sweep) ;; *) echo "Использование: $0 sh
 profile=${DOC_PROFILE:-docs}
 case "$profile" in
   docs) api_port=13297; preview_port=13296; work_prefix=codex-DOCS-browser ;;
+  ux4) api_port=13303; preview_port=13302; work_prefix=codex-UX4-browser ;;
   shop) api_port=13299; preview_port=13298; work_prefix=codex-SHOP2-browser ;;
   *) echo 'Неизвестный профиль учебного стенда.' >&2; exit 2 ;;
 esac
@@ -24,7 +25,7 @@ cleanup() {
     fi
   done
   if [[ "$status" != 0 ]]; then tail -n 22 "$work/api.log" "$work/preview.log" "$work/postgres.log" 2>/dev/null || true; fi
-  python3 -c 'from pathlib import Path; import shutil, sys; path = Path(sys.argv[1]); assert path.parent == Path("/tmp") and path.name.startswith(("codex-DOCS-browser-", "codex-SHOP2-browser-")) and not path.is_symlink(); shutil.rmtree(path)' "$work"
+  python3 -c 'from pathlib import Path; import shutil, sys; path = Path(sys.argv[1]); assert path.parent == Path("/tmp") and path.name.startswith(("codex-DOCS-browser-", "codex-SHOP2-browser-", "codex-UX4-browser-")) and not path.is_symlink(); shutil.rmtree(path)' "$work"
   ss -ltn "$port_filter"
   exit "$status"
 }
@@ -93,7 +94,16 @@ for attempt in {1..90}; do
   if ! kill -0 "$api_pid" 2>/dev/null || ! kill -0 "$preview_pid" 2>/dev/null || [[ "$attempt" == 90 ]]; then exit 1; fi
   sleep 1
 done
-free -g
+if [[ "$profile" == ux4 ]]; then
+  memory=$(free -g)
+  while (( $(awk '/^Mem:/ {print $7}' <<< "$memory") < 6 )); do
+    sleep 10
+    memory=$(free -g)
+  done
+  printf '%s\n' "$memory"
+else
+  free -g
+fi
 if [[ "$mode" == sweep ]]; then
   export BASE="$DOC_ORIGIN" WIDTHS=1440,390 THEMES=light,dark SWEEP_ENTRY_ROUTE=/help ROLES=head
   export ROUTES
@@ -105,12 +115,20 @@ if [[ "$mode" == sweep ]]; then
     export MAX_TABS=0 MATRIX=1
     export ROUTES='/settings?tab=site,/settings?tab=site&sitePane=shop,/help?section=settings'
   fi
+  if [[ "$profile" == ux4 ]]; then
+    export ROLES=head,manager MANAGER_LOGIN=doc-manager MANAGER_PASSWORD=doc-local-fixture-only
+    export MAX_TABS=0 MATRIX=1 SWEEP_ENTRY_ROUTE=/settings
+    export ROUTES='/finance?tab=close,/products?tab=import,/products?tab=matrix,/autopilot?tab=queue,/settings?tab=integrations'
+  fi
   setsid setpriv --pdeathsig TERM bash tools/ui-check/sweep.sh &
 else
   args=()
   if [[ "$profile" == shop && "$mode" == check ]]; then
     "$repo/.venv/bin/python" apps/platform/e2e/shop-smoke.py
     args=(--grep 'Интернет-магазин на учебном стенде')
+  fi
+  if [[ "$profile" == ux4 && "$mode" == check ]]; then
+    args=(--grep 'UX4')
   fi
   (cd apps/platform && exec setsid setpriv --pdeathsig TERM node_modules/.bin/playwright test \
     --config e2e/doc-playwright.config.ts --reporter=line "${args[@]}") &
@@ -119,7 +137,7 @@ browser_pid=$!
 status=0
 wait "$browser_pid" || status=$?
 browser_pid=
-if [[ "$mode" == sweep && -f "$work/sweep/defects.json" ]]; then
-  node -e 'const fs = require("node:fs"); const file = (name) => JSON.parse(fs.readFileSync(process.argv[1] + "/" + name + ".json")); const defects = file("defects"); console.log("Проверено состояний:", file("coverage").length); console.log("Дефектов:", defects.length); for (const item of defects) console.log(JSON.stringify(item)); if (defects.length) process.exitCode = 1;' "$work/sweep" || status=1
+if [[ "$mode" == sweep && -f "$OUT/defects.json" ]]; then
+  node -e 'const fs = require("node:fs"); const file = (name) => JSON.parse(fs.readFileSync(process.argv[1] + "/" + name + ".json")); const defects = file("defects"); console.log("Проверено состояний:", file("coverage").length); console.log("Дефектов:", defects.length); for (const item of defects) console.log(JSON.stringify(item)); if (defects.length) process.exitCode = 1;' "$OUT" || status=1
 fi
 exit "$status"

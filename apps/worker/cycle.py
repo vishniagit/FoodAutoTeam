@@ -20,6 +20,7 @@ from apps.api.services.recurring_v2 import tick as recurring_tick
 from apps.api.services.discovery import worker_tick as discovery_tick
 from apps.api.services.lifecycle import tick as lifecycle_tick
 from apps.api.services.autopilot_worker import tick as autopilot_tick
+from apps.api.services.autopilot_deferral import tick as autopilot_deferral_tick
 from apps.api.services.mp_action_worker import tick as mp_actions_tick
 from apps.api.services.mp_catalog import tick as mp_catalog_tick
 from apps.api.services.telegram_report_delivery import tick as telegram_report_tick
@@ -45,7 +46,7 @@ def run_cycle(engine):
         ('marketplace_analytics', marketplace_analytics_tick), ('platform_snapshots', platform_snapshots_tick),
         ('report_schedules', report_schedules_tick), ('workspace_signals', workspace_signals_tick),
         ('recurring', recurring_tick), ('discovery', discovery_tick), ('lifecycle', lifecycle_tick),
-        ('autopilot', autopilot_tick), ('telegram_reports', telegram_report_tick),
+        ('autopilot_deferral', autopilot_deferral_tick), ('autopilot', autopilot_tick), ('telegram_reports', telegram_report_tick),
         ('mp_actions', mp_actions_tick), ('mp_catalog', mp_catalog_tick),
         ('telegram_menu', telegram_menu_tick), ('onec_freshness', onec_freshness_tick),
         ('financial_validation', financial_validation_tick), ('marketing', marketing_tick), ('committee', committee_tick), ('anomalies', anomalies_tick), ('automations', automations_tick),

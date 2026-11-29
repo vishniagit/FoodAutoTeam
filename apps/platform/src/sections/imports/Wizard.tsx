@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AiProgress, aiPhase } from "../../ui/AiProgress";
 import { u22 } from "../../i18n/u22";
 import { useQuery } from "@tanstack/react-query";
@@ -58,9 +58,11 @@ export function ImportLaunch({ target }: { target: Target }) {
 export default function Wizard({
   me,
   initialTarget,
+  fileNote,
 }: {
   me: Me;
   initialTarget?: Target;
+  fileNote?: ReactNode;
 }) {
   const [step, setStep] = useState(0),
     [file, setFile] = useState<File>(),
@@ -313,6 +315,7 @@ export default function Wizard({
                 setResolutions({});
               }}
             />
+            {fileNote}
             <Button
               variant="primary"
               disabled={!file || busy || !catalog.data?.targets.length}

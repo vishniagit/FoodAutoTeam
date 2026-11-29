@@ -30,6 +30,7 @@ STAGE_LABELS={
     'personal_delivery':'Личные уведомления','automatic_capture':'Периодические снимки',
     'marketplace':'Обработка данных площадок','workspace_signals':'Контроль рабочих блоков',
     'recurring':'Регулярные задачи','discovery':'Исследования','lifecycle':'Сроки хранения',
+    'autopilot_deferral':'Возврат отложенных решений',
     'autopilot':'Автоматические сценарии','telegram_reports':'Отчёты Telegram','telegram_menu':'Меню Telegram',
     'onec_freshness':'Актуальность склада фулфилмента','financial_validation':'Проверка P&L',
     'platform_snapshots':'Снимки экранов платформы', 'marketplace_analytics':'Аналитика площадок'}

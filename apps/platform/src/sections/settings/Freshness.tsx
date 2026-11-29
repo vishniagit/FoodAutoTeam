@@ -1,3 +1,5 @@
+import { DrillLink } from "../../experience/Navigation";
+import { connections } from "./connections-copy";
 import type { components } from "../../api/schema";
 import { date } from "../../lib/format";
 import { DateValue, Table, text } from "../../ui/Operations";
@@ -42,6 +44,9 @@ export function Freshness({ data }: { data: Integrations }) {
             {row ? <>
               <div>Обновлено <DateValue value={row.last_success_at} time zone="Europe/Moscow" /></div>
               {row.next_attempt_at && row.state !== "off" && <div>Следующее <DateValue value={row.next_attempt_at} time zone="Europe/Moscow" /></div>}
+              {row.connection_need && row.id && (
+                <DrillLink href={`/settings?tab=integrations&stream=${encodeURIComponent(row.id)}`} title={connections.stream} />
+              )}
               {kind === "finance" && <div>Данные за дни до <DateValue value={row.data_through} /></div>}
               {(row.state === "rate_limit" || row.state === "ok") && !!row.reason && <div className="muted">{row.reason}</div>}
             </> : <div>Поток ещё не настроен</div>}

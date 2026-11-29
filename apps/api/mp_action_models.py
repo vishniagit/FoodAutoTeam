@@ -1,12 +1,13 @@
 """Human-confirmed marketplace writes and cached category dictionaries."""
-from datetime import datetime
-from sqlalchemy import Boolean, CheckConstraint, DateTime, Index, Integer, JSON, String, UniqueConstraint, text
+from datetime import date, datetime
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, Index, Integer, JSON, String, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from .models import Base, Entity
 
 J = JSON().with_variant(JSONB(), 'postgresql')
-STATUSES = ('draft', 'confirmed', 'running', 'done', 'failed', 'verify_failed', 'cancelled', 'dry_run_ok')
+STATUSES = ('draft', 'confirmed', 'running', 'done', 'failed', 'verify_failed', 'cancelled', 'dry_run_ok',
+            'deferred', 'obsolete')
 
 
 class MPAction(Entity, Base):
@@ -17,11 +18,16 @@ class MPAction(Entity, Base):
         Index('ix_mp_actions_queue', 'tenant_id', 'status', 'created_at', 'id'),
         Index('ix_mp_actions_subject', 'tenant_id', 'subject'),
         Index('ix_mp_actions_batch', 'tenant_id', 'batch_id'),
+        Index('ix_mp_actions_deferred_due', 'deferred_until', 'id',
+              postgresql_where=text("status = 'deferred'"), sqlite_where=text("status = 'deferred'")),
         # One running action per connected provider, across worker processes.
         Index('uq_mp_actions_running_provider', 'provider', unique=True,
               postgresql_where=text("status = 'running'"), sqlite_where=text("status = 'running'")),
     )
     provider: Mapped[str] = mapped_column(String(10))
+    deferred_until: Mapped[date | None] = mapped_column(Date)
+    deferred_by: Mapped[str | None] = mapped_column(String)
+    returned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     kind: Mapped[str] = mapped_column(String(40))
     subject: Mapped[str] = mapped_column(String(300))
     payload: Mapped[dict] = mapped_column(J)

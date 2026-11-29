@@ -11,7 +11,7 @@ from ..marketplace_work_models import MarketplaceOffer as Offer, MarketplaceAcco
 from ..task_transition_models import TaskTransitionFact as Transition
 from ..workspace_models import Employee, Review
 from .task_access import can_work
-from .task_visibility import COMMITTEE_LAUNCH_SOURCE_PREFIX, query_visible_tasks
+from .task_visibility import COMMITTEE_LAUNCH_SOURCE_PREFIX, INTEGRATION_REQUEST_SOURCE, query_visible_tasks
 from .sla import utc
 from .workload_v2 import source_name
 
@@ -58,6 +58,9 @@ def sku_of(task, skus, refs):
 
 def link(task, sku_id):
     ref, source = task.object_ref or '', task.source
+    if source == INTEGRATION_REQUEST_SOURCE and ref:
+        from .integration_requests import stream_href
+        return stream_href(ref.split(':', 1)[0]), 'Открыть поток в интеграциях'
     if (task.sla_snapshot or {}).get('signal_group'):
         return LINKS.get(source, ('/operations', 'Все сигналы'))
     if source.startswith(COMMITTEE_LAUNCH_SOURCE_PREFIX):

@@ -1,3 +1,5 @@
+import { DrillLink } from "../../experience/Navigation";
+import { matrix } from "./matrix-copy";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { layoutCopy as l1 } from "../../i18n/layout";
@@ -252,6 +254,7 @@ export function CatalogImport({ me }: { me: Me }) {
             <Input
               label={c.workbook}
               type="file"
+              aria-describedby="catalog-import-purpose"
               disabled={
                 inspect.isPending ||
                 check.isPending ||
@@ -275,6 +278,9 @@ export function CatalogImport({ me }: { me: Me }) {
               {c.inspect}
             </Button>
           </Toolbar>
+          <p id="catalog-import-purpose" className="muted">
+            {c.importHint} <DrillLink href="/products?tab=matrix" title={matrix.upload} />.
+          </p>
           {sheets.length > 0 && (
             <>
               <FormSection title={c.filters}>

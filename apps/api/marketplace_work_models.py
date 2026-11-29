@@ -30,6 +30,8 @@ class MarketplaceStream(Entity, Base):
     error_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
     promo_state: Mapped[dict | None] = mapped_column(JSON)
+    connection_task_id: Mapped[str | None] = mapped_column(String)
+    connection_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class MarketplaceJob(Entity, Base):

@@ -147,6 +147,8 @@ export const p3 = {
     failed: "Ошибка выполнения",
     verify_failed: "Результат не подтверждён",
     cancelled: "Отменено",
+    deferred: "Отложено",
+    obsolete: "Устарело",
     dry_run_ok: "Проверка без публикации завершена",
   },
 } as const;

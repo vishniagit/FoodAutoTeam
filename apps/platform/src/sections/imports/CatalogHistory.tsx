@@ -39,9 +39,9 @@ export default function CatalogHistory() {
                 <td>
                   <DateValue value={row.at} time />
                 </td>
-                <td>{row.rows}</td>
-                <td>{text(row.result.created, t.empty)}</td>
-                <td>{text(row.result.updated, t.empty)}</td>
+                <td className="numeric">{row.rows}</td>
+                <td className="numeric">{text(row.result.created, t.empty)}</td>
+                <td className="numeric">{text(row.result.updated, t.empty)}</td>
               </tr>
             ))}
           </Table>

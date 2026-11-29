@@ -53,6 +53,14 @@ class AttentionSettings(Base):
     rules: Mapped[dict] = mapped_column(JSON)
 
 
+class PlatformIntegrationOwner(Base):
+    __tablename__ = 'platform_integration_owners'
+
+    tenant_id: Mapped[str] = mapped_column(String, primary_key=True)
+    employee_id: Mapped[str | None] = mapped_column(String)
+    version: Mapped[int] = mapped_column(Integer)
+
+
 class PlatformCalcSetting(Base):
     __tablename__ = 'platform_calc_settings'
     __table_args__ = (CheckConstraint("scope IN ('', 'wb', 'ozon', 'ym')", name='ck_platform_calc_settings_scope'),)

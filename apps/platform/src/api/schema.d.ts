@@ -6391,6 +6391,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/settings/integrations/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Connection Owner */
+        put: operations["connection_owner_v3_settings_integrations_owner_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/integrations/streams/{identity}/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Connection */
+        post: operations["request_connection_v3_settings_integrations_streams__identity__request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/settings/notifications": {
         parameters: {
             query?: never;
@@ -8872,6 +8906,40 @@ export interface paths {
         get: operations["decisions_v3_autopilot_decisions_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/decisions/{identity}/defer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Defer */
+        post: operations["defer_v3_autopilot_decisions__identity__defer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/decisions/{identity}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return Now */
+        post: operations["return_now_v3_autopilot_decisions__identity__return_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14295,6 +14363,10 @@ export interface components {
              * @default false
              */
             can_cancel: boolean;
+            /** Deferred Until */
+            deferred_until?: string | null;
+            /** Returned At */
+            returned_at?: string | null;
             /** Id */
             id: string;
             /** Tenant Id */
@@ -14327,7 +14399,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "draft" | "confirmed" | "running" | "done" | "failed" | "verify_failed" | "cancelled" | "dry_run_ok";
+            status: "draft" | "confirmed" | "running" | "done" | "failed" | "verify_failed" | "cancelled" | "dry_run_ok" | "deferred" | "obsolete";
             /** Response */
             response: {
                 [key: string]: unknown;
@@ -19879,6 +19951,17 @@ export interface components {
             state: "complete" | "blocked" | "pending";
             /** Issues */
             issues: string[];
+            /** Sources */
+            sources?: components["schemas"]["CloseSource"][];
+        };
+        /** CloseSource */
+        CloseSource: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Article */
+            article?: string | null;
         };
         /** PnlTransition */
         PnlTransition: {
@@ -22607,9 +22690,12 @@ export interface components {
             write_access?: {
                 [key: string]: string;
             };
+            connection_owner?: components["schemas"]["ConnectionOwner"] | null;
         };
         /** Stream */
         Stream: {
+            /** Id */
+            id?: string | null;
             attention?: components["schemas"]["AttentionSignal"] | null;
             /** Provider */
             provider: string;
@@ -22636,6 +22722,57 @@ export interface components {
             stale: boolean;
             /** Data Through */
             data_through?: string | null;
+            /** Connection Need */
+            connection_need?: ("key" | "subscription" | "access") | null;
+            /** Connection Hint */
+            connection_hint?: string | null;
+            connection_request?: components["schemas"]["ConnectionRequest"] | null;
+        };
+        /** ConnectionRequest */
+        ConnectionRequest: {
+            /** Task Id */
+            task_id: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+        };
+        /** ConnectionOwner */
+        ConnectionOwner: {
+            /** Version */
+            version: number;
+            /** Selected Id */
+            selected_id: string | null;
+            employee: components["schemas"]["ConnectionEmployee"] | null;
+            /** Options */
+            options: components["schemas"]["ConnectionEmployee"][];
+        };
+        /** ConnectionEmployee */
+        ConnectionEmployee: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** ConnectionOwnerInput */
+        ConnectionOwnerInput: {
+            /** Version */
+            version: number;
+            /** Employee Id */
+            employee_id: string | null;
+        };
+        /** ConnectionResponse */
+        ConnectionResponse: {
+            /** Task Id */
+            task_id: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Created */
+            created: boolean;
         };
         /** Notifications */
         Notifications: {
@@ -27061,6 +27198,26 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** DeferDecision */
+        DeferDecision: {
+            /** Version */
+            version: number;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** ReturnDecision */
+        ReturnDecision: {
+            /** Version */
+            version: number;
+        };
         /** Journal */
         Journal: {
             item: components["schemas"]["Action-Output"];
@@ -27086,6 +27243,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Deferred Until */
+            deferred_until?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Early Return
+             * @default false
+             */
+            early_return: boolean;
         };
         /** SignalTasks */
         SignalTasks: {
@@ -35462,7 +35628,7 @@ export interface operations {
     listing_v3_actions_get: {
         parameters: {
             query?: {
-                status?: ("draft" | "confirmed" | "running" | "done" | "failed" | "verify_failed" | "cancelled" | "dry_run_ok") | null;
+                status?: ("draft" | "confirmed" | "running" | "done" | "failed" | "verify_failed" | "cancelled" | "dry_run_ok" | "deferred" | "obsolete") | null;
                 provider?: ("wb" | "ozon" | "ym") | null;
                 kind?: ("card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer" | "ads_minus" | "ads_cluster_bid" | "ads_campaign_pause") | null;
                 subject?: string | null;
@@ -48153,6 +48319,70 @@ export interface operations {
             };
         };
     };
+    connection_owner_v3_settings_integrations_owner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionOwnerInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOwner"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_connection_v3_settings_integrations_streams__identity__request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     notifications_v3_settings_notifications_get: {
         parameters: {
             query?: never;
@@ -53385,7 +53615,7 @@ export interface operations {
                 provider?: ("wb" | "ozon" | "ym") | null;
                 kind?: string | null;
                 rule_id?: string | null;
-                status?: ("draft" | "confirmed" | "running" | "done" | "failed" | "verify_failed" | "cancelled" | "dry_run_ok") | null;
+                status?: ("draft" | "confirmed" | "running" | "done" | "failed" | "verify_failed" | "cancelled" | "dry_run_ok" | "deferred" | "obsolete") | null;
                 cursor?: string | null;
                 limit?: number;
                 only_attention?: boolean;
@@ -53403,6 +53633,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DecisionPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    defer_v3_autopilot_decisions__identity__defer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeferDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Action-Output"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    return_now_v3_autopilot_decisions__identity__return_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Action-Output"];
                 };
             };
             /** @description Validation Error */

@@ -79,7 +79,7 @@ async function matrixPreview(page: Page, filename: string) {
   await page
     .locator('input[type="file"][accept=".xlsx"]')
     .setInputFiles(join(work, filename));
-  const preview = page.getByRole("dialog", { name: "Предпросмотр матрицы" });
+  const preview = page.getByRole("dialog", { name: "Расхождения матрицы и статусов" });
   const statuses = preview.locator("details").filter({
     has: page.locator("summary").filter({ hasText: /^Статусы/ }),
   });
@@ -803,6 +803,31 @@ const stepFlows: Record<string, Flow> = {
     }
     return check(dialog(page));
   },
+  "autopilot-queue-defer-form": async (page) => {
+    await stepFlows["autopilot-queue-preview"](page);
+    await click(button(dialog(page), "Отложить"));
+    await filter(page, "На какой срок", "До даты…");
+    const tomorrow = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+    await field(dialog(page), "Дата возврата").fill(tomorrow);
+    await field(dialog(page), "Причина (необязательно)").fill("Сверяем новую себестоимость");
+    return check(dialog(page));
+  },
+  "autopilot-queue-waiting": async (page) => {
+    await filter(page, "Статус", "Отложенные");
+    return check(row(page, "Отложенные"));
+  },
+  "settings-integrations-request": async (page) => {
+    const target = row(page, "Реклама Ozon по дням");
+    await click(button(target, "Попросить подключить"));
+    await expect(target.getByRole("link", { name: "Открыть задачу" })).toBeVisible();
+    return check(target);
+  },
+  "finance-close-source-return": async (page) => {
+    await openWork(page, "/finance?tab=close&month=" + monthOffset(-1));
+    await click(main(page).locator('a[href*="tab=source"][href*="source="]').first());
+    await expect(page.getByRole("link", { name: "← К закрытию месяца" })).toBeVisible();
+    return check(main(page));
+  },
   "autopilot-rules-trial": async (page) => {
     const rule = row(page, "Цены · WB");
     await click(button(rule, "Пробный прогон"));
@@ -879,7 +904,7 @@ const stepFlows: Record<string, Flow> = {
     await matrixPreview(page, "matrix.xlsx");
     await click(button(dialog(page), "Применить"));
     await expect(
-      page.getByRole("dialog", { name: "Предпросмотр матрицы" }),
+      page.getByRole("dialog", { name: "Расхождения матрицы и статусов" }),
     ).toBeHidden();
     await openWork(page, "/products?tab=registry&status=off");
     const search = field(main(page), "Поиск товара");

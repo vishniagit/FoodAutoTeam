@@ -558,7 +558,13 @@ export default function Products({
       ) : mode === "documents" ? (
         <CatalogDocuments me={me} />
       ) : mode === "import" ? (
-        new URLSearchParams(location.search).get("advanced") === "1" ? <CatalogImport me={me} /> : <Wizard me={me} initialTarget="products" />
+        new URLSearchParams(location.search).get("advanced") === "1" ? <CatalogImport me={me} /> : (
+          <Wizard me={me} initialTarget="products" fileNote={
+            <p className="muted">
+              {c.importHint} <DrillLink href="/products?tab=matrix" title={matrix.upload} />.
+            </p>
+          } />
+        )
       ) : (
         <>
             <ScreenBlock id="signals" title={layoutCopy.signals}>

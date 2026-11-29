@@ -2668,6 +2668,20 @@
     ],
     "handler": "apps.api.domains.platform_v3.automations.trial_automation"
   },
+  "POST /v3/autopilot/decisions/{identity}/defer": {
+    "actor": true,
+    "permissions": [
+      "autopilot.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.autopilot.defer"
+  },
+  "POST /v3/autopilot/decisions/{identity}/return": {
+    "actor": true,
+    "permissions": [
+      "autopilot.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.autopilot.return_now"
+  },
   "POST /v3/autopilot/rules/{identity}/drafts": {
     "actor": true,
     "permissions": [
@@ -3738,6 +3752,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.sales_reports.sync"
   },
+  "POST /v3/settings/integrations/streams/{identity}/request": {
+    "actor": true,
+    "permissions": [
+      "integrations.request"
+    ],
+    "handler": "apps.api.domains.platform_v3.settings.request_connection"
+  },
   "POST /v3/settings/accounts/{identity}/capture": {
     "actor": true,
     "permissions": [
@@ -4648,6 +4669,13 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.streams.checkpoint"
+  },
+  "PUT /v3/settings/integrations/owner": {
+    "actor": true,
+    "permissions": [
+      "integrations.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.settings.connection_owner"
   },
   "PUT /v3/settings/notifications": {
     "actor": true,

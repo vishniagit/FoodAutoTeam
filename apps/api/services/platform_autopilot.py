@@ -362,8 +362,15 @@ def generate(db, user, row, cursor='', preview_hash=None):
     hashes = [body.payload['autopilot']['proposal_hash'] for body in drafts]
     existing = set(db.scalars(select(MPAction.payload['autopilot']['proposal_hash'].as_string()).where(
         MPAction.tenant_id == user['tenant_id'], MPAction.payload['autopilot']['rule_id'].as_string() == row.id,
+        MPAction.status != 'obsolete',
         MPAction.payload['autopilot']['proposal_hash'].as_string().in_(hashes)))) if hashes else set()
     drafts = [body for body in drafts if body.payload['autopilot']['proposal_hash'] not in existing]
+    if drafts:
+        target = MPAction.payload['autopilot']['target_ref'].as_string()
+        deferred = set(db.scalars(select(target).where(MPAction.tenant_id == row.tenant_id,
+            MPAction.payload['autopilot']['rule_id'].as_string() == row.id, MPAction.status == 'deferred',
+            target.in_([body.payload['autopilot']['target_ref'] for body in drafts]))))
+        drafts = [body for body in drafts if body.payload['autopilot']['target_ref'] not in deferred]
     if bid_rule and drafts:
         target = MPAction.payload['autopilot']['target_ref'].as_string()
         active = set(db.scalars(select(target).where(
@@ -377,7 +384,7 @@ def generate(db, user, row, cursor='', preview_hash=None):
         answered = set(db.execute(select(MPAction.kind, source).where(
             MPAction.tenant_id == row.tenant_id, MPAction.provider == row.provider,
             MPAction.kind.in_(('review_reply', 'question_answer')), source.in_(sources),
-            MPAction.status.in_(('draft', 'confirmed', 'running', 'done', 'verify_failed')))).all()) if sources else set()
+            MPAction.status.in_(('draft', 'deferred', 'confirmed', 'running', 'done', 'verify_failed')))).all()) if sources else set()
         drafts = [body for body in drafts if (body.kind, body.payload['source_id']) not in answered]
     for body in drafts:
         if body.proof is not None:
@@ -405,6 +412,8 @@ def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, 
     for field in ('provider', 'kind', 'status'):
         if filters[field] is not None:
             query = query.where(getattr(MPAction, field) == filters[field])
+    if status is None:
+        query = query.where(MPAction.status != 'deferred')
     if identity:
         query = query.where(MPAction.id == identity)
     if rule_id:
@@ -446,7 +455,11 @@ def journal(db, user, identity):
     # No fresh marketplace read. A dry run has no verified readback.
     readback = row.response.get('readback') or row.response.get('actual')
     return {'item': mp_actions.output(row, db, user=user),
-            'events': [dict(id=e.id, action=e.action, actor=mp_actions.safety.actor_name(db,row.tenant_id,e.actor), created_at=e.created_at) for e in events],
+            'events': [dict(id=e.id, action=e.action, actor=mp_actions.safety.actor_name(db,row.tenant_id,e.actor),
+                            created_at=e.created_at, deferred_until=e.detail.get('deferred_until'),
+                            early_return=e.detail.get('early_return', False),
+                            reason=e.detail.get('defer_reason') or (e.detail.get('error') if e.action == 'mp_action.obsolete' else None))
+                       for e in events],
             'readback': readback if isinstance(readback, dict) else None,
             'readback_reason': None if isinstance(readback, dict) else 'Сухой прогон: чтение площадки не выполнялось' if row.status == 'dry_run_ok' else 'Нет сохранённого результата чтения площадки'}
 

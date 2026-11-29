@@ -6,9 +6,10 @@ import { OverflowActions } from "../../ui/OverflowActions";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
 import { SectionTabs } from "../../ui/SectionTabs";
 import { p23 } from "../../i18n/p23";
-import { useAddressTab, useScreenState } from "../../experience/Navigation";
+import { DrillLink, useAddressTab, useScreenParams, useScreenState } from "../../experience/Navigation";
 import { useScreenActive } from "../../experience/address";
 import { restoreFinanceNavigation } from "./navigation";
+import { closingReturn } from "./close-navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Skeleton, EmptyState } from "../../ui/primitives";
@@ -67,7 +68,9 @@ export default function Finance({ me }: { me: Me }) {
     return restoreFinanceNavigation(saved,params,Object.keys(tabs));
   });
   const [tab, setTab] = useAddressTab(Object.keys(tabs) as Tab[], navigation.tab as Tab);
-  const months = navigation.months;
+  const params = useScreenParams();
+  const months = restoreFinanceNavigation(JSON.stringify(navigation), params, Object.keys(tabs)).months;
+  const closeStep = params.get("closeStep");
   const setMonths = (months: string[]) => {
     setNavigation(current => ({ ...current, months }));
     setTab(tab, { months: months.join(","), month: null }, true);
@@ -108,9 +111,12 @@ export default function Finance({ me }: { me: Me }) {
       }}
     >
       <div className="stack dashboard-gap p6-finance" data-testid="finance">
-        <SectionTabs value={tab} onChange={(value) => setTab(value as Tab, { months: months.join(","), month: null })} label={f.title}
+        <SectionTabs value={tab} onChange={(value) => setTab(value as Tab, { months: months.join(","), month: null, closeStep: null, source: null, pnl: null })} label={f.title}
           items={Object.entries(tabs).map(([value, label]) => ({value, label}))}
           groups={Object.entries(groups).map(([value, values]) => ({label: f2.groups[value as keyof typeof groups], values}))}/>
+        {tab !== "close" && closeStep && (
+          <DrillLink href={closingReturn(month, closeStep)} title={f.backToClose} />
+        )}
         <Toolbar actions={<OverflowActions>          {tab === "pnl" && (
             <><ExportButton body={{ kind: "pnl", months: months.join(",") }} /><PrintButton /></>
           )}
@@ -169,7 +175,7 @@ export default function Finance({ me }: { me: Me }) {
                   close={() => setTab("close")}
                 />
               ) : tab === "close" ? (
-                <Closing month={month} me={me} go={setTab} />
+                <Closing month={month} me={me} />
               ) : tab === "expenses" ? (
                 <Expenses month={month} me={me} />
               ) : tab === "calendar" ? (

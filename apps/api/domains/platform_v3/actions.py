@@ -1,6 +1,6 @@
 """P7 API: local drafts, previews, human confirmation and journal."""
 from ...services.attention_rules import AttentionSignal
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -10,7 +10,8 @@ from ...services import mp_actions
 Provider = Literal['wb', 'ozon', 'ym']
 Kind = Literal['card_create', 'card_update', 'card_media', 'price', 'promo_join', 'promo_leave', 'review_reply',
                'question_answer', 'ads_minus', 'ads_cluster_bid', 'ads_campaign_pause']
-Status = Literal['draft', 'confirmed', 'running', 'done', 'failed', 'verify_failed', 'cancelled', 'dry_run_ok']
+Status = Literal['draft', 'confirmed', 'running', 'done', 'failed', 'verify_failed', 'cancelled', 'dry_run_ok',
+                 'deferred', 'obsolete']
 router = APIRouter(prefix='/actions', tags=['marketplace-actions'])
 
 
@@ -43,6 +44,8 @@ class BatchConfirm(BaseModel):
 class Action(BaseModel):
     attention: AttentionSignal | None = None
     can_cancel: bool = False
+    deferred_until: date | None = None
+    returned_at: datetime | None = None
     id: str
     tenant_id: str
     provider: Provider

@@ -158,16 +158,21 @@ def closing(data):
         ('close', 'Сохранение и закрытие месяца', {'calendar'}),
     ]
     assigned = set().union(*(g[2] for g in groups))
+    articles = {row['code'] for row in data.get('rows', ())}
     steps = []
     for code, label, keys in groups:
-        issues = [b['title'] for b in data['blockers'] if b['key'] in keys or
-                  (code == 'close' and b['key'] not in assigned)]
+        blockers = [b for b in data['blockers'] if b['key'] in keys or
+                    (code == 'close' and b['key'] not in assigned)]
         if code == 'close' and not data.get('version'):
-            issues.append('Сначала сохраните форму месяца')
+            blockers.append({'key': 'form', 'title': 'Сначала сохраните форму месяца'})
+        issues = [b['title'] for b in blockers]
         state = 'complete' if data['status'] == 'closed' or not issues else 'blocked'
         if code == 'close' and data['status'] != 'closed' and not issues:
             state = 'pending'
-        steps.append({'code': code, 'label': label, 'state': state, 'issues': issues})
+        steps.append({'code': code, 'label': label, 'state': state, 'issues': issues, 'sources': [
+            {'key': b['key'], 'title': b['title'],
+             'article': b['key'] if b['key'] in articles else None}
+            for b in blockers]})
     return {k: data[k] for k in ('month', 'status', 'version', 'source_hash')} | {
         'steps': steps, 'can_close': bool(data['can_close'] and data['version'] and data['status'] == 'draft' and data['can_transition'])}
 

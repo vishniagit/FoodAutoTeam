@@ -16,6 +16,7 @@ from .team_assignment import lock_team
 CONFLICT = 'Настройки изменились. Обновите страницу'
 PROTECTED = {'team.write', 'approvals.configure'}
 EXTRA_LABELS = {
+    'integrations.request': 'Запрашивать подключение потоков данных',
     'ads_search.minus.write': 'Готовить и подтверждать минус-фразы WB',
     'attention.write': 'Изменение порогов внимания',
     'launch_budget.amounts.read': 'Суммы сметы запуска в «Почему так»',

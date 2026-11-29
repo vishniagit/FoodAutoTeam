@@ -90,9 +90,9 @@ test("ST head edits five screen defaults, a marketplace override, a workbook and
   await save(page, 1);
 
   await page.goto("/products?tab=matrix");
-  await expect(page.getByRole("button", { name: "Загрузить матрицу" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Сверить матрицу и статусы" })).toBeVisible();
   await page.locator('input[type="file"][accept=".xlsx"]').setInputFiles(join(temporary, "st-renamed.xlsx"));
-  const matrix = page.getByRole("dialog", { name: "Предпросмотр матрицы" });
+  const matrix = page.getByRole("dialog", { name: "Расхождения матрицы и статусов" });
   await expect(matrix.getByText("Распознанные синонимы колонок")).toBeVisible();
   await expect(matrix.getByText(/Наш артикул → Новое SKU Slim Team/)).toBeVisible();
   await page.screenshot({ path: join(temporary, "head-matrix.png") });

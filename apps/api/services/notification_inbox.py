@@ -46,7 +46,7 @@ INTEGRATION_TITLES={
 }
 INTEGRATION_KINDS=tuple(INTEGRATION_TITLES)
 LAUNCH_KINDS=('committee.launch_review_due',)
-OTHER_KINDS=('ai.job','table.refresh_failed','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue')+INTEGRATION_KINDS+COMMITTEE_KINDS+LAUNCH_KINDS
+OTHER_KINDS=('ai.job','table.refresh_failed','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue','autopilot.decision_returned')+INTEGRATION_KINDS+COMMITTEE_KINDS+LAUNCH_KINDS
 SUPPORTED_KINDS=TASK_KINDS+APPROVAL_KINDS+OTHER_KINDS
 EVENTS={
     'payout.mismatch':('finance.read','Обнаружено расхождение выплаты','/finance','Проверить выплаты'),
@@ -132,6 +132,12 @@ def visible_predicate(user):
     grants=permissions(user);allowed=[]
     if 'integrations.read' in grants:
         allowed.append(Notice.kind.in_(INTEGRATION_KINDS))
+    if {'autopilot.read', 'mp_actions.read'} <= grants:
+        from ..mp_action_models import MPAction
+        from .mp_actions import visible
+        action_exists = exists(select(MPAction.id).where(visible(user),
+            func.substr(Notice.object_ref, 1, func.length(MPAction.id) + 1) == MPAction.id + ':'))
+        allowed.append(and_(Notice.kind == 'autopilot.decision_returned', Notice.subject == user['id'], action_exists))
     if 'tasks.read' in grants:
         allowed.append(and_(Notice.kind.in_(TASK_KINDS),exists(select(Task.id).where(*task_predicates(user),Task.id==Notice.object_ref))))
     if 'approvals.read' in grants:
@@ -341,6 +347,10 @@ def item(row,user,context):
         if job and job.task_code in SUPPLIER_OFFER_TASKS and 'supplier_research.manage' not in permissions(user):
             return None
         return inbox_item(context['db'],user,n,result,job)
+    elif n.kind == 'autopilot.decision_returned':
+        identity = quote(n.object_ref.rsplit(':', 1)[0], safe='')
+        result.update(role_label='Личное', href='/autopilot?tab=queue&action='+identity,
+                      action_label='Открыть решение')
     elif n.kind=='table.refresh_failed':
         result.update(role_label='Личное',href='/tables/'+quote(n.object_ref,safe=''),action_label='Открыть таблицу',priority='warning',
             description='Ежедневное обновление из источника пропущено. Причина — на плашке источника в таблице.')

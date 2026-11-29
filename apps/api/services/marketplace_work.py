@@ -833,7 +833,11 @@ async def process_one(engine, lease):
                 'yandex_scope_missing': 'Токен Яндекс Маркета не имеет права чтения этого источника. Проверьте доступы к продвижению, финансовой отчётности или общению с покупателями.',
             }
             if isinstance(error, ConnectorError) and error.code in yandex_errors: job.error = yandex_errors[error.code]
-            job.result = {**(job.result or {}), 'failure_kind': 'rate_limit' if isinstance(error, RateLimitError) else 'capability' if isinstance(error, CapabilityError) else 'terminal' if terminal else 'transient'}
+            job.result = {**(job.result or {}), 'failure_kind': (
+                'rate_limit' if isinstance(error, RateLimitError) else
+                'capability' if isinstance(error, CapabilityError) else
+                'auth' if isinstance(error, ConnectorError) and error.status in (401, 403) else
+                'terminal' if terminal else 'transient')}
             job.next_attempt_at = now()+timedelta(seconds=delay)
             job.lease_token = job.lease_until = None
             stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))

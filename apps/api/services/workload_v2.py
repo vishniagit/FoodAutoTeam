@@ -13,7 +13,7 @@ from .sla import utc
 from .marketplace_reports import today as moscow_today
 
 TERMINAL = ('done', 'cancelled')
-SOURCES = {'manual': 'Поставлены вручную', 'marketplace_mapping': 'Сопоставить товар площадки', 'marketplace_sync': 'Ошибка загрузки данных',
+SOURCES = {'integration.connection_request': 'Подключение потока данных', 'manual': 'Поставлены вручную', 'marketplace_mapping': 'Сопоставить товар площадки', 'marketplace_sync': 'Ошибка загрузки данных',
            'marketplace_stockout': 'Нет в наличии (прежняя версия)', 'marketplace_costs': 'Подтвердить себестоимость', 'marketplace_finance': 'Проверить финансы площадки',
            'v2.price': 'Изменить цену', 'v2.content': 'Исправить карточку', 'sales.decision': 'Решения по продажам', 'purchase_order_approve': 'Согласовать заказ поставщику', 'recurring': 'Повторяющаяся задача', 'process': 'Шаг процесса'}
 

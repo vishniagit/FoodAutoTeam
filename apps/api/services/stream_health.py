@@ -61,8 +61,7 @@ def reason(provider, kind):
         return (f'Отдельный реестр выплат {PROVIDERS[provider]} через API пока не загружается. '
                 'В «Финансы → Выплаты» и «Деньги» используются суммы из финансового отчёта. Проверьте его загрузку.')
     if provider == 'ozon' and (kind in ads_search.OZON_KINDS or kind == 'ads'):
-        return (f'{affected} Для статистики кампаний возьмите Client ID и секрет в кабинете Ozon Performance '
-                'и передайте администратору платформы. Claude настроит ключи на сервере. Расходы доступны из финансового отчёта.')
+        return f'{affected} Расходы доступны из финансового отчёта.'
     if provider == 'ozon' and kind in FIRST_CAPTURE_REQUIRED:
         return f'{affected} {ACCESS[kind]} Проверьте подписку и права ключа в кабинете Ozon, затем проверьте загрузку.'
     if provider == 'wb' and kind == 'search_queries':
@@ -70,6 +69,21 @@ def reason(provider, kind):
     if kind == 'funnel_days':
         return f'{affected} Попросите администратора проверить загрузку и включить расписание дневной воронки WB.'
     return f'{affected} Проверьте ключ и доступ к этим данным в кабинете площадки, затем проверьте загрузку и включите расписание.'
+
+
+def connection_need(provider, kind, configured, supported, error, failure):
+    if not supported:
+        return None
+    if not configured or (error or '').startswith(('Ключ API не заполнен', 'Ozon Performance не подключён')):
+        return 'key'
+    if failure == 'auth' or (error or '').startswith(('Ключ отклонён', 'Токен Яндекс Маркета не имеет права')):
+        return 'access'
+    if (error or '').startswith('Нужна подписка WB') or (
+            provider == 'wb' and kind == 'search_queries' and (error or '').startswith('WB ограничил доступ')):
+        return 'subscription'
+    if provider == 'ozon' and kind in FIRST_CAPTURE_REQUIRED and failure == 'capability':
+        return 'subscription'
+    return None
 
 
 def project(db, tenant, accounts, streams, *, at=None):
@@ -129,10 +143,12 @@ def project(db, tenant, accounts, streams, *, at=None):
             state = 'ok'
         if stale and state in ('ok', 'rate_limit', 'unchecked'):
             detail = 'Данные не обновлялись дольше порога свежести. ' + (detail or reason(provider, kind))
+        need = connection_need(provider, kind, configured, supported, error,
+                               (job.result or {}).get('failure_kind') if job else None)
         results[stream.id] = dict(state=state, stale=stale and state in ('error', 'ok', 'rate_limit', 'unchecked'),
             last_success_at=last, next_attempt_at=next_at, error=safe_error, reason=detail,
             data_through=finance.get(account.id) if kind == 'finance' else None,
-            configured=configured, supported=supported)
+            configured=configured, supported=supported, connection_need=need)
     return results
 
 
@@ -141,6 +157,7 @@ def integration_rows(db, tenant):
     streams = list(db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id.in_(accounts))))
     statuses = project(db, tenant, accounts, streams)
     streams.sort(key=lambda s: (accounts[s.account_id].provider, s.kind))
-    return [{'provider': accounts[s.account_id].provider, 'kind': s.kind,
+    return [{'id': s.id, 'provider': accounts[s.account_id].provider, 'kind': s.kind,
+             'connection_task_id': s.connection_task_id, 'connection_requested_at': s.connection_requested_at,
              'name': KINDS.get(s.kind, s.kind), 'interval_minutes': s.interval_minutes, **statuses[s.id]}
             for s in streams]
