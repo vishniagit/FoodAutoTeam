@@ -13,11 +13,14 @@ import {
   Textarea,
 } from "../../ui/primitives";
 import { DateValue, Failure, Table } from "../../ui/Operations";
+import { feedFormats, type VerificationFormat } from "./shop-model";
 import {
   browserKey,
+  allowsScope,
   clientDraft,
   keys,
   tildaBlock,
+  splitIPs,
   type ClientInput,
   type SiteClient,
   type SiteOptions,
@@ -26,11 +29,12 @@ import {
 export const keyTypes = {
   browser: "Для сайта (виден в коде страницы)",
   server: "Для своего сервера (секретный)",
+  feed: "Для выгрузки по ссылке (фид)",
 };
 const toDate = (value: string | null | undefined) =>
   value ? value.slice(0, 10) : "";
 
-async function copy(value: string) {
+export async function copySiteValue(value: string) {
   try {
     await navigator.clipboard.writeText(value);
     toast.success("Скопировано");
@@ -88,20 +92,25 @@ export function SiteAccess({
           </div>
         }
       >
-        {query.isPending && <p role="status">Загружаем ключи…</p>}
+        {query.isPending && (
+          <p role="status" aria-busy="true">
+            Загружаем ключи…
+          </p>
+        )}
         {query.error && <Failure error={query.error} />}
         {query.data?.length === 0 && (
           <p className="muted">
-            Ключей пока нет. Создайте ключ для сайта или своего сервера.
+            Ключей пока нет. Создайте ключ для сайта, сервера или фида.
           </p>
         )}
         {!!query.data?.length && (
           <Table
             label="Ключи доступа к сайту"
+            numericHeadings={["Лимит в минуту"]}
             headings={[
               "Название и тип",
               "Разделы",
-              "Разрешённые сайты",
+              "Разрешённые сайты или IP",
               "Лимит в минуту",
               "Даты",
               "За 7 дней",
@@ -128,8 +137,13 @@ export function SiteAccess({
                 <td>
                   {row.scopes.map((scope) => options.scopes[scope]).join(", ")}
                 </td>
-                <td>{row.origins.join(", ") || "—"}</td>
-                <td>{row.rate_per_minute}</td>
+                <td>
+                  {(row.kind === "browser"
+                    ? row.origins
+                    : row.allowed_ips
+                  ).join(", ") || "—"}
+                </td>
+                <td className="numeric">{row.rate_per_minute}</td>
                 <td>
                   <div className="site-key-dates">
                     <span>
@@ -237,7 +251,7 @@ export function SiteAccess({
           <div className="stack">
             <Input label="Новый ключ" value={issued.key} readOnly />
             <div className="site-actions">
-              <Button onClick={() => void copy(issued.key)}>
+              <Button onClick={() => void copySiteValue(issued.key)}>
                 Скопировать ключ
               </Button>
               {issued.kind === "browser" && (
@@ -297,6 +311,7 @@ function ClientEditor({
   const [originLines, setOriginLines] = useState(
     draft.origins?.join("\n") ?? "",
   );
+  const [ipLines, setIPLines] = useState(draft.allowed_ips?.join("\n") ?? "");
   const save = useMutation({
     gcTime: 0,
     mutationFn: async (input: ClientInput) => {
@@ -330,6 +345,7 @@ function ClientEditor({
           event.preventDefault();
           save.mutate({
             ...draft,
+            allowed_ips: draft.kind === "browser" ? [] : splitIPs(ipLines),
             origins:
               draft.kind === "browser"
                 ? originLines.split(/\s+/).filter(Boolean)
@@ -353,7 +369,8 @@ function ClientEditor({
               label,
             }))}
             onChange={(value) => {
-              if (value !== "browser" && value !== "server") return;
+              if (value !== "browser" && value !== "server" && value !== "feed")
+                return;
               const next = clientDraft(options, value);
               setDraft({
                 ...next,
@@ -372,7 +389,7 @@ function ClientEditor({
               <label className="site-check" key={scope}>
                 <Checkbox
                   label={label}
-                  disabled={draft.kind === "browser" && scope === "stock"}
+                  disabled={!allowsScope(draft.kind, scope)}
                   checked={draft.scopes.includes(scope)}
                   onChange={(checked) =>
                     setDraft({
@@ -395,6 +412,9 @@ function ClientEditor({
             value={originLines}
             onChange={(e) => setOriginLines(e.target.value)}
           />
+        )}
+        {draft.kind !== "browser" && (
+          <IPField value={ipLines} onChange={setIPLines} />
         )}
         <Input
           label="Запросов в минуту"
@@ -436,15 +456,33 @@ function ClientEditor({
   );
 }
 
+export function IPField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Textarea
+      label="Разрешённые IP-адреса"
+      hint="Узнайте у разработчика магазина IP-адрес сервера, с которого он будет забирать данные. Укажите IP или подсети CIDR, по одной в строке. Пустое поле разрешает все адреса."
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  );
+}
+
 function CheckKey({ close }: { close: () => void }) {
   const [key, setKey] = useState("");
   const [origin, setOrigin] = useState("");
+  const [format, setFormat] = useState<VerificationFormat>("site");
   const check = useMutation({
     gcTime: 0,
     mutationFn: () =>
       result(
         api.POST("/v3/settings/site/clients/check", {
-          body: { key: key.trim(), origin: origin.trim() || null },
+          body: { key: key.trim(), origin: origin.trim() || null, format },
         }),
       ),
   });
@@ -470,12 +508,27 @@ function CheckKey({ close }: { close: () => void }) {
           value={key}
           onChange={(e) => setKey(e.target.value)}
         />
-        <Input
-          label="Адрес сайта для проверки"
-          placeholder="https://slimteam.ru"
-          value={origin}
-          onChange={(e) => setOrigin(e.target.value)}
+        <Select
+          label="Что проверить"
+          value={format}
+          options={Object.entries({
+            site: "Витрина сайта",
+            nomenclature: "Номенклатура магазина",
+            ...feedFormats,
+          }).map(([value, label]) => ({ value, label }))}
+          onChange={(value) => {
+            setFormat(value as VerificationFormat);
+            check.reset();
+          }}
         />
+        {format === "site" && (
+          <Input
+            label="Адрес сайта для проверки"
+            placeholder="https://slimteam.ru"
+            value={origin}
+            onChange={(e) => setOrigin(e.target.value)}
+          />
+        )}
         <Button variant="primary" type="submit" busy={check.isPending}>
           Проверить
         </Button>
@@ -514,7 +567,7 @@ function Tilda({ initial, close }: { initial: string; close: () => void }) {
           <Button disabled={!browserKey(key)} onClick={() => setUsed(key)}>
             Подставить ключ
           </Button>
-          <Button onClick={() => void copy(html)}>Скопировать</Button>
+          <Button onClick={() => void copySiteValue(html)}>Скопировать</Button>
         </div>
         <Textarea label="HTML для Tilda" value={html} readOnly rows={9} />
       </div>

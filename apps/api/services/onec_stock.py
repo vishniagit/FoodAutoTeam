@@ -282,11 +282,11 @@ def article_links(db, tenant):
     return links
 
 
-def catalog(db, tenant):
+def catalog(db, tenant, *, links=None):
     current, previous = resolver(db, tenant)
     skus = {**previous, **current, **{sku.code: sku for sku in current.values()}}
     by_id = {s.id: s for s in skus.values()}
-    for code, link in article_links(db, tenant).items():
+    for code, link in (article_links(db, tenant) if links is None else links).items():
         if link.sku_id in by_id:
             skus[code] = by_id[link.sku_id]
     # A same-code product must not bypass an explicit pending/rejected decision.
@@ -310,8 +310,9 @@ def snapshot_items(db, tenant, snapshot):
         for r in db.scalars(select(Row).where(Row.tenant_id == tenant, Row.snapshot_id == snapshot.id))]
 
 
-def totals_by_sku(db, tenant, items):
-    skus, links = catalog(db, tenant), article_links(db, tenant)
+def totals_by_sku(db, tenant, items, *, warehouses=None):
+    links = article_links(db, tenant)
+    skus = catalog(db, tenant, links=links)
     settings = monitor_settings(db, tenant)
     excluded = set(settings.excluded_warehouses if settings else [])
     totals, matched, quantities, names = {}, {}, {}, {}
@@ -321,13 +322,21 @@ def totals_by_sku(db, tenant, items):
         quantities.setdefault(code, Decimal(0))
         if item['warehouse'] not in excluded:
             quantities[code] += item['quantity']
+    factors = {}
     for code, qty in quantities.items():
         matched_code = code if code in skus else lookup_key(code)
         sku = skus.get(matched_code)
         if sku:
             matched[code] = sku
             factor = links[matched_code].unit_factor if matched_code in links else Decimal(1)
+            factors[code] = factor
             totals[sku.id] = totals.get(sku.id, Decimal(0)) + qty * factor
+    if warehouses is not None:
+        for item in items:
+            code, warehouse = item['code'], item['warehouse']
+            if code in matched and warehouse not in excluded:
+                sku_totals = warehouses.setdefault(matched[code].id, {})
+                sku_totals[warehouse] = sku_totals.get(warehouse, Decimal(0)) + item['quantity'] * factors[code]
     return skus, matched, totals, quantities, names
 
 
@@ -464,18 +473,22 @@ def overview(db, tenant):
             'stock_mode': 'onec_master', 'settings_version': config.version if config else 0}
 
 
+def shipment_after_snapshot(snapshot):
+    from ..shipment_models import ShipmentPlan as Plan
+    from .queue_health import utc
+    return True if snapshot is None else (
+        (Plan.updated_at > utc(snapshot.created_at)) |
+        (Plan.updated_at >= datetime.combine(snapshot.as_of + timedelta(days=1), time.min, tzinfo=MSK).astimezone(timezone.utc)))
+
+
 def fulfillment_totals(db, tenant, snapshot):
     """Dispatched stock and open marketplace acceptance in the manual register."""
     from ..shipment_models import ShipmentPlan as Plan
-    from .queue_health import utc
-    after_snapshot = True if snapshot is None else (
-        (Plan.updated_at > utc(snapshot.created_at)) |
-        (Plan.updated_at >= datetime.combine(snapshot.as_of + timedelta(days=1), time.min, tzinfo=MSK).astimezone(timezone.utc)))
     query = select(
         Plan.channel,
         func.sum(Plan.sent_units).label('shipped'),
         func.sum(case((Plan.accepted_final.is_(False), Plan.sent_units - Plan.accepted_units), else_=0)).label('in_transit'),
-        func.sum(case((after_snapshot, Plan.sent_units), else_=0)).label('after_snapshot'),
+        func.sum(case((shipment_after_snapshot(snapshot), Plan.sent_units), else_=0)).label('after_snapshot'),
     ).where(Plan.tenant_id == tenant, Plan.cancelled.is_(False), Plan.sent_units > 0).group_by(Plan.channel).order_by(Plan.channel)
     return [dict(row) for row in db.execute(query).mappings()]
 

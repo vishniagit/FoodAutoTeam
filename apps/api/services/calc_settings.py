@@ -66,11 +66,27 @@ SECTIONS = (
     ('catalog', 'Каталог и матрица'),
     ('sync', 'Загрузки'),
     ('site', 'Сайт'),
+    ('shop', 'Интернет-магазин'),
     ('new_product', 'Значения по умолчанию для нового товара'),
     ('display', 'Отображение'),
 )
 
 PARAMETERS = {
+    'shop.price_source': Parameter('Источник цены магазина', '', 'enum', 'sku', '', '', '',
+        'Цена из каталога платформы, свежая цена продавца на выбранной площадке или выдача без цены.',
+        'Сайт и API', ('sku', 'wb', 'ozon', 'ym', 'none')),
+    'shop.price_markup_pct': Parameter('Наценка магазина', '%', 'percent', '0', '-50', '100', '0.01',
+        'Увеличивает или уменьшает выбранную цену для магазина. Результат округляется до рубля.', 'Сайт и API'),
+    'shop.reserve_units': Parameter('Резерв для площадок', 'шт.', 'int', 0, '0', '1000000', '1',
+        'Сколько штук каждого товара удержать для площадок. Можно задать другое число для отдельного товара.', 'Сайт и API'),
+    'shop.reserve_pct': Parameter('Резерв от остатка 1С', '%', 'percent', '0', '0', '100', '0.01',
+        'Доля остатка 1С, которую магазин не увидит. Из резерва в штуках и процентах выбирается больший.', 'Сайт и API'),
+    'shop.zero_when_stale_hours': Parameter('Обнулить устаревшие остатки', 'ч', 'int', 72, '0', '8760', '1',
+        'Через сколько часов снимок перестанет использоваться для продажи. Ноль отключает обнуление.', 'Сайт и API'),
+    'shop.feed_cache_minutes': Parameter('Кеш фидов магазина', 'мин', 'int', 30, '0', '1440', '1',
+        'Сколько минут хранится результат формирования YML и CSV на сервере.', 'Сайт и API'),
+    'shop.include_paused': Parameter('Товары на паузе в фидах', '', 'bool', False, '', '', '',
+        'Добавляет товары на паузе в обычную выгрузку со статусом «Недоступен» и остатком 0.', 'Сайт и API'),
     'sync.stale_hours': Parameter('Свежесть потоков площадок', 'ч', 'int', 0, '0', '720', '1',
         'Часы без успешной загрузки до отметки «Данные устарели». Ноль означает два интервала потока.', 'Свежесть данных',
         uses=(Use('Интеграции', '/settings?tab=integrations'), Use('Синхронизации', '/settings?tab=synchronizations')), scopes=('marketplace',)),
@@ -526,7 +542,7 @@ def update(db, user, version, changes, reset=(), scoped_changes=()):
         from . import site_tracking
         site_tracking.refresh(db, user, enabled=True)
     db.commit()
-    if any(key.startswith('site.') for scope, key in proposed):
+    if any(key.startswith(('site.', 'shop.')) or key == 'sync.onec_stale_hours' for _, key in changed):
         from .site_credentials import CACHE
         CACHE.invalidate(user['tenant_id'])
     db.info.pop(('calc-settings', tenant), None)

@@ -5,7 +5,14 @@ cd "$(dirname "$0")/../../.."
 repo=$PWD
 mode=${1:-check}
 case "$mode" in shots|check|sweep) ;; *) echo "Использование: $0 shots [фильтр id] | check | sweep" >&2; exit 2 ;; esac
-work=$(mktemp -d /tmp/codex-DOCS-browser-XXXXXXXX)
+profile=${DOC_PROFILE:-docs}
+case "$profile" in
+  docs) api_port=13297; preview_port=13296; work_prefix=codex-DOCS-browser ;;
+  shop) api_port=13299; preview_port=13298; work_prefix=codex-SHOP-browser ;;
+  *) echo 'Неизвестный профиль учебного стенда.' >&2; exit 2 ;;
+esac
+work=$(mktemp -d "/tmp/$work_prefix-XXXXXXXX")
+port_filter="( sport = :$preview_port or sport = :$api_port )"
 api_pid= preview_pid= browser_pid= pg_pid=
 cleanup() {
   local status=$? pid
@@ -17,14 +24,14 @@ cleanup() {
     fi
   done
   if [[ "$status" != 0 ]]; then tail -n 22 "$work/api.log" "$work/preview.log" "$work/postgres.log" 2>/dev/null || true; fi
-  python3 -c 'from pathlib import Path; import shutil, sys; path = Path(sys.argv[1]); assert path.parent == Path("/tmp") and path.name.startswith("codex-DOCS-browser-") and not path.is_symlink(); shutil.rmtree(path)' "$work"
-  ss -ltn '( sport = :13296 or sport = :13297 )'
+  python3 -c 'from pathlib import Path; import shutil, sys; path = Path(sys.argv[1]); assert path.parent == Path("/tmp") and path.name.startswith(("codex-DOCS-browser-", "codex-SHOP-browser-")) and not path.is_symlink(); shutil.rmtree(path)' "$work"
+  ss -ltn "$port_filter"
   exit "$status"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-if [[ -n $(ss -H -ltn '( sport = :13296 or sport = :13297 )') ]]; then
+if [[ -n $(ss -H -ltn "$port_filter") ]]; then
   echo 'Порты учебного стенда уже заняты.' >&2
   exit 1
 fi
@@ -32,8 +39,8 @@ fi
 export PATH="$repo/.tools/node/bin:$repo/.tools/pnpm/node_modules/.bin:$PATH"
 export TMPDIR="$work" XDG_CACHE_HOME="$work/cache" XDG_CONFIG_HOME="$work/config"
 export PYTHONDONTWRITEBYTECODE=1 NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
-export P2_API_ORIGIN=http://127.0.0.1:13297 P4_API_ORIGIN=http://127.0.0.1:13297 P4_CACHE_DIR="$work/vite" P2_DIST_DIR="${DOC_BUILD_DIR:-$work/dist}"
-export DOC_MODE="$mode" DOC_FILTER="${2:-}" DOC_ORIGIN=http://127.0.0.1:13296
+export P2_API_ORIGIN="http://127.0.0.1:$api_port" P4_API_ORIGIN="http://127.0.0.1:$api_port" P4_CACHE_DIR="$work/vite" P2_DIST_DIR="${DOC_BUILD_DIR:-$work/dist}"
+export DOC_PROFILE="$profile" DOC_MODE="$mode" DOC_FILTER="${2:-}" DOC_ORIGIN="http://127.0.0.1:$preview_port"
 export DOC_SHOTS="${DOC_SHOTS:-$repo/apps/platform/public/help}"
 if [[ "$DOC_SHOTS" != /* ]]; then DOC_SHOTS="$caller/$DOC_SHOTS"; fi
 browser_libs="$repo/.tools/browser-libs/root"
@@ -44,7 +51,7 @@ cat > "$work/chromium" <<'SH'
 #!/usr/bin/env bash
 exec "$DOC_CHROMIUM" --disable-background-networking --disable-component-update --disable-quic \
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1' \
-  --proxy-server=http://127.0.0.1:13296 "$@"
+  --proxy-server="$DOC_ORIGIN" "$@"
 SH
 chmod +x "$work/chromium"
 export CH="$work/chromium"
@@ -70,16 +77,16 @@ setsid setpriv --pdeathsig TERM env LD_LIBRARY_PATH="$pg_lib" "$pg_bin/postgres"
   -c max_locks_per_transaction=1024 -c jit=off >"$work/postgres.log" 2>&1 &
 pg_pid=$!
 for attempt in {1..30}; do
-  if LD_LIBRARY_PATH="$pg_lib" "$pg_bin/pg_isready" -h "$work/socket" -U doc >/dev/null; then break; fi
+  if LD_LIBRARY_PATH="$pg_lib" "$pg_bin/pg_isready" -h "$work/socket" -U doc -d postgres >/dev/null; then break; fi
   if ! kill -0 "$pg_pid" 2>/dev/null || [[ "$attempt" == 30 ]]; then exit 1; fi
   sleep 1
 done
 
 setsid setpriv --pdeathsig TERM env -i PATH=/usr/bin:/bin LANG=C.UTF-8 TMPDIR="$work" \
-  PYTHONDONTWRITEBYTECODE=1 DOC_SCHEMA_CHECK="${DOC_SCHEMA_CHECK:-0}" "$repo/.venv/bin/python" apps/platform/e2e/doc-fixture.py >"$work/api.log" 2>&1 &
+  PYTHONDONTWRITEBYTECODE=1 DOC_PROFILE="$profile" DOC_SCHEMA_CHECK="${DOC_SCHEMA_CHECK:-0}" "$repo/.venv/bin/python" apps/platform/e2e/doc-fixture.py >"$work/api.log" 2>&1 &
 api_pid=$!
 (cd apps/platform && exec setsid setpriv --pdeathsig TERM node node_modules/vite/bin/vite.js preview \
-  --configLoader runner --host 127.0.0.1 --port 13296 --strictPort) >"$work/preview.log" 2>&1 &
+  --configLoader runner --host 127.0.0.1 --port "$preview_port" --strictPort) >"$work/preview.log" 2>&1 &
 preview_pid=$!
 for attempt in {1..90}; do
   if curl --noproxy '*' --max-time 2 -fsS "$DOC_ORIGIN/api/health" >/dev/null 2>&1; then break; fi
@@ -93,10 +100,20 @@ if [[ "$mode" == sweep ]]; then
   ROUTES=$(node apps/platform/scripts/export-guide.mjs --sweep-routes)
   export SWEEP_LOCAL_EVENTS=1 OUT="$work/sweep" EVIDENCE=none PAGES=none PARALLEL_CONTEXTS=1 REDUCED_MOTION=reduce
   export HEAD_LOGIN=doc-head HEAD_PASSWORD=doc-local-fixture-only
+  if [[ "$profile" == shop ]]; then
+    export ROLES=head,manager MANAGER_LOGIN=doc-manager MANAGER_PASSWORD=doc-local-fixture-only
+    export MAX_TABS=0 MATRIX=1
+    export ROUTES='/settings?tab=site,/settings?tab=site&sitePane=shop,/help?section=settings'
+  fi
   setsid setpriv --pdeathsig TERM bash tools/ui-check/sweep.sh &
 else
+  args=()
+  if [[ "$profile" == shop && "$mode" == check ]]; then
+    "$repo/.venv/bin/python" apps/platform/e2e/shop-smoke.py
+    args=(--grep 'Интернет-магазин на учебном стенде')
+  fi
   (cd apps/platform && exec setsid setpriv --pdeathsig TERM node_modules/.bin/playwright test \
-    --config e2e/doc-playwright.config.ts --reporter=line) &
+    --config e2e/doc-playwright.config.ts --reporter=line "${args[@]}") &
 fi
 browser_pid=$!
 status=0

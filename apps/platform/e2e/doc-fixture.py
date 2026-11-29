@@ -13,7 +13,10 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 work = Path(os.environ["TMPDIR"]).resolve()
-if work.parent != Path("/tmp") or not work.name.startswith("codex-DOCS-browser-"):
+shop_profile = os.getenv("DOC_PROFILE") == "shop"
+api_port, preview_port = (13299, 13298) if shop_profile else (13297, 13296)
+work_prefix = "codex-SHOP-browser-" if shop_profile else "codex-DOCS-browser-"
+if work.parent != Path("/tmp") or not work.name.startswith(work_prefix):
     raise SystemExit("Запустите стенд через e2e/doc-run.sh")
 if not (work / "socket/.s.PGSQL.5432").is_socket():
     raise SystemExit("Для стенда нужен собственный Unix-сокет PostgreSQL")
@@ -32,7 +35,7 @@ os.environ.update(
     OZON_PERFORMANCE_CLIENT_SECRET="fixture",
     YANDEX_API_TOKEN="fixture",
     YANDEX_BUSINESS_ID="1",
-    WEB_ORIGIN="http://127.0.0.1:13296",
+    WEB_ORIGIN=f"http://127.0.0.1:{preview_port}",
     PLATFORM_MODE="true",
     LOCAL_AUTH_ENABLED="true",
     COOKIE_SECURE="false",
@@ -1037,13 +1040,61 @@ def seed_site(db):
         key = "stp_" + "DocTeachingCompany0".ljust(40, "0") if index == 0 else identity
         db.add(row(ApiClient, id=identity, key_prefix=key[:12], key_hash=sha256(key.encode()).hexdigest(),
                    name=name, kind=kind, scopes=["catalog", "prices"],
-                   origins=["https://quiet-oats.example", "http://127.0.0.1:13296"] if kind == "browser" else [],
+                   origins=["https://quiet-oats.example", os.environ["WEB_ORIGIN"]] if kind == "browser" else [],
                    rate_per_minute=90, revoked_at=AT-timedelta(days=5) if index == 2 else None,
                    revoked_by=HEAD if index == 2 else None, created_by=HEAD, last_used_at=AT-timedelta(hours=2+index)))
         db.flush()
         for age in range(1, 8):
             db.add(ApiClientUsage(client_id=identity, day=TODAY-timedelta(days=age),
                                   requests=103-age*7+index*32, errors=index, rejected=int(index == 2)))
+
+
+def seed_shop(db):
+    from apps.api.services import calc_settings, onec_stock, site_credentials
+    from apps.api.shipment_models import ShipmentPlan
+    from apps.api.site_models import ShopProduct
+    from apps.api.workspace_models import ProductLink
+
+    product = db.get(SKU, "clean")
+    product.ean = "0123456789012"
+    config = db.scalar(select(OnecStockSettings).where(OnecStockSettings.tenant_id == TENANT))
+    config.excluded_warehouses = ["Резерв"]
+    whole = db.scalar(select(WarehouseStockRow).where(
+        WarehouseStockRow.snapshot_id == "doc-stock-0", WarehouseStockRow.code == product.code,
+        WarehouseStockRow.warehouse == "Основной"))
+    whole.code, whole.quantity = "BOX-TO-152", 60
+    db.add(row(ProductLink, sku_id=product.id, system="onec", account="ff",
+               external_id=whole.code, status="confirmed", unit_factor=2))
+    db.add(row(WarehouseStockRow, snapshot_id="doc-stock-0", warehouse="Основной",
+               code="TO-INCOMING", name="Пробная партия", quantity=14))
+    snapshot = db.get(WarehouseStockSnapshot, "doc-stock-0")
+    snapshot.row_count += 1
+    db.flush()
+    user = {"id": HEAD, "tenant_id": TENANT, "roles": ["head"]}
+    onec_stock.reapply(db, user, snapshot)
+    snapshot.total = sum(row["quantity"] for row in onec_stock.snapshot_items(db, TENANT, snapshot))
+    after = snapshot.created_at + timedelta(seconds=1)
+    db.add(row(ShipmentPlan, id="doc-shop-shipped", sku_id=product.id, sku_version=product.version, version=1,
+               channel="WB", account_label="Учебный WB", origin_label="Основной", destination_label="Коледино",
+               planned_on=TODAY, planned_units=30, sent_units=30, accepted_units=0, accepted_final=False,
+               cancelled=False, source_ref="Учебная поставка", source_note="", head_hash="doc",
+               created_at=after, updated_at=after))
+    db.add(row(Receipt, id="doc-shop-quarantine", order_id="doc-order-1", received=7, remaining=7,
+               defective=0, expires_on=TODAY+timedelta(days=60), lot="ТО-411", note="Учебная партия",
+               quarantined=True, quarantine_reason="Проверка упаковки"))
+    db.add(row(ShopProduct, sku_id="no-ads", excluded=True, updated_by=HEAD))
+    calc_settings.update(db, user, 0, {"shop.reserve_pct": "10", "shop.include_paused": True})
+
+    keys = {}
+    for kind in ("feed", "server"):
+        key = site_credentials.new_key(kind)
+        keys[kind] = key
+        db.add(row(ApiClient, name=f"Учебный магазин · {kind}", kind=kind,
+                   key_prefix=key[:12], key_hash=site_credentials.hash_key(key),
+                   scopes=["nomenclature", "prices", "fulfillment"], origins=[], allowed_ips=["127.0.0.1"],
+                   rate_per_minute=site_credentials.DEFAULT_RATES[kind], created_by=HEAD))
+    with os.fdopen(os.open(work / "shop-keys.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as target:
+        json.dump(keys, target)
 
 
 def seed_reports(db):
@@ -1076,9 +1127,12 @@ def run():
     if os.getenv("DOC_SCHEMA_CHECK") == "1":
         from alembic import command
         from alembic.config import Config
-        with engine.connect() as connection:
+        with engine.begin() as connection:
             config = Config(str(ROOT / "alembic.ini"))
             config.attributes["connection"] = connection
+            if shop_profile:
+                command.downgrade(config, "sa1a1b2c3d4e")
+                command.upgrade(config, "sh1a1b2c3d4e")
             command.check(config)
     with Session(engine) as db:
         seed_analytics(db, count=37, fix1=True, catalog_examples={
@@ -1093,6 +1147,8 @@ def run():
         seed_content(db, products, photos)
         seed_site(db)
         seed_reports(db)
+        if shop_profile:
+            seed_shop(db)
         db.commit()
         for model in (SKU, MarketplaceOffer, MarketplaceFact, FactSKUDay, MarketplaceStockDay, ProductCostVersion,
                       Employee, Task, AITable, AITableRow, SiteProduct, PurchaseOrder, Receipt, WarehouseStockSnapshot):
@@ -1161,7 +1217,7 @@ def run():
     app.add_exception_handler(SiteError, public_site.handle_error)
     app.middleware("http")(public_site.boundary)
     app.mount("/doc-products", StaticFiles(directory=work / "products"))
-    uvicorn.run(app, host="127.0.0.1", port=13297, access_log=False, timeout_graceful_shutdown=3)
+    uvicorn.run(app, host="127.0.0.1", port=api_port, access_log=False, timeout_graceful_shutdown=3)
 
 
 if __name__ == "__main__":

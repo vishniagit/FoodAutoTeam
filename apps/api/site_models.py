@@ -15,6 +15,7 @@ class ApiClient(Entity, Base):
     kind: Mapped[str] = mapped_column(String(8))
     scopes: Mapped[list] = mapped_column(JSON)
     origins: Mapped[list] = mapped_column(JSON)
+    allowed_ips: Mapped[list] = mapped_column(JSON, default=list, server_default='[]')
     rate_per_minute: Mapped[int] = mapped_column(Integer)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -46,6 +47,18 @@ class SiteProduct(Base):
     photos: Mapped[list] = mapped_column(JSON, default=list)
     main_cards: Mapped[dict] = mapped_column(JSON, default=dict)
     sort: Mapped[int] = mapped_column(Integer, default=0)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    updated_by: Mapped[str] = mapped_column(String)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ShopProduct(Base):
+    __tablename__ = 'shop_products'
+    tenant_id: Mapped[str] = mapped_column(String, primary_key=True)
+    sku_id: Mapped[str] = mapped_column(ForeignKey('skus.id', ondelete='CASCADE'), primary_key=True)
+    excluded: Mapped[bool] = mapped_column(Boolean, default=False)
+    reserve_units: Mapped[int | None] = mapped_column(Integer)
+    max_units: Mapped[int | None] = mapped_column(Integer)
     version: Mapped[int] = mapped_column(Integer, default=1)
     updated_by: Mapped[str] = mapped_column(String)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

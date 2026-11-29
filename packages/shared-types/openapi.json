@@ -79868,6 +79868,70 @@
         }
       }
     },
+    "/v3/settings/site/shop": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-shop"
+        ],
+        "summary": "Settings",
+        "operationId": "settings_v3_settings_site_shop_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopSettings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/site/shop/products": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-shop"
+        ],
+        "summary": "Update Products",
+        "operationId": "update_products_v3_settings_site_shop_products_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopSettingsBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsSuccess"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/settings/modules": {
       "get": {
         "tags": [
@@ -96411,7 +96475,7 @@
               "$ref": "#/components/schemas/CalcEntry"
             },
             "type": "array",
-            "maxItems": 592,
+            "maxItems": 620,
             "minItems": 1,
             "title": "Entries"
           }
@@ -96449,7 +96513,7 @@
               ]
             },
             "type": "object",
-            "maxProperties": 592,
+            "maxProperties": 620,
             "title": "Changes"
           },
           "scoped": {
@@ -96457,7 +96521,7 @@
               "$ref": "#/components/schemas/CalcScopedChange"
             },
             "type": "array",
-            "maxItems": 592,
+            "maxItems": 620,
             "title": "Scoped"
           }
         },
@@ -96947,7 +97011,7 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 592,
+            "maxItems": 620,
             "minItems": 1,
             "title": "Keys"
           }
@@ -142077,6 +142141,400 @@
         ],
         "title": "ShipmentWorkbook"
       },
+      "ShopDeduction": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "shipped_after_snapshot",
+              "quarantine",
+              "reserve",
+              "stale_snapshot",
+              "not_active"
+            ],
+            "title": "Reason"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "quantity",
+          "label"
+        ],
+        "title": "ShopDeduction"
+      },
+      "ShopSettings": {
+        "properties": {
+          "snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShopSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exported_count": {
+            "type": "integer",
+            "title": "Exported Count"
+          },
+          "price_source": {
+            "type": "string",
+            "title": "Price Source"
+          },
+          "price_source_label": {
+            "type": "string",
+            "title": "Price Source Label"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShopSettingsProduct"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot",
+          "exported_count",
+          "price_source",
+          "price_source_label",
+          "items"
+        ],
+        "title": "ShopSettings"
+      },
+      "ShopSettingsBatch": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSettingsBatchItem"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "excluded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excluded"
+          },
+          "reserve_units": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Units"
+          },
+          "max_units": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Units"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ShopSettingsBatch"
+      },
+      "ShopSettingsProduct": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "fulfillment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShopStock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "excluded": {
+            "type": "boolean",
+            "title": "Excluded"
+          },
+          "reserve_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Units"
+          },
+          "max_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Units"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "barcode",
+          "name",
+          "photo_url",
+          "status",
+          "status_label",
+          "fulfillment",
+          "price",
+          "excluded",
+          "reserve_units",
+          "max_units",
+          "version",
+          "updated_at"
+        ],
+        "title": "ShopSettingsProduct"
+      },
+      "ShopSnapshot": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "title": "As Of"
+          },
+          "received_at": {
+            "type": "string",
+            "title": "Received At"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          },
+          "articles_unmatched": {
+            "type": "integer",
+            "title": "Articles Unmatched"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "received_at",
+          "stale",
+          "articles_unmatched"
+        ],
+        "title": "ShopSnapshot"
+      },
+      "ShopStock": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "on_hand": {
+            "type": "integer",
+            "title": "On Hand"
+          },
+          "deductions": {
+            "items": {
+              "$ref": "#/components/schemas/ShopDeduction"
+            },
+            "type": "array",
+            "title": "Deductions"
+          },
+          "warehouses": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ShopWarehouse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouses"
+          },
+          "as_of": {
+            "type": "string",
+            "title": "As Of"
+          },
+          "received_at": {
+            "type": "string",
+            "title": "Received At"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          },
+          "assemblable": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assemblable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "uid",
+          "barcode",
+          "quantity",
+          "on_hand",
+          "deductions",
+          "as_of",
+          "received_at",
+          "stale"
+        ],
+        "title": "ShopStock"
+      },
+      "ShopWarehouse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "quantity"
+        ],
+        "title": "ShopWarehouse"
+      },
       "ShortlistEntry": {
         "properties": {
           "candidate_id": {
@@ -142833,7 +143291,8 @@
             "type": "string",
             "enum": [
               "browser",
-              "server"
+              "server",
+              "feed"
             ],
             "title": "Kind"
           },
@@ -142845,7 +143304,9 @@
                 "prices",
                 "availability",
                 "reviews",
-                "stock"
+                "stock",
+                "nomenclature",
+                "fulfillment"
               ]
             },
             "type": "array",
@@ -142857,6 +143318,13 @@
             },
             "type": "array",
             "title": "Origins"
+          },
+          "allowed_ips": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Ips"
           },
           "rate_per_minute": {
             "type": "integer",
@@ -142934,6 +143402,7 @@
           "kind",
           "scopes",
           "origins",
+          "allowed_ips",
           "rate_per_minute",
           "key_prefix",
           "created_at",
@@ -142956,7 +143425,8 @@
             "type": "string",
             "enum": [
               "browser",
-              "server"
+              "server",
+              "feed"
             ],
             "title": "Kind"
           },
@@ -142968,11 +143438,13 @@
                 "prices",
                 "availability",
                 "reviews",
-                "stock"
+                "stock",
+                "nomenclature",
+                "fulfillment"
               ]
             },
             "type": "array",
-            "maxItems": 5,
+            "maxItems": 7,
             "minItems": 1,
             "title": "Scopes"
           },
@@ -142991,6 +143463,15 @@
               }
             ],
             "title": "Origins"
+          },
+          "allowed_ips": {
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Allowed Ips"
           },
           "rate_per_minute": {
             "anyOf": [
@@ -143044,7 +143525,8 @@
             "type": "string",
             "enum": [
               "browser",
-              "server"
+              "server",
+              "feed"
             ],
             "title": "Kind"
           },
@@ -143056,11 +143538,13 @@
                 "prices",
                 "availability",
                 "reviews",
-                "stock"
+                "stock",
+                "nomenclature",
+                "fulfillment"
               ]
             },
             "type": "array",
-            "maxItems": 5,
+            "maxItems": 7,
             "minItems": 1,
             "title": "Scopes"
           },
@@ -143079,6 +143563,15 @@
               }
             ],
             "title": "Origins"
+          },
+          "allowed_ips": {
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Allowed Ips"
           },
           "rate_per_minute": {
             "anyOf": [
@@ -143166,7 +143659,8 @@
             "propertyNames": {
               "enum": [
                 "browser",
-                "server"
+                "server",
+                "feed"
               ]
             },
             "type": "object",
@@ -143904,7 +144398,9 @@
                 "prices",
                 "availability",
                 "reviews",
-                "stock"
+                "stock",
+                "nomenclature",
+                "fulfillment"
               ]
             },
             "type": "array",
@@ -143920,6 +144416,20 @@
               }
             ],
             "title": "Error"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SiteSettingsVerificationRow"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
           }
         },
         "type": "object",
@@ -143928,6 +144438,52 @@
           "scopes"
         ],
         "title": "SiteSettingsVerification"
+      },
+      "SiteSettingsVerificationRow": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "SiteSettingsVerificationRow"
       },
       "SiteSettingsVerify": {
         "properties": {
@@ -143948,6 +144504,18 @@
               }
             ],
             "title": "Origin"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "site",
+              "nomenclature",
+              "catalog.yml",
+              "catalog.csv",
+              "stock.csv"
+            ],
+            "title": "Format",
+            "default": "site"
           }
         },
         "additionalProperties": false,

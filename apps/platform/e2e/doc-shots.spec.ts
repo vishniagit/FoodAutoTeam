@@ -9,7 +9,7 @@ import { articleText, helpAddress } from "../src/help/article";
 import { articles } from "../src/help/articles";
 import { guideSteps } from "../src/sections/settings/guide-content";
 import type { ShotSize } from "../src/help/shot-manifest";
-import { prepareStep } from "./doc-flows";
+import { issueShopKey, prepareStep } from "./doc-flows";
 import {
   capture,
   frameBounds,
@@ -57,6 +57,10 @@ const localChanges = new Set([
   "/api/v3/finance/advanced/calculations/products/issues/preview",
   "/api/v3/interaction/tasks/doc-task-4",
 ]);
+if (process.env.DOC_PROFILE === "shop") {
+  localChanges.add("/api/v3/settings/site/clients");
+  localChanges.add("/api/v3/settings/site/shop/products");
+}
 
 async function signIn(context: BrowserContext, role = "head") {
   await context.route("**/*", (route) => {
@@ -127,6 +131,8 @@ async function reviewOverview(page: Page, id: string) {
 async function prepareExample(page: Page, address: string) {
   const url = new URL(address, origin);
   const tab = url.searchParams.get("tab");
+  if (url.pathname === "/settings" && url.searchParams.get("sitePane") === "shop")
+    await expect(screen(page).getByRole("heading", { name: "Товары для магазина" })).toBeVisible();
   if (url.pathname === "/reports" && tab === "builder") {
     await screen(page)
       .getByRole("button", { name: "Продажи по товарам", exact: true })
@@ -416,6 +422,60 @@ test("учебные иллюстрации и обход справки", async
 });
 
 if (process.env.DOC_MODE === "check") {
+  if (process.env.DOC_PROFILE === "shop") {
+    test("Интернет-магазин на учебном стенде", async ({ page, context, browser }) => {
+      await signIn(context);
+      const address = "/settings?tab=site&sitePane=shop";
+      const errors = monitor(page);
+      await openPage(page, address);
+      const current = screen(page);
+      await expect(current.getByRole("heading", { name: "Интернет-магазин", exact: true })).toBeVisible();
+      await expect(current.getByText("Цена из каталога товаров")).toBeVisible();
+      const search = current.getByLabel("Поиск по названию, коду или штрихкоду");
+      await search.fill("0123456789012");
+      const product = current.getByRole("row").filter({ hasText: "TO-152" });
+      await expect(product.getByText("71", { exact: true })).toBeVisible();
+      await product.locator("summary").click();
+      await expect(product.getByText(/Отправлено на площадки после снимка 1С/)).toBeVisible();
+      await product.getByRole("checkbox", { name: "Выбрать TO-152" }).check();
+      await current.getByRole("button", { name: "Задать резерв" }).click();
+      await page.getByLabel("Резерв, шт.").fill("25");
+      await page.getByRole("dialog").getByRole("button", { name: "Сохранить" }).click();
+      await expect(product.getByText("58", { exact: true })).toBeVisible();
+      await current.getByRole("button", { name: "Задать максимум" }).click();
+      await page.getByLabel("Максимум, шт.").fill("40");
+      await page.getByRole("dialog").getByRole("button", { name: "Сохранить" }).click();
+      await expect(product.locator("strong")).toHaveText("40");
+      const excluded = product.getByRole("checkbox", { name: "Не выгружать TO-152" });
+      await excluded.click();
+      await expect(excluded).toBeChecked();
+      await expect(product.getByText("Исключён", { exact: true })).toBeVisible();
+      await current.getByRole("button", { name: "Выгружать", exact: true }).click();
+      await expect(product.locator("strong")).toHaveText("40");
+      for (const mode of ["feed", "server"] as const) {
+        await issueShopKey(page, mode);
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+      }
+      await openPage(page, "/supply?tab=warehouse&q=BOX-TO-152");
+      const warehouseRow = screen(page).getByRole("row").filter({ hasText: "BOX-TO-152" });
+      await expect(warehouseRow.getByText(/Остаток товара:\s*120/)).toBeVisible();
+      await openPage(page, helpAddress("site-api", "shop"));
+      await expect(screen(page).locator("h3#site-api-shop")).toBeVisible();
+      expect(errors).toEqual([]);
+      const manager = await browser.newContext();
+      try {
+        await signIn(manager, "manager");
+        const readOnly = await manager.newPage();
+        await openPage(readOnly, address);
+        await expect(screen(readOnly).getByRole("heading", { name: "Товары для магазина" })).toBeVisible();
+        await expect(screen(readOnly).getByRole("button", { name: "Подключить магазин" })).toHaveCount(0);
+        await expect(screen(readOnly).getByRole("checkbox", { name: /^Не выгружать TO-/ })).toHaveCount(0);
+      } finally {
+        await manager.close();
+      }
+    });
+  }
   test("внутренние ссылки в текстах справки и инструкции", async ({
     page,
     context,

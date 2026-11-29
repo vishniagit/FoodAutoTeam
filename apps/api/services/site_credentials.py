@@ -1,4 +1,4 @@
-"""Authentication, cache, and buffered usage for the browser/server API."""
+"""Authentication, cache, and buffered usage for the site API."""
 import hashlib
 import hmac
 import logging
@@ -7,6 +7,7 @@ import secrets
 import string
 import time
 from collections import OrderedDict, defaultdict
+from ipaddress import ip_address, ip_network
 from threading import Lock
 from urllib.parse import urlsplit
 
@@ -23,8 +24,10 @@ from .site_api import BROWSER_SCOPES, SCOPES, SiteError
 
 LOGGER = logging.getLogger(__name__)
 DEFAULT_ORIGINS = ('https://slimteam.ru', 'https://www.slimteam.ru', 'https://*.tilda.ws')
-DEFAULT_RATES = {'browser': 600, 'server': 120}
-KEY = re.compile(r'st[ps]_[0-9a-zA-Z]{40}')
+DEFAULT_RATES = {'browser': 600, 'server': 120, 'feed': 30}
+PREFIXES = {'browser': 'stp_', 'server': 'sts_', 'feed': 'stf_'}
+KEY = re.compile(r'st[psf]_[0-9a-zA-Z]{40}')
+FEED_SCOPES = {'nomenclature', 'prices', 'fulfillment'}
 ORIGIN_HOST = re.compile(r'[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?')
 
 
@@ -64,20 +67,59 @@ def hash_key(secret):
 
 
 def new_key(kind):
-    return ('stp_' if kind == 'browser' else 'sts_') + ''.join(
+    return PREFIXES[kind] + ''.join(
         secrets.choice(string.ascii_letters + string.digits) for _ in range(40))
 
 
-def config(kind, scopes, origins, rate):
+def config(kind, scopes, origins, rate, allowed_ips=()):
     if any(scope not in SCOPES for scope in scopes) or kind == 'browser' and set(scopes) - BROWSER_SCOPES:
-        raise SiteError(422, 'invalid_scope', 'Точные остатки доступны только серверному ключу')
+        raise SiteError(422, 'invalid_scope', 'Номенклатура и точные остатки недоступны ключу для сайта')
+    if kind == 'feed' and set(scopes) - FEED_SCOPES:
+        raise SiteError(422, 'invalid_scope', 'Ключу фида доступны номенклатура, цены и остатки фулфилмента')
     origins = DEFAULT_ORIGINS if origins is None and kind == 'browser' else origins or ()
-    if kind == 'server' and origins:
-        raise SiteError(422, 'invalid_origin', 'Для серверного ключа сайты не задаются')
+    if kind != 'browser' and origins:
+        raise SiteError(422, 'invalid_origin', 'Адреса сайтов задаются только для браузерного ключа')
     if any(not option_origin(origin, wildcard=True) for origin in origins):
         raise SiteError(422, 'invalid_origin', 'Введите адрес сайта со схемой, без пути, например https://slimteam.ru')
+    if kind == 'browser' and allowed_ips:
+        raise SiteError(422, 'invalid_ip', 'Ограничение по IP доступно для серверных ключей и фидов')
+    try:
+        ips = []
+        for raw in allowed_ips:
+            value = raw.strip()
+            if '%' in value:
+                raise ValueError
+            ips.append(str(ip_network(value, strict=False) if '/' in value else ip_address(value)))
+    except ValueError:
+        raise SiteError(422, 'invalid_ip', 'Укажите IP-адрес или подсеть CIDR') from None
     return {'scopes': list(dict.fromkeys(scopes)), 'origins': list(dict.fromkeys(origins)),
+            'allowed_ips': list(dict.fromkeys(ips)),
             'rate_per_minute': rate if rate is not None else DEFAULT_RATES[kind]}
+
+
+def peer(request):
+    # ASGI's peer already reflects proxy headers from Uvicorn's trusted proxies.
+    return request.client.host if request.client else 'unknown'
+
+
+def authorize(client, *, scope, feed, address):
+    if client.kind == 'feed' and not feed:
+        raise SiteError(403, 'feed_only', 'Этот ключ работает только для фидов')
+    if feed and client.kind == 'browser':
+        raise SiteError(403, 'scope_required', 'Для фидов нужен ключ выгрузки или серверный ключ')
+    if client.kind in ('server', 'feed') and client.allowed_ips:
+        try:
+            ip = ip_address(address)
+            mapped = getattr(ip, 'ipv4_mapped', None)
+            networks = [ip_network(value) for value in client.allowed_ips]
+            allowed = any(ip in network or mapped is not None and mapped in network for network in networks)
+        except ValueError:
+            allowed = False
+        if not allowed:
+            raise SiteError(403, 'ip_denied', 'Адрес не разрешён для этого ключа')
+    valid_scopes = BROWSER_SCOPES if client.kind == 'browser' else FEED_SCOPES if client.kind == 'feed' else SCOPES
+    if scope not in client.scopes or scope not in valid_scopes:
+        raise SiteError(403, 'scope_required', f'Ключу не выдан раздел «{SCOPES[scope]}»')
 
 
 def unauthorized():
@@ -101,7 +143,8 @@ def authenticate(db, *, header=None, query=None, tenant=None, at=None):
             client = row
     if client is None or client.revoked_at or (client.expires_at and instant(client.expires_at) <= at):
         raise unauthorized()
-    if (client.kind == 'server') != secret.startswith('sts_') or query and client.kind != 'browser':
+    prefix = PREFIXES.get(client.kind)
+    if prefix is None or not secret.startswith(prefix):
         raise unauthorized()
     return client
 

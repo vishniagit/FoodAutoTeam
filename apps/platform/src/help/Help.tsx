@@ -347,7 +347,6 @@ function HelpTable({
       className="p23-help-table"
       role="region"
       aria-label={heading}
-      tabIndex={0}
     >
       <table>
         <thead>

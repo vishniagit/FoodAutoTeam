@@ -1,5 +1,5 @@
 """Physical stock and unavailable tracked lots, without double counting."""
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from ..workspace_models import Receipt, PurchaseOrder
 from .marketplace_reports import today as business_today
 from ..warehouse_stock_models import InventoryExpectedMovement
@@ -48,13 +48,20 @@ def reconcile_lots(db, user, sku):
     return changes
 
 
+def accounted_lots(tenant):
+    """Receipts represented in the 1C balance, grouped by their order's SKU."""
+    movement = InventoryExpectedMovement
+    return select(PurchaseOrder.sku_id, Receipt).join(PurchaseOrder,
+        (PurchaseOrder.id == Receipt.order_id) & (PurchaseOrder.tenant_id == Receipt.tenant_id)
+        ).where(Receipt.tenant_id == tenant, ~exists().where(
+        movement.tenant_id == tenant, movement.kind == 'receipt', movement.reference == Receipt.id,
+        movement.sku_id == PurchaseOrder.sku_id, movement.accounted_snapshot_id.is_(None)))
+
+
 def stock_summary(db, tenant, sku, today=None):
-    lots = db.scalars(select(Receipt).join(PurchaseOrder,
-        (PurchaseOrder.id == Receipt.order_id) & (PurchaseOrder.tenant_id == Receipt.tenant_id))
-        .where(Receipt.tenant_id == tenant, PurchaseOrder.sku_id == sku.id, Receipt.remaining > 0)).all()
     movements = pending(db, tenant, sku.id)
-    protected = {m.reference for m in movements if m.kind == 'receipt'}
-    result = summarize_lots(sku, [r for r in lots if r.id not in protected], today or business_today())
+    lots = [row for _, row in db.execute(accounted_lots(tenant).where(PurchaseOrder.sku_id == sku.id, Receipt.remaining > 0))]
+    result = summarize_lots(sku, lots, today or business_today())
     result['pending_units'] = sum(m.quantity for m in movements)
     result['pending_movements'] = len(movements)
     return result

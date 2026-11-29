@@ -3,8 +3,10 @@ import { canonicalSectionAddress } from "../../experience/section-routing";
 import { availableTabs } from "./model";
 import {
   browserKey,
+  allowsScope,
   clientDraft,
   presetProducts,
+  splitIPs,
   tildaBlock,
   type SiteProductRow,
 } from "./site-model";
@@ -30,7 +32,7 @@ describe("Сайт и API", () => {
   it("выдаёт разные значения по умолчанию для сайта и для сервера", () => {
     const options = {
       origins: ["https://slimteam.ru"],
-      rates: { browser: 600, server: 120 },
+      rates: { browser: 600, server: 120, feed: 30 },
     };
     expect(clientDraft(options, "browser")).toMatchObject({
       rate_per_minute: 600,
@@ -42,6 +44,20 @@ describe("Сайт и API", () => {
       origins: [],
       scopes: ["catalog"],
     });
+    expect(clientDraft(options, "feed")).toMatchObject({
+      origins: [],
+      allowed_ips: [],
+      rate_per_minute: 30,
+      scopes: ["nomenclature", "prices", "fulfillment"],
+    });
+    expect(allowsScope("browser", "nomenclature")).toBe(false);
+    expect(allowsScope("browser", "fulfillment")).toBe(false);
+    expect(allowsScope("feed", "stock")).toBe(false);
+    expect(allowsScope("server", "fulfillment")).toBe(true);
+    expect(splitIPs("192.0.2.1, 2001:db8::/32\n192.0.2.1")).toEqual([
+      "192.0.2.1",
+      "2001:db8::/32",
+    ]);
   });
 
   it("подставляет в исходник Tilda только ключ сайта", () => {

@@ -40,7 +40,7 @@ export default defineConfig({
     devOptions: { enabled: false },
   })],
   cacheDir: process.env.P4_CACHE_DIR || 'node_modules/.vite',
-  server: { proxy: { '/go': { target: process.env.P4_API_ORIGIN || 'http://127.0.0.1:13110' }, '/api': { target: process.env.P4_API_ORIGIN || 'http://127.0.0.1:13110', changeOrigin: false,
+  server: { proxy: { '/public/v1': { target: process.env.P4_API_ORIGIN || 'http://127.0.0.1:13110' }, '/go': { target: process.env.P4_API_ORIGIN || 'http://127.0.0.1:13110' }, '/api': { target: process.env.P4_API_ORIGIN || 'http://127.0.0.1:13110', changeOrigin: false,
     ...(process.env.P4_API_ORIGIN ? { rewrite: (url: string) => url.replace(/^\/api/, '') } : {}) } } },
   preview: { proxy: { '/public': { target: process.env.P2_API_ORIGIN || 'http://127.0.0.1:13110' }, '/go': { target: process.env.P4_API_ORIGIN || process.env.P2_API_ORIGIN || 'http://127.0.0.1:13110' }, '/api': { target: process.env.P4_API_ORIGIN || process.env.P2_API_ORIGIN || 'http://127.0.0.1:13110', changeOrigin: false,
     ...(process.env.P4_API_ORIGIN ? { rewrite: (url: string) => url.replace(/^\/api/, '') } : {}) } } },

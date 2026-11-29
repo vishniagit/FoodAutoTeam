@@ -13,10 +13,12 @@ from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 
 from ..security import db_session
-from ..services import site_api as service, site_credentials as auth
+from ..services import shop, shop_feeds, site_api as service, site_credentials as auth
 
 router = APIRouter(prefix='/public/v1', tags=['Публичный API сайта'])
 Provider = Literal['wb', 'ozon', 'ym']
+ShopStatus = Literal['active', 'paused', 'archived', 'all']
+StockDetail = Literal['warehouses']
 T = TypeVar('T')
 VARY = 'Origin, X-Api-Key'
 LOGGER = logging.getLogger(__name__)
@@ -113,6 +115,82 @@ class PublicSiteProduct(BaseModel):
     stock: list[PublicSiteStock] | None = None
 
 
+class ShopSnapshot(BaseModel):
+    as_of: str
+    received_at: str
+    stale: bool
+    articles_unmatched: int
+
+
+class ShopMeta(PublicSiteMeta):
+    snapshot: ShopSnapshot | None = None
+
+
+class ShopEnvelope(BaseModel, Generic[T]):
+    data: T
+    meta: ShopMeta
+
+
+class ShopDeduction(BaseModel):
+    reason: Literal['shipped_after_snapshot', 'quarantine', 'reserve', 'stale_snapshot', 'not_active']
+    quantity: float
+    label: str
+
+
+class ShopWarehouse(BaseModel):
+    name: str
+    quantity: float
+
+
+class ShopStock(BaseModel):
+    code: str
+    uid: str
+    barcode: str | None
+    quantity: int
+    on_hand: int
+    deductions: list[ShopDeduction]
+    warehouses: list[ShopWarehouse] | None = None
+    as_of: str
+    received_at: str
+    stale: bool
+    assemblable: int | None = None
+
+
+class ShopComponent(BaseModel):
+    code: str
+    uid: str
+    quantity: int
+
+
+class ShopNomenclature(BaseModel):
+    uid: str
+    code: str
+    previous_codes: list[str]
+    barcode: str | None
+    name: str
+    brand: str
+    category: str
+    site_categories: list[PublicSiteLabel]
+    tags: list[PublicSiteLabel]
+    status: Literal['active', 'paused', 'archived']
+    status_label: str
+    resume_on: str | None = None
+    description: str | None
+    photos: list[PublicSitePhoto]
+    weight_g: float | None
+    shelf_life: str | None
+    composition: str | None
+    nutrition: PublicSiteNutrition
+    facts: list[PublicSiteFact]
+    is_bundle: bool
+    components: list[ShopComponent]
+    links: list[PublicSiteLink]
+    price: int | None = None
+    marketplace_prices: list[PublicSitePrice] | None = None
+    fulfillment: ShopStock | None = None
+    updated_at: str
+
+
 class PublicSiteReviewedProduct(BaseModel):
     slug: str
     title: str
@@ -150,6 +228,8 @@ ERRORS = {status: {'model': PublicSiteError, 'description': description} for sta
     500: 'Ошибка обработки запроса', 503: 'Сайт временно недоступен'}.items()}
 HEAD_ERRORS = {status: {'description': error['description']} for status, error in ERRORS.items()}
 DOC_AUTH = {'security': [{'ApiKeyHeader': []}, {'BrowserKeyQuery': []}]}
+DOC_SHOP_AUTH = {'security': [{'ApiKeyHeader': []}]}
+DOC_FEED_AUTH = {'security': [{'ApiKeyHeader': []}, {'FeedKeyQuery': []}]}
 
 
 def errors_response(request, error):
@@ -172,7 +252,7 @@ async def boundary(request, call_next):
     if request.state.site_query_keys:
         request.scope['query_string'] = urlencode([(k, v) for k, v in params.multi_items() if k != 'key']).encode()
     state = request.app.state.public_site
-    peer = request.client.host if request.client else 'unknown'
+    peer = auth.peer(request)
     try:
         if not state.ip.allow(peer):
             raise service.SiteError(429, 'rate_limit', 'Слишком много запросов. Повторите через минуту')
@@ -210,7 +290,7 @@ def handle_error(request, error):
     return errors_response(request, error)
 
 
-def credential(scope):
+def credential(scope, *, feed=False):
     def access(request: Request, db=Depends(db_session)):
         query = request.state.site_query_keys
         headers = request.headers.getlist('x-api-key')
@@ -226,35 +306,70 @@ def credential(scope):
             raise service.SiteError(429, 'rate_limit', 'Слишком много запросов. Повторите через минуту')
         if browser_origin and not getattr(request.state, 'site_origin', None):
             raise service.SiteError(403, 'origin_denied', 'Сайт не разрешён для этого ключа')
-        if scope not in client.scopes:
-            raise service.SiteError(403, 'scope_required', f'Ключу не выдан раздел «{service.SCOPES[scope]}»')
+        auth.authorize(client, scope=scope, feed=feed, address=auth.peer(request))
         return client
     return access
 
 
 catalog_key = credential('catalog')
 reviews_key = credential('reviews')
+nomenclature_key = credential('nomenclature')
+fulfillment_key = credential('fulfillment')
+feed_catalog_key = credential('nomenclature', feed=True)
+feed_stock_key = credential('fulfillment', feed=True)
 
 
 def serve(request, db, client, route, args, model):
     scopes = tuple(sorted(set(client.scopes) & (service.BROWSER_SCOPES if client.kind == 'browser' else service.SCOPES.keys())))
     key = (client.tenant_id, route, tuple(sorted(args.items())), scopes, service.visibility_stamp(db, client.tenant_id))
+    def build():
+        payload, deadline = service.response(db, client.tenant_id, scopes, route, args)
+        return encode(payload, model), deadline
+    return render(request, client, key, build, 'application/json')
+
+
+def encode(payload, model):
+    # Validate the independent public contract even when FastAPI returns a prebuilt response.
+    data = model.model_validate(payload).model_dump(mode='json', exclude_unset=True)
+    return json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode()
+
+
+def render(request, client, key, build, media_type, *, filename=None):
     generation, cached = auth.CACHE.get(key)
     if cached is None:
-        payload, deadline = service.response(db, client.tenant_id, scopes, route, args)
-        # Validate the independent public contract even when FastAPI returns a prebuilt response.
-        data = model.model_validate(payload).model_dump(mode='json', exclude_unset=True)
-        content = json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode()
+        content, deadline = build()
         cached = content, 'W/"' + hashlib.sha256(content).hexdigest() + '"'
         auth.CACHE.put(key, generation, deadline, cached)
     content, etag = cached
     headers = {'ETag': etag, 'Vary': VARY,
                'Cache-Control': 'public, max-age=60' if client.kind == 'browser' else 'private, no-store'}
+    if filename:
+        headers['Content-Disposition'] = f'inline; filename={filename}'
     values = {tag.strip().removeprefix('W/') for tag in request.headers.get('if-none-match', '').split(',')}
     if '*' in values or etag.removeprefix('W/') in values:
         return Response(status_code=304, headers=headers)
     headers['Content-Length'] = str(len(content))
-    return Response(content if request.method == 'GET' else b'', headers=headers, media_type='application/json')
+    return Response(content if request.method == 'GET' else b'', headers=headers, media_type=media_type)
+
+
+def serve_shop(request, db, client, route, args, model=None, *, filename=None):
+    scopes = tuple(sorted(set(client.scopes) & auth.FEED_SCOPES))
+    stock_only = route == 'stock' or filename == 'stock.csv'
+    if stock_only:
+        scopes = ('fulfillment',)
+    stamp = shop.cache_stamp(db, client.tenant_id, stock='fulfillment' in scopes,
+                             catalog=not stock_only, prices='prices' in scopes)
+    key = (client.tenant_id, 'shop', route, filename, tuple(sorted(args.items())), scopes, stamp)
+
+    def build():
+        if filename:
+            projection, rows = shop_feeds.generate(db, client.tenant_id, scopes, filename, args)
+            return shop_feeds.render(filename, projection, rows, args), projection.expiry()
+        payload, deadline = shop.response(db, client.tenant_id, scopes, route, args)
+        return encode(payload, model), deadline
+
+    media = f'{shop_feeds.MEDIA_TYPES[filename]}; charset=utf-8' if filename else 'application/json'
+    return render(request, client, key, build, media, filename=filename)
 
 
 @router.get('/products', response_model=PublicSiteEnvelope[list[PublicSiteProduct]], responses=ERRORS, openapi_extra=DOC_AUTH)
@@ -295,6 +410,56 @@ def meta(request: Request, client=Depends(catalog_key), db=Depends(db_session)):
     return serve(request, db, client, 'meta', {}, PublicSiteEnvelope[PublicSiteBrand])
 
 
+@router.get('/nomenclature', response_model=ShopEnvelope[list[ShopNomenclature]], responses=ERRORS, openapi_extra=DOC_SHOP_AUTH)
+@router.head('/nomenclature', response_class=Response, responses=HEAD_ERRORS, openapi_extra=DOC_SHOP_AUTH)
+def nomenclature(request: Request, status: ShopStatus = 'active',
+                 include_components: bool = False, q: str | None = Query(None, max_length=120),
+                 category: str | None = Query(None, max_length=160), updated_since: str | None = Query(None, max_length=40),
+                 limit: int = Query(100, ge=1, le=500), cursor: str | None = Query(None, max_length=24),
+                 client=Depends(nomenclature_key), db=Depends(db_session)):
+    return serve_shop(request, db, client, 'nomenclature', dict(status=status, include_components=include_components,
+        q=q, category=category, updated_since=updated_since, limit=limit, cursor=cursor), ShopEnvelope[list[ShopNomenclature]])
+
+
+@router.get('/nomenclature/{code:path}', response_model=ShopEnvelope[ShopNomenclature],
+            responses={**ERRORS, 404: {'model': PublicSiteError, 'description': 'Товар не найден или исключён'}}, openapi_extra=DOC_SHOP_AUTH)
+@router.head('/nomenclature/{code:path}', response_class=Response, responses=HEAD_ERRORS, openapi_extra=DOC_SHOP_AUTH)
+def nomenclature_item(code: str, request: Request, include_components: bool = False,
+                      client=Depends(nomenclature_key), db=Depends(db_session)):
+    return serve_shop(request, db, client, 'item', dict(code=code, include_components=include_components), ShopEnvelope[ShopNomenclature])
+
+
+@router.get('/stock/fulfillment', response_model=ShopEnvelope[list[ShopStock]], responses=ERRORS, openapi_extra=DOC_SHOP_AUTH)
+@router.head('/stock/fulfillment', response_class=Response, responses=HEAD_ERRORS, openapi_extra=DOC_SHOP_AUTH)
+def fulfillment(request: Request, codes: str | None = Query(None, max_length=13000),
+                updated_since: str | None = Query(None, max_length=40), detail: StockDetail | None = None,
+                limit: int = Query(200, ge=1, le=1000), cursor: str | None = Query(None, max_length=24),
+                client=Depends(fulfillment_key), db=Depends(db_session)):
+    return serve_shop(request, db, client, 'stock', dict(codes=codes, updated_since=updated_since,
+        detail=detail, limit=limit, cursor=cursor), ShopEnvelope[list[ShopStock]])
+
+
+def feed_routes(filename):
+    dependency = feed_stock_key if filename == 'stock.csv' else feed_catalog_key
+
+    def feed(request: Request, status: ShopStatus | None = None, include_components: bool = False,
+             excel: bool = Query(False, description='Удержать штрихкоды текстом при открытии CSV в Excel'),
+             client=Depends(dependency), db=Depends(db_session)):
+        return serve_shop(request, db, client, 'feed', dict(status=status, include_components=include_components,
+            excel=excel and filename.endswith('.csv')), filename=filename)
+
+    path = '/feeds/' + filename
+    name = filename.replace('.', '_')
+    router.add_api_route(path, feed, name=name, methods=['GET'], response_class=Response, openapi_extra=DOC_FEED_AUTH,
+        responses={**ERRORS, 200: {'content': {shop_feeds.MEDIA_TYPES[filename]: {'schema': {'type': 'string'}}}}})
+    router.add_api_route(path, feed, name='head_' + name, methods=['HEAD'], response_class=Response,
+        openapi_extra=DOC_FEED_AUTH, responses=HEAD_ERRORS)
+
+
+for filename in shop.FEEDS:
+    feed_routes(filename)
+
+
 @router.options('/{path:path}', include_in_schema=False)
 def preflight(path: str, request: Request, db=Depends(db_session)):
     origin = request.headers.get('origin')
@@ -316,7 +481,8 @@ def contract():
     schema = get_openapi(title='SlimTeam — API сайта', version='1.0.0', routes=router.routes)
     schema['components']['securitySchemes'] = {
         'ApiKeyHeader': {'type': 'apiKey', 'in': 'header', 'name': 'X-Api-Key'},
-        'BrowserKeyQuery': {'type': 'apiKey', 'in': 'query', 'name': 'key', 'description': 'Только ключ для сайта'}}
+        'BrowserKeyQuery': {'type': 'apiKey', 'in': 'query', 'name': 'key', 'description': 'Только ключ для сайта'},
+        'FeedKeyQuery': {'type': 'apiKey', 'in': 'query', 'name': 'key', 'description': 'Ключ stf_, только для маршрутов /feeds/*'}}
     return schema
 
 

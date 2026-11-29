@@ -113,6 +113,10 @@ export const shotTargets: Readonly<Record<string, readonly string[]>> = {
   "imports-stock-as-of": ["Дата полного снимка склада"],
   "imports-template-dialog": [">Сохранить шаблон", "Название шаблона", "!"],
   "settings-site-connection": ["Создать ключ"],
+  "shop-exclude": [
+    ">@button[role='checkbox'][aria-label='Исключены']",
+    "@tr:has(th:text-is('TO-153'))",
+  ],
   "settings-dictionaries-tag-form": ["Метки товаров"],
   "settings-profile-result": ["Тема"],
   "settings-display-result": ["Сохранить настройки отображения"],

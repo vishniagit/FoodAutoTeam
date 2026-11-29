@@ -22,7 +22,8 @@ from .marketplace_work import instant
 PROVIDERS = {'wb': 'Wildberries', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}
 # Each registry entry carries the display label and whether a browser key can use it.
 SCOPE_RULES = {'catalog': ('Каталог', True), 'prices': ('Цены', True), 'availability': ('Наличие', True),
-               'reviews': ('Отзывы', True), 'stock': ('Точные остатки', False)}
+               'reviews': ('Отзывы', True), 'stock': ('Остатки на площадках', False),
+               'nomenclature': ('Номенклатура', False), 'fulfillment': ('Остатки фулфилмента (склад 1С)', False)}
 SCOPES = {scope: rule[0] for scope, rule in SCOPE_RULES.items()}
 BROWSER_SCOPES = {scope for scope, rule in SCOPE_RULES.items() if rule[1]}
 INITIAL_CATEGORIES = dict(zip(
@@ -226,14 +227,18 @@ def deadline(fact, days):
 
 
 class Catalog:
-    def __init__(self, db, tenant, scopes, *, private=False, sku_ids=None):
+    def __init__(self, db, tenant, scopes, *, private=False, sku_ids=None, shop=False, include_components=False,
+                 cache_minutes=None):
         self.db, self.tenant, self.scopes = db, tenant, set(scopes)
+        self.shop = shop
         self.at = now()
         self.profile = profile(db, tenant)
         self.categories = categories(db, tenant)
         sku, pub = SKU, SiteProduct
         condition = and_(pub.tenant_id == sku.tenant_id, pub.sku_id == sku.id)
-        query = select(sku, pub).where(sku.tenant_id == tenant, sku.is_component.is_(False))
+        query = select(sku, pub).where(sku.tenant_id == tenant)
+        if not include_components:
+            query = query.where(sku.is_component.is_(False))
         if private:
             query = query.outerjoin(pub, condition)
         else:
@@ -248,12 +253,17 @@ class Catalog:
         saved_profile = db.get(SiteProfile, tenant)
         if saved_profile:
             self.touch(saved_profile.updated_at)
+        self.category_changed = {}
         for row in category_rows(db, tenant):
+            self.category_changed[row.id] = row.updated_at
             self.touch(row.updated_at)
-        self.deadline = self.at + timedelta(minutes=calc_settings.get(db, tenant, 'site.cache_minutes'))
+        if cache_minutes is None:
+            cache_minutes = calc_settings.get(db, tenant, 'site.cache_minutes')
+        self.deadline = self.at + timedelta(minutes=cache_minutes)
         self.offers = defaultdict(lambda: defaultdict(list))
         self.cards = catalog_cards(db, tenant) if ids else {}
         self.facts = defaultdict(list)
+        self.price_changed = {}
         self.orders = {}
         self.hidden_reviews = {}
         self.specs = {}
@@ -299,7 +309,7 @@ class Catalog:
 
     def load_facts(self, entries):
         db, tenant = self.db, self.tenant
-        self.show_prices = 'prices' in self.scopes and calc_settings.get(db, tenant, 'site.show_prices')
+        self.show_prices = 'prices' in self.scopes and (self.shop or calc_settings.get(db, tenant, 'site.show_prices'))
         self.show_availability = 'availability' in self.scopes and calc_settings.get(db, tenant, 'site.show_availability')
         self.show_rating = 'reviews' in self.scopes and calc_settings.get(db, tenant, 'site.show_rating')
         self.low_stock = calc_settings.get(db, tenant, 'site.low_stock_units')
@@ -316,6 +326,11 @@ class Catalog:
         conditions = []
         if self.show_prices:
             conditions.append(and_(Fact.kind == 'prices', Fact.updated_at >= self.at - timedelta(days=3)))
+            if self.shop:
+                # Record when a price disappeared from the rolling freshness window.
+                self.price_changed = {(account, sku): updated for account, sku, updated in db.execute(
+                    offers.add_columns(func.max(Fact.updated_at)).where(Fact.kind == 'prices')
+                          .group_by(Fact.account_id, Fact.external_sku))}
         if self.show_availability or 'stock' in self.scopes:
             conditions.append(and_(Fact.kind == 'stocks', Fact.category.in_(STOCK_CATEGORIES),
                                    Fact.day >= day - timedelta(days=2), Fact.day <= day))

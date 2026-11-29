@@ -111,20 +111,33 @@ export function Status({ value }: { value: unknown }) {
 export function Table({
   label,
   headings,
+  wide,
+  numericHeadings = [],
   children,
 }: {
   label: string;
   headings: string[];
+  wide?: boolean;
+  numericHeadings?: string[];
   children: ReactNode;
 }) {
   return (
-    <div className="table-scroll p12-table" tabIndex={0} aria-label={label}>
+    <div
+      className="table-scroll p12-table"
+      tabIndex={0}
+      aria-label={label}
+      data-table-wide={wide || undefined}
+    >
       <table>
         <caption className="sr-only">{label}</caption>
         <thead>
           <tr>
             {headings.map((h, i) => (
-              <th key={i} scope="col">
+              <th
+                key={i}
+                scope="col"
+                className={numericHeadings.includes(h) ? "numeric" : undefined}
+              >
                 {h}
               </th>
             ))}

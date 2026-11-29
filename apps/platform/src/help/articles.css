@@ -139,6 +139,10 @@
   }
 }
 
+.p23-help .p23-help-table {
+  overflow: visible;
+}
+
 .p23-help .p23-help-table table {
   min-width: 0;
 }

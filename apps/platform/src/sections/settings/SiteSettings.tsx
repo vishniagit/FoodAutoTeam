@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
+import { useAddressTab } from "../../experience/Navigation";
 import { result, type Me } from "../../shell/model";
 import { Tabs } from "../../ui/ContentTabs";
 import { DateValue, Failure, Table } from "../../ui/Operations";
@@ -9,6 +10,7 @@ import { Dialog } from "../../ui/overlays";
 import { Button, Card, Checkbox, Input } from "../../ui/primitives";
 import { SiteAccess } from "./SiteAccess";
 import { SiteProducts } from "./SiteProducts";
+import { ShopSettings } from "./ShopSettings";
 import {
   keys,
   providers,
@@ -19,6 +21,7 @@ import "./site.css";
 
 const panes = {
   access: "Подключение",
+  shop: "Интернет-магазин",
   products: "Товары на сайте",
   categories: "Категории",
   facts: "Характеристики",
@@ -27,7 +30,11 @@ const panes = {
 };
 type Pane = keyof typeof panes;
 export default function SiteSettings({ me }: { me: Me }) {
-  const [active, setActive] = useState<Pane>("access");
+  const [active, setActive] = useAddressTab(
+    Object.keys(panes) as Pane[],
+    "access",
+    "sitePane",
+  );
   const query = useQuery({
     queryKey: keys,
     queryFn: () => result(api.GET("/v3/settings/site")),
@@ -36,7 +43,11 @@ export default function SiteSettings({ me }: { me: Me }) {
   const options = query.data;
   return (
     <div className="stack dashboard-gap site-settings">
-      {query.isPending && <p role="status">Загружаем настройки сайта…</p>}
+      {query.isPending && (
+        <p role="status" aria-busy="true">
+          Загружаем настройки сайта…
+        </p>
+      )}
       {query.error && <Failure error={query.error} />}
       {options && (
         <Tabs
@@ -51,6 +62,9 @@ export default function SiteSettings({ me }: { me: Me }) {
                 <div className="stack dashboard-gap site-pane">
                   {value === "access" && (
                     <SiteAccess options={options} writable={writable} />
+                  )}
+                  {value === "shop" && (
+                    <ShopSettings options={options} writable={writable} />
                   )}
                   {value === "products" && (
                     <SiteProducts

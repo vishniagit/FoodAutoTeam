@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 from sqlalchemy import and_, delete, func, select
 from sqlalchemy.exc import IntegrityError
@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from ...marketplace_work_models import MarketplaceFact
 from ...models import SKU, now
 from ...security import db_session, permissions, require
-from ...services import calc_settings, site_api as site, site_credentials as auth
+from ...services import calc_settings, shop, shop_feeds, site_api as site, site_credentials as auth
 from ...services.audit import log
 from ...services.cash_ledger import ledger_lock
 from ...services.marketplace_work import instant
@@ -29,7 +29,7 @@ Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 Identity = Annotated[str, StringConstraints(min_length=1, max_length=160)]
 Color = Literal['neutral', 'accent', 'success', 'warning', 'danger', 'info']
 Scope = Literal[*site.SCOPES]
-Kind = Literal['browser', 'server']
+Kind = Literal['browser', 'server', 'feed']
 
 
 class Input(BaseModel):
@@ -43,8 +43,9 @@ class Version(Input):
 class SiteSettingsClientInput(Input):
     name: Name
     kind: Kind
-    scopes: list[Scope] = Field(min_length=1, max_length=5)
+    scopes: list[Scope] = Field(min_length=1, max_length=len(site.SCOPES))
     origins: list[Annotated[str, StringConstraints(max_length=250)]] | None = Field(None, max_length=30)
+    allowed_ips: list[Annotated[str, StringConstraints(max_length=64)]] = Field(default_factory=list, max_length=30)
     rate_per_minute: int | None = Field(None, ge=1, le=1200)
     expires_at: datetime | None = None
 
@@ -59,6 +60,7 @@ class SiteSettingsClient(BaseModel):
     kind: Kind
     scopes: list[Scope]
     origins: list[str]
+    allowed_ips: list[str]
     rate_per_minute: int
     key_prefix: str
     created_at: datetime
@@ -79,12 +81,21 @@ class SiteSettingsNewClient(BaseModel):
 class SiteSettingsVerify(Input):
     key: SecretStr
     origin: str | None = Field(None, max_length=250)
+    format: Literal['site', 'nomenclature', 'catalog.yml', 'catalog.csv', 'stock.csv'] = 'site'
+
+
+class SiteSettingsVerificationRow(BaseModel):
+    code: str
+    name: str | None = None
+    price: int | None = None
+    quantity: int | None = None
 
 
 class SiteSettingsVerification(BaseModel):
     count: int
     scopes: list[Scope]
     error: str | None = None
+    rows: list[SiteSettingsVerificationRow] | None = None
 
 
 class SiteSettingsCategoryInput(Version):
@@ -256,7 +267,7 @@ def clients(user=Depends(read_site), db=Depends(db_session)):
 
 def client_values(body):
     try:
-        values = auth.config(body.kind, body.scopes, body.origins, body.rate_per_minute)
+        values = auth.config(body.kind, body.scopes, body.origins, body.rate_per_minute, body.allowed_ips)
     except site.SiteError as error:
         raise HTTPException(error.status, error.message) from None
     return {**values, 'name': body.name, 'expires_at': instant(body.expires_at)}
@@ -271,7 +282,8 @@ def create_client(body: SiteSettingsClientInput, user=Depends(write_site), db=De
                     key_prefix=key[:12], key_hash=auth.hash_key(key), **values)
     db.add(row)
     db.flush()
-    log(db, user, 'site.client_created', {'key_prefix': row.key_prefix, 'kind': row.kind, 'scopes': row.scopes})
+    log(db, user, 'site.client_created', {'key_prefix': row.key_prefix, 'kind': row.kind, 'scopes': row.scopes,
+                                         'allowed_ips': row.allowed_ips})
     commit(db, tenant)
     return {'client': client_data(row), 'key': key}
 
@@ -286,7 +298,8 @@ def edit_client(identity: str, body: SiteSettingsClientUpdate, user=Depends(writ
     for field, value in client_values(body).items():
         setattr(row, field, value)
     row.version += 1
-    log(db, user, 'site.client_changed', {'key_prefix': row.key_prefix, 'version': row.version, 'scopes': row.scopes})
+    log(db, user, 'site.client_changed', {'key_prefix': row.key_prefix, 'version': row.version, 'scopes': row.scopes,
+                                         'allowed_ips': row.allowed_ips})
     commit(db, tenant)
     return client_data(row)
 
@@ -304,18 +317,29 @@ def revoke_client(identity: str, body: Version, user=Depends(write_site), db=Dep
     return client_data(row)
 
 
-@router.post('/settings/site/clients/check', response_model=SiteSettingsVerification)
-def verify(body: SiteSettingsVerify, user=Depends(read_site), db=Depends(db_session)):
+@router.post('/settings/site/clients/check', response_model=SiteSettingsVerification, response_model_exclude_unset=True)
+def verify(body: SiteSettingsVerify, request: Request, user=Depends(read_site), db=Depends(db_session)):
+    row = None
     try:
         row = auth.authenticate(db, header=body.key.get_secret_value(), tenant=user['tenant_id'])
         if row.kind == 'browser' and body.origin and not auth.origin_allowed(body.origin, row.origins):
             raise site.SiteError(403, 'origin_denied', 'Сайт не разрешён для этого ключа')
-        if 'catalog' not in row.scopes:
-            return {'count': 0, 'scopes': row.scopes, 'error': 'Ключу не выдан раздел «Каталог»'}
+        feed = body.format in shop.FEEDS
+        scope = shop_feeds.feed_scope(body.format) if feed else 'nomenclature' if body.format == 'nomenclature' else 'catalog'
+        auth.authorize(row, scope=scope, feed=feed, address=auth.peer(request))
+        if body.format != 'site':
+            scopes = set(row.scopes) & auth.FEED_SCOPES
+            if feed:
+                _, rows = shop_feeds.generate(db, user['tenant_id'], scopes, body.format, {})
+            else:
+                rows = shop.Shop(db, user['tenant_id'], scopes).products({})
+            preview = [dict(code=r['code'], **{key: r[key] for key in ('name', 'price') if key in r},
+                            quantity=(r.get('fulfillment') or r).get('quantity')) for r in rows[:20]]
+            return {'count': len(rows), 'scopes': row.scopes, 'rows': preview}
         payload, _ = site.response(db, user['tenant_id'], row.scopes, 'meta', {})
-        return {'count': payload['data']['product_count'], 'scopes': row.scopes}
+        return {'count': payload['data']['product_count'], 'scopes': row.scopes, 'error': None}
     except site.SiteError as error:
-        return {'count': 0, 'scopes': [], 'error': error.message}
+        return {'count': 0, 'scopes': row.scopes if row else [], 'error': error.message}
 
 
 def tag_data(tag):

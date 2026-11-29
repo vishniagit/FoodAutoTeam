@@ -9,6 +9,7 @@ import { Dialog } from "../../ui/overlays";
 import { decisionResult } from "../autopilot/decision-result";
 import { DateValue } from "../../ui/Operations";
 import { calculations as t } from "./calculation-copy";
+import { priceSources } from "./shop-model";
 import {
   batch, calcKey, formatValue, inputValue, matchesCalculation, parseValue, settingId, useCalculationSettings,
   type CalcDifference, type CalcParameter, type CalcScope, type CalcValue, type CalcView,
@@ -333,10 +334,10 @@ function ValueField({ parameter, raw, value, label, writable, locked, invalid, u
     error={invalid ? t.invalidJson : undefined} onChange={event => update(event.target.value)} rows={3} />;
   if (writable && (parameter.kind === "bool" || parameter.kind === "enum")) {
     const options = parameter.kind === "bool" ? [{ value: "true", label: t.yes }, { value: "false", label: t.no }] :
-      parameter.options.map(option => ({ value: option, label: option }));
+      parameter.options.map(option => ({ value: option, label: parameter.key === "shop.price_source" ? priceSources[option] ?? option : option }));
     return <Select label={label} value={raw} options={options} disabled={locked} onChange={update} />;
   }
   return <Input label={label} inputMode={parameter.kind === "int" || parameter.kind === "days" ? "numeric" : "decimal"}
-    value={writable ? raw : formatValue(parameter, value)} readOnly={!writable} disabled={locked}
+    value={writable ? raw : parameter.key === "shop.price_source" ? priceSources[String(value)] ?? String(value) : formatValue(parameter, value)} readOnly={!writable} disabled={locked}
     error={writable && invalid ? t.invalid : undefined} onChange={event => update(event.target.value)} />;
 }

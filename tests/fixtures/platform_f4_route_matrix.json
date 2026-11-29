@@ -5683,6 +5683,20 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.calculations.save_display_settings"
   },
+  "GET /v3/settings/site/shop": {
+    "actor": true,
+    "permissions": [
+      "site.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.shop.settings"
+  },
+  "PUT /v3/settings/site/shop/products": {
+    "actor": true,
+    "permissions": [
+      "site.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.shop.update_products"
+  },
   "GET /v3/settings/site/clients": {
     "actor": true,
     "permissions": [

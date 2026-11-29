@@ -48,16 +48,32 @@ export function clientDraft(
     name: source?.name ?? "",
     kind,
     scopes:
-      source?.scopes.filter(
-        (scope) => scope !== "stock" || kind === "server",
-      ) ??
+      source?.scopes.filter((scope) => allowsScope(kind, scope)) ??
       (kind === "browser"
         ? ["catalog", "prices", "availability"]
-        : ["catalog"]),
-    origins: kind === "server" ? [] : (source?.origins ?? options.origins),
+        : kind === "feed"
+          ? [...shopScopes]
+          : ["catalog"]),
+    origins: kind === "browser" ? (source?.origins ?? options.origins) : [],
+    allowed_ips: kind === "browser" ? [] : (source?.allowed_ips ?? []),
     rate_per_minute: source?.rate_per_minute ?? options.rates[kind],
     expires_at: source?.expires_at,
   };
+}
+
+export const shopScopes = ["nomenclature", "prices", "fulfillment"] as const;
+
+export function allowsScope(
+  kind: ClientInput["kind"],
+  scope: ClientInput["scopes"][number],
+) {
+  if (kind === "server") return true;
+  if (kind === "feed") return shopScopes.some((value) => value === scope);
+  return !["stock", "nomenclature", "fulfillment"].includes(scope);
+}
+
+export function splitIPs(value: string) {
+  return [...new Set(value.split(/[\s,;]+/).filter(Boolean))];
 }
 
 export function presetProducts(rows: SiteProductRow[]) {

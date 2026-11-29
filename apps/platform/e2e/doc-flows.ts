@@ -38,6 +38,29 @@ const filter = async (page: Page, label: string, value: string | RegExp) => {
 };
 type Flow = (page: Page) => Promise<Locator>;
 
+export async function issueShopKey(page: Page, mode: "feed" | "server") {
+  await click(button(main(page), "Подключить магазин"));
+  if (mode === "server") await filter(page, "Способ подключения", "Разработчик подключает API");
+  await click(button(dialog(page), "Продолжить"));
+  await field(dialog(page), "Название ключа").fill(`Учебное подключение · ${mode === "feed" ? "YML" : "API"}`);
+  await field(dialog(page), "Разрешённые IP-адреса").fill("127.0.0.1");
+  await click(button(dialog(page), "Создать ключ"));
+  await expect(field(dialog(page), mode === "feed" ? "Каталог YML" : "Запрос curl")).toBeVisible();
+  await click(button(dialog(page), "Проверить"));
+  await expect(dialog(page).getByRole("status")).toContainText(/Строк в результате: [1-9]/);
+  return dialog(page);
+}
+
+async function shopConnectionShot(page: Page, mode: "feed" | "server") {
+  const target = await issueShopKey(page, mode);
+  // Links in a captured illustration use placeholders instead of reusable secrets.
+  await target.locator("input[readonly]").evaluateAll((inputs) => {
+    for (const input of inputs as HTMLInputElement[])
+      input.value = input.value.replace(/st[fs]_[A-Za-z0-9]{40}/g, "ВАШ_КЛЮЧ");
+  });
+  return target;
+}
+
 async function matrixPreview(page: Page, filename: string) {
   await page
     .locator('input[type="file"][accept=".xlsx"]')
@@ -460,6 +483,19 @@ async function layoutEditor(page: Page) {
 }
 
 const stepFlows: Record<string, Flow> = {
+  "shop-connect-yml": (page) => shopConnectionShot(page, "feed"),
+  "shop-connect-api": (page) => shopConnectionShot(page, "server"),
+  "shop-reserve": async (page) => {
+    await row(page, "TO-152").getByRole("checkbox", { name: "Выбрать TO-152", exact: true }).check();
+    await click(button(main(page), "Задать резерв"));
+    await field(dialog(page), "Резерв, шт.").fill("25");
+    return check(dialog(page));
+  },
+  "shop-zero": async (page) => {
+    const target = row(page, "TO-SUMMER");
+    await click(target.locator("summary"));
+    return check(target.getByText(/Товар не активен/));
+  },
   "sales-elasticity-elasticity": async (page) => {
     await openWork(page, "/sales?tab=elasticity&period=90d&provider=wb");
     const table = main(page).locator('[data-table-id="sales.elasticity"]');

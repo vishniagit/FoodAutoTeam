@@ -106,3 +106,40 @@
   display: grid;
   gap: var(--s1);
 }
+
+.shop-summary {
+  margin: 0;
+}
+
+.shop-summary dd {
+  margin-inline-start: 0;
+  margin-block-start: var(--s1);
+}
+
+.shop-summary dt {
+  font-weight: 600;
+}
+
+.shop-photo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: var(--r1);
+}
+
+.shop-reasons ul {
+  white-space: normal;
+  min-width: 160px;
+  padding-inline-start: var(--s4);
+}
+
+.shop-share-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s2);
+}
+
+.shop-preview .p12-table {
+  max-height: 160px;
+}

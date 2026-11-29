@@ -1048,6 +1048,9 @@ function Warehouse({
           >
             {text(record(r.sku).name)}
             <small>{text(r.code)}</small>
+            {numeric(record(r.sku).stock) !== null && (
+              <small>Остаток товара: <Value value={record(r.sku).stock} /></small>
+            )}
           </button>
         ) : (
           <span>

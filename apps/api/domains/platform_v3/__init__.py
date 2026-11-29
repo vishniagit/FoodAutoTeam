@@ -25,6 +25,7 @@ from .procurement import router as procurement_router
 from .procurement_ops import router as procurement_ops_router
 from .settings import router as settings_router
 from .site import router as site_router
+from .shop import router as shop_router
 from .calculations import router as calculations_router
 from .search import router as search_router
 from .factory import router as factory_router
@@ -140,3 +141,4 @@ router.include_router(ads_search_router)
 from .price_economics import router as price_economics_router
 router.include_router(price_economics_router)
 router.include_router(site_router)
+router.include_router(shop_router)

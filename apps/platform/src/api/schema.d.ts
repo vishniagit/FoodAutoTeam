@@ -13245,6 +13245,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/settings/site/shop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings */
+        get: operations["settings_v3_settings_site_shop_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/site/shop/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Products */
+        put: operations["update_products_v3_settings_site_shop_products_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notification-settings/digest": {
         parameters: {
             query?: never;
@@ -33248,11 +33282,13 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "browser" | "server";
+            kind: "browser" | "server" | "feed";
             /** Scopes */
-            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock")[];
+            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock" | "nomenclature" | "fulfillment")[];
             /** Origins */
             origins: string[];
+            /** Allowed Ips */
+            allowed_ips: string[];
             /** Rate Per Minute */
             rate_per_minute: number;
             /** Key Prefix */
@@ -33294,11 +33330,13 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "browser" | "server";
+            kind: "browser" | "server" | "feed";
             /** Scopes */
-            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock")[];
+            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock" | "nomenclature" | "fulfillment")[];
             /** Origins */
             origins?: string[] | null;
+            /** Allowed Ips */
+            allowed_ips?: string[];
             /** Rate Per Minute */
             rate_per_minute?: number | null;
             /** Expires At */
@@ -33320,11 +33358,13 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "browser" | "server";
+            kind: "browser" | "server" | "feed";
             /** Scopes */
-            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock")[];
+            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock" | "nomenclature" | "fulfillment")[];
             /** Origins */
             origins?: string[] | null;
+            /** Allowed Ips */
+            allowed_ips?: string[];
             /** Rate Per Minute */
             rate_per_minute?: number | null;
             /** Expires At */
@@ -33344,15 +33384,34 @@ export interface components {
             key: string;
             /** Origin */
             origin?: string | null;
+            /**
+             * Format
+             * @default site
+             * @enum {string}
+             */
+            format: "site" | "nomenclature" | "catalog.yml" | "catalog.csv" | "stock.csv";
         };
         /** SiteSettingsVerification */
         SiteSettingsVerification: {
             /** Count */
             count: number;
             /** Scopes */
-            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock")[];
+            scopes: ("catalog" | "prices" | "availability" | "reviews" | "stock" | "nomenclature" | "fulfillment")[];
             /** Error */
             error?: string | null;
+            /** Rows */
+            rows?: components["schemas"]["SiteSettingsVerificationRow"][] | null;
+        };
+        /** SiteSettingsVerificationRow */
+        SiteSettingsVerificationRow: {
+            /** Code */
+            code: string;
+            /** Name */
+            name?: string | null;
+            /** Price */
+            price?: number | null;
+            /** Quantity */
+            quantity?: number | null;
         };
         /** SiteSettingsProductList */
         SiteSettingsProductList: {
@@ -33814,6 +33873,117 @@ export interface components {
              * @enum {string}
              */
             action: "replace" | "add" | "remove";
+        };
+        /** ShopSettings */
+        ShopSettings: {
+            snapshot: components["schemas"]["ShopSnapshot"] | null;
+            /** Exported Count */
+            exported_count: number;
+            /** Price Source */
+            price_source: string;
+            /** Price Source Label */
+            price_source_label: string;
+            /** Items */
+            items: components["schemas"]["ShopSettingsProduct"][];
+        };
+        /** ShopSnapshot */
+        ShopSnapshot: {
+            /** As Of */
+            as_of: string;
+            /** Received At */
+            received_at: string;
+            /** Stale */
+            stale: boolean;
+            /** Articles Unmatched */
+            articles_unmatched: number;
+        };
+        /** ShopSettingsProduct */
+        ShopSettingsProduct: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Barcode */
+            barcode: string | null;
+            /** Name */
+            name: string;
+            /** Photo Url */
+            photo_url: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "paused" | "archived";
+            /** Status Label */
+            status_label: string;
+            fulfillment: components["schemas"]["ShopStock"] | null;
+            /** Price */
+            price: number | null;
+            /** Excluded */
+            excluded: boolean;
+            /** Reserve Units */
+            reserve_units: number | null;
+            /** Max Units */
+            max_units: number | null;
+            /** Version */
+            version: number;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** ShopStock */
+        ShopStock: {
+            /** Code */
+            code: string;
+            /** Uid */
+            uid: string;
+            /** Barcode */
+            barcode: string | null;
+            /** Quantity */
+            quantity: number;
+            /** On Hand */
+            on_hand: number;
+            /** Deductions */
+            deductions: components["schemas"]["ShopDeduction"][];
+            /** Warehouses */
+            warehouses?: components["schemas"]["ShopWarehouse"][] | null;
+            /** As Of */
+            as_of: string;
+            /** Received At */
+            received_at: string;
+            /** Stale */
+            stale: boolean;
+            /** Assemblable */
+            assemblable?: number | null;
+        };
+        /** ShopDeduction */
+        ShopDeduction: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "shipped_after_snapshot" | "quarantine" | "reserve" | "stale_snapshot" | "not_active";
+            /** Quantity */
+            quantity: number;
+            /** Label */
+            label: string;
+        };
+        /** ShopWarehouse */
+        ShopWarehouse: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /** ShopSettingsBatch */
+        ShopSettingsBatch: {
+            /** Items */
+            items: components["schemas"]["SiteSettingsBatchItem"][];
+            /** Excluded */
+            excluded?: boolean | null;
+            /** Reserve Units */
+            reserve_units?: number | null;
+            /** Max Units */
+            max_units?: number | null;
         };
     };
     responses: never;
@@ -62338,6 +62508,59 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SiteSettingsTagsEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsSuccess"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settings_v3_settings_site_shop_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopSettings"];
+                };
+            };
+        };
+    };
+    update_products_v3_settings_site_shop_products_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopSettingsBatch"];
             };
         };
         responses: {
