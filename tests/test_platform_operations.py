@@ -229,12 +229,29 @@ def test_nightly_skip_keeps_actual_result_and_prunes_only_history(tmp_path):
     old.touch()
     unrelated = tmp_path/'2000-other.json'
     unrelated.touch()
+    old_log = tmp_path/((stamp-timedelta(days=15)).strftime('%Y%m%dT%H%M%S.%fZ') + '-pytest.log')
+    recent_log = tmp_path/((stamp-timedelta(days=13)).strftime('%Y%m%dT%H%M%S.%fZ') + '-pytest.log')
+    manual_log = tmp_path/'manual-pytest.log'
+    for log in (old_log, recent_log, manual_log):
+        log.touch()
     at = stamp.isoformat()
-    save_report(tmp_path, {'status': 'failed', 'at': at, 'sha': SHA0, 'steps': {}})
+    timings = {'tests/test_example.py': 10}
+    save_report(tmp_path, {'status': 'failed', 'at': at, 'sha': SHA0, 'steps': {},
+                           'pytest_file_seconds': timings})
     save_report(tmp_path, {'status': 'skipped', 'at': at, 'sha': None, 'steps': {}})
     report = json.loads((tmp_path/'latest.json').read_text())
     assert report['last_run'] == {'status': 'failed', 'at': at, 'sha': SHA0}
+    assert report['pytest_file_seconds'] == timings
     assert not old.exists() and unrelated.exists()
+    assert not old_log.exists() and recent_log.exists() and manual_log.exists()
+
+
+def test_nightly_splits_by_file_time_or_alternates_without_history():
+    from scripts.platform_nightly import split_test_files
+    files = ['d.py', 'c.py', 'b.py', 'a.py']
+    assert split_test_files(files, {'removed.py': 20}) == (['a.py', 'c.py'], ['b.py', 'd.py'])
+    assert split_test_files(files, {'a.py': 12, 'b.py': 10, 'c.py': 9, 'd.py': 7}) == (
+        ['a.py', 'd.py'], ['b.py', 'c.py'])
 
 
 def test_warmup_waits_for_503_and_checks_query_parameters(monkeypatch):

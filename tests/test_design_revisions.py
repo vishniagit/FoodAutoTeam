@@ -12,7 +12,9 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 from apps.api import security
-from apps.api.models import Base,SKU
+from apps.api.models import Audit,Base,SKU,Task
+from apps.api.calendar_models import BusinessCalendar
+from apps.api.task_transition_models import TaskTransitionFact
 from apps.api.workspace_models import BrandPreset,DesignAsset,DesignProject
 from apps.api.design_revision_models import DesignRevisionBase,DesignProjectRevision as Revision
 from apps.api.domains import design_revisions
@@ -261,7 +263,8 @@ def test_postgres_concurrent_legacy_submit_has_one_transition():
     with admin.begin() as conn:conn.execute(text(f'CREATE SCHEMA {schema}'))
     engine=create_engine(url,connect_args={'options':f'-csearch_path={schema}'})
     try:
-        Base.metadata.create_all(engine)
+        models = (SKU, BrandPreset, DesignAsset, DesignProject, Revision, Task, Audit, BusinessCalendar, TaskTransitionFact)
+        Base.metadata.create_all(engine, tables=[model.__table__ for model in models])
         with Session(engine) as db:
             db.add(DesignProject(id='legacy',tenant_id='one',sku_id='missing',preset_id='missing',source_asset_id='missing',result_asset_id='missing',title='Legacy design',brief='',settings={},status='draft',version=7));db.commit()
         app=FastAPI();app.state.engine=engine;app.include_router(design.router);app.dependency_overrides[security.actor]=lambda:USER

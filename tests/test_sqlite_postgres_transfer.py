@@ -7,20 +7,18 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import create_engine, select, text
-from sqlalchemy.engine import make_url
 
 from apps.api.database import migrate
 from apps.api.models import SKU, Audit, Task
 from scripts.migrate_sqlite_to_postgres import execute
+from tests.postgres_urls import disposable_postgres_url
 
 
 @pytest.fixture
 def candidate():
     raw = os.getenv('TEST_DATABASE_URL')
     if not raw: pytest.skip('Owned native PostgreSQL required')
-    url = make_url(raw)
-    if url.host != '127.0.0.1' or url.username != 'foodautoteam_test' or url.query:
-        pytest.fail('Disposable local test cluster required')
+    url = disposable_postgres_url(raw, transfer=True)
     name = 'slimteam_candidate_' + uuid4().hex
     admin = create_engine(url.set(database='postgres'), isolation_level='AUTOCOMMIT')
     with admin.connect() as db:
@@ -105,6 +103,18 @@ def test_transfer_refuses_business_database_and_existing_report(source, tmp_path
     assert report.read_text() == '{}'
 
 
+@pytest.mark.parametrize('raw', [
+    'postgresql+psycopg://nightly@/slimteam?host=/run/postgresql&port=5491',
+    'postgresql+psycopg://nightly@/postgres?host=/run/postgresql&port=5491',
+    'postgresql+psycopg://nightly@/postgres?host=/run/postgresql&port=5491&options=-csearch_path=public',
+    'postgresql+psycopg://foodautoteam_test:synthetic@192.0.2.1:5491/postgres',
+])
+def test_disposable_database_fixture_rejects_unowned_addresses(raw, tmp_path, monkeypatch):
+    monkeypatch.setenv('NIGHTLY_TEST_CLUSTER_DIR', str(tmp_path))
+    with pytest.raises(ValueError):
+        disposable_postgres_url(raw)
+
+
 def test_weekly_signal_grouping_uses_same_period_on_postgresql(candidate):
     from datetime import date, timedelta
     from decimal import Decimal
@@ -114,21 +124,25 @@ def test_weekly_signal_grouping_uses_same_period_on_postgresql(candidate):
     engine = create_engine(candidate)
     migrate(engine)
     today = date(2026, 10, 19)
+    # WB has two provisional days after the last settled day.
+    last_closed = today - timedelta(days=3)
     try:
         with Session(engine) as db:
             sku = SKU(tenant_id='test', code='A', name='Рис', category='food', stock=1, price=1, cost=1, channels=[])
             account = MarketplaceAccount(tenant_id='test', provider='wb', account_key='synthetic', label='WB', secret_ref='none')
             db.add_all([sku, account]); db.flush()
-            db.add(MarketplaceOffer(tenant_id='test', account_id=account.id, external_sku='external', sku_id=sku.id, unit_factor=2))
+            db.add(MarketplaceOffer(tenant_id='test', account_id=account.id, external_sku='external',
+                                    sku_id=sku.id, unit_factor=2, confirmed_by='operator'))
             db.add(MarketplaceJob(id='job', tenant_id='test', account_id=account.id, stream_id='synthetic', kind='sales',
-                since=today-timedelta(days=28), until=today-timedelta(days=1), status='done', next_attempt_at=__import__('datetime').datetime(2026, 10, 19)))
-            for days, quantity in ((28, 30), (8, 30), (7, 5), (1, 4)):
+                since=last_closed-timedelta(days=27), until=last_closed, status='done', next_attempt_at=__import__('datetime').datetime(2026, 10, 19)))
+            for days, quantity in ((27, 30), (7, 30), (6, 5), (0, 4)):
                 db.add(MarketplaceFact(tenant_id='test', account_id=account.id, kind='sales', source_id=str(days),
-                    external_sku='external', day=today-timedelta(days=days), category='sale', quantity=quantity, amount=1, raw={}, payload_hash='0' * 64, job_id='job'))
+                    external_sku='external', day=last_closed-timedelta(days=days), category='sale', quantity=quantity, amount=1, raw={}, payload_hash='0' * 64, job_id='job'))
             db.flush()
             result = weekly_changes(db, 'test', [sku], today)[sku.id]
             # The previous 21 days become a weekly average; the latest seven
             # days remain a total, and both preserve the package factor.
             assert result['before'] == Decimal(40) and result['after'] == 18
             assert result['channels'] == [('wb', Decimal(40), 18)]
+            assert (result['since'], result['until']) == (last_closed-timedelta(days=6), last_closed)
     finally: engine.dispose()

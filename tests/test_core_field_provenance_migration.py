@@ -106,6 +106,8 @@ def test_actual_core_field_uniqueness_and_exact_request_dedup(migrated,model):
 def test_actual_native_parent_serialization_replay_and_failure_rollback(migrated,kind,monkeypatch):
     engine,_=migrated
     if engine.dialect.name!='postgresql':pytest.skip('Native independent PostgreSQL row-lock proof')
+    from apps.api.database import migrate
+    migrate(engine)
     from sqlalchemy.orm import Session
     from sqlalchemy import select,func,update
     from apps.api.models import SKU

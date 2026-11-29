@@ -6,12 +6,13 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import create_engine, select, text, func
 from sqlalchemy.orm import Session
-from sqlalchemy.engine import make_url
-from apps.api.models import Base, SKU, Task
+from apps.api.calendar_models import BusinessCalendar
+from apps.api.models import Audit, Base, SKU, Task
+from apps.api.task_transition_models import TaskTransitionFact
 from apps.api.signal_models import SalesSignalPolicy,SalesSignalEvaluation
-from apps.api.workspace_models import ProductPolicy,SalesDay
+from apps.api.workspace_models import OutboxEvent, ProductPolicy,SalesDay
 from apps.api.services import sales_signal_worker as worker
-from scripts.check_postgres_restore import test_url as validated_url
+from tests.postgres_urls import disposable_postgres_url
 
 AT=datetime(2026,6,20,12,tzinfo=timezone.utc)
 
@@ -20,18 +21,15 @@ AT=datetime(2026,6,20,12,tzinfo=timezone.utc)
 def pg_signals():
     raw=os.getenv('TEST_DATABASE_URL')
     if not raw:pytest.skip('TEST_DATABASE_URL is not configured')
-    requested=make_url(raw)
-    if requested.database not in {'postgres','foodautoteam_test'}:
-        raise ValueError('An isolated PostgreSQL test database is required')
-    # Keep the restore tool strict about its control DB; validate host, port,
-    # credentials and query there, then use the runner-owned test database.
-    url=validated_url(requested.set(database='postgres').render_as_string(hide_password=False)).set(database=requested.database)
+    url = disposable_postgres_url(raw)
     schema='signal_transactions_'+uuid4().hex
     admin=create_engine(url)
     with admin.begin() as connection:connection.execute(text(f'CREATE SCHEMA {schema}'))
     engine=create_engine(url,connect_args={'options':f'-csearch_path={schema}'})
     try:
-        Base.metadata.create_all(engine)
+        models = (SKU, Task, Audit, OutboxEvent, ProductPolicy, SalesDay, BusinessCalendar,
+                  TaskTransitionFact, SalesSignalPolicy, SalesSignalEvaluation)
+        Base.metadata.create_all(engine, tables=[model.__table__ for model in models])
         with Session(engine) as db:
             for tenant in ['one','two']:
                 db.add(SKU(id=tenant,tenant_id=tenant,code='SYNTHETIC',name='Synthetic',category='A',price=100,cost=20,stock=1,status='active'))
