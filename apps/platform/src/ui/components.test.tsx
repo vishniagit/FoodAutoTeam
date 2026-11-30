@@ -74,3 +74,24 @@ it("opens a registry row with one click and leaves its action buttons independen
   await user.click(screen.getByRole("cell", {name: "Запись"}));
   expect(open).toHaveBeenCalledTimes(1);
 });
+
+it("renders every row of a short list even when the screen asks for a virtual window", () => {
+  // Release 57 regression: a short list asked for `virtual`, the hook turned the window off,
+  // and the table still read rows from the empty virtual window.
+  render(
+    <DataTable
+      virtual
+      data={[
+        { name: "Гранола", amount: 1000 },
+        { name: "Батончик", amount: 20 },
+      ]}
+      caption="Короткий список"
+      columns={[
+        { accessorKey: "name", header: "Товар" },
+        { accessorKey: "amount", header: "Сумма" },
+      ]}
+    />,
+  );
+  expect(screen.getByText("Гранола")).toBeTruthy();
+  expect(screen.getByText("Батончик")).toBeTruthy();
+});

@@ -21,7 +21,7 @@ export function BaseDataTable<T>({
   defaultVisible,
   defaultWrap = 2,
   onOpen,
-  virtual = false,
+  virtual: requestedVirtual = false,
   actions,
   rowProps,
   renderRow,
@@ -60,11 +60,11 @@ export function BaseDataTable<T>({
   /** A genuinely wide analytical table: scrolls inside itself, product column sticky. */
   wide?: boolean;
 }) {
-  const view = useDataTable({ data, columns, caption, tableId, defaultVisible, defaultWrap, onOpen, virtual, actions, rowProps, renderRow, openOnDoubleClick, manualSorting, sorting: controlledSorting, toolbar, exportable, cellProps, emptyState, columnGroups, wide });
+  const view = useDataTable({ data, columns, caption, tableId, defaultVisible, defaultWrap, onOpen, virtual: requestedVirtual, actions, rowProps, renderRow, openOnDoubleClick, manualSorting, sorting: controlledSorting, toolbar, exportable, cellProps, emptyState, columnGroups, wide });
   const {
     phone, preferences, groupBy, descriptors, settings, table, ref, visibleColumns, groups,
     rows, kindOf, minColumnWidth, fixedWidth, window, pinned, autoSize, context,
-    hasActions, wrapper,
+    hasActions, wrapper, virtual,
   } = view;
   if (!rows.length && !data.length && emptyState) return wrapper(emptyState);
   if (!rows.length)
