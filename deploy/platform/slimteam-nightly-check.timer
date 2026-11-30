@@ -1,8 +1,8 @@
 [Unit]
-Description=SlimTeam nightly checks after local and offsite backups
+Description=SlimTeam nightly local checks
 
 [Timer]
-OnCalendar=*-*-* 04:45:00 UTC
+OnCalendar=*-*-* 21:30:00 UTC
 Persistent=true
 
 [Install]

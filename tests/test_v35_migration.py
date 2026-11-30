@@ -95,6 +95,8 @@ def test_populated_downgrade_fails_before_data_or_schema_loss(migrated):
 def test_postgresql_repeatable_read_keeps_all_sources_consistent_with_independent_writer(migrated,monkeypatch):
     engine,_=migrated
     if engine.dialect.name!='postgresql':pytest.skip('Real PostgreSQL MVCC proof')
+    from apps.api.database import migrate
+    migrate(engine)
     from sqlalchemy.orm import Session
     from apps.api.models import SKU
     from apps.api.workspace_models import ProductPolicy

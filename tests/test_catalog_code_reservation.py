@@ -10,6 +10,7 @@ from sqlalchemy import create_engine,event,func,select,text
 from sqlalchemy.orm import Session
 from apps.api.catalog_matrix_models import SKUCodeAlias
 from apps.api.models import SKU,Audit,Task
+from apps.api.platform_models import PlatformCalcSetting,PlatformDataVersion
 from apps.api.task_transition_models import TaskTransitionFact
 from apps.api.workspace_models import Idea
 from apps.api.sku_launch_models import SKULaunchRequest
@@ -22,7 +23,8 @@ USER={'id':'author','tenant_id':'synthetic-a','roles':['product_manager']}
 
 def setup(engine):
     with engine.begin() as conn:
-        for model in (SKU,SKUCodeAlias,Idea,Audit,Task,TaskTransitionFact):model.__table__.create(conn)
+        for model in (SKU,SKUCodeAlias,Idea,Audit,Task,TaskTransitionFact,PlatformCalcSetting,PlatformDataVersion):
+            model.__table__.create(conn)
         install(conn)
     with Session(engine) as db:
         db.add(Idea(id='synthetic-idea',tenant_id=USER['tenant_id'],title='Synthetic approved idea',concept='Manual synthetic concept',status='approved',version=3,price=100,cost=50,fees_pct=20,min_margin_pct=10,components={}));db.commit()
@@ -95,7 +97,7 @@ def postgres():
     if not raw:pytest.skip('TEST_DATABASE_URL not configured')
     schema='launch_code_'+uuid4().hex;admin=create_engine(raw)
     with admin.begin() as conn:conn.execute(text(f'CREATE SCHEMA {schema}'))
-    engine=create_engine(raw,connect_args={'options':f'-csearch_path={schema}'})
+    engine=create_engine(raw,connect_args={'options':f'-csearch_path={schema} -c lock_timeout=5s'})
     try:setup(engine);yield engine
     finally:
         engine.dispose()
@@ -110,19 +112,19 @@ def test_native_launch_reservation_serializes_catalog_creation_and_preserves_ten
     def competing():
         with Session(postgres) as db:
             try:catalog_create(ProductInput.model_validate(authored().product.model_dump()),USER,db)
-            except HTTPException as error:db.rollback();return error.status_code
-            return 201
-    with Session(postgres) as owner:
+            except HTTPException as error:db.rollback();return error.status_code,error.detail
+            return 201,None
+    with ThreadPoolExecutor(max_workers=1) as pool, Session(postgres) as owner:
         launch.create(owner,USER,authored())
         event.listen(postgres,'before_cursor_execute',watch)
         try:
-            with ThreadPoolExecutor(max_workers=1) as pool:
-                future=pool.submit(competing);assert waiting.wait(5)
-                with pytest.raises(TimeoutError):future.result(timeout=.05)
-                # Same code, another tenant must remain independently writable.
-                with Session(postgres) as foreign:
-                    catalog_create(ProductInput.model_validate(authored().product.model_dump()),{**USER,'tenant_id':'synthetic-b'},foreign)
-                owner.commit();assert future.result(timeout=5)==409
+            future=pool.submit(competing);assert waiting.wait(5)
+            with pytest.raises(TimeoutError):future.result(timeout=.05)
+            # Same code, another tenant must remain independently writable.
+            with Session(postgres) as foreign:
+                catalog_create(ProductInput.model_validate(authored().product.model_dump()),{**USER,'tenant_id':'synthetic-b'},foreign)
+            owner.commit()
+            assert future.result(timeout=5)==(409,'Внутренний код зарезервирован другой заявкой')
         finally:event.remove(postgres,'before_cursor_execute',watch)
     with Session(postgres) as db:
         assert db.scalar(select(func.count()).select_from(SKU).where(SKU.tenant_id==USER['tenant_id']))==0
@@ -136,17 +138,17 @@ def test_native_catalog_creation_first_blocks_later_reservation(postgres):
     def competing():
         with Session(postgres) as db:
             try:launch.create(db,USER,authored());db.commit()
-            except HTTPException as error:db.rollback();return error.status_code
-            return 201
-    with Session(postgres) as owner:
+            except HTTPException as error:db.rollback();return error.status_code,error.detail
+            return 201,None
+    with ThreadPoolExecutor(max_workers=1) as pool, Session(postgres) as owner:
         locks.guard_codes(owner,USER['tenant_id'],['SHARED-53'])
         owner.add(SKU(tenant_id=USER['tenant_id'],code='SHARED-53',name='Synthetic prior catalog draft',category='Synthetic',stock=0,price=Decimal('10.01'),cost=Decimal('2.03')));owner.flush()
         event.listen(postgres,'before_cursor_execute',watch)
         try:
-            with ThreadPoolExecutor(max_workers=1) as pool:
-                future=pool.submit(competing);assert waiting.wait(5)
-                with pytest.raises(TimeoutError):future.result(timeout=.05)
-                owner.commit();assert future.result(timeout=5)==409
+            future=pool.submit(competing);assert waiting.wait(5)
+            with pytest.raises(TimeoutError):future.result(timeout=.05)
+            owner.commit()
+            assert future.result(timeout=5)==(409,'Внутренний код уже занят товаром')
         finally:event.remove(postgres,'before_cursor_execute',watch)
     with Session(postgres) as db:
         assert db.scalar(select(func.count()).select_from(SKULaunchRequest))==0

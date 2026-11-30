@@ -225,7 +225,10 @@ def test_native_scheduler_waits_for_current_config_before_interval_claim(enabled
     def watch(_conn,_cursor,statement,_params,_context,_many):
         if current_thread().name.startswith('rule-scheduler') and 'FROM rules' in statement and 'FOR UPDATE' in statement:waiting.set()
     try:
-        prepare(engine);instant=now()+timedelta(seconds=1)
+        from apps.api.database import migrate
+        prepare(engine)
+        migrate(engine)
+        instant=now()+timedelta(seconds=1)
         with engine.begin() as conn:conn.execute(update(Rule).where(Rule.id=='rule').values(schedule_minutes=15,next_run_at=instant-timedelta(minutes=1)))
         event.listen(engine,'before_cursor_execute',watch)
         with Session(engine) as editor:

@@ -93,7 +93,10 @@ def parents(db,user,sku_id,supplier_id,body=None):
 def source_lock(db,query):
     # Legacy domains use both Supplier->SKU and SKU->Supplier. Never wait on
     # an inverse source while holding SKU: rollback the entire attempt instead.
-    try:return db.execute(query.with_for_update(nowait=True))
+    return _execute_source_lock(db,query.with_for_update(nowait=True))
+
+def _execute_source_lock(db,statement,**kwargs):
+    try:return db.execute(statement,**kwargs)
     except DBAPIError as error:
         if db.get_bind().dialect.name=='postgresql' and getattr(error.orig,'sqlstate',None)=='55P03':
             db.rollback()
@@ -103,7 +106,7 @@ def source_lock(db,query):
 def lock_sources(db,user,sku_id,supplier_id,body):
     # SKU serializes assignments; Supplier/Contract locks are nonblocking.
     tenant=user['tenant_id']
-    claim=db.execute(update(SKU).where(SKU.tenant_id==tenant,SKU.id==sku_id,SKU.version==body.sku_version).values(version=SKU.version,updated_at=SKU.updated_at),execution_options={'synchronize_session':False})
+    claim=_execute_source_lock(db,update(SKU).where(SKU.tenant_id==tenant,SKU.id==sku_id,SKU.version==body.sku_version).values(version=SKU.version,updated_at=SKU.updated_at),execution_options={'synchronize_session':False})
     if claim.rowcount!=1:
         if not db.scalar(select(SKU.id).where(SKU.tenant_id==tenant,SKU.id==sku_id)):raise HTTPException(404,'SKU не найден')
         raise HTTPException(409,'Версия SKU изменилась')

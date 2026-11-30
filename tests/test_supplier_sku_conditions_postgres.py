@@ -15,9 +15,10 @@ from sqlalchemy.exc import DatabaseError
 from alembic.operations import Operations
 from alembic.migration import MigrationContext
 from alembic.autogenerate import compare_metadata
-from apps.api.models import SKU
-from apps.api.workspace_models import Supplier
-from apps.api.supplier_sku_models import SupplierSKUCondition as Binding,SupplierSKUConditionHistory as History
+from apps.api.models import Audit, Base, SKU, Task
+from apps.api.workspace_models import OutboxEvent, BundleComponent, Idea, PurchaseOrder, Supplier
+from apps.api.supplier_sku_models import (SKUProcurementParameter, SupplierSKUCondition as Binding,
+                                          SupplierSKUConditionHistory as History)
 from apps.api.services import supplier_sku_conditions as service
 
 def condition_metadata():
@@ -97,21 +98,34 @@ def test_native_parent_writers_block_before_frozen_capture_and_original_replay_s
     with Session(engine) as db:
         replay=service.save(db,ACTOR,'sku','s1',body);assert replay['unchanged'] and replay['id']==first['id'] and not replay['source_current']
 
-def test_native_actual_order_supplier_first_conflict_rolls_back_primary_and_uuid(native,monkeypatch):
+def test_native_actual_order_source_locks_roll_back_primary_and_uuid_on_conflict(native,monkeypatch):
     from threading import Event
-    from apps.api.models import Base
-    from apps.api.workspace_models import PurchaseOrder
     from apps.api.calendar_models import BusinessCalendar
     from apps.api.task_transition_models import TaskTransitionFact
     from apps.api.domains import supply
-    engine,_=native;Base.metadata.create_all(engine)
-    with Session(engine) as db:first=service.save(db,ACTOR,'sku','s1',payload());db.commit()
-    held=Event();release=Event();original=supply.owned
-    def pause(db,model,identity,tenant):
-        row=original(db,model,identity,tenant)
-        if model is Supplier and identity=='s2':held.set();assert release.wait(5)
-        return row
-    monkeypatch.setattr(supply,'owned',pause)
+    from apps.api.sku_launch_models import SKULaunchRequest
+    from apps.api.warehouse_stock_models import FulfillmentDecision
+    from apps.api.workspace_v2_models import WorkspaceProductDetail
+    engine,_=native
+    models = (Audit, BusinessCalendar, BundleComponent, FulfillmentDecision, Idea, OutboxEvent,
+              PurchaseOrder, SKULaunchRequest, SKUProcurementParameter, Task, TaskTransitionFact,
+              WorkspaceProductDetail)
+    Base.metadata.create_all(engine, tables=[model.__table__ for model in models])
+    today = date(2026, 10, 6)
+    monkeypatch.setattr(supply, 'today', lambda: today)
+    monkeypatch.setattr(supply.purchase_conditions, 'today', lambda: today)
+    with Session(engine) as db:
+        db.add(SKUProcurementParameter(tenant_id='tenant', sku_id='sku', supplier_id='s2',
+                                       production_days=5, delivery_days=3, moq=1, pack_units=1,
+                                       source_ref='Confirmed order terms', effective_on=today))
+        first=service.save(db,ACTOR,'sku','s1',payload());db.commit()
+    held=Event();release=Event();original=supply.purchase_conditions.locked
+    def pause(*args, **kwargs):
+        basis = original(*args, **kwargs)
+        held.set()
+        assert release.wait(5)
+        return basis
+    monkeypatch.setattr(supply.purchase_conditions, 'locked', pause)
     def legacy():
         with Session(engine) as db:
             db.execute(text("SET LOCAL lock_timeout='3s'"))
@@ -136,10 +150,10 @@ def test_native_actual_order_supplier_first_conflict_rolls_back_primary_and_uuid
 
 def test_native_actual_contract_edit_inverse_conflict_rolls_back_and_completes(native,monkeypatch):
     from threading import Event
-    from apps.api.models import Base
     from apps.api.contract_models import SupplierContract
     from apps.api.domains import contracts
-    engine,_=native;Base.metadata.create_all(engine)
+    engine,_=native
+    Base.metadata.create_all(engine, tables=[model.__table__ for model in (Audit, Task, SupplierContract)])
     with Session(engine) as db:
         db.add(SupplierContract(id='contract',tenant_id='tenant',supplier_id='s1',title='Manual contract',reference='Ref123',source_text='Manual original terms',terms={'payment':'old','quality':'old','liability':'old','delivery':'old'},status='draft',version=1));db.commit()
         source=service.reference(db,ACTOR,'contract','contract','s1','sku')

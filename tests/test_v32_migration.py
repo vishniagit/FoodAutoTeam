@@ -141,6 +141,8 @@ def test_v32_legacy_price_row_survives_and_nullable_binding_downgrade_guard(migr
 def test_v32_pg_config_vs_record_uses_common_sku_lock_order(migrated):
     engine,_=migrated
     if engine.dialect.name!='postgresql':pytest.skip('PostgreSQL locking proof')
+    from apps.api.database import migrate
+    migrate(engine)
     from concurrent.futures import ThreadPoolExecutor
     from threading import Event
     from sqlalchemy.orm import Session

@@ -47,10 +47,9 @@ def migrated(request,tmp_path):
 def runtime_migrated(migrated):
     # Current services use the complete current ORM, while schema proofs stay
     # pinned to the payment migration under test.
+    from apps.api.database import migrate
     engine,config=migrated
-    with engine.begin() as connection:
-        config.attributes['connection']=connection
-        command.upgrade(config,'head')
+    migrate(engine)
     return engine,config
 
 def future(obj,name,kind,reflected,compare):
