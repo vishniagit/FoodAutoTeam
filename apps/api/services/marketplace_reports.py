@@ -246,11 +246,6 @@ def error_message(error):
     return 'Не удалось загрузить отчёт. Предыдущие сохранённые данные не изменены.'
 
 
-def start_job(tenant, since, until, providers):
-    with JOB_LOCK:
-        return _start_job(tenant, since, until, providers)
-
-
 def _start_job(tenant, since, until, providers):
     for job in JOBS.values():
         if job['tenant'] == tenant and job['status'] in ('queued', 'running'):

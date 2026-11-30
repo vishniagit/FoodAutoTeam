@@ -322,11 +322,6 @@ def ozon_operations(raw):
     return total, parts, sales
 
 
-def wb_money(raw, key):
-    try: return Decimal(str(raw.get(key) or 0))
-    except ArithmeticError: return ZERO
-
-
 def wb_operations(raw):
     """The shared WB interpretation, adapted to the established group names."""
     from .wb_finance_math import split

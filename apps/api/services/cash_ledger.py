@@ -152,21 +152,9 @@ def ledger_lock(db, tenant):
         if not connection.connection.driver_connection.in_transaction:connection.exec_driver_sql('BEGIN IMMEDIATE')
 
 
-def label_rule_key(label, direction, source_id=None, applies_to='all'):
-    """Rules keyed by the article name written in the owner's workbook, per direction."""
-    from .cash_rules import label_key
-    return label_key(label,direction,source_id,applies_to)
-
-
 def resolve_rule(db, tenant, label, direction, source_id=None, applies_to='actual', counterparty='', description='', account=''):
     from .cash_rules import resolve
     return resolve(db,tenant,label,direction,source_id,applies_to,counterparty,description,account)
-
-
-def save_label_rule(db, user, label, direction, category_code, kind, **options):
-    """Classify every unresolved operation with this workbook article, now and on later imports."""
-    from .cash_rules import save
-    return save(db,user,label,direction,category_code,kind,**options)
 
 
 def unknown_labels(db, user, source_id=None):
@@ -462,22 +450,6 @@ def accrual_totals(db, tenant, since, until):
             'pending_import': {'amount': money(pending['amount']), 'count': pending['count']},
             'accrual_since': str(since.replace(day=1)), 'accrual_until': str(until.replace(day=1)),
             **{k: money(totals[k]) for k in ('opex', 'financial_expense', 'bank_ads')}}
-
-
-def accrual_by_category(db, tenant, since, until, *, hide_payroll=False):
-    """Aggregates only; payroll row identities and payment text never leave here."""
-    categories = defaultdict(Decimal)
-    private_history = set()
-    if hide_payroll:
-        from ..cash_audit_models import CashEntryRevision as Revision
-        private_history = set(db.scalars(select(Revision.entry_id).where(Revision.tenant_id == tenant,
-            or_(Revision.snapshot['kind'].as_string() == 'salary', Revision.snapshot['category_code'].as_string() == 'salary'))))
-    for row in accrual_rows(db, tenant, since, until):
-        if not row.review and row.kind in {'opex', 'salary', 'tax', 'financial_expense'}:
-            key = '_private' if hide_payroll and (row.id in private_history or row.kind == 'salary' or row.category_code == 'salary' or row.source.get('split_payroll')) else row.category_code or row.kind
-            if key == '_private' and row.category_code == 'ads': key = '_private_ads'
-            categories[key] += row.amount
-    return {key: money(value) for key, value in categories.items()}
 
 
 def cashflow(db, user, since, until):

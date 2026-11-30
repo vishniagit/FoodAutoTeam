@@ -55,13 +55,6 @@ def route_satisfies(route, mode, required):
     return mode != 'sequential' or [r for r in route if r in required['required_roles']] == required['required_roles']
 
 
-def validate_route(db, tenant, kind, row, route, mode):
-    required = requirements(db, tenant, kind, row)
-    if required['enabled'] and not route_satisfies(route, mode, required):
-        raise HTTPException(422, 'Маршрут не соответствует обязательной политике: ' + ', '.join(required['required_roles']))
-    return required
-
-
 required_route = requirements
 
 

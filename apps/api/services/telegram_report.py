@@ -90,12 +90,6 @@ def report_window(until,*,period='month_to_date',comparison_mode='auto'):
     return ReportWindow(since,until,previous_since,previous_until,period,mode)
 
 
-def month_so_far(db, user, until):
-    window=report_window(until)
-    # money_v2.previous is the preceding contiguous interval, not the dates we compare here.
-    return money_v2.sales(db, user, window.since, window.until), money_v2.sales(db, user, window.previous_since, window.previous_until)
-
-
 def product_key(product):
     return ('sku', product['id']) if product['id'] else ('offer', product.get('provider'), product['code'])
 

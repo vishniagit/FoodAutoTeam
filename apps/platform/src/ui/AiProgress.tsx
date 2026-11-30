@@ -166,11 +166,6 @@ export function AiProgress({
   );
 }
 
-/** Small spinner for a button that starts AI. */
-export function AiSpinner({ size = 14 }: { size?: number }) {
-  return <span className="ai-spinner" style={{ width: size, height: size }} aria-hidden="true" />;
-}
-
 /** A pending cell / placeholder that shimmers while the AI fills it. */
 export function AiShimmer({ label = u22.ai.cellPending }: { label?: string }) {
   return (
