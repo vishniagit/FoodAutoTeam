@@ -391,13 +391,16 @@ set +a
 export CENSUS_LOGIN=stand-head CENSUS_PASSWORD="${STAND_HEAD_PASSWORD:?В accounts.env отсутствует пароль стенда}"
 exec "$@"
 """
-    with TemporaryDirectory(prefix='ui-census-', dir=layout.releases) as scratch:
+    # Chromium does not start with its profile and temp files under the release directory;
+    # keep browser scratch in the system temp, and only the census JSON next to the release log.
+    with TemporaryDirectory(prefix='ui-census-', dir=layout.releases) as scratch, \
+            TemporaryDirectory(prefix='slimteam-ui-census-') as browser_tmp:
         work = Path(scratch)
         routing = work / 'baseline.ts'
         routing.write_text(git(layout.dev, 'show', f'{baseline_sha}:{SECTION_ROUTING}') + '\n', encoding='utf-8')
         before, after = work / 'before.json', work / 'after.json'
         scripts = Path(__file__).resolve().parent
-        env = dict(layout.env, TMPDIR=scratch, XDG_CACHE_HOME=scratch, XDG_CONFIG_HOME=scratch,
+        env = dict(layout.env, TMPDIR=browser_tmp, XDG_CACHE_HOME=browser_tmp, XDG_CONFIG_HOME=browser_tmp,
                    CENSUS_TOOLS=str(layout.dev / '.tools'),
                    CENSUS_NODE_MODULES=str(layout.builder / 'node_modules'))
         env.pop('CH', None)
