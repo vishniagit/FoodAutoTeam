@@ -92,6 +92,7 @@ export function BaseDataTable<T>({
       aria-label={caption}
     >
       <table
+        data-has-rows="true"
         data-layout={virtual ? "fixed" : "auto"}
         style={
           virtual

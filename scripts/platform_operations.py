@@ -10,8 +10,10 @@ from pathlib import Path
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import time
 from urllib.parse import quote
 
@@ -22,6 +24,10 @@ UNITS = ('slimteam-worker', 'slimteam-ai', 'slimteam-finance-sources',
 KNOWN_DIRTY = {'deploy/slimteam-demo/README.md'}
 MIGRATIONS = 'apps/api/migrations/versions/'
 PROD_ORIGIN = 'https://platform.slimteam.ru'
+STAND_ORIGIN = 'http://127.0.0.1:13110'
+STAND_API_SHA = 'api-sha.txt'
+API_PATHS = ('apps/api/', 'alembic.ini', 'pyproject.toml', 'requirements*.txt')
+SECTION_ROUTING = 'apps/platform/src/experience/section-routing.ts'
 PROD_DB_URL = 'postgresql+psycopg://{user}@/slimteam?host={socket}'
 HEAD_CODE = ('from alembic.config import Config; from alembic.script import ScriptDirectory; '
              'print(ScriptDirectory.from_config(Config("alembic.ini")).get_current_head())')
@@ -341,6 +347,86 @@ def db_head(layout):
                   label='Чтение ревизии Alembic из базы')
 
 
+def verify_stand_api(layout, old, new):
+    receipt = layout.stand_root / STAND_API_SHA
+    # Older stand installations did not record the last successful API restart.
+    # Require a receipt for API releases, even if INT is already on the new SHA.
+    if receipt.is_file():
+        deployed = receipt.read_text(encoding='utf-8').strip()
+    elif not git(layout.dev, 'diff', '--name-only', old, new, '--', *API_PATHS):
+        deployed = git(layout.stand, 'rev-parse', 'HEAD')
+    else:
+        deployed = ''
+    if (not SHA.fullmatch(deployed)
+            or git(layout.dev, 'diff', '--name-only', deployed, new, '--', *API_PATHS)
+            or git(layout.stand, 'diff', '--name-only', new, '--', *API_PATHS)):
+        raise OperationsError(f'API стенда не подтверждён для этого выпуска. '
+                              f'Выполните scripts/stand-update.sh {new} --api-only.')
+
+
+def ui_census(layout, log, old, new, candidate):
+    verify_stand_api(layout, old, new)
+    link = layout.stand_root / 'dist-current'
+    baseline = linked_dist(link, layout.stand_root / 'dist-releases')
+    original_link = link.readlink()
+    marker = baseline / 'release-sha.txt'
+    marked = marker.is_file()
+    baseline_sha = resolve(layout.dev, marker.read_text(encoding='utf-8').strip()) if marked else old
+    if baseline_sha == new:
+        raise OperationsError('На стенде уже включена сборка выпуска. '
+                              'Верните предыдущую сборку в dist-current для сравнения.')
+    accounts = layout.stand_root / 'accounts.env'
+    if not accounts.is_file():
+        raise OperationsError('Не найден accounts.env dev-стенда для входа stand-head.')
+    log.values['ui_census_baseline'] = baseline_sha
+    log.write(f'Перепись DOM. Базовая сборка {baseline.name}, кандидат {new[:8]}.')
+    loader = r"""
+set +x
+set -eu
+accounts=$1
+shift
+set -a
+. "$accounts" >/dev/null 2>&1
+set +a
+export CENSUS_LOGIN=stand-head CENSUS_PASSWORD="${STAND_HEAD_PASSWORD:?В accounts.env отсутствует пароль стенда}"
+exec "$@"
+"""
+    with TemporaryDirectory(prefix='ui-census-', dir=layout.releases) as scratch:
+        work = Path(scratch)
+        routing = work / 'baseline.ts'
+        routing.write_text(git(layout.dev, 'show', f'{baseline_sha}:{SECTION_ROUTING}') + '\n', encoding='utf-8')
+        before, after = work / 'before.json', work / 'after.json'
+        scripts = Path(__file__).resolve().parent
+        env = dict(layout.env, TMPDIR=scratch, XDG_CACHE_HOME=scratch, XDG_CONFIG_HOME=scratch,
+                   CENSUS_TOOLS=str(layout.dev / '.tools'),
+                   CENSUS_NODE_MODULES=str(layout.builder / 'node_modules'))
+        env.pop('CH', None)
+        env.pop('PW', None)
+        command = ['bash', '--noprofile', '--norc', '-c', loader, 'ui-census', accounts,
+                   'node', scripts / 'ui-census.cjs', '--origin', STAND_ORIGIN]
+        baseline_args = ['--expect-sha', baseline_sha] if marked else []
+
+        def interrupted(_signum, _frame):
+            raise KeyboardInterrupt('Перепись интерфейса прервана.')
+
+        previous = signal.signal(signal.SIGTERM, interrupted)
+        try:
+            run([*command, '--output', before, '--routing', routing, *baseline_args],
+                cwd=layout.dev, env=env, timeout=900, label='Перепись прежней сборки', output=log.output)
+            try:
+                replace_link(link, candidate.resolve())
+                run([*command, '--output', after, '--routing', layout.dev / SECTION_ROUTING,
+                     '--baseline', before, '--expect-sha', new],
+                    cwd=layout.dev, env=env, timeout=900, label='Перепись новой сборки', output=log.output)
+                run([sys.executable, scripts / 'ui-census-compare.py', before, after],
+                    timeout=30, label='Сравнение интерфейса', output=log.output)
+            finally:
+                replace_link(link, original_link)
+                log.write('Прежняя сборка стенда восстановлена.')
+        finally:
+            signal.signal(signal.SIGTERM, previous)
+
+
 def release(layout, args):
     new = resolve(layout.dev, args.sha)
     old = git(layout.prod, 'rev-parse', 'HEAD')
@@ -359,13 +445,17 @@ def release(layout, args):
     target = layout.dist / new[:8]
     migrations = revisions(layout.dev, old, new)
     print('Миграции: ' + (', '.join(migrations) if migrations else 'нет'))
+    health_step, smoke_step = 'Ожидание здоровья', 'Смоук'
     steps = (
         'Локальный бэкап с проверкой', 'Offsite с проверкой', 'Fast-forward двух рабочих деревьев',
-        'Сборка', 'Переключение кода и dist', 'Миграция' if migrations else 'Проверка ревизии без миграции',
-        'Перезапуск пяти юнитов', 'Ожидание здоровья', 'Смоук', 'Прогрев снимков (до 5 минут)',
+        'Сборка', 'Перепись интерфейса на стенде', 'Переключение кода и dist',
+        'Миграция' if migrations else 'Проверка ревизии без миграции',
+        'Перезапуск пяти юнитов', health_step, smoke_step, 'Прогрев снимков (до 5 минут)',
     )
     if args.dry_run:
         print(f'Пробный выпуск {old} → {new}\n' + '\n'.join(steps))
+        if args.skip_ui_census:
+            print(f'Запрошен пропуск переписи интерфейса. Причина: {args.skip_ui_census}')
         print('Юниты: ' + ', '.join(UNITS))
         print(f'Откат: scripts/rollback.sh {old}')
         return
@@ -392,6 +482,14 @@ def release(layout, args):
         log.checkpoint('switching')
         switch(layout.prod, new, link, target)
 
+    def census():
+        if args.skip_ui_census:
+            log.values['ui_census_skip_reason'] = args.skip_ui_census
+            log.write(f'Перепись интерфейса пропущена. Причина: {args.skip_ui_census}')
+            log.checkpoint('ui_census_skipped')
+        else:
+            ui_census(layout, log, old, new, target)
+
     def migrate():
         log.checkpoint('migrating' if migrations else 'switched')
         if migrations:
@@ -401,7 +499,7 @@ def release(layout, args):
 
     actions = (
         lambda: verified_backup(layout, log), lambda: verified_offsite(layout, log), advance,
-        lambda: build(layout, build_tree(layout, new), target, new, output=log.output), publish, migrate,
+        lambda: build(layout, build_tree(layout, new), target, new, output=log.output), census, publish, migrate,
         lambda: systemctl('restart', *UNITS), lambda: health(PROD_ORIGIN),
         lambda: run([layout.dev / 'scripts/smoke.sh'], env=layout.env, timeout=240, label='Смоук'),
         lambda: run([layout.dev / 'scripts/smoke.sh', '--warmup'], env=layout.env, timeout=305, label='Прогрев'),
@@ -415,7 +513,7 @@ def release(layout, args):
     except (OperationsError, OSError, subprocess.SubprocessError, KeyboardInterrupt) as error:
         log.write(f'Выпуск остановлен на шаге «{log.values["step"]}». {error}')
         log.write('Завершённые шаги: ' + (', '.join(log.values.get('completed', [])) or 'нет'))
-        if log.values['step'] in steps[7:9] and not migrations:
+        if log.values['step'] in (health_step, smoke_step) and not migrations:
             try:
                 switch(layout.prod, old, link, old_dist)
                 systemctl('restart', *UNITS)
@@ -500,14 +598,18 @@ def stand_update(layout, args):
     old_dist = linked_dist(link, releases)
     target = releases / new[:8]
     resources(layout.stand, releases)
-    print(f'Стенд {current} → {new}. Checkout, сборка, миграция стенда, переключение, перезапуск API и снимков, health.')
+    frontend = 'Сборка и переключение dist-current.' if not args.api_only else 'Сохранение dist-current.'
+    print(f'Стенд {current} → {new}. Checkout, миграция стенда, перезапуск API и снимков, health. {frontend}')
     if args.dry_run:
         return
     step = 'checkout'
+    receipt = layout.stand_root / STAND_API_SHA
     try:
+        receipt.write_text('pending\n', encoding='utf-8')
         checkout(layout.stand, new)
-        step = 'сборка'
-        build(layout, layout.stand, target, new)
+        if not args.api_only:
+            step = 'сборка'
+            build(layout, layout.stand, target, new)
         step = 'миграция'
         guard = r"""
 set +x
@@ -522,11 +624,13 @@ exec "$2" -m apps.api.migrate
         run(['bash', '-c', guard, 'stand-migrate', layout.stand_root / 'stand.env',
              layout.stand / '.venv/bin/python', STAND_CHECK, layout.stand_root / 'socket'],
             cwd=layout.stand, env=layout.env, timeout=900, label='Миграция базы стенда')
-        step = 'переключение сборки'
-        replace_link(link, target)
+        if not args.api_only:
+            step = 'переключение сборки'
+            replace_link(link, target)
         step = 'перезапуск и health'
         systemctl('restart', 'slimteam-platform-stand', 'slimteam-platform-stand-snapshots')
-        health('http://127.0.0.1:13110')
+        health(STAND_ORIGIN)
+        receipt.write_text(new + '\n', encoding='utf-8')
     except (OperationsError, OSError, KeyboardInterrupt) as error:
         if step in ('checkout', 'сборка'):
             checkout(layout.stand, current)
@@ -541,9 +645,18 @@ def main():
         command = sub.add_parser(name)
         command.add_argument('sha')
         command.add_argument('--dry-run', action='store_true')
+        if name == 'release':
+            command.add_argument('--skip-ui-census', metavar='ПРИЧИНА',
+                                 help='Пропустить перепись интерфейса с записью причины в журнал.')
+        if name == 'stand-update':
+            command.add_argument('--api-only', action='store_true', help='Обновить API, сохранив сборку стенда.')
     nightly_command = sub.add_parser('nightly-check')
     nightly_command.add_argument('--cleanup', action='store_true', help='Remove scratch after the service has stopped.')
     args = parser.parse_args()
+    if args.command == 'release' and args.skip_ui_census is not None:
+        args.skip_ui_census = args.skip_ui_census.strip()
+        if not args.skip_ui_census or not args.skip_ui_census.isprintable():
+            parser.error('Для --skip-ui-census укажите причину одной строкой.')
     os.umask(0o077)
     layout = Layout()
     try:

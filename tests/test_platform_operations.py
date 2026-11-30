@@ -43,6 +43,9 @@ if cmd == 'git':
             print('dirty.py')
         if '--name-status' in args and os.getenv('MOCK_MIGRATION'):
             print('A\tapps/api/migrations/versions/b_new.py')
+        if 'apps/api/' in args and len(args) > 1 and args[2:4] == ['a'*40, 'b'*40]:
+            if os.getenv('MOCK_MIGRATION') or os.getenv('MOCK_API_CHANGE'):
+                print('apps/api/domains/platform_v3/products.py')
     elif op in ('checkout', 'merge'):
         if op == 'merge':
             print('merge output')
@@ -66,13 +69,26 @@ elif cmd == 'systemd-run':
     (Path(os.environ['P2_DIST_DIR'])/'index.html').write_text('build')
 elif cmd == 'pnpm':
     print('install output')
+elif cmd == 'node':
+    link = (base/'stand/dist-current').resolve()
+    assert os.environ['CENSUS_LOGIN'] == 'stand-head'
+    assert os.environ['CENSUS_PASSWORD'] == 'stand-fixture'
+    assert (base/'dist/current').resolve() == base/'dist/old'
+    candidate = '--baseline' in args
+    assert link.name == ('b'*8 if candidate else 'old')
+    if failure == 'census-runner' and candidate:
+        sys.exit(8)
+    metrics = dict(rows=0 if candidate and failure == 'census' else 146,
+                   cards=1, charts=0, svg=2, inputs=3, text=100, h1='Товары', errors=[])
+    Path(args[args.index('--output') + 1]).write_text(json.dumps({'routes': {'/products?tab=registry': metrics}}))
 elif cmd == 'curl':
     print('200')
 elif cmd == 'python':
     if args[0].endswith('smoke.py'):
         sys.exit(int(failure == 'smoke'))
     elif args[:2] == ['-m', 'apps.api.migrate']:
-        (base/'db-head').write_text('b')
+        name = 'stand-db-head' if Path.cwd().name == 'INT' else 'db-head'
+        (base/name).write_text('b')
     elif args[:3] == ['-m', 'alembic', 'downgrade']:
         (base/'db-head').write_text(args[3])
     elif 'get_current_head' in args[1]:
@@ -92,7 +108,7 @@ def server(tmp_path):
     stand = tmp_path/'stand'
     for path in (dev, prod, dist/'old', off/'MSI', off/'INT', stand/'dist-releases/old',
                  dev/'.tools/node/bin', dev/'artifacts/backups/postgresql', dev/'.venv/bin', prod/'.venv/bin',
-                 dev/'scripts'):
+                 off/'INT/.venv/bin', dev/'scripts'):
         path.mkdir(parents=True)
     for path in (dist/'old', stand/'dist-releases/old'):
         (path/'index.html').touch()
@@ -100,6 +116,8 @@ def server(tmp_path):
     (stand/'dist-current').symlink_to(stand/'dist-releases/old')
     (tmp_path/'prod-sha').write_text(SHA0)
     (tmp_path/'db-head').write_text('a')
+    (stand/'accounts.env').write_text('STAND_HEAD_PASSWORD=stand-fixture\n')
+    (stand/'stand.env').touch()
     dump = dev/'artifacts/backups/postgresql'/DUMP
     dump.write_text('ok')
     dump.with_suffix('.dump.json').touch()
@@ -114,8 +132,8 @@ def server(tmp_path):
         'Path.read_text = lambda self, *a, **kw: "MemAvailable: 7340032 kB\\n" '
         'if str(self) == "/proc/meminfo" else _read(self, *a, **kw)\n')
     bin_path = dev/'.tools/node/bin'
-    for path in (*(bin_path/command for command in ('git', 'systemctl', 'journalctl', 'curl', 'systemd-run', 'pnpm')),
-                 dev/'.venv/bin/python', prod/'.venv/bin/python'):
+    for path in (*(bin_path/command for command in ('git', 'systemctl', 'journalctl', 'curl', 'systemd-run', 'pnpm', 'node')),
+                 dev/'.venv/bin/python', prod/'.venv/bin/python', off/'INT/.venv/bin/python'):
         path.write_text(MOCK)
         path.chmod(0o700)
     return {**os.environ, 'PATH': str(bin_path)+':'+os.environ['PATH'],
@@ -144,6 +162,7 @@ def test_dry_run(server, tmp_path):
     stand = invoke(server, 'stand-update.sh', SHA1, '--dry-run')
     assert stand.returncode == 0, stand.stderr
     assert (tmp_path/'stand/dist-current').resolve() == tmp_path/'stand/dist-releases/old'
+    assert not (tmp_path/'stand/api-sha.txt').exists()
 
 
 @pytest.mark.parametrize(('failure', 'detail'), (
@@ -187,6 +206,8 @@ def test_lock_and_nightly_skip(server, tmp_path):
 @pytest.mark.parametrize('migration', [False, True])
 def test_smoke_failure_and_rollback(server, tmp_path, migration):
     env = {'MOCK_MIGRATION': 'yes'} if migration else {}
+    if migration:
+        (tmp_path/'stand/api-sha.txt').write_text(SHA1 + '\n')
     result = invoke(server, 'release.sh', SHA1, MOCK_FAILURE='smoke', **env)
     assert result.returncode == 1
     link = tmp_path/'dist/current'
@@ -223,6 +244,11 @@ def test_successful_release_warms_after_smoke(server, tmp_path):
     result = invoke(server, 'release.sh', SHA1)
     assert result.returncode == 0, result.stderr
     actions = calls(tmp_path)
+    scans = [i for i, row in enumerate(actions) if row[0] == 'node']
+    assert len(scans) == 2
+    assert next(i for i, row in enumerate(actions) if row[0] == 'systemd-run') < scans[0]
+    assert scans[1] < next(i for i, row in enumerate(actions) if row[:3] == ['git', 'prod', 'checkout'])
+    assert (tmp_path/'stand/dist-current').resolve() == tmp_path/'stand/dist-releases/old'
     smokes = [row for row in actions if any(arg.endswith('smoke.py') for arg in row)]
     assert len(smokes) == 2 and smokes[1][-1] == '--warmup'
     journal = tmp_path/'dev/artifacts/releases/releases.jsonl'
@@ -232,6 +258,94 @@ def test_successful_release_warms_after_smoke(server, tmp_path):
     for message in ('merge output', 'install output', 'build output 25'):
         assert message in detail
         assert message not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize('failure', ['census', 'census-runner'])
+def test_census_stops_release_and_restores_stand(server, tmp_path, failure):
+    result = invoke(server, 'release.sh', SHA1, MOCK_FAILURE=failure)
+    assert result.returncode == 1
+    actions = calls(tmp_path)
+    assert sum(row[0] == 'node' for row in actions) == 2
+    assert not any(row[:2] == ['git', 'prod'] and 'checkout' in row for row in actions)
+    assert not any(row[0] == 'systemctl' and 'restart' in row for row in actions)
+    assert (tmp_path/'stand/dist-current').resolve() == tmp_path/'stand/dist-releases/old'
+    assert (tmp_path/'dist/current').resolve() == tmp_path/'dist/old'
+    directory = tmp_path/'dev/artifacts/releases'
+    row = json.loads((directory/'releases.jsonl').read_text().splitlines()[-1])
+    assert row['result'] == 'failed'
+    assert row['step'] == 'Перепись интерфейса на стенде'
+    assert not list(directory.glob('ui-census-*'))
+    if failure == 'census':
+        assert '/products?tab=registry: rows: 146 → 0' in (directory/row['commands_log']).read_text()
+
+
+def test_api_change_requires_successful_stand_update(server, tmp_path):
+    result = invoke(server, 'release.sh', SHA1, MOCK_API_CHANGE='yes')
+    assert result.returncode == 1
+    assert f'scripts/stand-update.sh {SHA1} --api-only' in result.stdout
+    assert not any(row[0] == 'node' for row in calls(tmp_path))
+    failed_update = invoke(server, 'stand-update.sh', SHA1, '--api-only', MOCK_FAILURE='restart')
+    assert failed_update.returncode == 1
+    assert (tmp_path/'stand/api-sha.txt').read_text().strip() == 'pending'
+    update = invoke(server, 'stand-update.sh', SHA1, '--api-only')
+    assert update.returncode == 0, update.stderr
+    assert (tmp_path/'stand/api-sha.txt').read_text().strip() == SHA1
+    assert (tmp_path/'stand/dist-current').resolve() == tmp_path/'stand/dist-releases/old'
+    assert not (tmp_path/'stand/dist-releases'/SHA1[:8]).exists()
+    result = invoke(server, 'release.sh', SHA1, MOCK_API_CHANGE='yes')
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize('reason', [None, '', '   ', 'строка\nстрока'])
+def test_census_skip_requires_a_single_line_reason(server, tmp_path, reason):
+    flags = ('--skip-ui-census',) if reason is None else ('--skip-ui-census', reason)
+    assert invoke(server, 'release.sh', SHA1, *flags).returncode == 2
+    assert calls(tmp_path) == []
+
+
+def test_census_skip_is_logged_before_production_switch(server, tmp_path):
+    reason = 'Стенд на обслуживании'
+    result = invoke(server, 'release.sh', SHA1, '--skip-ui-census', reason, MOCK_API_CHANGE='yes')
+    assert result.returncode == 0, result.stderr
+    assert not any(row[0] == 'node' for row in calls(tmp_path))
+    directory = tmp_path/'dev/artifacts/releases'
+    skipped, switching, *_ = [json.loads(line) for line in (directory/'releases.jsonl').read_text().splitlines()]
+    assert skipped['result'] == 'ui_census_skipped'
+    assert switching['result'] == 'switching'
+    assert skipped['ui_census_skip_reason'] == switching['ui_census_skip_reason'] == reason
+    assert reason in (directory/skipped['log']).read_text()
+
+
+def test_census_comparison_rules(tmp_path):
+    sample = dict(rows=12, cards=3, charts=2, svg=4, inputs=6, text=100, h1='Экран', errors=['old'])
+    routes = ('/empty', '/half', '/failed', '/missing', '/settings?tab=system')
+    previous = {route: sample for route in routes}
+    changed = {
+        '/empty': sample | dict(rows=0, cards=0, charts=0, text=49, h1='Другой', errors=['old', 'new']),
+        '/half': sample | dict(text=50, svg=0, inputs=0),
+        '/failed': {'failed': 'таймаут ожидания ответов после HTTP 202'},
+        '/settings?tab=system': sample | dict(rows=0, cards=0, charts=0, text=15, errors=['old', 'new']),
+        '/added': sample | dict(errors=[]),
+    }
+    before, after = tmp_path/'before.json', tmp_path/'after.json'
+    before.write_text(json.dumps({'routes': previous}))
+    after.write_text(json.dumps({'routes': changed}))
+    command = ['python3', ROOT/'scripts/ui-census-compare.py', before, after]
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    assert result.returncode == 1
+    assert '/half:' not in result.stdout
+    assert '/added:' not in result.stdout
+    assert '/missing: маршрут отсутствует' in result.stdout
+    assert '/failed: новая сборка: таймаут' in result.stdout
+    assert [line for line in result.stdout.splitlines() if line.startswith('/settings')] == [
+        '/settings?tab=system: новые pageerror: 1']
+    for message in ('rows: 12 → 0', 'charts: 2 → 0', 'cards: 3 → 0', 'длина текста: 100 → 49',
+                    'новые pageerror: 1', 'изменился h1'):
+        assert f'/empty: {message}' in result.stdout
+    after.write_text(before.read_text())
+    assert subprocess.run(command, capture_output=True, check=False).returncode == 0
+    after.write_text('{"routes": {"/half": {"rows": 0}}}')
+    assert subprocess.run(command, capture_output=True, check=False).returncode == 2
 
 
 def test_failed_release_prints_last_twenty_lines_of_failed_command(server, tmp_path):

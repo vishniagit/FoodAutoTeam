@@ -4,7 +4,22 @@ caller=$PWD
 cd "$(dirname "$0")/../../.."
 repo=$PWD
 mode=${1:-check}
-case "$mode" in shots|check|sweep) ;; *) echo "Использование: $0 shots [фильтр id] | check | sweep [адреса через запятую]" >&2; exit 2 ;; esac
+case "$mode" in shots|check|sweep|census) ;; *) echo "Использование: $0 shots [фильтр id] | check | sweep [адреса через запятую] | census <сборка> <сборка> [...]" >&2; exit 2 ;; esac
+if [[ "$mode" == census ]]; then
+  if (( $# < 3 )) || [[ -z "${DOC_CENSUS_OUT:-}" ]]; then
+    echo 'Для переписи задайте DOC_CENSUS_OUT и передайте хотя бы две сборки.' >&2
+    exit 2
+  fi
+  census_builds=()
+  for dist in "${@:2}"; do
+    [[ "$dist" == /* ]] || dist="$caller/$dist"
+    if [[ ! -f "$dist/index.html" ]]; then
+      echo "Не найдена сборка $dist." >&2
+      exit 2
+    fi
+    census_builds+=("$dist")
+  done
+fi
 profile=${DOC_PROFILE:-docs}
 case "$profile" in
   docs) api_port=13297; preview_port=13296; work_prefix=codex-DOCS-browser ;;
@@ -63,11 +78,14 @@ SH
 chmod +x "$work/chromium"
 export CH="$work/chromium"
 
-if [[ -n "${DOC_BUILD_DIR:-}" && ! -f "$DOC_BUILD_DIR/index.html" ]]; then
+if [[ "$mode" == census ]]; then
+  export P2_DIST_DIR="$work/dist-current"
+  ln -s "${census_builds[0]}" "$P2_DIST_DIR"
+elif [[ -n "${DOC_BUILD_DIR:-}" && ! -f "$DOC_BUILD_DIR/index.html" ]]; then
   echo 'В DOC_BUILD_DIR отсутствует сборка платформы.' >&2
   exit 2
 fi
-if [[ -z "${DOC_BUILD_DIR:-}" ]]; then
+if [[ "$mode" != census && -z "${DOC_BUILD_DIR:-}" ]]; then
   (cd apps/platform && node_modules/.bin/vite build --configLoader runner)
 fi
 
@@ -105,7 +123,26 @@ while (( $(free -g | awk '/^Mem:/ { print $7 }') < 6 )); do
   echo 'Ожидание 6 ГБ доступной памяти перед запуском браузера.'
   sleep 15
 done
-if [[ "$mode" == sweep ]]; then
+if [[ "$mode" == census ]]; then
+  export CENSUS_LOGIN=doc-head CENSUS_PASSWORD=doc-local-fixture-only
+  mkdir -p "$DOC_CENSUS_OUT"
+  status=0
+  for i in "${!census_builds[@]}"; do
+    ln -sfn "${census_builds[i]}" "$P2_DIST_DIR"
+    output="$DOC_CENSUS_OUT/census-$i.json"
+    args=()
+    if (( i > 0 )); then args=(--baseline "$DOC_CENSUS_OUT/census-0.json"); fi
+    setsid setpriv --pdeathsig TERM node scripts/ui-census.cjs --origin "$DOC_ORIGIN" --output "$output" "${args[@]}" &
+    browser_pid=$!
+    wait "$browser_pid"
+    browser_pid=
+    if (( i > 0 )); then
+      echo "Сравнение учебных сборок 0 и $i"
+      python3 scripts/ui-census-compare.py "$DOC_CENSUS_OUT/census-0.json" "$output" || status=$?
+    fi
+  done
+  exit "$status"
+elif [[ "$mode" == sweep ]]; then
   export BASE="$DOC_ORIGIN" WIDTHS=1440,390 THEMES=light,dark SWEEP_ENTRY_ROUTE=/help ROLES=head
   export ROUTES
   ROUTES=$(node apps/platform/scripts/export-guide.mjs --sweep-routes)

@@ -31,6 +31,7 @@ const {visualReadability} = require('./v20.cjs');
 const {auditRoutes} = require('./v20-routes.cjs');
 const {inspectOpenElements} = require('./v20-interactions.cjs');
 const {emptyFields} = require('./empty-fields.cjs');
+const {emptyTable} = require('./empty-table.cjs');
 const headingBaselines = new Map();
 const {interactionGeometry, hoverDefects, focusDefects} = require('./interactions.cjs');
 
@@ -70,14 +71,7 @@ const coverage = [];
 const completeRoutes = new Set();
 const sessions = new Map();
 const signingIn = new Map();
-const readOnlyPosts = new Set([
-  '/api/v3/reports/query', '/api/v3/reports/query-batch', '/api/v3/reports/chart-guidance',
-  '/api/v3/explain', '/api/v3/new-products/unit-calculator',
-]);
-
-function isReadOnlyPost(pathname) {
-  return readOnlyPosts.has(pathname) || /^\/api\/v3\/autopilot\/rules\/[^/]+\/trial$/.test(pathname);
-}
+const {isReadOnlyPost} = require('./read-only.cjs');
 
 const slug = s => s.replace(/^\//, '').replace(/[^\wа-яё-]+/gi, '_').slice(0, 60) || 'home';
 const defects = [];
@@ -595,6 +589,7 @@ async function sweepCombo(role, theme, widths, onState, routesForRole, preparePa
           // H18 readable tables and popover menus inside the viewport.
           if (checks.has('table-text-cut')) found.push(...await page.evaluate(tableTextCut));
           if (checks.has('empty-fields')) found.push(...await page.evaluate(emptyFields));
+          if (checks.has('legacy') || checks.has('empty-table')) found.push(...await page.evaluate(emptyTable));
           if (checks.has('menu-offscreen')) found.push(...await menuOffscreen(page, {limit:MENU_LIMIT}));
           if (checks.has('content')) found.push(...await page.evaluate(interactionGeometry));
           // V20 readability detectors (CHECKS=...,v20).
