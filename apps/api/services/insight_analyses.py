@@ -131,19 +131,21 @@ def forecast_month(actual, last28, at):
     return actual+last28/28*remaining if actual is not None and last28 is not None else None
 
 
-def forecast(db, user, window, provider='all'):
+def forecast(db, user, window, provider='all', *, stock=None):
     at = window.until
     _, mtd = core.aggregate(db, user, ReportPeriod(since=at.replace(day=1), until=at), provider=provider, metrics=['revenue_operational'])
     _, tempo = core.aggregate(db, user, ReportPeriod(since=at-timedelta(days=27), until=at), provider=provider, metrics=['revenue_operational'])
     from . import stock_v2
-    rows = stock_v2.overview(db, user, provider)['products'] if 'catalog.read' in permissions(user) else []
+    rows = (stock if stock is not None else stock_v2.overview(db, user, provider))['products'] if 'catalog.read' in permissions(user) else []
     from .sales_coverage import SalesCoverage
     from .marketplace_reports import today
     stock_end = today()-timedelta(days=1)
     coverage = SalesCoverage(db, user['tenant_id'], stock_end-timedelta(days=27), stock_end)
     known = bool(rows) and all(coverage.complete(r['provider'], stock_end-timedelta(days=27), stock_end) and r.get('quantity_complete') for r in rows)
     ending_days = calc_settings.get(db, user['tenant_id'], 'supply.stockout_days', provider)
-    ending = {r['id'] for r in rows if r.get('quantity_complete') and r['days'] is not None and dec(r['days']) <= calc_settings.get(db, user['tenant_id'], 'supply.stockout_days', r['provider'])}
+    thresholds = {source: calc_settings.get(db, user['tenant_id'], 'supply.stockout_days', source)
+                  for source in {r['provider'] for r in rows}}
+    ending = {r['id'] for r in rows if r.get('quantity_complete') and r['days'] is not None and dec(r['days']) <= thresholds[r['provider']]}
     return dict(revenue=wire(forecast_month(val(mtd['revenue_operational']), val(tempo['revenue_operational']), at)),
                 ending=len(ending) if known else None, ending_days=ending_days, at=str(at), tempo_days=28,
                 formula='Факт с начала месяца + выручка последних 28 дней / 28 × оставшиеся дни месяца. Оценка по темпу, без учёта сезонности.',
@@ -308,19 +310,16 @@ def feedback_themes(db, user, window, provider='all'):
     from collections import Counter
     previous = window.since-timedelta(days=(window.until-window.since).days+1)
     counts = [Counter(), Counter()]
-    cursor = None
     total = 0
-    for _ in range(100):
-        page = feedback.listing(db, user, kind='review', provider=None if provider == 'all' else provider, since=previous, until=window.until, limit=100, cursor=cursor)
-        for row in page['items']:
-            if row['created_at'].date() >= window.since: total += 1
-            for theme in review_insights_v2.themes(row['text'], row['rating'] or 5, False):
-                counts[row['created_at'].date() >= window.since][theme] += 1
-        cursor = page['next_cursor']
-        if not cursor: break
+    rows, limited = feedback.review_history(db, user, previous, window.until, provider)
+    for row in rows:
+        current = row['created_at'].date() >= window.since
+        total += current
+        for theme in review_insights_v2.themes(row['text'], row['rating'] or 5, False):
+            counts[current][theme] += 1
     labels = {k: name for k, name, _ in review_insights_v2.THEMES} | {'other': 'Без пояснения'}
     return dict(items=[dict(title=labels[k], count=n, delta=n-counts[0][k]) for k, n in counts[1].most_common(3)], total=total,
-                reason='Классификация по словарю тем; один отзыв может содержать несколько тем.' + (' История ограничена 10 000 отзывами.' if cursor else ''))
+                reason='Классификация по словарю тем; один отзыв может содержать несколько тем.' + (' История ограничена 10 000 отзывами.' if limited else ''))
 
 
 def competition_count(db, user, provider):

@@ -219,7 +219,7 @@ class RateContext:
     def rate_facts(self, provider):
         if provider not in self.facts:
             since, until = self.fact_window
-            self.facts[provider] = (since, until, sku_economics_facts.aggregate(self.db, self.tenant, provider, since, until))
+            self.facts[provider] = (since, until, sku_economics_facts.for_price_rates(self.db, self.tenant, provider, since, until))
         return self.facts[provider]
 
 

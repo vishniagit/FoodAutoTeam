@@ -195,12 +195,13 @@ def test_incomplete_days_keep_values_and_hide_sales_anomalies(client, engine, po
     query = f'/v3/sales/overview?provider=wb&period={target}:{target}'
     point = client.get(query).json()['daily'][0]
     assert point['provisional'] and Decimal(point['metrics']['units']['value']) == 0
-    assert not [row for row in client.get('/v3/insights/anomalies').json()['items'] if row['day'] == str(target)]
     with Session(engine) as db:
+        assert not [row for row in anomalies.calculate(db, user())['items'] if row['day'] == str(target)]
         calc_settings.update(db, user(), 0, {'sync.settle_days': 0})
     complete = client.get(query).json()['daily'][0]
     assert not complete['provisional'] and complete['metrics']['units']['value'] == point['metrics']['units']['value']
-    assert any(row['day'] == str(target) and row['kind'] == 'sales' for row in client.get('/v3/insights/anomalies').json()['items'])
+    with Session(engine) as db:
+        assert any(row['day'] == str(target) and row['kind'] == 'sales' for row in anomalies.calculate(db, user())['items'])
 
 
 def test_cron_enable_keeps_opt_in_and_person_disabled_streams_off(engine, monkeypatch):

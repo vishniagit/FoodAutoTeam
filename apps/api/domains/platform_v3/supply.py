@@ -1,4 +1,5 @@
 """P12 read-only supply screens backed by existing calculations."""
+from collections import defaultdict
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -24,10 +25,11 @@ def forecast(period: str = Query('30d', max_length=32), provider: Literal['all',
              user=Depends(require('procurement.read')), db=Depends(db_session)):
     from ...services import insight_analyses, platform_core
     window = platform_core.period(period, db, user)
-    data = insight_analyses.forecast(db, user, window, provider)
+    stock = stock_v2.overview(db, user, provider)
+    data = insight_analyses.forecast(db, user, window, provider, stock=stock)
     from ...services import attention_rules
     settings = attention_rules.read(db, user)
-    warning = detail.source_warning(settings, stock_v2.overview(db, user, provider))
+    warning = detail.source_warning(settings, stock)
     return {**detail.mark(data, warning), 'period': window}
 
 
@@ -50,9 +52,11 @@ def replenishment(provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all',
         stock = stock_v2.overview(db, user)
         data['sources'] = stock['sources']
         data['warehouse_freshness'] = freshness
+        channels = defaultdict(list)
+        for row in stock['products']:
+            channels[row['id']].append({key: row[key] for key in ('provider', 'available', 'stale', 'quantity_complete')})
         for item in data['items']:
-            item['channels'] = [{key: row[key] for key in ('provider', 'available', 'stale', 'quantity_complete')}
-                                for row in stock['products'] if row['id'] == item['id']]
+            item['channels'] = channels[item['id']]
         return screen(data)
     freshness = onec_stock.warehouse_freshness(db, user['tenant_id'])
     result = cached(db, user, 'replenishment', build, freshness['status'])

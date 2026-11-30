@@ -1,5 +1,6 @@
 """Operator entry points. Dry runs perform read-only preflight checks."""
 import argparse
+from collections import deque
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
@@ -99,9 +100,27 @@ def lock(path, shared=False):
         os.close(fd)
 
 
-def run(args, *, cwd=None, env=None, timeout=120, capture=False, label=None):
+def run(args, *, cwd=None, env=None, timeout=120, capture=False, label=None, output=None):
     args = [str(arg) for arg in args]
     name = label or ' '.join(shlex.quote(arg) for arg in args[:3])
+    if output is not None:
+        with output.open('ab+') as stream:
+            stream.write(f'\n{utc().isoformat()} {name} ({cwd})\n'.encode())
+            stream.flush()
+            start = stream.tell()
+            try:
+                subprocess.run(args, cwd=cwd, env=env, timeout=timeout, check=True,
+                               stdout=stream, stderr=subprocess.STDOUT)
+            except (OSError, subprocess.SubprocessError, KeyboardInterrupt) as error:
+                stream.seek(start)
+                for line in deque(stream, maxlen=20):
+                    print(line.decode('utf-8', errors='replace').rstrip('\r\n'), file=sys.stderr, flush=True)
+                if isinstance(error, KeyboardInterrupt):
+                    raise
+                detail = (f'код выхода {error.returncode}' if isinstance(error, subprocess.CalledProcessError)
+                          else 'процесс недоступен или истёк срок ожидания')
+                raise OperationsError(f'{name}: {detail}. Вывод в {output}.') from None
+        return
     try:
         result = subprocess.run(args, cwd=cwd, env=env, timeout=timeout, check=False, text=True,
                                 capture_output=capture)
@@ -177,6 +196,7 @@ class ReleaseLog:
         directory.mkdir(parents=True, exist_ok=True)
         self.journal = directory / 'releases.jsonl'
         self.human = directory / f"{utc():%Y%m%dT%H%M%S.%fZ}-{values['new_sha'][:8]}.log"
+        self.output = self.human.with_suffix('.commands.log')
         self.values = values
 
     def write(self, message):
@@ -193,6 +213,8 @@ class ReleaseLog:
 
     def checkpoint(self, result):
         row = {'at': utc().isoformat(), **self.values, 'result': result, 'log': self.human.name}
+        if self.output.exists():
+            row['commands_log'] = self.output.name
         with self.journal.open('a', encoding='utf-8') as stream:
             stream.write(json.dumps(row, ensure_ascii=False) + '\n')
             stream.flush()
@@ -236,7 +258,7 @@ def verified_offsite(layout, log):
     raise OperationsError('В журнале нет подтверждения offsite для нового бэкапа.')
 
 
-def build(layout, tree, destination, sha):
+def build(layout, tree, destination, sha, *, output=None):
     if git(tree, 'rev-parse', 'HEAD') != sha:
         raise OperationsError(f'{tree.name}: HEAD изменился до начала сборки.')
     marker = destination / 'release-sha.txt'
@@ -247,12 +269,12 @@ def build(layout, tree, destination, sha):
     partial = destination.with_name('.' + destination.name + f'.build-{os.getpid()}')
     # A dedicated build tree may have no or stale node_modules: install from the local cache first.
     run(['pnpm', 'install', '--offline', '--frozen-lockfile'], cwd=tree, env=layout.env, timeout=900,
-        label='Установка зависимостей')
+        label='Установка зависимостей', output=output)
     partial.mkdir()
     try:
         run(['systemd-run', '--user', '--scope', '-q', '-p', 'MemoryMax=6G',
              'pnpm', '--dir', 'apps/platform', '-s', 'build'], cwd=tree,
-            env=dict(layout.env, P2_DIST_DIR=str(partial)), timeout=1800, label='Сборка платформы')
+            env=dict(layout.env, P2_DIST_DIR=str(partial)), timeout=1800, label='Сборка платформы', output=output)
         if not (partial / 'index.html').is_file():
             raise OperationsError('Сборка не создала index.html.')
         if git(tree, 'rev-parse', 'HEAD') != sha:
@@ -354,7 +376,7 @@ def release(layout, args):
     def advance():
         for tree in layout.merge:
             require_ancestor(tree, git(tree, 'rev-parse', 'HEAD'), new)
-            run(['git', 'merge', '--ff-only', new], cwd=tree)
+            run(['git', 'merge', '--ff-only', new], cwd=tree, label='git merge', output=log.output)
             if git(tree, 'rev-parse', 'HEAD') != new:
                 raise OperationsError(f'{tree.name}: HEAD отличается от целевого SHA после merge.')
             log.write(f'{tree.name} теперь на {new}.')
@@ -379,7 +401,7 @@ def release(layout, args):
 
     actions = (
         lambda: verified_backup(layout, log), lambda: verified_offsite(layout, log), advance,
-        lambda: build(layout, build_tree(layout, new), target, new), publish, migrate,
+        lambda: build(layout, build_tree(layout, new), target, new, output=log.output), publish, migrate,
         lambda: systemctl('restart', *UNITS), lambda: health(PROD_ORIGIN),
         lambda: run([layout.dev / 'scripts/smoke.sh'], env=layout.env, timeout=240, label='Смоук'),
         lambda: run([layout.dev / 'scripts/smoke.sh', '--warmup'], env=layout.env, timeout=305, label='Прогрев'),

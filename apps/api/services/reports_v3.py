@@ -205,17 +205,19 @@ def system_aggregate(db,user,body,period):
             try: values=[date.fromisoformat(v) if v is not None else None for v in values]
             except (ValueError,TypeError): raise HTTPException(422,'Фильтр даты требует ISO-дату') from None
         expr=expression(db,key); conditions.append(or_(expr.in_([v for v in values if v is not None]),expr.is_(None) if None in values else False))
-    join=and_(SKU.id==Fact.sku_id,SKU.tenant_id==Fact.tenant_id)
+    keys=set(body.dimensions)|set(body.filters)
     exprs=[expression(db,k) for k in body.dimensions]
     aggregates=[]
     for dep in deps:
         aggregates.extend([func.sum(getattr(Fact,dep)),func.min(case((Fact.complete_mask.op('&')(BITS[dep])!=0,1),else_=0))])
-    source=Fact.__table__.outerjoin(SKU.__table__,join)
+    source=Fact.__table__
+    if keys & {'category','brand','sku_status'}:
+        source=source.outerjoin(SKU.__table__,and_(SKU.id==Fact.sku_id,SKU.tenant_id==Fact.tenant_id))
     def statement(grouped):
         q=select(*(exprs if grouped else []),*aggregates).select_from(source).where(*conditions)
         return q.group_by(*exprs) if grouped and exprs else q
-    records=list(db.execute(statement(True)))
     totals=db.execute(statement(False)).one()
+    records=list(db.execute(statement(True))) if exprs else [totals]
     # Daily provider rows encode coverage even when no offer had transactions.
     guards=list(db.execute(select(Fact.provider,Fact.account_id,func.count(func.distinct(Fact.day))).where(*base,Fact.grain=='provider').group_by(Fact.provider,Fact.account_id)))
     expected=(period.until-period.since).days+1
@@ -227,13 +229,13 @@ def system_aggregate(db,user,body,period):
     coverage &= all((p,a) in {(p,a) for p,a,_ in guards} for p,a in required if p in ('wb','ozon','ym') and (selected is None or p in selected))
     # A SKU-filtered result cannot allocate provider-only costs to its products.
     attribution=set()
-    if (set(body.dimensions)|set(body.filters)) & {'sku','category','brand','sku_status'}:
+    needs_allocation=bool(keys & {'sku','category','brand','sku_status'})
+    if needs_allocation:
         shared=db.execute(select(*[func.sum(func.abs(getattr(Fact,d))) for d in deps]).where(*base,Fact.grain=='provider',
             Fact.provider.in_(selected) if selected is not None else True)).one()
         attribution={d for d,v in zip(deps,shared) if v}
     def convert(record,dimensions):
         offset=len(dimensions); raw={}; flags={}
-        needs_allocation=bool((set(dimensions)|set(body.filters)) & {'sku','category','brand','sku_status'})
         for i,dep in enumerate(deps):
             raw[dep]=record[offset+2*i]; flags[dep]=bool(record[offset+2*i+1]) and coverage and not (needs_allocation and dep in attribution)
         return {'dimensions':dict(zip(dimensions,[str(v.date() if hasattr(v,'hour') else v) if v is not None else None for v in record[:offset]])),

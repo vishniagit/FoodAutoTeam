@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { jobsPollInterval } from "./jobs-model";
 import {
   actionNotice,
   eventKeys,
@@ -74,6 +75,14 @@ it("only action errors and confirmations qualify for system notifications", () =
 
 it("refreshes sales queries when a worker publishes a sales snapshot", () => {
   expect(eventKeys.snapshot_updated).toContain("sales");
+});
+
+it("keeps background job polling fast during work and infrequent when idle", () => {
+  expect(jobsPollInterval(false, 1)).toBe(4_000);
+  expect(jobsPollInterval(true, 0)).toBe(15_000);
+  expect(jobsPollInterval(false, 0)).toBe(120_000);
+  expect(eventKeys.ai_job).toContain("jobs");
+  expect(eventKeys.sync_completed).toContain("jobs");
 });
 
 it("preserves saved registry links through sign-in and rejects redirect parameters", () => {

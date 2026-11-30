@@ -90,6 +90,7 @@ export function useLiveEvents(subject: string, pathname = location.pathname) {
           if (kind === "snapshot_updated") {
             const affected: Record<string, string[]> = {
               myday: ["myday"], insights: ["insights"], insight_analyses: ["analyses"],
+              anomalies: ["anomalies"],
               pnl_month: ["finance"], expense_structure: ["finance"], product_economics: ["products", "finance"],
               sales_focus: ["sales"], sales_signals: ["sales"], sales_prices: ["sales"],
             };

@@ -2,21 +2,29 @@ from ...services.platform_read_session import read_session
 """H13 insights: queued snapshots, personal AI explanations, no external I/O."""
 from datetime import date
 from typing import Literal
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from ...security import db_session, require
 from ...services import insights_v3 as service, insights_explain as explain, reports_v3_features
 from . import insights_schemas as s
 from ...services import attention_rules
+from ...services import platform_snapshots
 from ...services.platform_snapshots import PREPARING_RESPONSE
 from ...services.explain.insight_signals import annotate
 
 router = APIRouter(tags=['platform-insights'])
 
 
-@router.get('/insights/anomalies', response_model=s.Anomalies)
-def anomalies(days: int = Query(28, ge=1, le=28), user=Depends(require('reports.read')), db=Depends(db_session)):
-    from ...services import anomalies as service
-    return service.cached(db, user, days)
+@router.get('/insights/anomalies', response_model=s.Anomalies, responses={
+    **PREPARING_RESPONSE,
+    200: {'headers': {'X-Snapshot-Refreshing': {'schema': {'type': 'boolean'},
+                                              'description': 'Показывается предыдущая сводка, пока готовится свежая.'}}},
+})
+def anomalies(response: Response, days: int = Query(28, ge=1, le=28),
+              user=Depends(require('reports.read')), db=Depends(read_session)):
+    data = platform_snapshots.read(db, user, 'anomalies', {'days': days})
+    if data['refreshing']:
+        response.headers['X-Snapshot-Refreshing'] = 'true'
+    return {'items': data['items'], 'reason': data['reason']}
 
 
 @router.get('/insights/analyses', response_model=s.Analyses, responses=PREPARING_RESPONSE)

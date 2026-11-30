@@ -305,7 +305,8 @@ def test_worker_warms_default_insights_so_the_first_reader_of_a_new_day_gets_dat
         return {'kind': kind}
     monkeypatch.setattr(service, 'compute', compute)
     assert service.tick(engine)['failed'] == 0
-    assert {kind for subject, kind, _ in calls if subject == 'local:head'} >= {'insights', 'insight_analyses'}
+    assert {kind for subject, kind, _ in calls if subject == 'local:head'} >= {'insights', 'insight_analyses', 'anomalies'}
+    assert ('local:head', 'anomalies', {'days': 28}) in calls
     user = actor(engine)
     with Session(engine) as db:
         assert insights_v3.read(db, user)['kind'] == 'insights'

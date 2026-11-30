@@ -34,9 +34,9 @@ REFRESH_AFTER = timedelta(minutes=30)
 MIN_REFRESH = timedelta(seconds=60)
 LEASE = timedelta(minutes=5)
 PERMISSIONS = {'insights': 'reports.read', 'pnl_month': 'finance.read', 'myday': 'tasks.read', 'product_economics': 'finance.read',
-               'insight_analyses': 'reports.read',
+               'insight_analyses': 'reports.read', 'anomalies': 'reports.read',
                'expense_structure': 'finance.read', 'sales_focus': 'sales.read', 'sales_signals': 'sales.read', 'sales_prices': 'sales.read'}
-BACKGROUND = frozenset({'sales_focus', 'sales_signals', 'sales_prices', 'insights', 'insight_analyses'})
+BACKGROUND = frozenset({'sales_focus', 'sales_signals', 'sales_prices', 'insights', 'insight_analyses', 'anomalies'})
 PREPARING_RESPONSE = {202: {
     'description': 'Снимок готовится. Повторите запрос через Retry-After секунд.',
     'headers': {'Retry-After': {'schema': {'type': 'integer'}}},
@@ -84,6 +84,9 @@ def authorize(user, kind, params):
         reports_authorize(user)
         from .platform_core import period
         period(params['since']+':'+params['until'])
+    elif kind == 'anomalies':
+        if type(params.get('days')) is not int or not 1 <= params['days'] <= 28:
+            raise HTTPException(422, 'Период аномалий: от 1 до 28 дней')
     elif kind == 'sales_prices':
         from ..report_schemas import ReportPeriod
         from datetime import date
@@ -98,6 +101,9 @@ def authorize(user, kind, params):
 
 
 def watermark(db, tenant, kind=None):
+    if kind == 'anomalies':
+        from .anomalies import source_version
+        return source_version(db, tenant)
     if kind == 'insight_analyses':
         return marks.version(db, tenant)
     if kind in ('sales_focus', 'sales_signals', 'sales_prices', 'insights'):
@@ -150,7 +156,7 @@ def enqueue(engine, user, kind, params, *, at=None):
     return pk
 
 
-def read(db, user, kind, params, compute):
+def read(db, user, kind, params, compute=None, *, on_cold=None):
     authorize(user, kind, params)
     engine = db.get_bind()
     # Never retain the caller's connection while enqueue/refresh takes another.
@@ -163,6 +169,7 @@ def read(db, user, kind, params, compute):
         pk, _ = identity(lookup, user, kind, params, at=at)
         row = lookup.get(Snapshot, pk)
         stale = due(row, at, watermark(lookup, user['tenant_id'], kind))
+        queued = bool(row and row.requested_at)
         payload = row.payload if row is not None else None
         computed_at = aware(row.computed_at) if row is not None else None
         running = bool(row and row.lease_token and row.lease_until and aware(row.lease_until) > at)
@@ -173,12 +180,16 @@ def read(db, user, kind, params, compute):
             row = lookup.get(Snapshot, previous)
             if row is not None and row.payload is not None:
                 payload, computed_at = row.payload, aware(row.computed_at)
-    if stale:
+    if stale and not queued:
         enqueue(engine, user, kind, params, at=at)
     if payload is not None:
         return {**deepcopy(payload), 'computed_at': computed_at, 'refreshing': running or (in_background and stale)}
     if in_background:
         raise SnapshotPreparing()
+    if on_cold is not None:
+        # A route-specific projection can answer from the same source without
+        # building the full shared snapshot in the request.
+        return {**on_cold(), 'computed_at': now(), 'refreshing': False}
     # Previously every cold read recalculated without persisting its result and
     # advertised refreshing forever when no worker served the key. Warm once
     # using the same lease/ACL/publication path as the worker.
@@ -214,6 +225,9 @@ def current_actor(db, subject, tenant):
 
 def compute(db, user, kind, params):
     authorize(user, kind, params)
+    if kind == 'anomalies':
+        from .anomalies import calculate
+        return calculate(db, user, days=params['days'])
     if kind == 'insight_analyses':
         from .insight_analyses import compute as analyses_compute
         return analyses_compute(db, user, **params)
@@ -238,7 +252,7 @@ def compute(db, user, kind, params):
         return monthly(db, user, params['month'])
     if kind == 'myday':
         from .platform_myday import myday
-        return myday(db, user, params['role'])
+        return myday(db, user, params['role'], include_live=False)
     if kind == 'expense_structure':
         from . import expense_structure, pnl
         # Nested open dictionaries in this legacy response have meaningful wire
@@ -347,6 +361,11 @@ def tick(engine, *, at=None, months=None):
                 if 'finance.read' in permissions(user):
                     desired += [(kind, {'month': month}) for kind in ('pnl_month', 'product_economics', 'expense_structure') for month in default_months]
                 if 'reports.read' in permissions(user):
+                    try:
+                        authorize(user, 'anomalies', {'days': 28})
+                        desired.append(('anomalies', {'days': 28}))
+                    except HTTPException:
+                        pass
                     # XF2: «Аналитика» keys carry the rolling 30-day window, so every new
                     # day starts cold and the first reader saw «Данные готовятся».
                     # Warm the default view (30 days, all marketplaces) ahead of time,

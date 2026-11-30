@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
-from sqlalchemy import func, inspect, select, tuple_
+from sqlalchemy import func, inspect, select
 
 from ..marketplace_analytics_models import MarketplaceStockDay as StockDay
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact
@@ -74,7 +74,7 @@ def stock_history(db, tenant, offers, window):
         aliases[offer.account_id, key].append(offer.id)
     by_offer = defaultdict(list)
     for row in db.scalars(select(StockDay).where(StockDay.tenant_id == tenant,
-        tuple_(StockDay.account_id, StockDay.offer_key).in_(list(aliases)),
+        marketplace_analytics_data.offer_pairs(StockDay.account_id, StockDay.offer_key, aliases),
         StockDay.day.between(window.since, window.until)).order_by(StockDay.day, StockDay.id)):
         matched = aliases[row.account_id, row.offer_key]
         if len(matched) == 1:
@@ -106,8 +106,8 @@ def estimates(db, user, ids, window, provider='all'):
             select(Fact.account_id, Fact.external_sku, Fact.day, func.sum(Fact.quantity), func.sum(Fact.amount),
                    func.count(), func.count(Fact.quantity), func.count(Fact.amount)).where(
                 Fact.tenant_id == tenant,
-                tuple_(Fact.account_id, Fact.external_sku).in_([
-                    (offer.account_id, offer.external_sku) for offer, _ in offers if offer.id in stock]),
+                marketplace_analytics_data.offer_pairs(Fact.account_id, Fact.external_sku,
+                    ((offer.account_id, offer.external_sku) for offer, _ in offers if offer.id in stock)),
                 Fact.kind == 'sales', Fact.category == 'sale',
                 Fact.day.between(window.since, window.until)).group_by(Fact.account_id, Fact.external_sku, Fact.day)):
             facts[account, sku, day] = (units if rows == unit_rows else None, amount if rows == amount_rows else None)

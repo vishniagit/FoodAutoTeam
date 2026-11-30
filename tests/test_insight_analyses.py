@@ -113,7 +113,7 @@ def test_complaint_delta_control(monkeypatch):
     from datetime import datetime
     from apps.api.services import platform_feedback
     rows = [dict(created_at=datetime(2026, 10, d), text='Упаковка повреждена', rating=2) for d in (1, 16, 17)]
-    monkeypatch.setattr(platform_feedback, 'listing', lambda *args, **kw: dict(items=rows, next_cursor=None))
+    monkeypatch.setattr(platform_feedback, 'review_history', lambda *args, **kw: (rows, False))
     result = a.feedback_themes(None, user(), core.period('2026-10-16:2026-10-31'))
     assert result['items'] == [dict(title='Повреждение упаковки', count=2, delta=1)]
     assert result['total'] == 2

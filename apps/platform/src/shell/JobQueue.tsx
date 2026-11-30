@@ -11,6 +11,7 @@ import {
   isActive,
   jobCopy as t,
   jobsKey,
+  jobsPollInterval,
   newlyFinished,
   onResultPage,
   stateText,
@@ -19,8 +20,7 @@ import {
 import "./jobs.css";
 
 /**
- * V25: the person's background work. Polls fast while something runs or the
- * panel is open. When a job finishes on the page that shows its result, its
+ * Polls fast while work runs. When a job finishes on the page that shows its result, its
  * bell notice is marked read at once; otherwise a toast offers the result and
  * the bell keeps the notice.
  */
@@ -29,9 +29,11 @@ export function useJobs(open: boolean, go: (path: string) => void) {
   const query = useQuery({
     queryKey: jobsKey,
     queryFn: ({ signal }) => result(api.GET("/v3/jobs", { signal })),
-    refetchInterval: (state) =>
-      open || (state.state.data?.active ?? 0) > 0 ? 4000 : 30_000,
+    refetchInterval: ({ state }) => jobsPollInterval(open, state.data?.active ?? 0),
   });
+  useEffect(() => {
+    if (open) void client.invalidateQueries({ queryKey: jobsKey }, { cancelRefetch: false });
+  }, [client, open]);
   const previous = useRef<JobItem[] | undefined>(undefined);
   useEffect(() => {
     const items = query.data?.items;

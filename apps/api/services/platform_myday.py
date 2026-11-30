@@ -66,7 +66,7 @@ def live_state(db, user, role):
             'new_products': pending(db, user) if role in ('head', 'admin') else None}
 
 
-def myday(db, user, role=None):
+def myday(db, user, role=None, *, include_live=True):
     core.authorize(user, 'tasks.read')
     role = role or next((r for r in ('head', 'marketplace_manager', 'designer') if r in effective_roles(user)), sorted(effective_roles(user))[0])
     if role not in effective_roles(user) and not effective_roles(user) & {'head', 'admin'}:
@@ -138,7 +138,7 @@ def myday(db, user, role=None):
                              'provisional': r['dimensions']['day'] > str(sales_settlement.cutoff(limits, r['dimensions']['provider']))} for r in rows],
             'revenue_60d_total': total_points,
             'movers': platform_sales.trends(db, user, window), 'pnl': mini,
-            'tasks': platform_tasks.listing(db, user, scope='mine', limit=20), 'decisions': decisions,
+            'decisions': decisions,
             'attention': counts['kinds'], 'content_queue': queue, 'photos': photos,
             'unanswered_reviews': unanswered, 'reviews_reason': reviews_reason, 'role_data_reason': role_reason,
-            **live_state(db, user, role)}
+            **(live_state(db, user, role) if include_live else {})}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { snapshotRefresh } from "../../api/resilience";
 import { result, type Me } from "../../shell/model";
 import { Card, Button, RowActions } from "../../ui/primitives";
 import { DrillLink } from "../../experience/Navigation";
@@ -26,7 +27,12 @@ export default function Anomalies({
 }) {
   const query = useQuery({
     queryKey: ["platform", "anomalies", me.id],
-    queryFn: () => result(api.GET("/v3/insights/anomalies")),
+    queryFn: async ({ signal }) => {
+      const request = await api.GET("/v3/insights/anomalies", { signal });
+      const data = await result(Promise.resolve(request));
+      return { ...data, refreshing: request.response.headers.get("X-Snapshot-Refreshing") === "true" };
+    },
+    ...snapshotRefresh,
   });
   const job = useDraft();
   const [open, setOpen] = useState(false);

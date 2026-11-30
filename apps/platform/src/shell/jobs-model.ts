@@ -9,6 +9,11 @@ export type JobItem = components["schemas"]["JobItem"];
 export type JobQueue = components["schemas"]["JobQueue"];
 export const jobsKey = ["platform", "jobs"] as const;
 
+export function jobsPollInterval(open: boolean, active: number) {
+  if (active > 0) return 4_000;
+  return open ? 15_000 : 120_000;
+}
+
 export const jobCopy = {
   title: "Фоновая очередь",
   description:

@@ -75,12 +75,13 @@ def summarize(items, money):
     }
 
 
-def run_checks(source, key, can_task):
-    checks = Checks(source, key)
+def run_checks(source, key, can_task, *, summary_only=False):
+    checks = Checks(source, key, summary_only=summary_only)
     for method in CHECK_METHODS:
         getattr(checks, method)()
-    for item in checks.rows:
-        item['fix']['can_create_task'] = can_task and item['status'] in ('warning', 'error')
+    if can_task:
+        for item in checks.rows:
+            item['fix']['can_create_task'] = item['status'] in ('warning', 'error')
     return sorted(checks.rows, key=item_order)
 
 
@@ -124,7 +125,7 @@ def audit_registry(db, user, filters):
             categories.update(filter(None, (category, sku.category)))
             if category_filter and category_filter not in (category, sku.category):
                 continue
-            checks = run_checks(source, key, False)
+            checks = run_checks(source, key, False, summary_only=True)
             if group:
                 checks = [item for item in checks if item['group'] == group]
             if not checks:

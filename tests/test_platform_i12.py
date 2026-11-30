@@ -24,6 +24,7 @@ from apps.api.marketplace_work_models import MarketplaceAccount, MarketplaceOffe
 from apps.api.security import actor
 from apps.api.services import ai_jobs, block_ai, anomalies, article_suggest, price_advice, finance_new_articles, telegram_ai, telegram_report as tg
 from apps.api.services.ai_gateway import ProviderResult, user_key
+from apps.api.services import platform_snapshots as snapshots
 
 WHO = user(identity='local:i12-head')
 EXPLANATION = {'summary': 'Продажи изменились, проверьте наличие.', 'drivers': [],
@@ -72,6 +73,21 @@ def seeded(engine, client, monkeypatch):
 def context(client, **patch):
     return client.post('/v3/ai/block-context', json={'block_id': 'sales', 'title': 'Продажи', 'period': 'Сегодня',
         'filters': {}, 'values': {'units': 10, 'revenue': '1 250,50'}, **patch})
+
+
+def ready_anomalies(client, engine, who=WHO):
+    path = '/v3/insights/anomalies'
+    pending = client.get(path)
+    assert pending.status_code == 202
+    assert pending.headers['Retry-After'] == '2' and not pending.content
+    with Session(engine) as db:
+        pk, _ = snapshots.identity(db, who, 'anomalies', {'days': 28})
+    assert snapshots.refresh(engine, pk)
+    response = client.get(path)
+    assert response.status_code == 200
+    with Session(engine) as db:
+        assert response.json() == anomalies.calculate(db, who)
+    return response.json()
 
 
 def enqueue(client, task, subject, key=None):
@@ -135,7 +151,7 @@ def test_disabled_budget_empty_and_role_guards(client, seeded):
     assert enqueue(client, 'block_explain', context(client).json()['id']).status_code == 409
     available = client.get('/v3/ai/availability?task_code=block_explain').json()
     assert not available['enabled'] and not available['available'] and 'выключена' in available['reason']
-    assert client.get('/v3/insights/anomalies').json()['items'] == []
+    assert ready_anomalies(client, seeded)['items'] == []
     assert client.get('/v3/insights/anomalies?days=29').status_code == 422
     assert client.get('/v3/ai/jobs/latest', params={'task_code': 'price_advice', 'subject_id': 'sku'}).json()['job'] is None
     app.dependency_overrides[actor] = lambda: user(role='marketplace_manager', identity='local:i12-manager')
@@ -215,11 +231,12 @@ def test_anomalies_control_case_complete_days_money_rights_stock_and_daily_audit
                 captured_at=datetime.combine(day, datetime.min.time(), timezone.utc)+timedelta(hours=12),
                 payload={'offers': ['offer'], 'rows': [{'sku': 'offer', 'kind': 'stocks', 'quantity': qty}]}))
         db.commit()
-    full = client.get('/v3/insights/anomalies').json()['items']
+    full = ready_anomalies(client, seeded)['items']
     assert {r['metric'] for r in full} == {'units', 'revenue', 'expense', 'stock'}
     assert next(r for r in full if r['metric'] == 'units')['z'] == 10
-    app.dependency_overrides[actor] = lambda: user(role='marketplace_manager', identity='local:i12-manager')
-    restricted = client.get('/v3/insights/anomalies').json()['items']
+    manager = user(role='marketplace_manager', identity='local:i12-manager')
+    app.dependency_overrides[actor] = lambda: manager
+    restricted = ready_anomalies(client, seeded, manager)['items']
     assert {r['metric'] for r in restricted} == {'units', 'stock'}
     assert '30001' not in json.dumps(restricted) and 'revenue' not in json.dumps(restricted)
     assert anomalies.tick(seeded)['found'] == 4
@@ -350,25 +367,52 @@ def test_empty_price_and_article_facts_and_salary_exclusion(client, seeded, monk
         assert article_suggest.source(db, WHO, 'unknown-source')['labels'] == []
 
 
-def test_anomalies_cache_reuses_until_inputs_change(client, seeded, monkeypatch):
-    anomalies._CACHE.clear()
+def test_anomalies_reuse_snapshot_until_inputs_change(client, seeded, monkeypatch):
+    path = '/v3/insights/anomalies'
     calls = []
     real = anomalies.calculate
+    with Session(seeded) as db:
+        pk, _ = snapshots.identity(db, WHO, 'anomalies', {'days': 28})
     monkeypatch.setattr(anomalies, 'calculate', lambda db, who, days=28: calls.append(days) or real(db, who, days))
-    assert client.get('/v3/insights/anomalies').status_code == 200
-    assert client.get('/v3/insights/anomalies').status_code == 200
+    assert client.get(path).status_code == 202
+    assert client.get(path).status_code == 202
+    assert calls == []
+    assert snapshots.refresh(seeded, pk)
+    initial = client.get(path)
+    assert initial.status_code == 200
+    assert client.get(path).json() == initial.json()
     assert calls == [28]
     with Session(seeded) as db:
         db.add(Fact(tenant_id='p9', day=anomalies.today()-timedelta(days=1), provider='wb', account_id='a', sku_id='sku',
                     offer='offer', grain='offer', units=1, revenue_operational=100,
                     complete_mask=BITS['units'] | BITS['revenue_operational']))
+        db.get(PlatformReadSnapshot, pk).computed_at = now()-snapshots.MIN_REFRESH
         db.commit()
-    assert client.get('/v3/insights/anomalies').status_code == 200
+    stale = client.get(path)
+    assert stale.status_code == 200 and stale.headers['X-Snapshot-Refreshing'] == 'true'
+    assert stale.json() == initial.json() and calls == [28]
+    assert snapshots.refresh(seeded, pk)
     assert calls == [28, 28]
-    # Money access is part of the key: a manager never gets the head's cached answer.
+    assert 'X-Snapshot-Refreshing' not in client.get(path).headers
+
+
+def test_anomalies_fallback_uses_today_actor_scope_and_same_period(client, seeded):
+    path = '/v3/insights/anomalies'
+    yesterday = now() - timedelta(days=1)
+    pk = snapshots.enqueue(seeded, WHO, 'anomalies', {'days': 28}, at=yesterday)
+    previous = {'items': [], 'reason': 'сводка за вчера'}
+    with Session(seeded) as db:
+        row = db.get(PlatformReadSnapshot, pk)
+        row.payload, row.computed_at, row.requested_at = previous, yesterday, None
+        db.commit()
+    response = client.get(path)
+    assert response.status_code == 200 and response.headers['X-Snapshot-Refreshing'] == 'true'
+    assert response.json() == previous
+    assert client.get(path + '?days=7').status_code == 202
     app.dependency_overrides[actor] = lambda: user(role='marketplace_manager', identity='local:i12-manager')
-    assert client.get('/v3/insights/anomalies').status_code == 200
-    assert calls == [28, 28, 28]
+    assert client.get(path).status_code == 202
+    app.dependency_overrides[actor] = lambda: {**WHO, 'tenant_id': 'foreign'}
+    assert client.get(path).status_code == 202
 
 
 def test_snapshot_worker_keeps_ai_block_context(client, seeded):

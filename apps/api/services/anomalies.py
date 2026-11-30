@@ -7,11 +7,12 @@ from urllib.parse import quote
 from uuid import NAMESPACE_URL, uuid5
 
 from fastapi import HTTPException
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from ..models import SKU, Audit
 from ..opex_models import OpexEntry
+from ..platform_models import PlatformDataVersion
 from ..report_models import FactSKUDay as Fact, BITS
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceSnapshot as Snapshot
 from ..security import permissions
@@ -37,9 +38,10 @@ def calculate(db, user, days=28, end=None):
     limits = sales_settlement.cutoffs(db, tenant, today())
     minimum = calc_settings.get(db, tenant, 'insights.anomaly_base')
     z_threshold = calc_settings.get(db, tenant, 'insights.anomaly_z')
-    products = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
+    products = dict(db.execute(select(SKU.id, SKU.name).where(SKU.tenant_id == tenant)).all())
     series = defaultdict(dict)
-    for row in db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.grain == 'offer',
+    for row in db.execute(select(Fact.sku_id, Fact.provider, Fact.day, Fact.units, Fact.revenue_operational,
+            Fact.complete_mask, Fact.completeness).where(Fact.tenant_id == tenant, Fact.grain == 'offer',
             Fact.sku_id.in_(products), Fact.day >= start - timedelta(days=28), Fact.day <= end)):
         bucket = series[row.sku_id, row.provider].setdefault(row.day, {'units': Decimal(0), 'revenue': Decimal(0), 'valid': set(('units', 'revenue'))})
         for metric, column in (('units', 'units'), ('revenue', 'revenue_operational')):
@@ -70,7 +72,7 @@ def calculate(db, user, days=28, end=None):
                 if not sd: continue
                 z = (value-mean)/sd
                 if abs(z) >= z_threshold:
-                    add('sales', products[sku].name+' · '+provider, metric, daily[day][metric],
+                    add('sales', products[sku]+' · '+provider, metric, daily[day][metric],
                         round(mean, 2), z, day, '/sales?sku='+quote(sku)+'&provider='+provider, abs(z))
     if monetary:
         month = end.replace(day=1)
@@ -104,43 +106,27 @@ def calculate(db, user, days=28, end=None):
                 return sum(stocks[k] for k in needed) if all(k in stocks for k in needed) else None
             current, before = quantity(day), quantity(day-timedelta(days=1))
             if current == 0 and before is not None and before > 0 and 'units' in daily[day]['valid'] and daily[day]['units'] > 0:
-                add('stockout', products[sku].name+' · '+provider, 'stock', 0, before, None, day,
+                add('stockout', products[sku]+' · '+provider, 'stock', 0, before, None, day,
                     '/supply?tab=stock&sku='+quote(sku), 100)
     found.sort(key=lambda r: (-r['_size'], r['day'], r['object'], r['metric']))
     return {'items': [{k: v for k, v in r.items() if k != '_size'} for r in found[:20]],
             'reason': None if found else 'нет данных: нет отклонений с достаточной историей наблюдений'}
 
 
-_CACHE = {}
-CACHE_SECONDS = 600
-
-
-def cached(db, user, days=28):
-    """«Мой день» asks on every visit and the calculation takes seconds on real data. Same answer while the
-    inputs are unchanged: keyed by tenant, money access, period, day and the newest input rows."""
-    import time as clock
-    from sqlalchemy import func
-    from .calculation_center import whole_workspace
-    whole_workspace(user)
-    allowed = permissions(user)
-    if 'reports.read' not in allowed:
-        raise HTTPException(403, 'Нет права на подсказки')
-    tenant = user['tenant_id']
-    version = (calc_settings.get(db, tenant, 'insights.anomaly_base'),
-               calc_settings.get(db, tenant, 'insights.anomaly_z'), db.scalar(select(func.max(Fact.updated_at)).where(Fact.tenant_id == tenant)),
-               db.scalar(select(func.max(OpexEntry.updated_at)).where(OpexEntry.tenant_id == tenant)),
-               db.scalar(select(func.max(Snapshot.captured_at)).where(Snapshot.tenant_id == tenant, Snapshot.kind == 'stocks')),
-               db.scalar(select(func.max(SKU.updated_at)).where(SKU.tenant_id == tenant)),
-               tuple(sales_settlement.cutoffs(db, tenant, today()).values()))
-    key = (tenant, 'finance.read' in allowed, days, today(), version)
-    hit = _CACHE.get(key)
-    if hit and clock.monotonic() - hit[0] < CACHE_SECONDS:
-        return hit[1]
-    value = calculate(db, user, days)
-    if len(_CACHE) > 64:
-        _CACHE.clear()
-    _CACHE[key] = (clock.monotonic(), value)
-    return value
+def source_version(db, tenant):
+    from .platform_snapshots import digest
+    versions = [select(func.max(model.updated_at)).where(model.tenant_id == tenant).scalar_subquery()
+                for model in (Fact, OpexEntry, SKU, Offer, Account)]
+    # A facts rebuild can remove rows without publishing new ones. Its audited
+    # generation also changes when the latest materialization timestamp doesn't.
+    versions.append(select(PlatformDataVersion.version).where(
+        PlatformDataVersion.tenant_id == tenant, PlatformDataVersion.domain == 'sales').scalar_subquery())
+    stock = select(func.max(Snapshot.updated_at), func.max(Snapshot.captured_at)).where(
+        Snapshot.tenant_id == tenant, Snapshot.kind == 'stocks').subquery()
+    return digest([tuple(db.execute(select(*versions, *stock.c)).one()),
+                   calc_settings.get(db, tenant, 'insights.anomaly_base'),
+                   calc_settings.get(db, tenant, 'insights.anomaly_z'),
+                   sales_settlement.cutoffs(db, tenant, today())])
 
 
 def tick(engine):

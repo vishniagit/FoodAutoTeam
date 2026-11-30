@@ -73517,6 +73517,24 @@
                   "$ref": "#/components/schemas/Anomalies"
                 }
               }
+            },
+            "headers": {
+              "X-Snapshot-Refreshing": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "description": "Показывается предыдущая сводка, пока готовится свежая."
+              }
+            }
+          },
+          "202": {
+            "description": "Снимок готовится. Повторите запрос через Retry-After секунд.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
             }
           },
           "422": {

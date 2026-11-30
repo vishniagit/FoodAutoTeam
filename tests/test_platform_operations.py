@@ -44,6 +44,8 @@ if cmd == 'git':
         if '--name-status' in args and os.getenv('MOCK_MIGRATION'):
             print('A\tapps/api/migrations/versions/b_new.py')
     elif op in ('checkout', 'merge'):
+        if op == 'merge':
+            print('merge output')
         tree_sha.write_text(args[-1])
     elif op == 'worktree':
         Path(args[-2]).mkdir(parents=True)
@@ -57,7 +59,13 @@ elif cmd == 'journalctl':
     print(json.dumps({'__REALTIME_TIMESTAMP': int(datetime.now(timezone.utc).timestamp()*1e6),
                       'MESSAGE': json.dumps(body)}))
 elif cmd == 'systemd-run':
+    for i in range(1, 26):
+        print(f'build output {i:02}', file=sys.stderr)
+    if failure == 'build':
+        sys.exit(8)
     (Path(os.environ['P2_DIST_DIR'])/'index.html').write_text('build')
+elif cmd == 'pnpm':
+    print('install output')
 elif cmd == 'curl':
     print('200')
 elif cmd == 'python':
@@ -218,7 +226,23 @@ def test_successful_release_warms_after_smoke(server, tmp_path):
     smokes = [row for row in actions if any(arg.endswith('smoke.py') for arg in row)]
     assert len(smokes) == 2 and smokes[1][-1] == '--warmup'
     journal = tmp_path/'dev/artifacts/releases/releases.jsonl'
-    assert json.loads(journal.read_text().splitlines()[-1])['result'] == 'ok'
+    row = json.loads(journal.read_text().splitlines()[-1])
+    assert row['result'] == 'ok'
+    detail = (journal.parent / row['commands_log']).read_text()
+    for message in ('merge output', 'install output', 'build output 25'):
+        assert message in detail
+        assert message not in result.stdout + result.stderr
+
+
+def test_failed_release_prints_last_twenty_lines_of_failed_command(server, tmp_path):
+    result = invoke(server, 'release.sh', SHA1, MOCK_FAILURE='build')
+    assert result.returncode == 1
+    assert [line for line in result.stderr.splitlines() if line.startswith('build output')] == [
+        f'build output {i:02}' for i in range(6, 26)]
+    journal = tmp_path/'dev/artifacts/releases/releases.jsonl'
+    row = json.loads(journal.read_text().splitlines()[-1])
+    assert row['result'] == 'failed'
+    assert 'build output 01' in (journal.parent / row['commands_log']).read_text()
 
 
 def test_nightly_skip_keeps_actual_result_and_prunes_only_history(tmp_path):

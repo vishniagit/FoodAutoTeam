@@ -4,7 +4,6 @@ from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import load_only
 
 from ..marketplace_work_models import MarketplaceAccount, MarketplaceFact, MarketplaceJob
 from ..models import SKU
@@ -32,27 +31,13 @@ class Totals:
         self.expenses = defaultdict(Decimal)
         self.bases = defaultdict(Decimal)
 
-    def add(self, row, ad_spend, shared_ads, ads_covered):
-        units = row.units - (row.returns if complete(row, 'returns') else 0) if complete(row, 'units') else None
+    def add(self, units, contributions):
         if units is not None:
             self.buyouts += units
-        revenue = row.revenue if complete(row, 'revenue') else None
-        for field, (basis, _, _) in METRICS.items():
-            expense = getattr(row, field) if complete(row, field) else None
-            if field == 'ads' and not expense:
-                # The same expenditure can appear in Finance and Ads. Use the
-                # SKU charge first and use campaign spend only where it is absent.
-                if ad_spend is not None:
-                    expense = ad_spend
-                elif ads_covered:
-                    expense = Decimal(0)
-                elif shared_ads:
-                    expense = None
-            denominator = revenue if basis == 'revenue' else units
-            if expense is not None:
-                self.expenses[field] += expense
-                if denominator is not None:
-                    self.bases[field] += denominator
+        for field, expense, denominator in contributions:
+            self.expenses[field] += expense
+            if denominator is not None:
+                self.bases[field] += denominator
 
     def rates(self, *, commission_scale=Decimal('.0001')):
         result = {}
@@ -67,16 +52,26 @@ class Totals:
         return result
 
 
+def for_price_rates(db, tenant, provider, since, until):
+    # All price rate candidates require commission AND logistics. Neither has
+    # a raw-ad fallback, so an absent input rules out every candidate.
+    scope = [Fact.tenant_id == tenant, Fact.grain == 'offer', Fact.day.between(since, until)]
+    if provider != 'all':
+        scope.append(Fact.provider == provider)
+    observed = [select(Fact.id).where(*scope, getattr(Fact, field).is_not(None)).exists()
+                for field in ('commission', 'logistics')]
+    if not db.scalar(select(observed[0] & observed[1])):
+        return {}, {}, Totals()
+    return aggregate(db, tenant, provider, since, until)
+
+
 def aggregate(db, tenant, provider, since, until, *, category=None, include_ads=True):
     """Load one provider and window, returning totals per SKU, category and provider."""
-    query = select(Fact, SKU.category).outerjoin(
+    query = select(Fact.sku_id, Fact.account_id, Fact.offer, Fact.day, Fact.complete_mask,
+        Fact.completeness, Fact.units, Fact.returns, Fact.revenue, Fact.commission,
+        Fact.logistics, Fact.ads, Fact.storage, SKU.category).outerjoin(
         SKU, (SKU.id == Fact.sku_id) & (SKU.tenant_id == tenant),
     ).where(Fact.tenant_id == tenant, Fact.grain == 'offer', Fact.day.between(since, until))
-    query = query.options(load_only(
-        Fact.sku_id, Fact.account_id, Fact.offer, Fact.day, Fact.complete_mask, Fact.completeness,
-        Fact.units, Fact.returns, Fact.revenue, Fact.commission, Fact.logistics, Fact.ads, Fact.storage,
-        raiseload=True,
-    ))
     if provider != 'all':
         query = query.where(Fact.provider == provider)
     if category is not None:
@@ -107,13 +102,28 @@ def aggregate(db, tenant, provider, since, until, *, category=None, include_ads=
 
     skus, categories, total = defaultdict(Totals), defaultdict(Totals), Totals()
     offers = {}
-    for row, name in db.execute(query.execution_options(yield_per=1000)):
+    for row in db.execute(query.execution_options(yield_per=1000)):
         spend = ad_spend.pop((row.account_id, row.offer, row.day), None)
-        bucket = skus[row.sku_id], categories[name], total
+        bucket = skus[row.sku_id], categories[row.category], total
         offers[row.account_id, row.offer] = bucket
-        covered = any(start <= row.day <= end for start, end in ad_windows.get(row.account_id, ()))
+        units = row.units - (row.returns if complete(row, 'returns') else 0) if complete(row, 'units') else None
+        revenue = row.revenue if complete(row, 'revenue') else None
+        contributions = []
+        for field, (basis, _, _) in METRICS.items():
+            expense = getattr(row, field) if complete(row, field) else None
+            if field == 'ads' and not expense:
+                # The same expenditure can appear in Finance and Ads. Use the
+                # SKU charge first and use campaign spend only where it is absent.
+                if spend is not None:
+                    expense = spend
+                elif any(start <= row.day <= end for start, end in ad_windows.get(row.account_id, ())):
+                    expense = Decimal(0)
+                elif row.account_id in shared:
+                    expense = None
+            if expense is not None:
+                contributions.append((field, expense, revenue if basis == 'revenue' else units))
         for group in bucket:
-            group.add(row, spend, row.account_id in shared, covered)
+            group.add(units, contributions)
     # Campaign-only days still contribute spend for an offer that sold in the
     # window. There is no basis to allocate unlinked/account-wide expenses.
     for (account, offer, _), spend in ad_spend.items():

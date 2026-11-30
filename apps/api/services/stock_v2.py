@@ -15,7 +15,7 @@ warehouse sales do not use that stock.
 from .marketplace_reports import today as moscow_today
 from datetime import timedelta
 from decimal import Decimal
-from sqlalchemy import select, func
+from sqlalchemy import case, func, or_, select
 from ..models import SKU, now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceStream as Stream
 from .money_v2 import catalog, PROVIDERS, per_session
@@ -28,20 +28,26 @@ GRADES = {'DEFICIT': 'дефицит', 'WAS_DEFICIT': 'закончился', 'P
           'WAS_SURPLUS': 'закончился', 'WAS_NO_SALES': 'нет продаж'}
 
 
+def sales_by_offer(db, tenant, account_ids, end):
+    if not account_ids:
+        return []
+    own = or_(Fact.raw['_model'].as_string() == 'FBS',
+              Fact.raw['warehouseType'].as_string() == 'Склад продавца',
+              func.lower(Fact.raw[('posting', 'delivery_schema')].as_string()) == 'fbs')
+    units = func.coalesce(Fact.quantity, 0)
+    return db.execute(select(Fact.account_id, Fact.external_sku, func.sum(units),
+        func.sum(case((own, units), else_=0)),
+        func.sum(case((own & (Fact.day > end-timedelta(days=7)), units), else_=0))
+        ).where(Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale',
+                Fact.account_id.in_(account_ids), Fact.day > end-timedelta(days=28), Fact.day <= end)
+        .group_by(Fact.account_id, Fact.external_sku)).all()
+
+
 def seller_schemas(db, tenant, accounts, end):
     """FBO and FBS units per offer for 28 days up to end and FBS units of its last 7 days."""
     ids = [a.id for a in accounts.values() if a.provider in ('ozon', 'wb', 'ym')]
-    result = {}
-    if not ids: return result
-    for account_id, external, day, quantity, raw in db.execute(select(Fact.account_id, Fact.external_sku, Fact.day, Fact.quantity, Fact.raw).where(
-            Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.account_id.in_(ids),
-            Fact.day > end-timedelta(days=28), Fact.day <= end)):
-        raw = raw or {}
-        own = raw.get('_model') == 'FBS' or raw.get('warehouseType') == 'Склад продавца' or ((raw.get('posting') or {}).get('delivery_schema') or '').lower() == 'fbs'
-        item = result.setdefault((account_id, external), {'fbo': 0, 'fbs': 0, 'fbs_week': 0})
-        item['fbs' if own else 'fbo'] += quantity or 0
-        if own and day > end-timedelta(days=7): item['fbs_week'] += quantity or 0
-    return result
+    return {(account, external): {'fbo': total - own, 'fbs': own, 'fbs_week': week}
+            for account, external, total, own, week in sales_by_offer(db, tenant, ids, end)}
 
 
 @per_session(scope=lambda user: ())
@@ -90,22 +96,16 @@ def overview(db, user, provider='all'):
         if units: c['products'].add(offer.sku_id)
         if grade in DEFICIT: c['deficit'].add(offer.sku_id)
     end = moscow_today()-timedelta(days=1)
-    for account_id, external, quantity in db.execute(select(Fact.account_id, Fact.external_sku, func.sum(Fact.quantity)).where(
-            Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.day > end-timedelta(days=28), Fact.day <= end).group_by(Fact.account_id, Fact.external_sku)):
+    for account_id, external, quantity, own, week in sales_by_offer(db, tenant, list(accounts), end):
         offer = offers.get((account_id, external))
-        if offer and account_id in accounts and (offer.sku_id, accounts[account_id].provider) in products:
-            item = products[offer.sku_id, accounts[account_id].provider]
+        source = accounts[account_id].provider
+        if offer and (item := products.get((offer.sku_id, source))):
             factor = confirmed_factor(offer)
             item['unit_factor_confirmed'] &= factor is not None
-            item['daily'] = add_known(item['daily'], Decimal((quantity or 0)*factor)/28 if factor is not None else None)
-    for (account_id, external), units in seller_schemas(db, tenant, accounts, end).items():
-        offer = offers.get((account_id, external))
-        item = products.get((offer.sku_id, accounts[account_id].provider)) if offer and account_id in accounts else None
-        if item:
-            factor = confirmed_factor(offer)
-            item['unit_factor_confirmed'] &= factor is not None
-            item['own'] = add_known(item['own'], Decimal(units['fbs']*factor)/28 if factor is not None else None)
-            item['own_week'] = add_known(item['own_week'], units['fbs_week']*factor if factor is not None else None)
+            item['daily'] = add_known(item['daily'], Decimal(quantity*factor)/28 if factor is not None else None)
+            if source in ('ozon', 'wb', 'ym'):
+                item['own'] = add_known(item['own'], Decimal(own*factor)/28 if factor is not None else None)
+                item['own_week'] = add_known(item['own_week'], week*factor if factor is not None else None)
     items = []
     for (sku_id, provider), item in products.items():
         s = skus[sku_id]

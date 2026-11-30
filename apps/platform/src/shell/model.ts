@@ -199,6 +199,7 @@ export function addTab(tabs: ObjectTab[], item: ObjectTab): ObjectTab[] {
 }
 export const eventKeys = {
   ai_job: [
+    "jobs",
     "health",
     "ai",
     "myday",
@@ -218,6 +219,7 @@ export const eventKeys = {
   ],
   notification: ["notifications", "myday"],
   sync_completed: [
+    "jobs",
     "health",
     "myday",
     "products",

@@ -57,15 +57,18 @@ def deterioration(change, threshold):
 
 
 class Checks:
-    def __init__(self, source, key):
+    def __init__(self, source, key, *, summary_only=False):
         self.s = source
         self.key = key
         self.sku, self.provider = source.skus[key[0]], key[1]
         self.offers = source.offers[key]
-        self.config = {name: calc_settings.get(source.db, source.tenant, 'card_audit.' + name, self.provider)
-                       for name in ('negative_growth_pp', 'conversion_drop_pp', 'position_drop', 'margin_min_pct',
-                                    'bid_cpo_multiplier', 'content_low_rating', 'document_warning_days')}
+        self.config = source.check_settings[self.provider]
+        self.summary_only = summary_only
         self.rows = []
+        if summary_only:
+            self.content_href = self.price_href = self.rates_href = self.stock_href = self.pulse_href = ''
+            self.feedback_href = self.bid_href = self.actions_href = self.ads_href = ''
+            return
         base = '/products/' + quote(self.sku.id, safe='')
         rights = permissions(source.user)
         self.content_href = (link('/factory', sku=self.sku.id, provider=self.provider) if 'mp_actions.read' in rights
@@ -83,6 +86,10 @@ class Checks:
 
     def add(self, group, code, title, href, source, *, state='ok', hint=None, evidence=(), impact=None,
             period=None, previous=(), previous_period=None, hint_link=None):
+        if self.summary_only:
+            self.rows.append({'code': code, 'group': group, 'provider': self.provider,
+                              'status': state, 'title': title, 'impact_rub': impact})
+            return
         since, until = period or (self.s.window.since, self.s.window.until)
         baseline = self.s.previous
         evidence = [(label, value, since, until) for label, value in evidence]
@@ -314,8 +321,9 @@ class Checks:
         ready = Counter(code for row, safety in current for code in review_insights_v2.themes(row['text'], row['rating'], safety, cutoff)
                         if code in labels)
         reviews = [dict(id=row['id'], sku_id=self.sku.id, text=row['text'] or '', rating=row['rating'],
-                        safety_flag=safety, version=row['version']) for row, safety in current]
-        analysis = review_analysis.analyze({'reviews': reviews, 'total_count': len(reviews), 'lexicon': s.lexicon})
+                        safety_flag=safety) for row, safety in current]
+        analysis = review_analysis.analyze({'reviews': reviews, 'total_count': len(reviews), 'lexicon': s.lexicon},
+                                           include_evidence=False)
         themes = [(labels[code], count) for code, count in ready.most_common() if count >= 2]
         lexical = [item for item in analysis['clusters'] if item['negative_count'] >= 2]
         self.add('feedback', 'complaints', 'Повторяющиеся жалобы', self.feedback_href, 'Словари тем отзывов',

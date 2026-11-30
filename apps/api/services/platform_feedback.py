@@ -62,6 +62,18 @@ def legacy_feedback_state(status, draft, created):
                 created_at=pagination.utc(created), deadline=None, overdue=False)
 
 
+def review_fields(raw, kind, quantity):
+    description = raw.get('description')
+    if isinstance(description, dict):
+        text = '\n'.join(str(description[k]) for k in ('comment', 'advantages', 'disadvantages') if description.get(k))
+    else:
+        text = '\n'.join(str(part) for part in (raw.get('text'),
+            'Достоинства: ' + raw['pros'] if raw.get('pros') else None,
+            'Недостатки: ' + raw['cons'] if raw.get('cons') else None) if part) or (description if isinstance(description, str) else '')
+    rating = int(quantity) if kind == 'reviews' and quantity is not None else None
+    return text, rating if rating in range(1, 6) else None
+
+
 def normalized(row, provider, sku=None, sku_id=None, account=None, review=None, *, offer_name=None, instant=None):
     raw = {} if isinstance(row, Review) else row.raw or {}
     if isinstance(row, Review):
@@ -70,16 +82,7 @@ def normalized(row, provider, sku=None, sku_id=None, account=None, review=None, 
         text, rating = row.text, row.rating
         identity, source_id, external_sku, version = 'review:' + row.id, row.source_id, None, row.version
     else:
-        description = raw.get('description')
-        if isinstance(description, dict):
-            text = '\n'.join(str(description[k]) for k in ('comment', 'advantages', 'disadvantages') if description.get(k))
-        else:
-            text = '\n'.join(str(part) for part in (raw.get('text'),
-                'Достоинства: ' + raw['pros'] if raw.get('pros') else None,
-                'Недостатки: ' + raw['cons'] if raw.get('cons') else None) if part) or (description if isinstance(description, str) else '')
-        rating = int(row.quantity) if row.kind == 'reviews' and row.quantity is not None else None
-        if rating not in range(1, 6):
-            rating = None
+        text, rating = review_fields(raw, row.kind, row.quantity)
         sort_at = stamp(row.day)
         state = fact_feedback_state(row.category, review.status if review else None, raw.get('state'), raw.get('answer'),
                                     raw.get('createdDate') or raw.get('createdAt'), raw.get('answerDeadline'), sort_at, instant or now())
@@ -94,9 +97,13 @@ def normalized(row, provider, sku=None, sku_id=None, account=None, review=None, 
         **state, 'version': version, '_sort_at': sort_at}
 
 
+def fact_sku():
+    return func.coalesce(Offer.sku_id, func.nullif(Review.sku_id, ''))
+
+
 def fact_query(user, db=None):
     tenant = user['tenant_id']
-    sku_id = func.coalesce(Offer.sku_id, func.nullif(Review.sku_id, ''))
+    sku_id = fact_sku()
     query = select(Fact, Account.provider, SKU, sku_id, Review, Offer.name).join(
         Account, and_(Account.id == Fact.account_id, Account.tenant_id == tenant)).outerjoin(
         Offer, and_(Offer.tenant_id == tenant, Offer.account_id == Fact.account_id, Offer.external_sku == Fact.external_sku)
@@ -110,9 +117,13 @@ def fact_query(user, db=None):
     return query
 
 
+def legacy_provider():
+    return case(*[(Review.channel == channel, code) for channel, code in CHANNELS.items()], else_='unknown')
+
+
 def legacy_query(user, db=None):
     # Synchronised reviews exist in both stores. Prefer the complete fact snapshot.
-    provider = case(*[(Review.channel == channel, code) for channel, code in CHANNELS.items()], else_='unknown')
+    provider = legacy_provider()
     synced = exists(select(Fact.id).join(Account, and_(Account.id == Fact.account_id, Account.tenant_id == user['tenant_id'])).where(
         Fact.tenant_id == user['tenant_id'], Fact.kind == 'reviews', Fact.source_id == Review.source_id, Account.provider == provider))
     query = select(Review, provider, SKU).outerjoin(SKU, and_(SKU.id == Review.sku_id, SKU.tenant_id == user['tenant_id'])).where(
@@ -250,6 +261,30 @@ def listing(db, user, *, provider=None, kind=None, rating=None, product=None, un
             'reason': None if page else 'Нет загруженных отзывов и вопросов по выбранным фильтрам'}
 
 
+def review_history(db, user, since, until, provider='all'):
+    """The feed's same ordered and deduplicated history, without per-page presentation."""
+    allowed(user)
+    if until is not None and since > until:
+        raise HTTPException(422, 'Конец периода раньше начала')
+    instant = now()
+    cap = 10_000
+    facts = fact_query(user, db).where(Fact.kind == 'reviews', Fact.day >= since, Fact.created_at <= instant)
+    legacy = legacy_query(user, db).where(Review.created_at >= stamp(since), Review.created_at <= instant)
+    if until is not None:
+        facts = facts.where(Fact.day <= until)
+        legacy = legacy.where(Review.created_at < stamp(until + timedelta(days=1)))
+    if provider != 'all':
+        facts = facts.where(Account.provider == provider)
+        legacy = legacy.where(Review.channel.in_([name for name, code in CHANNELS.items() if code == provider]))
+    rows = [normalized(row, source, sku, sku_id, row.account_id, review, offer_name=name, instant=instant)
+            for row, source, sku, sku_id, review, name in db.execute(
+                facts.order_by(Fact.day.desc(), Fact.id.desc()).limit(cap + 1))]
+    rows.extend(normalized(*entry) for entry in db.execute(
+        legacy.order_by(Review.created_at.desc(), Review.id.desc()).limit(cap + 1)))
+    rows.sort(key=lambda row: (row['_sort_at'], row['id']), reverse=True)
+    return rows[:cap], len(rows) > cap
+
+
 class ReplyDraft(BaseModel):
     model_config = ConfigDict(extra='forbid')
     text: str = Field(min_length=2, max_length=3000)
@@ -361,14 +396,7 @@ def send(db, user, body):
 def insights(db, user, days, *, since=None, until=None, provider='all'):
     allowed(user)
     since = since or now().date() - timedelta(days=days - 1)
-    # Use the same feed and normalizer, including Yandex, with a bounded history.
-    rows, cursor = [], None
-    for _ in range(100):
-        page = listing(db, user, kind='review', since=since, until=until, provider=None if provider == 'all' else provider, limit=100, cursor=cursor)
-        rows.extend(page['items'])
-        cursor = page['next_cursor']
-        if not cursor:
-            break
+    rows, limited = review_history(db, user, since, until, provider)
     by_product, totals, trend = {}, Counter(), defaultdict(list)
     provider_rows = {p: [] for p in ('wb', 'ozon', 'ym')}
     for item in rows:
@@ -402,4 +430,4 @@ def insights(db, user, days, *, since=None, until=None, provider='all'):
         'themes': [{'code': code, 'count': count} for code, count in totals.most_common()],
         'rating_trend': [{'day': day, 'average': average(values), 'count': len(values)} for day, values in sorted(trend.items())],
         'providers': providers,
-        'reason': 'История ограничена 10 000 отзывами' if cursor else None if rows else 'Нет загруженных отзывов за период'}
+        'reason': 'История ограничена 10 000 отзывами' if limited else None if rows else 'Нет загруженных отзывов за период'}

@@ -59168,11 +59168,21 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Показывается предыдущая сводка, пока готовится свежая. */
+                    "X-Snapshot-Refreshing"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Anomalies"];
                 };
+            };
+            /** @description Снимок готовится. Повторите запрос через Retry-After секунд. */
+            202: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

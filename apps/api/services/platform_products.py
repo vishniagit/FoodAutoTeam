@@ -339,11 +339,6 @@ def detail(db, user, identity, *, period=None, provider='all'):
     cards = [content_card(c) for c in content['items'] if c['sku_id'] == identity]
     # ABC is defined against the full active assortment, including in detail.
     product['abc'] = next((r['abc'] for r in rankings(db, user, window, revenue_metric='revenue_operational') if r['id'] == identity), None)
-    fields = {}
-    for card in cards:
-        for f in [{'label': 'Название', 'value': card['name']}, *card['fields']]:
-            fields.setdefault(f['label'], {})[card['provider']+':'+card['external_id']] = f['value']
-    differences = [{'field': k, 'values': values} for k, values in fields.items() if len(set(values.values())) > 1]
     sales_window = core.period(period, db, user) if period else core.period('90d', db=db, user=user)
     days, _ = core.aggregate(db, user, sales_window, ['day', 'provider'], provider=provider, filters={'sku': [identity]}, metrics=['revenue_operational', 'units'])
     weeks, _ = core.aggregate(db, user, sales_window, ['week', 'provider'], provider=provider, filters={'sku': [identity]}, metrics=['revenue_operational', 'units'])
@@ -353,8 +348,9 @@ def detail(db, user, identity, *, period=None, provider='all'):
     offer_economics = []
     if 'finance.read' in permissions(user):
         from . import product_economics, platform_snapshots
-        data = platform_snapshots.read(db, user, 'product_economics', {'month': str(window.until)[:7]},
-            lambda: product_economics.sources(db, user, str(window.until)[:7]))
+        month = str(window.until)[:7]
+        data = platform_snapshots.read(db, user, 'product_economics', {'month': month},
+            on_cold=lambda: product_economics.sources(db, user, month, sku_id=identity))
         offer_economics = [{**r, **{k: core.measure(r.get(k), r.get('price_fresh', False) and r.get('history', {}).get('complete', False))
             for k in ('price', 'unit_cost', 'expenses', 'profit', 'margin')}} for r in data['items'] if r['sku_id'] == identity]
     tasks = tasks_v2.for_product(db, user, identity)['open']

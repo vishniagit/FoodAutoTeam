@@ -21,15 +21,16 @@ def normalize(text):
     return text.casefold().replace('ё', 'е')
 
 
-def analyze(snapshot):
+def analyze(snapshot, *, include_evidence=True):
     groups, matched = {}, set()
+    topic_terms = [(topic, [(term, normalize(term)) for term in topic['terms']]) for topic in snapshot['lexicon']['topics']]
     for review in sorted(snapshot['reviews'], key=lambda value: (-int(value['safety_flag']), value['rating'], value['id'])):
         normalized = normalize(review['text'])
         topics = []
         if review['safety_flag']:
             topics.append(('safety', 'Сигнал безопасности', []))
-        for topic in snapshot['lexicon']['topics']:
-            terms = [term for term in topic['terms'] if normalize(term) in normalized]
+        for topic, prepared in topic_terms:
+            terms = [term for term, normalized_term in prepared if normalized_term in normalized]
             if terms: topics.append((topic['key'], topic['name'], terms))
         for key, name, terms in topics:
             matched.add(review['id'])
@@ -41,7 +42,7 @@ def analyze(snapshot):
             cluster['negative_count'] += int(review['rating'] <= 3)
             cluster['safety_count'] += int(review['safety_flag'])
             cluster['review_ids'].append(review['id'])
-            if len(cluster['evidence']) < 6:
+            if include_evidence and len(cluster['evidence']) < 6:
                 offset = max(0, min((normalized.find(normalize(term)) for term in terms), default=0)-40)
                 quote = review['text'][offset:offset+160]
                 cluster['evidence'].append({'review_id': review['id'], 'version': review['version'],

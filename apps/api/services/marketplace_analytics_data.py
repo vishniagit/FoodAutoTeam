@@ -3,7 +3,7 @@ from collections import defaultdict
 from datetime import timedelta
 from statistics import mean, median
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, false, func, or_, select
 
 from ..models import SKU
 from ..marketplace_work_models import MarketplaceFact as Raw, MarketplaceOffer as Offer
@@ -20,6 +20,15 @@ def external_key(provider, offer, external):
     if provider == 'wb':
         return external
     return (offer.article if offer else '') or external.removeprefix('product:')
+
+
+def offer_pairs(account_column, offer_column, pairs):
+    """Match offer identifiers within their own accounts using one IN per account."""
+    by_account = defaultdict(set)
+    for account, offer in pairs:
+        by_account[account].add(offer)
+    return or_(false(), *((account_column == account) & offer_column.in_(sorted(offers))
+                         for account, offers in sorted(by_account.items())))
 
 
 def scope(model, tenant, ids):

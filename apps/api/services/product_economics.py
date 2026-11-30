@@ -113,15 +113,23 @@ def serial_money(value):
     return money(value) if value is not None else None
 
 
-def sources(db, user, month):
+def sources(db, user, month, *, sku_id=None):
     access(user)
     start, end = pnl.month_dates(month)
     tenant = user['tenant_id']
     today = costs.business_today(db, tenant)
-    book = pnl.owned(db, tenant, start)
-    settings = PnlSettings(**(book.settings if book else {})).model_dump(mode='json')
     accounts = money_v2.accounts_of(db, tenant)
     offers, skus, _ = money_v2.catalog(db, tenant)
+    if sku_id is not None:
+        # The product screen only presents current unit economics. It still
+        # uses provider-wide coverage and the same historical rate basis.
+        offers = {key: offer for key, offer in offers.items() if offer.sku_id == sku_id}
+        accounts = {key: account for key, account in accounts.items()
+                    if any(offer.account_id == key for offer in offers.values())}
+        skus = {key: sku for key, sku in skus.items() if key == sku_id}
+    else:
+        book = pnl.owned(db, tenant, start)
+        settings = PnlSettings(**(book.settings if book else {})).model_dump(mode='json')
     versions = costs.costs_for(db, tenant, skus)
     by_sku = defaultdict(list)
     for version in versions:
@@ -129,6 +137,8 @@ def sources(db, user, month):
     # Each account has its own last 28 completely covered finance days.
     windows, history, finance_evidence = {}, {}, {}
     for account in accounts.values():
+        if sku_id is not None and account.provider == 'ym':
+            continue  # YM has no known payout, so its expense basis is always incomplete.
         from .marketplace_work import coverage
         jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id == account.id,
             Job.kind == 'finance', Job.status == 'done', Job.since < today)))
@@ -139,11 +149,14 @@ def sources(db, user, month):
         key = (since, until, account.provider)
         if key not in history:
             history[key] = money_v2.finance(db, user, since, until, provider=account.provider, by_offer=True)
-        refs = list(db.execute(select(Fact.id, Fact.revision, Fact.payload_hash, Fact.job_id).where(
-            Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'finance', Fact.day >= since, Fact.day <= until).order_by(Fact.id)))
-        finance_evidence[account.id] = {'hash': costs.digest([list(r) for r in refs]), 'jobs': sorted({r.job_id for r in refs})}
-    actual = money_v2.finance(db, user, start, end, by_offer=True)
-    actual_items = {r['offer_id']: r for r in actual['products'] if r.get('offer_id')}
+        if sku_id is None:
+            refs = list(db.execute(select(Fact.id, Fact.revision, Fact.payload_hash, Fact.job_id).where(
+                Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'finance', Fact.day >= since, Fact.day <= until).order_by(Fact.id)))
+            finance_evidence[account.id] = {'hash': costs.digest([list(r) for r in refs]), 'jobs': sorted({r.job_id for r in refs})}
+    if sku_id is None:
+        actual = money_v2.finance(db, user, start, end, by_offer=True)
+        actual_items = {r['offer_id']: r for r in actual['products'] if r.get('offer_id')}
+        actual_providers = {row['account_id']: row for row in reversed(actual['providers'])}
     history_items, history_providers = {}, {}
     for key, report in history.items():
         items_by_offer, providers_by_account = {}, {}
@@ -152,19 +165,24 @@ def sources(db, user, month):
         for row in report['providers']:
             providers_by_account.setdefault(row['account_id'], row)
         history_items[key], history_providers[key] = items_by_offer, providers_by_account
-    actual_providers = {row['account_id']: row for row in reversed(actual['providers'])}
     prices = {}
-    for fact in db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.kind == 'prices').order_by(Fact.day, Fact.updated_at, Fact.id)):
+    query = select(Fact).where(Fact.tenant_id == tenant, Fact.kind == 'prices')
+    if sku_id is not None:
+        from .marketplace_analytics_data import offer_pairs
+        query = query.where(offer_pairs(Fact.account_id, Fact.external_sku, offers))
+    for fact in db.scalars(query.order_by(Fact.day, Fact.updated_at, Fact.id)):
         prices[fact.account_id, fact.external_sku] = fact
     items = []
     for (account_id, external), offer in offers.items():
         account, sku = accounts.get(account_id), skus.get(offer.sku_id)
         if not account or not sku:
             continue
-        since, until = windows[account_id]
-        report = history[since, until, account.provider]
-        hist = history_items[since, until, account.provider].get(offer.id)
-        provider = history_providers[since, until, account.provider].get(account_id)
+        window = windows.get(account_id)
+        history_key = (*window, account.provider) if window else None
+        report = history.get(history_key)
+        hist = history_items.get(history_key, {}).get(offer.id)
+        provider = history_providers.get(history_key, {}).get(account_id)
+        ads_source = report['total']['ads_source'] if report is not None else None
         factor = offer.unit_factor if offer.unit_factor and offer.unit_factor > 0 and offer.confirmed_by else None
         cost_rows = by_sku[sku.id]
         current_cost = costs.dated_cost(cost_rows, today)
@@ -175,19 +193,26 @@ def sources(db, user, month):
         ambiguous = bool(fact and account.provider == 'wb' and len({str(s.get('discountedPrice', s.get('price'))) for s in (fact.raw or {}).get('sizes', [])}) > 1)
         fresh = bool(fact and today-timedelta(days=2) <= fact.day <= today and price is not None and price > 0 and not ambiguous)
         finance_complete = bool(hist and provider and provider['complete'] and not provider['estimate'] and not provider['unknown'] and hist['fees_complete'] and hist['payout_known'] and hist['unit_basis_known'] and factor and hist['units'] > 0 and Decimal(hist['revenue']) > 0)
-        complete = finance_complete and report['total']['ads_source'] != 'unresolved'
+        complete = finance_complete and ads_source != 'unresolved'
         expense_groups = dict(hist.get('expense_groups', {})) if hist else {}
-        if report['total']['ads_source'] == 'bank': expense_groups.pop('ads', None)
+        if ads_source == 'bank': expense_groups.pop('ads', None)
         pct = sum((number(v) for k, v in expense_groups.items() if k in {'commission', 'acquiring', 'ads'}), ZERO)*100/Decimal(hist['revenue']) if complete else None
         fixed = sum((number(v) for k, v in expense_groups.items() if k not in {'commission', 'acquiring', 'ads'}), ZERO)*factor/hist['units'] if complete else None
         offer_cost = base_cost*factor if base_cost is not None and factor else None
         expenses = marketplace_expenses(price, pct, fixed) if fresh and complete else None
         profit, margin = contribution(price, offer_cost, expenses) if expenses is not None and offer_cost is not None else (None, None)
+        if sku_id is not None:
+            items.append({'offer_id': offer.id, 'sku_id': sku.id, 'provider': account.provider,
+                'price': serial_money(price), 'price_fresh': fresh, 'unit_cost': serial_money(offer_cost),
+                'expenses': serial_money(expenses), 'profit': serial_money(profit), 'margin': serial_money(margin),
+                'history': {'complete': complete}})
+            continue
+        since, until = window
         actions = []
         if offer_cost is None: actions.append({'label': 'Указать себестоимость', 'href': '/finance/calculations/costs?sku='+sku.id})
         if factor is None or ambiguous: actions.append({'label': 'Проверить комплектацию', 'href': '/tools/marketplace-offers'})
         if not finance_complete: actions.append({'label': 'Загрузить отчёт', 'href': '/finance/wb' if account.provider == 'wb' else '/tools/marketplace-sources'})
-        if report['total']['ads_source'] == 'unresolved': actions.append({'label': 'Выбрать источник рекламы', 'href': '/finance'})
+        if ads_source == 'unresolved': actions.append({'label': 'Выбрать источник рекламы', 'href': '/finance'})
         if not fresh: actions.append({'label': 'Обновить цену', 'href': '/settings/integrations'})
         actual_row = actual_items.get(offer.id)
         actual_provider = actual_providers.get(account_id)
@@ -199,7 +224,7 @@ def sources(db, user, month):
             'cost_versions': [costs.cost_dict(v) for v in cost_rows], 'legacy_cost': str(sku.cost),
             'legacy_before': str(legacy_before(cost_rows)) if legacy_before(cost_rows) is not None else None,
             'finance_since': str(since), 'finance_until': str(until), 'finance': hist, 'complete': complete,
-            'fresh': fresh, 'ads_source': report['total']['ads_source'], 'settings': settings,
+            'fresh': fresh, 'ads_source': ads_source, 'settings': settings,
             'finance_source_hash': finance_evidence[account_id]['hash'], 'finance_job_ids': finance_evidence[account_id]['jobs']}
         items.append({'offer_id': offer.id, 'sku_id': sku.id, 'code': sku.code, 'name': sku.name,
             'account_id': account_id, 'account': account.label, 'provider': account.provider, 'external_sku': external,
@@ -220,6 +245,8 @@ def sources(db, user, month):
                 'expense_groups': dict(actual_row.get('expense_groups', {})) if actual_complete else {},
                 'profit': serial_money(number(actual_row['profit'])) if actual_complete else None, 'complete': actual_complete},
             'actions': actions, 'source': source, 'source_hash': costs.digest(source)})
+    if sku_id is not None:
+        return {'items': items}
     represented={i['offer_id'] for i in items}
     unlinked=[r for r in actual['products'] if not r.get('shared') and r.get('offer_id') not in represented]
     unlinked_by_provider={}

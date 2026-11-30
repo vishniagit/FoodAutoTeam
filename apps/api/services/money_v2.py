@@ -10,7 +10,7 @@ from copy import deepcopy
 import json
 from datetime import date, timedelta
 from decimal import Decimal
-from sqlalchemy import select, func, event
+from sqlalchemy import event, func, select, union_all
 from sqlalchemy.orm import Session
 from . import product_names
 from ..models import SKU
@@ -97,8 +97,11 @@ def active_since(db, tenant, account_id):
     settlement. Without a successful load covering earlier days (WB and Ozon
     history simply starts where loading started) nothing is assumed.
     """
-    db.connection()
-    key = ('active-since', db.get_transaction(), tenant, account_id)
+    scope = db.info.get('projection-request')
+    if scope is None:
+        db.connection()
+        scope = db.get_transaction()
+    key = ('active-since', scope, tenant, account_id)
     if key in db.info:
         return db.info[key]
     result = _active_since(db, tenant, account_id)
@@ -108,7 +111,11 @@ def active_since(db, tenant, account_id):
 
 def _active_since(db, tenant, account_id):
     kinds = ('orders', 'finance', 'sales')
-    first = db.scalar(select(func.min(Fact.day)).where(Fact.tenant_id == tenant, Fact.account_id == account_id, Fact.kind.in_(kinds)))
+    # An equality on kind lets PostgreSQL take the first day from the existing
+    # (tenant, kind, day, account) index instead of scanning all fact kinds.
+    first_days = union_all(*(select(func.min(Fact.day).label('day')).where(
+        Fact.tenant_id == tenant, Fact.account_id == account_id, Fact.kind == kind) for kind in kinds)).subquery()
+    first = db.scalar(select(func.min(first_days.c.day)))
     if first is None: return None
     proof = db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.account_id == account_id, Job.kind.in_(kinds),
                                            Job.status == 'done', Job.since < first).limit(1))
@@ -358,13 +365,16 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
         return offer.id if by_offer and offer else row_key(offers, skus, account, external)
 
     def record(day, account, external, revenue=ZERO, payout=ZERO, units=0, group=None, expense=ZERO):
-        row = timeline[day]
-        part = daily_products[day, product_identity(account, external) if external else 'shared:'+account.id]
-        part['payout'] += payout
-        part['revenue'] += revenue
-        if group: part['expense_groups'][group] -= expense
-        fact_identity[day, product_identity(account, external) if external else 'shared:'+account.id] = (account.id, external)
-        row['revenue'] += revenue; row['payout'] += payout
+        if include_daily:
+            row = timeline[day]
+            key = (day, product_identity(account, external) if external else 'shared:'+account.id)
+            part = daily_products[key]
+            part['payout'] += payout
+            part['revenue'] += revenue
+            if group: part['expense_groups'][group] -= expense
+            fact_identity[key] = (account.id, external)
+            row['revenue'] += revenue
+            row['payout'] += payout
         if units:
             offer = offers.get((account.id, external))
             sku = skus.get(offer.sku_id) if offer else None
@@ -382,14 +392,17 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
             cost = dated.value(sku, day, returned=units < 0) if factor is not None else None
             flow = cost_flow[product_identity(account, external)]
             if cost is None:
-                part['complete'] = False
-                row['cost_complete'] = False
+                if include_daily:
+                    part['complete'] = False
+                    row['cost_complete'] = False
                 flow['complete'] = False
                 if units < 0 and sku is not None and dated.rows.get(sku.id): flow['return_basis'] = True
             else:
-                part['cogs'] += cost*units*factor
-                row['cogs'] += cost*units*factor
-                flow['value'] += cost*units*factor
+                cogs = cost*units*factor
+                if include_daily:
+                    part['cogs'] += cogs
+                    row['cogs'] += cogs
+                flow['value'] += cogs
 
 
     def product(account, external):

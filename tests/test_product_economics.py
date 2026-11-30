@@ -87,6 +87,20 @@ def test_current_offer_prices_costs_and_financial_reports_are_separate(client, e
     assert first['history']['units'] == '1' and first['price_day'] == str(TODAY)
 
 
+def test_cold_product_economics_matches_the_full_snapshot(client, economy):
+    sku, _ = economy
+    user = {'id': 'demo:admin', 'tenant_id': 'demo', 'roles': ['admin'], 'demo': True}
+    with Session(app.state.engine) as db:
+        scoped = product_economics.sources(db, user, '2026-10', sku_id=sku)['items']
+        full = product_economics.sources(db, user, '2026-10')['items']
+    assert scoped
+    keys = ('offer_id', 'provider', 'price', 'unit_cost', 'expenses', 'profit', 'margin', 'price_fresh')
+    project = lambda rows: [{**{key: row[key] for key in keys}, 'complete': row['history']['complete']}
+                            for row in rows if row['sku_id'] == sku]
+    assert project(scoped) == project(full)
+    assert all(row['profit'] and row['history']['complete'] for row in scoped)
+
+
 def test_price_preview_uses_same_logistics_and_offer_basis(client,economy,monkeypatch):
     from apps.api.services import price_preview_v2
     monkeypatch.setattr(price_preview_v2,'moscow_today',lambda:TODAY)
