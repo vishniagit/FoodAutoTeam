@@ -57,6 +57,7 @@ def test_native_every_kind_predicate_and_json_lookup_is_portable(postgres):
             cursor = page['next_cursor']
             if not cursor:
                 break
-        assert len(rows)==len({row['id'] for row in rows})==39
+        assert len(rows)==len({row['id'] for row in rows})==40
         assert {row['kind'] for row in rows}==set(inbox.SUPPORTED_KINDS)
-        assert inbox.summary(db,admin)['unread_count']==39
+        assert [row['href'] for row in rows if row['kind'] == 'system.health'] == [inbox.SYSTEM_LINK]
+        assert inbox.summary(db,admin)['unread_count']==40

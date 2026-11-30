@@ -227,21 +227,23 @@ def system_aggregate(db,user,body,period):
     from ..marketplace_work_models import MarketplaceAccount
     required=list(db.execute(select(MarketplaceAccount.provider,MarketplaceAccount.id).where(MarketplaceAccount.tenant_id==user['tenant_id'])))
     coverage &= all((p,a) in {(p,a) for p,a,_ in guards} for p,a in required if p in ('wb','ozon','ym') and (selected is None or p in selected))
-    # A SKU-filtered result cannot allocate provider-only costs to its products.
+    # Provider-only costs belong in an unfiltered grand total, but cannot be allocated to products.
     attribution=set()
-    needs_allocation=bool(keys & {'sku','category','brand','sku_status'})
-    if needs_allocation:
+    product_keys={'sku','category','brand','sku_status'}
+    allocation_filtered=bool(body.filters.keys() & product_keys)
+    allocation_grouped=bool(set(body.dimensions) & product_keys)
+    if allocation_filtered or allocation_grouped:
         shared=db.execute(select(*[func.sum(func.abs(getattr(Fact,d))) for d in deps]).where(*base,Fact.grain=='provider',
             Fact.provider.in_(selected) if selected is not None else True)).one()
         attribution={d for d,v in zip(deps,shared) if v}
-    def convert(record,dimensions):
+    def convert(record,dimensions,needs_allocation):
         offset=len(dimensions); raw={}; flags={}
         for i,dep in enumerate(deps):
             raw[dep]=record[offset+2*i]; flags[dep]=bool(record[offset+2*i+1]) and coverage and not (needs_allocation and dep in attribution)
         return {'dimensions':dict(zip(dimensions,[str(v.date() if hasattr(v,'hour') else v) if v is not None else None for v in record[:offset]])),
                 'metrics':measure(raw,flags,body.metrics),'previous':None,'delta':None}
-    rows=[convert(r,body.dimensions) for r in records] if exprs or any(totals[i] is not None for i in range(0,len(totals),2)) else []
-    return rows,convert(totals,[])
+    rows=[convert(r,body.dimensions,allocation_filtered or allocation_grouped) for r in records] if exprs or any(totals[i] is not None for i in range(0,len(totals),2)) else []
+    return rows,convert(totals,[],allocation_filtered)
 
 
 def ai_report_rows(db,user,body,period):

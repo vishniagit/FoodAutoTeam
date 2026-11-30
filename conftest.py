@@ -27,7 +27,7 @@ class NightlyResult:
         if session.config.option.collectonly:
             files = sorted({item.path.relative_to(session.config.rootpath).as_posix()
                             for item in session.items})
-            self.write({'files': files})
+            self.write({'files': files, 'test_count': len(session.items)})
 
     def pytest_collectreport(self, report):
         if report.failed:

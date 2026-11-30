@@ -323,7 +323,7 @@ def assert_early_schema_repair(engine):
     from apps.api.database import migrate
     from apps.api.discovery_models import DiscoverySearch, DiscoveryCandidate, SavedDiscovery
     config = Config('alembic.ini')
-    with engine.begin() as connection:
+    with engine.connect() as connection:
         config.attributes['connection'] = connection; command.downgrade(config, 'd8b4a6c2e1f0')
     with Session(engine) as db:
         search = DiscoverySearch(tenant_id='demo', creator='demo:head', actor_roles=['head'], request_key='legacy-request', request_hash='f'*64, brief={}); db.add(search); db.flush()

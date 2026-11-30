@@ -22,6 +22,7 @@ from test_postgres import postgres  # noqa: F401
 def test_postgres_risk_exact_snapshot_blocks_source_writer_and_reschedule_records(postgres, monkeypatch):
     today = date(2026, 3, 1)
     monkeypatch.setattr(runtime, 'now', lambda: datetime(2026, 3, 1, tzinfo=timezone.utc))
+    monkeypatch.setattr(supply, 'today', lambda: today)
     user = {'id': 'local:risk', 'tenant_id': 'one', 'roles': ['logistician'], 'demo': False}
     with Session(postgres) as db:
         db.add(SKU(id='risk-sku', tenant_id='one', code='RISK-PG', name='Risk product', category='food', stock=2, price=Decimal('123456.78'), cost=Decimal('98765.43')))

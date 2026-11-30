@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from test_postgres import postgres
 
 from apps.api.models import SKU, now
-from apps.api.workspace_models import Supplier, PurchaseOrder
+from apps.api.workspace_models import Supplier, PurchaseOrder, SalesDay
 from apps.api.supplier_sku_models import SKUProcurementParameter
 from apps.api.marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceJob as Job, MarketplaceFact as Fact
 from apps.api.calculation_models import CalculationRecord as Record
@@ -42,6 +42,12 @@ def seed(engine):
                 raw={},payload_hash='f'*64,job_id=job.id))
         db.add(Fact(tenant_id='one',account_id=account.id,kind='stocks',source_id='stock',external_sku='123',day=day,
             category='quantity',amount=None,quantity=0,raw={},payload_hash='a'*64,job_id='synthetic'))
+        # The current stock is zero. Historical in-stock days establish a
+        # denominator for the forecast and allow the recommendation to be used.
+        for offset in range(1, 30):
+            db.add(SalesDay(tenant_id='one', sku_id=sku.id, channel='WB', account=account.label,
+                day=day-timedelta(days=offset), units=30 if offset == 1 else 0, stock=1,
+                revenue=Decimal('1000') if offset == 1 else Decimal(0)))
         db.commit()
         return sku.id,offer.id
 
@@ -50,6 +56,7 @@ def test_competing_replenishment_batches_create_only_one_draft(postgres):
     sku,_=seed(postgres)
     with Session(postgres) as db:
         row=next(i for i in recommendations(USER,db)['items'] if i['id']==sku)
+    assert row['quantity'] == 20, row['reason']
     inputs={'sku_id':sku,'sku_version':row['version'],'supplier_id':row['supplier_id'],'supplier_version':row['supplier_version'],
         'parameter_version':row['parameter_version'],'quantity':row['quantity'],'unit_cost':'12.35','expected_on':row['pipeline']['expected_on'],
         'recommendation_hash':row['recommendation_hash']}

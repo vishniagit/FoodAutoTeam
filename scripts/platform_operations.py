@@ -541,13 +541,16 @@ def main():
         command = sub.add_parser(name)
         command.add_argument('sha')
         command.add_argument('--dry-run', action='store_true')
-    sub.add_parser('nightly-check')
+    nightly_command = sub.add_parser('nightly-check')
+    nightly_command.add_argument('--cleanup', action='store_true', help='Remove scratch after the service has stopped.')
     args = parser.parse_args()
     os.umask(0o077)
     layout = Layout()
     try:
         if args.command == 'nightly-check':
-            from scripts.platform_nightly import nightly
+            from scripts.platform_nightly import cleanup_nightly, nightly
+            if args.cleanup:
+                return cleanup_nightly(layout)
             return nightly(layout)
         with lock(layout.dev):
             {'release': release, 'rollback': rollback, 'stand-update': stand_update}[args.command](layout, args)

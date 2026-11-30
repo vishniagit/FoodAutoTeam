@@ -1,10 +1,12 @@
 """Real PostgreSQL JSON grouping and incomplete-page gates in isolated schemas."""
 from datetime import datetime,timezone
 from sqlalchemy.orm import Session
-from test_sales_signals_postgres import pg_signals
+from test_postgres import postgres
 from test_wb_finance_v2 import row,DAY
 from apps.api.marketplace_work_models import MarketplaceAccount as Account,MarketplaceJob as Job,MarketplaceFact as Fact,MarketplacePage as Page
 from apps.api.services.wb_finance_v2 import overview
+
+USER = {'id': 'synthetic-head', 'tenant_id': 'one', 'roles': ['head']}
 
 
 def prepare(db,status):
@@ -15,53 +17,56 @@ def prepare(db,status):
     db.commit()
 
 
-def test_completed_json_headers_group_and_amounts_reconcile_on_postgres(pg_signals):
-    with Session(pg_signals) as db:
+def test_completed_json_headers_group_and_amounts_reconcile_on_postgres(postgres):
+    with Session(postgres) as db:
         prepare(db,'done')
-        result=overview(db,{'tenant_id':'one'},since=DAY,until=DAY)
+        result=overview(db,USER,since=DAY,until=DAY)
         assert result['ready'] and result['total']['payout']=='700.00'
         assert result['reports'][0]['id']=='101' and result['reports'][0]['rows']==1
         assert result['source']['loaded_rows']==1
 
 
-def test_saved_postgres_pages_never_bypass_the_completed_job_gate(pg_signals):
-    with Session(pg_signals) as db:
+def test_saved_postgres_pages_never_bypass_the_completed_job_gate(postgres):
+    with Session(postgres) as db:
         prepare(db,'retry')
-        result=overview(db,{'tenant_id':'one'},since=DAY,until=DAY)
+        result=overview(db,USER,since=DAY,until=DAY)
         assert not result['ready'] and result['total'] is None and result['products']==[]
         assert result['source']['loaded_rows']==1 and result['reports']==[]
 
 
 
-def test_cabinet_import_transaction_idempotence_and_report_coverage_on_postgres(pg_signals):
+def test_cabinet_import_transaction_idempotence_and_report_coverage_on_postgres(postgres):
     import json
     from sqlalchemy import select,func
     from apps.api.services.wb_finance_math import MONEY_FIELDS
     from apps.api.services.wb_finance_import import Manifest,validate,apply
-    with Session(pg_signals) as db:
+    with Session(postgres) as db:
         db.add(Account(id='cabinet',tenant_id='one',provider='wb',account_key='cabinet',label='Cabinet',secret_ref='none'));db.commit()
         raw={**{key:'0' for key in (*MONEY_FIELDS,'installmentCofinancingAmount','paymentSchedule')},**row()}
         manifest=Manifest(account_id='cabinet',report_id='101',since=DAY,until=DAY,currency='RUB',report_type=1,
             expected_rows=1,expected_payout='700',source_ref='Synthetic cabinet PostgreSQL',full_report_confirmed=True)
-        user={'id':'head','tenant_id':'one','roles':['head']};content=json.dumps([raw]).encode()
-        _,preview=validate(db,user,manifest,content,'cabinet.json')
-        assert not apply(db,user,manifest,content,'cabinet.json',preview['preview_hash'])['duplicate'];db.commit()
-        assert apply(db,user,manifest,content,'cabinet.json',preview['preview_hash'])['duplicate'];db.commit()
+        content=json.dumps([raw]).encode()
+        _,preview=validate(db,USER,manifest,content,'cabinet.json')
+        assert not apply(db,USER,manifest,content,'cabinet.json',preview['preview_hash'])['duplicate'];db.commit()
+        assert apply(db,USER,manifest,content,'cabinet.json',preview['preview_hash'])['duplicate'];db.commit()
         assert db.scalar(select(func.count()).select_from(Fact).where(Fact.kind=='finance'))==1
-        assert overview(db,user,report='cabinet:101')['total']['payout']=='700.00'
-        assert not overview(db,user,since=DAY,until=DAY)['ready']
+        assert overview(db,USER,report='cabinet:101')['total']['payout']=='700.00'
+        assert not overview(db,USER,since=DAY,until=DAY)['ready']
 
 
-def test_readiness_batch_matches_individual_postgres_json_sales(pg_signals):
+def test_readiness_batch_matches_individual_postgres_json_sales(postgres):
     from datetime import timedelta
     from sqlalchemy import select
     from apps.api.models import SKU,now
     from apps.api.marketplace_work_models import MarketplaceOffer as Offer
     from apps.api.autopilot_schemas import Settings
     from apps.api.services.autopilot_readiness import load_page,offer_state
-    with Session(pg_signals) as db:
+    with Session(postgres) as db:
         prepare(db,'done')
-        account=db.get(Account,'wb-one');sku=db.get(SKU,'one')
+        account=db.get(Account,'wb-one')
+        sku=SKU(id='one',tenant_id='one',code='SYNTHETIC',name='Synthetic',category='A',price=100,cost=20,stock=1,status='active')
+        db.add(sku)
+        db.flush()
         offer=Offer(tenant_id='one',account_id=account.id,external_sku='123',sku_id=sku.id,
             unit_factor=3,packaging='pack',confirmed_by='head');db.add(offer)
         for number,warehouse,qty in ((1,'Склад WB',5),(2,'Склад продавца',100)):

@@ -24,7 +24,7 @@ def historical_notification(db, identity):
 
 def step(engine,revision,direction='upgrade'):
     config=Config('alembic.ini')
-    with engine.begin() as connection:
+    with engine.connect() as connection:
         config.attributes['connection']=connection
         getattr(command,direction)(config,revision)
 

@@ -1,7 +1,8 @@
 """Synthetic SKU captures shared by MS1 tests and the offline UI stand."""
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import delete, select
 
 from apps.api.marketplace_analytics_models import MarketplaceStockDay
@@ -16,6 +17,19 @@ from apps.api.workspace_models import Idea
 
 TENANT = 'pa1'
 IDEA = 'ms1-test-idea'
+
+
+@pytest.fixture(params=[date(2026, 11, 30), date(2026, 12, 1)], ids=['month-end', 'month-start'])
+def ms1_day(request):
+    return request.param
+
+
+def freeze_clock(monkeypatch, day):
+    from apps.api.services import platform_core, product_pulse, sku_unit_calculator
+
+    monkeypatch.setattr(platform_core, 'now', lambda: datetime.combine(day, time(12), timezone.utc))
+    monkeypatch.setattr(product_pulse, 'today', lambda: day)
+    monkeypatch.setattr(sku_unit_calculator, 'today', lambda: day)
 
 
 def job(db, account, kind, since, until, key):
@@ -60,9 +74,14 @@ def seed_previous_pulse(db, since):
     marketplace_work.save_fact(db, reviews, 'review-prior', '1', end, 'review', None, 3, {})
 
 
-def seed(db):
-    end = today()-timedelta(days=1)
+def seed(db, *, end=None):
+    end = end or today()-timedelta(days=1)
     start = end-timedelta(days=27)
+    # This scenario owns the WB sales for its offer and window. PA1's generic
+    # fixture also plants a sale on 13 November.
+    db.execute(delete(MarketplaceFact).where(MarketplaceFact.tenant_id == TENANT,
+        MarketplaceFact.account_id == 'wb', MarketplaceFact.external_sku == '1',
+        MarketplaceFact.kind == 'sales', MarketplaceFact.day.between(start, end)))
     sku = db.get(SKU, 'sku')
     sku.name = 'Овсяные батончики с яблоком и корицей в большой семейной упаковке для ежедневных завтраков'
     sku.category = 'Еда'

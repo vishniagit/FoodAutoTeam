@@ -477,6 +477,10 @@ def test_provider_only_costs_leave_unfiltered_grand_total_exact(engine):
         result=reports.execute(db,user(),Query(**body(metrics=['ads'],dimensions=['sku'])))
         assert Decimal(result['totals']['metrics']['ads']['value'])==45
         assert result['rows'][0]['metrics']['ads']['value'] is None
+        sku = next(row['dimensions']['sku'] for row in result['rows'] if row['dimensions']['sku'])
+        filtered = reports.execute(db, user(), Query(**body(metrics=['ads'], filters={'sku': [sku]})))
+        assert filtered['totals']['metrics']['ads']['value'] is None
+        assert not filtered['totals']['metrics']['ads']['complete']
 
 
 def test_report_types_cover_every_endpoint_and_response():

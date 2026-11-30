@@ -18,8 +18,35 @@ from scripts.platform_operations import OperationsError, git, lock, run, utc
 
 HELP_COVERAGE = ('pnpm', '--dir', 'apps/platform', '-s', 'help:coverage', '--strict')
 PYTEST_TIMEOUT = 4 * 60 * 60
+PYTEST_BATCH_FILES = 32
+PYTEST_BATCH_SECONDS = 15 * 60
 STAMP = '%Y%m%dT%H%M%S.%fZ'
 PYTEST_LOG = re.compile(r'\d{8}T\d{6}\.\d{6}Z-pytest\.log')
+
+
+class NightlyInterrupted(Exception):
+    pass
+
+
+@contextmanager
+def stop_on_signal():
+    received = None
+
+    def request_stop(signum, _frame):
+        nonlocal received
+        if received is None:
+            received = signal.Signals(signum).name
+
+    def check_stop():
+        if received:
+            raise NightlyInterrupted(f'Ночная проверка прервана сигналом {received}.')
+
+    handlers = {sig: signal.signal(sig, request_stop) for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
+    try:
+        yield check_stop
+    finally:
+        for sig, handler in handlers.items():
+            signal.signal(sig, handler)
 
 
 def latest_report(directory):
@@ -125,11 +152,15 @@ def error_lines(path):
     return preferred or first
 
 
+def valid_file_times(files, previous_seconds):
+    selected = set(files)
+    return {path: seconds for path, seconds in previous_seconds.items()
+            if path in selected and type(seconds) in (int, float) and 0 <= seconds <= PYTEST_TIMEOUT}
+
+
 def split_test_files(files, previous_seconds):
     files = sorted(files)
-    selected = set(files)
-    times = {path: seconds for path, seconds in previous_seconds.items()
-             if path in selected and type(seconds) in (int, float) and 0 <= seconds <= PYTEST_TIMEOUT}
+    times = valid_file_times(files, previous_seconds)
     if not times:
         return files[::2], files[1::2]
     unknown = max(0.01, sum(times.values()) / len(times))
@@ -142,8 +173,24 @@ def split_test_files(files, previous_seconds):
     return tuple(sorted(shard) for shard in shards)
 
 
+def pytest_batches(files, previous_seconds):
+    times = valid_file_times(files, previous_seconds)
+    unknown = sum(times.values()) / len(times) if times else 0
+    batch = []
+    duration = 0
+    for path in files:
+        seconds = times.get(path, unknown)
+        if batch and (len(batch) >= PYTEST_BATCH_FILES or duration + seconds > PYTEST_BATCH_SECONDS):
+            yield batch
+            batch, duration = [], 0
+        batch.append(path)
+        duration += seconds
+    if batch:
+        yield batch
+
+
 @contextmanager
-def pytest_process(tree, command, env, output):
+def logged_process(tree, command, env, output):
     with output.open('w', encoding='utf-8') as stream:
         proc = subprocess.Popen(['nice', '-n', '10', *map(str, command)], cwd=tree, env=env,
                                 stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
@@ -158,48 +205,87 @@ def pytest_process(tree, command, env, output):
                 proc.wait()
 
 
-def pytest_shards(tree, python, tmp, directory, envs, report):
-    """Collect once, then run at most two whole-file shards on separate clusters."""
+def wait_for_process(proc, deadline, check_stop):
+    while True:
+        check_stop()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(proc.args, 0)
+        try:
+            return proc.wait(timeout=min(0.25, remaining))
+        except subprocess.TimeoutExpired:
+            pass
+
+
+def pytest_shards(tree, python, tmp, directory, envs, report, *, check_stop):
+    """Collect once, then run one batch at a time on each shard's cluster."""
     started = time.monotonic()
     deadline = started + PYTEST_TIMEOUT
     previous = latest_report(directory).get('pytest_file_seconds', {})
+    if not isinstance(previous, dict):
+        previous = {}
     logs = []
     results = []
     errors = []
     statuses = {}
     processes = {}
+    collected_tests = 0
 
     def launch(stack, key, env, args):
+        check_stop()
+        scratch = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix=f'{key}-', dir=tmp)))
         output = tmp / f'{key}.log'
         result = tmp / f'{key}.jsonl'
         logs.append((key, output))
         results.append(result)
         command = (python, '-m', 'pytest', '-q', '-p', 'no:cacheprovider', '--color=no', '--ignore=artifacts',
-                   '--basetemp', tmp / f'{key}-basetemp', '--nightly-result', result, *args)
-        proc = stack.enter_context(pytest_process(tree, command, env, output))
+                   '--basetemp', scratch / 'basetemp', '--nightly-result', result, *args)
+        proc = stack.enter_context(logged_process(tree, command, dict(env, TMPDIR=str(scratch)), output))
         processes[key] = proc
         return proc
 
     try:
         with ExitStack() as stack:
             collect = launch(stack, 'collect', envs[0], ('--collect-only',))
-            statuses['collect'] = collect.wait(timeout=max(0, deadline-time.monotonic()))
+            statuses['collect'] = wait_for_process(collect, deadline, check_stop)
         if statuses['collect'] == 0:
-            collected = next((entry['files'] for entry in pytest_results(results[0]) if 'files' in entry), [])
+            collection = next((entry for entry in pytest_results(results[0]) if 'files' in entry), {})
+            collected = collection.get('files', [])
+            collected_tests = collection.get('test_count', 0)
             if not collected:
                 errors.append('Pytest не передал список файлов.')
-            shards = split_test_files(collected, previous if isinstance(previous, dict) else {})
+            shards = split_test_files(collected, previous)
             with ExitStack() as stack:
-                workers = []
-                for i, (env, shard) in enumerate(zip(envs, shards, strict=True), 1):
-                    if shard:
-                        workers.append(launch(stack, f'pytest-{i}', env, shard))
-                for proc in workers:
-                    proc.wait(timeout=max(0, deadline-time.monotonic()))
+                queues = [iter(enumerate(pytest_batches(shard, previous), 1)) for shard in shards]
+                workers = {}
+                while True:
+                    check_stop()
+                    if time.monotonic() >= deadline:
+                        raise subprocess.TimeoutExpired('pytest', PYTEST_TIMEOUT)
+                    for i, batches in enumerate(queues, 1):
+                        if i in workers:
+                            key, proc, batch_stack = workers[i]
+                            if proc.poll() is None:
+                                continue
+                            batch_stack.close()
+                            del workers[i]
+                            print(f'{key}: код выхода {proc.returncode}', flush=True)
+                        pending = next(batches, None)
+                        if pending is not None:
+                            number, batch = pending
+                            key = f'pytest-{i}-{number:02}'
+                            batch_stack = stack.enter_context(ExitStack())
+                            proc = launch(batch_stack, key, envs[i-1], batch)
+                            workers[i] = (key, proc, batch_stack)
+                            print(f'{key}: запущено ({len(batch)} файлов)', flush=True)
+                    if not workers:
+                        break
+                    time.sleep(0.25)
     except subprocess.TimeoutExpired:
         errors.append('Превышен общий лимит pytest в 4 часа.')
-    except KeyboardInterrupt:
-        errors.append('Прогон pytest прерван.')
+    except NightlyInterrupted as error:
+        errors.append(str(error))
+        raise
     except OSError as error:
         errors.append(f'Не удалось запустить pytest ({type(error).__name__}).')
     finally:
@@ -227,7 +313,7 @@ def pytest_shards(tree, python, tmp, directory, envs, report):
                 file_seconds.update(entry.get('file_seconds', {}))
                 outcomes.update(entry.get('outcomes', {}))
         if file_seconds:
-            report['pytest_file_seconds'] = {**(previous if isinstance(previous, dict) else {}),
+            report['pytest_file_seconds'] = {**previous,
                                              **{path: round(seconds, 3) for path, seconds in file_seconds.items()}}
         statuses.update({key: proc.returncode for key, proc in processes.items()})
         for key, code in statuses.items():
@@ -237,7 +323,7 @@ def pytest_shards(tree, python, tmp, directory, envs, report):
         report['steps']['pytest'] = {
             'status': status, 'duration_seconds': round(time.monotonic()-started, 2),
             'errors': errors, 'failures': list(failures.values()), 'tail': tail, 'log': log_name,
-            'outcomes': dict(outcomes), 'exit_codes': statuses,
+            'collected_tests': collected_tests, 'outcomes': dict(outcomes), 'exit_codes': statuses,
         }
         print('pytest: ' + status, flush=True)
 
@@ -266,14 +352,58 @@ def pytest_databases(layout, tmp, env):
         yield envs
 
 
+def cluster_running(pid_file):
+    try:
+        with pid_file.open(encoding='utf-8') as stream:
+            pid = int(stream.readline())
+    except (FileNotFoundError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    try:
+        # A postmaster changes into its data directory before writing this PID.
+        # A stale PID may now belong to an unrelated process.
+        return Path(f'/proc/{pid}/cwd').readlink() == pid_file.parent.resolve()
+    except FileNotFoundError:
+        return False
+    except PermissionError:
+        return True
+
+
+def cleanup_nightly(layout):
+    """Recover scratch left by an uncatchable stop after systemd kills the cgroup."""
+    work = layout.nightly / 'artifacts/nightly-work'
+    if work.is_symlink() or not work.is_dir():
+        return 0
+    active = []
+    try:
+        with lock(layout.nightlies):
+            for path in work.glob('run-*'):
+                if path.is_symlink() or not path.is_dir():
+                    continue
+                if any(cluster_running(path / name / 'pgdata/postmaster.pid') for name in ('pg1', 'pg2')):
+                    active.append(str(path))
+                else:
+                    shutil.rmtree(path)
+    except OperationsError:
+        # A concurrent invocation now owns the work directory.
+        pass
+    if active:
+        raise OSError(f'Временный кластер PostgreSQL ещё работает в {", ".join(active)}.')
+    return 0
+
+
 def nightly(layout):
     report = {'at': utc().isoformat(), 'sha': None, 'status': 'failed', 'steps': {}}
     layout.nightlies.mkdir(parents=True, exist_ok=True)
     try:
-        with lock(layout.nightlies):
+        with lock(layout.nightlies), stop_on_signal() as check_stop:
             try:
                 with lock(layout.dev, shared=True):
-                    do_checks(layout, report)
+                    do_checks(layout, report, check_stop)
+            except NightlyInterrupted as error:
+                report['status'] = 'failed'
+                report['steps']['runner'] = {'status': 'failed', 'duration_seconds': 0, 'errors': [str(error)]}
             except (OperationsError, OSError) as error:
                 if str(error).startswith('Занят lock операций'):
                     report.update(status='skipped', reason='Выпуск, откат или обновление стенда удерживает lock.')
@@ -287,7 +417,8 @@ def nightly(layout):
     return int(report['status'] == 'failed')
 
 
-def do_checks(layout, report):
+def do_checks(layout, report, check_stop):
+    check_stop()
     report['sha'] = git(layout.dev, 'rev-parse', 'HEAD')
     started = time.monotonic()
     prepare(layout, report['sha'])
@@ -305,21 +436,16 @@ def do_checks(layout, report):
         env.update(TMPDIR=str(tmp), P4_CACHE_DIR=str(tmp / 'vite'))
 
         def step(key, command, timeout, step_env=env):
+            check_stop()
             started = time.monotonic()
             output = tmp / (key + '.log')
             errors = []
             try:
-                with output.open('w', encoding='utf-8') as stream:
-                    proc = subprocess.Popen(['nice', '-n', '10', *map(str, command)], cwd=layout.nightly,
-                                            env=step_env, stdout=stream, stderr=subprocess.STDOUT,
-                                            start_new_session=True)
-                    try:
-                        status = proc.wait(timeout=timeout)
-                    except (subprocess.TimeoutExpired, KeyboardInterrupt):
-                        os.killpg(proc.pid, signal.SIGKILL)
-                        proc.wait()
-                        status = 1
-                        errors.append('Проверка остановлена до завершения.')
+                with logged_process(layout.nightly, command, step_env, output) as proc:
+                    status = wait_for_process(proc, started + timeout, check_stop)
+            except subprocess.TimeoutExpired:
+                status = 1
+                errors.append('Проверка остановлена до завершения.')
             except OSError as error:
                 status = 1
                 errors.append(type(error).__name__)
@@ -337,7 +463,7 @@ def do_checks(layout, report):
             with pytest_databases(layout, tmp, env) as envs:
                 for test_env in envs:
                     test_env['PYTHONPATH'] = str(layout.nightly / 'marketplace-sales/src')
-                pytest_shards(layout.nightly, python, tmp, layout.nightlies, envs, report)
+                pytest_shards(layout.nightly, python, tmp, layout.nightlies, envs, report, check_stop=check_stop)
                 check_database(envs[0]['TEST_DATABASE_URL'].replace('/postgres?', '/nightly_alembic?', 1))
         except (OperationsError, OSError) as error:
             report['steps']['postgres'] = {'status': 'failed', 'duration_seconds': 0, 'errors': [str(error)]}
@@ -349,4 +475,5 @@ def do_checks(layout, report):
         step('help_coverage', HELP_COVERAGE, 600)
         step('smoke', (layout.nightly / 'scripts/smoke.sh', '--read-only'), 240,
              dict(env, SLIMTEAM_DEV_DIR=str(layout.dev)))
+    check_stop()
     report['status'] = 'ok' if all(entry['status'] == 'ok' for entry in report['steps'].values()) else 'failed'

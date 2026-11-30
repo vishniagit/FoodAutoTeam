@@ -317,7 +317,8 @@ def test_fix1_score_sort_checks_coverage_before_nominating_best_skus(client, wee
         'no-ads': ('warning', 'ok', 'no_data'),
     }
 
-    def checks(source, key, can_task):
+    def checks(source, key, can_task, *, summary_only):
+        assert summary_only
         return [dict(group='content', status=state, impact_rub=None, title=state)
                 for state in statuses.get(key[0], ('no_data',))]
 

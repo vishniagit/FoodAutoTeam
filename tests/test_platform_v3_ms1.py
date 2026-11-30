@@ -3,6 +3,7 @@ from io import BytesIO
 from datetime import timedelta
 import base64
 
+import pytest
 from openpyxl import load_workbook
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -14,7 +15,7 @@ from apps.api.security import actor
 from apps.api.services import attention_rules, funnel_v2, product_economics, sku_unit_calculator
 from apps.api.services.unit_math import contribution
 from apps.api.services.explain import sales as sales_explain
-from ms1_fixture import IDEA, capture, seed
+from ms1_fixture import IDEA, capture, freeze_clock, ms1_day, seed  # noqa: F401
 from test_platform_api_core import client, engine, offline, populated, user  # noqa: F401
 
 INPUTS = {
@@ -24,9 +25,11 @@ INPUTS = {
 }
 
 
-def setup(engine):
+@pytest.fixture
+def scenario(engine, populated, offline, monkeypatch, ms1_day):
+    freeze_clock(monkeypatch, ms1_day)
     with Session(engine) as db, db.begin():
-        return seed(db)
+        return seed(db, end=ms1_day-timedelta(days=1))
 
 
 def request(start, end, **filters):
@@ -34,8 +37,8 @@ def request(start, end, **filters):
             'period': {'since': str(start), 'until': str(end)}, 'filters': filters}
 
 
-def test_loss_reconciles_with_out_of_stock_days(client, populated, engine):
-    start, end = setup(engine)
+def test_loss_reconciles_with_out_of_stock_days(client, scenario, engine):
+    start, end = scenario
     body = request(start, end, sku='sku', provider='wb')
     overview = client.post('/v3/explain', json=body)
     assert overview.status_code == 200, overview.text
@@ -66,12 +69,13 @@ def test_loss_reconciles_with_out_of_stock_days(client, populated, engine):
         assert attention_rules.evaluate(settings, 'lost_revenue', '4999.99') is None
         assert attention_rules.evaluate(settings, 'lost_revenue', '5000').level == 'serious'
         assert attention_rules.evaluate(settings, 'lost_revenue', '20000').level == 'critical'
+        settings = settings.model_copy(deep=True)
         settings.rules['lost_revenue'].enabled = False
         assert attention_rules.evaluate(settings, 'lost_revenue', '30000') is None
 
 
-def test_funnel_week_replacement_and_latest_consumers(engine, populated):
-    _, end = setup(engine)
+def test_funnel_week_replacement_and_latest_consumers(engine, scenario):
+    _, end = scenario
     with Session(engine) as db, db.begin():
         capture(db, end, [(1, 77)], key='repeat')
         days = db.scalars(select(MarketplaceFact).where(MarketplaceFact.kind == 'funnel').order_by(MarketplaceFact.day)).all()
@@ -101,8 +105,8 @@ def test_funnel_week_replacement_and_latest_consumers(engine, populated):
         assert retained.raw['selected']['openCount'] == 61
 
 
-def test_pulse_counts_finance_and_export(client, populated, engine):
-    _, end = setup(engine)
+def test_pulse_counts_finance_and_export(client, scenario):
+    _, end = scenario
     path = '/v3/products/sku/pulse'
     response = client.get(path)
     assert response.status_code == 200, response.text
@@ -179,8 +183,7 @@ def test_calculator_matches_unit_and_handles_edges():
     assert sum(item.amount for item in tax.waterfall) == tax.profit
 
 
-def test_calculator_routes_defaults_save_history_and_acl(client, populated, engine):
-    setup(engine)
+def test_calculator_routes_defaults_save_history_and_acl(client, scenario, engine):
     base = '/v3/new-products/unit-calculator'
     defaults = client.get(base+'/defaults', params={'idea_id': IDEA, 'provider': 'wb'})
     assert defaults.status_code == 200, defaults.text

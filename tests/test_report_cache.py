@@ -42,7 +42,7 @@ def test_digest_for_every_role_reads_stock_once(client,monkeypatch):
     from apps.api.security import ROLES
     from apps.api.services import morning_v2
     seed([('W1','Москва','POPULAR',10)],[('ozon',d,1,{}) for d in range(1,20)])
-    calls=counting(monkeypatch,stock_v2,'seller_schemas')
+    calls=counting(monkeypatch,stock_v2,'sales_by_offer')
     with Session(app.state.engine) as db:
         morning_v2.overview(db,{'tenant_id':'demo','roles':['head'],'id':'x'},list(ROLES))
     assert len(calls)==1

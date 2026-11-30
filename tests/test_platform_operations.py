@@ -278,6 +278,18 @@ def test_nightly_splits_by_file_time_or_alternates_without_history():
         ['a.py', 'd.py'], ['b.py', 'c.py'])
 
 
+def test_nightly_batches_bound_file_count_and_estimated_runtime(monkeypatch):
+    from scripts import platform_nightly as nightly
+
+    monkeypatch.setattr(nightly, 'PYTEST_BATCH_FILES', 3)
+    monkeypatch.setattr(nightly, 'PYTEST_BATCH_SECONDS', 10)
+    files = ['a.py', 'b.py', 'c.py', 'd.py', 'e.py']
+    assert list(nightly.pytest_batches(files, {})) == [files[:3], files[3:]]
+    timing = dict(zip(files, (3, 3, 8, 12, 2), strict=True))
+    assert list(nightly.pytest_batches(files, timing)) == [files[:2], ['c.py'], ['d.py'], ['e.py']]
+    assert not list(nightly.pytest_batches([], timing))
+
+
 def test_warmup_waits_for_503_and_checks_query_parameters(monkeypatch):
     import httpx
     from scripts import smoke

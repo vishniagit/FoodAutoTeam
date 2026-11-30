@@ -19,7 +19,7 @@ PARENT = 'u7e1a3c6f8d5'
 
 def step(engine, revision, direction):
     config = Config('alembic.ini')
-    with engine.begin() as connection:
+    with engine.connect() as connection:
         config.attributes['connection'] = connection
         getattr(command, direction)(config, revision)
 

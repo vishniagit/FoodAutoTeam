@@ -15,7 +15,7 @@ from apps.api.platform_models import PlatformCalcSetting, PlatformDataVersion
 from apps.api.security import actor
 from apps.api.services import abc_v2, ads_bid, calc_settings as calc, lost_revenue, sku_unit_calculator
 from apps.api.services import marketplace_price_rules, promo_capture, scoped_forecast, seasonal_forecast
-from ms1_fixture import TENANT, seed
+from ms1_fixture import TENANT, freeze_clock, ms1_day, seed  # noqa: F401
 from test_platform_api_core import populated  # noqa: F401
 from apps.api.services.request_limits import RequestLimiter, config_from_env
 from apps.api.services.request_metrics import RequestMetrics
@@ -117,12 +117,13 @@ def test_registry_bounds_and_default_type(key):
         assert error.value.status_code == 422
 
 
-def test_lost_revenue_window_and_sample(engine, populated):
+def test_lost_revenue_window_and_sample(engine, populated, monkeypatch, ms1_day):
+    freeze_clock(monkeypatch, ms1_day)
     with Session(engine) as db:
-        start, end = seed(db)
+        start, end = seed(db, end=ms1_day-timedelta(days=1))
         db.commit()
         baseline = lost_revenue.default_period(db, identity())
-        assert (baseline.until - baseline.since).days == 27
+        assert (baseline.since, baseline.until) == (start, end)
         original = lost_revenue.estimates(db, identity(), ['sku'], baseline, 'wb')[0]
         assert original.amount == Decimal('9632.32')
         save(db, {'products.lost_days': 14})
@@ -190,14 +191,11 @@ def test_forecast_window_is_frozen_and_legacy_replays(engine):
 
 def test_product_pulse_uses_adjusted_comparison(engine, populated, monkeypatch):
     from apps.api.services import product_pulse
-    import ms1_fixture
 
-    # Leave the shared 13 November sale outside the consecutive stockout days.
     as_of = date(2026, 12, 1)
-    monkeypatch.setattr(ms1_fixture, 'today', lambda: as_of)
-    monkeypatch.setattr(product_pulse, 'today', lambda: as_of)
+    freeze_clock(monkeypatch, as_of)
     with Session(engine) as db:
-        start, _ = seed(db)
+        start, _ = seed(db, end=as_of-timedelta(days=1))
         db.commit()
         def row():
             return next(r for r in product_pulse.pulse(db, identity(), 'sku', 28)['daily']
