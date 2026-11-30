@@ -378,13 +378,6 @@ def test_one_research_at_a_time_long_lease_and_failure(client):
         assert ai_jobs.claim(db)  # the next research may start now
 
 
-def test_route_defaults_and_admin_timeout(client):
-    from apps.api.domains.ai_gateway import RouteInput
-    assert ai_jobs.ROUTE_DEFAULTS[market.TASK] == {'timeout_seconds': 600, 'retries': 1}
-    assert RouteInput(version=0, task_code=market.TASK, data_class='internal', provider='codex', model='codex', region='foreign',
-                      timeout_seconds=Decimal('420'), retries=1).timeout_seconds == 420
-
-
 def test_migration_up_and_down(tmp_path):
     engine = create_engine('sqlite:///' + str(tmp_path / 'm.db'))
     config = Config('alembic.ini')

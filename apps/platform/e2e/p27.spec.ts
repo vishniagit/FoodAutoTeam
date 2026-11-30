@@ -99,7 +99,7 @@ test("head: key → local curl → plan deduction → staleness → revoke", asy
 }) => {
   await login(context, "head");
   const parameters = await context.request.post(
-    `${origin}/api/v2/supply/parameters/batch`,
+    `${origin}/api/v3/supply/procurement/parameters/batch`,
     {
       headers: { Origin: origin },
       data: {

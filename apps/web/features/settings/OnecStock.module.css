@@ -1,9 +1,0 @@
-.instructions{overflow-wrap:anywhere}
-.instructions>*{min-width:0}
-.sample{max-width:100%;overflow-x:auto;white-space:pre;font-size:var(--font-12);line-height:1.6}
-
-.health{display:grid;gap:8px;margin:0;}
-.health>div{display:flex;gap:8px 16px;justify-content:space-between;flex-wrap:wrap;}
-.health dt{color:var(--fat-muted);}
-.health dd{margin:0;}
-.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-bottom:12px;}

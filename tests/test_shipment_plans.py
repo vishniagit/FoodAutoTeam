@@ -127,18 +127,19 @@ def test_oversized_snapshot_sql_rejected(db):
 def test_http_bounded_metadata_no_source_json(db):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
-    from apps.api.domains.shipment_plans import router,reader
-    from apps.api.security import db_session
+    from apps.api.domains.shipment_plans import reader
+    from apps.api.domains.platform_v3.procurement_ops import router
+    from apps.api.security import actor as authenticated_user, db_session
     from sqlalchemy import event
-    app=FastAPI();app.include_router(router);app.dependency_overrides[reader]=lambda:actor();app.dependency_overrides[db_session]=lambda:db
+    app=FastAPI();app.include_router(router, prefix='/v3');app.dependency_overrides[reader]=lambda:actor();app.dependency_overrides[authenticated_user]=actor;app.dependency_overrides[db_session]=lambda:db
     for index in range(27):save(db,'create',plan(destination_label='склад'+str(index)))
     sql=[]
     def capture(conn,cursor,statement,parameters,context,executemany):sql.append(statement)
     event.listen(db.get_bind(),'before_cursor_execute',capture)
     with TestClient(app) as client:
-        first=client.get('/shipment-plans');assert first.status_code==200
+        first=client.get('/v3/supply/procurement/shipment-plans');assert first.status_code==200
         body=first.json();assert len(body['items'])==25 and body['has_more']
-        second=client.get('/shipment-plans',params={'cursor':body['next_cursor']});assert len(second.json()['items'])==2 and not second.json()['has_more']
+        second=client.get('/v3/supply/procurement/shipment-plans',params={'cursor':body['next_cursor']});assert len(second.json()['items'])==2 and not second.json()['has_more']
     event.remove(db.get_bind(),'before_cursor_execute',capture)
     projections=[statement.split('FROM')[0] for statement in sql if 'FROM shipment_plans' in statement]
     assert projections and all('source_note' not in statement and 'source_ref' not in statement for statement in projections)

@@ -49,24 +49,3 @@ def test_partial_metric_vectors_require_access_instead_of_mapping_positions(data
 
 def test_analytics_forbidden_is_explained():
     with pytest.raises(CapabilityError):asyncio.run(connector.fetch(DAY,DAY,{},Source(AuthError('scope',403))))
-
-
-def test_funnel_normalizes_two_weeks_without_duplicates_or_foreign_rows(client,monkeypatch):
-    accounts=setup(client,monkeypatch)
-    from apps.api.models import SKU
-    from apps.api.marketplace_work_models import MarketplaceOffer as Offer
-    with Session(app.state.engine) as db:
-        sku=db.scalar(select(SKU).where(SKU.tenant_id=='demo'));sku_id=sku.id
-        db.add(Offer(tenant_id='demo',account_id=accounts['ozon']['id'],external_sku='456',sku_id=sku_id,article='',name='Ozon product'))
-        db.add(Fact(tenant_id='other',account_id=accounts['ozon']['id'],kind='funnel',source_id='456',external_sku='456',day=DAY,category='week',raw={},payload_hash='0'*64,job_id='foreign'));db.commit()
-    rows=[row(),row(),row(day='2026-10-02',values=[200,40,10,2000])]
-    finish(capture(client,accounts['ozon'],'funnel'),rows)
-    finish(capture(client,accounts['ozon'],'funnel'),rows)
-    with Session(app.state.engine) as db:
-        facts=list(db.scalars(select(Fact).where(Fact.tenant_id=='demo',Fact.kind=='funnel')))
-        assert len(facts)==1 and facts[0].quantity==5 and facts[0].raw['selected']['openCount']==100
-        assert db.scalar(select(Fact).where(Fact.tenant_id=='other',Fact.kind=='funnel')) is not None
-    data=client.get('/v2/sales/funnel?provider=ozon').json()
-    assert len(data['items'])==1 and data['items'][0]['id']==sku_id
-    assert data['totals']['now']['orderCount']==5 and data['totals']['before']['orderCount']==10
-    assert data['provider']=='ozon' and all('WB:' not in cause for item in data['items'] for cause in item['causes'])

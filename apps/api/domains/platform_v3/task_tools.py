@@ -7,7 +7,7 @@ from ...models import Audit, now
 from ...services.sla import utc
 from sqlalchemy import select
 from ...services import platform_task_tools as tools, recurring_v2, platform_tasks
-from .. import workspace_v2 as legacy, approvals as approval_api, business_calendar as calendar_api
+from .. import workspace_v2_work as workspace, approvals as approval_api, business_calendar as calendar_api
 from . import task_tools_schemas as s
 from .tasks import filters
 
@@ -53,7 +53,7 @@ def rules(user=Depends(require('tasks.read')), db=Depends(db_session)):
 
 @router.put('/autopilot/task-rules', response_model=s.SignalTaskRules)
 def save_rule(body:s.SignalTaskRuleWrite, user=Depends(require('automation.write')), db=Depends(db_session)):
-    legacy.configure(body, user, db)
+    workspace.configure(body, user, db)
     return tools.rules(db, user)
 
 
@@ -111,12 +111,12 @@ def schedules(user=Depends(require('tasks.read')), db=Depends(db_session)):
 
 @router.post('/tasks/tools/schedules', response_model=s.TaskToolsIdentity, status_code=201)
 def create_schedule(body:s.ScheduleInput, user=Depends(require('tasks.write')), db=Depends(db_session)):
-    return legacy.task_schedule_create(body,user,db)
+    return workspace.task_schedule_create(body,user,db)
 
 
 @router.put('/tasks/tools/schedules/{identity}', response_model=s.TaskToolsIdentity)
 def save_schedule(identity:str, body:s.ScheduleEdit, user=Depends(require('tasks.write')), db=Depends(db_session)):
-    return legacy.task_schedule_edit(identity,body,user,db)
+    return workspace.task_schedule_edit(identity,body,user,db)
 
 
 @router.get('/settings/calendar', response_model=s.WorkingCalendarResult)

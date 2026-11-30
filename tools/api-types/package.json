@@ -2,8 +2,10 @@
   "name": "@slimteam/api-types",
   "private": true,
   "scripts": {
-    "generate": "openapi-typescript ../../packages/shared-types/openapi.json -o ../../apps/web/lib/api.generated.d.ts",
     "generate:platform": "node generate-platform.mjs"
   },
-  "devDependencies": {"openapi-typescript": "7.13.0", "typescript": "5.9.3"}
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
 }

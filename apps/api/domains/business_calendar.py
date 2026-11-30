@@ -107,13 +107,11 @@ def calculate_deadline(config: dict, start_at: datetime, work_minutes: int, hori
     raise ValueError(f'Срок выходит за горизонт {horizon_days} дней; увеличьте рабочий интервал или уменьшите SLA')
 
 
-@router.get('')
 def get_calendar(response: Response, user=Depends(require('tasks.read')), db=Depends(db_session)):
     response.headers['Cache-Control'] = 'no-store'
     return calendar_for(db, user['tenant_id'])
 
 
-@router.put('')
 def save_calendar(body: CalendarSettings, response: Response,
                   user=Depends(require('team.write')), db=Depends(db_session)):
     row = db.scalar(select(BusinessCalendar).where(BusinessCalendar.tenant_id == user['tenant_id']))
@@ -141,7 +139,6 @@ def save_calendar(body: CalendarSettings, response: Response,
     return presentation(row)
 
 
-@router.post('/preview')
 def preview(body: Preview, response: Response, user=Depends(require('tasks.read')), db=Depends(db_session)):
     response.headers['Cache-Control'] = 'no-store'
     try:

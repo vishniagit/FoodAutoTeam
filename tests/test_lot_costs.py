@@ -45,18 +45,18 @@ def test_decimal_allocation_both_rounding_signs_and_zero():
 
 def test_cost_workflow_sources_history_and_no_posting_side_effect(client):
     login(client);receipt,order,sku=create_lot()
-    result=client.post('/lot-costs',json=body(receipt));assert result.status_code==201,result.text
+    result=client.post('/v3/finance/advanced/lot-costs',json=body(receipt));assert result.status_code==201,result.text
     row=result.json();assert row['total_cost']=='30.01' and row['unit_cost']=='10.00' and row['basis_current']
     assert row['posting_policy']=='manual_provenance_only'
-    assert client.post('/lot-costs',json=body(receipt)).status_code==409
-    edited=client.put('/lot-costs/'+row['id'],json=body(receipt,version=1,charges=[{'kind':'duty','amount':'0.02','source_ref':'Таможенная декларация № 2'}]))
+    assert client.post('/v3/finance/advanced/lot-costs',json=body(receipt)).status_code==409
+    edited=client.put(f'/v3/finance/advanced/lot-costs/{row['id']}',json=body(receipt,version=1,charges=[{'kind':'duty','amount':'0.02','source_ref':'Таможенная декларация № 2'}]))
     assert edited.status_code==200 and edited.json()['version']==2
-    assert client.put('/lot-costs/'+row['id'],json=body(receipt,version=1)).status_code==409
-    finalized=client.post('/lot-costs/'+row['id']+'/finalize',json={'version':2,'receipt_version':1,'order_version':1})
+    assert client.put(f'/v3/finance/advanced/lot-costs/{row['id']}',json=body(receipt,version=1)).status_code==409
+    finalized=client.post(f'/v3/finance/advanced/lot-costs/{row['id']}/finalize',json={'version':2,'receipt_version':1,'order_version':1})
     assert finalized.status_code==200 and finalized.json()['status']=='finalized' and finalized.json()['version']==3
-    assert client.put('/lot-costs/'+row['id'],json=body(receipt,version=3)).status_code==422
-    assert client.post('/lot-costs/'+row['id']+'/finalize',json={'version':3,'receipt_version':1,'order_version':1}).status_code==422
-    history=client.get('/lot-costs/'+row['id']+'/history').json()
+    assert client.put(f'/v3/finance/advanced/lot-costs/{row['id']}',json=body(receipt,version=3)).status_code==422
+    assert client.post(f'/v3/finance/advanced/lot-costs/{row['id']}/finalize',json={'version':3,'receipt_version':1,'order_version':1}).status_code==422
+    history=client.get(f'/v3/finance/advanced/lot-costs/{row['id']}/history').json()
     assert [h['version'] for h in history]==[1,2,3]
     assert history[0]['snapshot']['charges'][0]['kind']=='freight' and history[1]['snapshot']['charges'][0]['kind']=='duty'
     assert history[2]['snapshot']['finalized_by']
@@ -69,47 +69,47 @@ def test_cost_workflow_sources_history_and_no_posting_side_effect(client):
 
 @pytest.mark.parametrize('target', ['receipt','order','price_without_version'])
 def test_stale_basis_blocks_finalization_and_requires_explicit_refresh(client,target):
-    login(client);receipt,order,_=create_lot();row=client.post('/lot-costs',json=body(receipt)).json()
+    login(client);receipt,order,_=create_lot();row=client.post('/v3/finance/advanced/lot-costs',json=body(receipt)).json()
     with Session(app.state.engine) as db:
         if target=='receipt':db.get(Receipt,receipt).version+=1
         elif target=='order':db.get(PurchaseOrder,order).version+=1
         else:db.get(PurchaseOrder,order).unit_cost=Decimal('11')
         db.commit()
-    assert not client.get('/lot-costs').json()[0]['basis_current']
+    assert not client.get('/v3/finance/advanced/lot-costs').json()[0]['basis_current']
     versions={'receipt_version':2 if target=='receipt' else 1,'order_version':2 if target=='order' else 1}
-    assert client.post('/lot-costs/'+row['id']+'/finalize',json={'version':1,**versions}).status_code==409
-    revised=client.put('/lot-costs/'+row['id'],json=body(receipt,version=1,**versions));assert revised.status_code==200,revised.text
-    assert client.post('/lot-costs/'+row['id']+'/finalize',json={'version':2,**versions}).status_code==200
+    assert client.post(f'/v3/finance/advanced/lot-costs/{row['id']}/finalize',json={'version':1,**versions}).status_code==409
+    revised=client.put(f'/v3/finance/advanced/lot-costs/{row['id']}',json=body(receipt,version=1,**versions));assert revised.status_code==200,revised.text
+    assert client.post(f'/v3/finance/advanced/lot-costs/{row['id']}/finalize',json={'version':2,**versions}).status_code==200
 
 
 def test_quarantine_defects_and_historical_finalized_basis(client):
     login(client);receipt,order,_=create_lot(defective=1,quarantined=True)
-    row=client.post('/lot-costs',json=body(receipt)).json()
+    row=client.post('/v3/finance/advanced/lot-costs',json=body(receipt)).json()
     assert row['basis']['received']==3 and row['basis']['defective']==1 and row['total_cost']=='30.01'
-    assert client.post('/lot-costs/'+row['id']+'/finalize',json={'version':1,'receipt_version':1,'order_version':1}).status_code==200
+    assert client.post(f'/v3/finance/advanced/lot-costs/{row['id']}/finalize',json={'version':1,'receipt_version':1,'order_version':1}).status_code==200
     with Session(app.state.engine) as db:
         db.get(Receipt,receipt).version+=1;db.get(Receipt,receipt).quarantined=False;db.commit()
-    item=client.get('/lot-costs').json()[0]
+    item=client.get('/v3/finance/advanced/lot-costs').json()[0]
     assert not item['basis_current'] and item['status']=='finalized' and item['total_cost']=='30.01'
 
 
 def test_tenant_links_rights_and_visibility(client):
     login(client);receipt,order,_=create_lot();foreign,_,_=create_lot('foreign')
-    assert client.post('/lot-costs',json=body(foreign)).status_code==404
-    row=client.post('/lot-costs',json=body(receipt)).json()
+    assert client.post('/v3/finance/advanced/lot-costs',json=body(foreign)).status_code==404
+    row=client.post('/v3/finance/advanced/lot-costs',json=body(receipt)).json()
     with Session(app.state.engine) as db:
         other=LotCost(tenant_id='foreign',receipt_id=foreign,currency='RUB',effective_on=now().date(),base_cost_source='Факт',charges=[],basis={},calculation={},total_cost=Decimal('1'),unit_cost=Decimal('1'),creator='foreign');db.add(other);db.commit();identity=other.id
-    assert client.get('/lot-costs/'+identity+'/history').status_code==404
-    assert client.put('/lot-costs/'+identity,json=body(receipt,version=1)).status_code==404
-    assert all(o['receipt_id']!=foreign for o in client.get('/lot-costs/options').json())
-    assert all(o['id']!=identity for o in client.get('/lot-costs').json())
-    login(client,'analyst');assert client.get('/lot-costs').status_code==200 and client.post('/lot-costs',json=body(receipt)).status_code==403
-    login(client,'buyer');assert client.get('/lot-costs').status_code==403 and client.get('/lot-costs/options').status_code==403
-    login(client,'finance');assert client.put('/lot-costs/'+row['id'],json=body(receipt,version=1)).status_code==200
+    assert client.get(f'/v3/finance/advanced/lot-costs/{identity}/history').status_code==404
+    assert client.put(f'/v3/finance/advanced/lot-costs/{identity}',json=body(receipt,version=1)).status_code==404
+    assert all(o['receipt_id']!=foreign for o in client.get('/v3/finance/advanced/lot-costs/options').json())
+    assert all(o['id']!=identity for o in client.get('/v3/finance/advanced/lot-costs').json())
+    login(client,'analyst');assert client.get('/v3/finance/advanced/lot-costs').status_code==200 and client.post('/v3/finance/advanced/lot-costs',json=body(receipt)).status_code==403
+    login(client,'buyer');assert client.get('/v3/finance/advanced/lot-costs').status_code==403 and client.get('/v3/finance/advanced/lot-costs/options').status_code==403
+    login(client,'finance');assert client.put(f'/v3/finance/advanced/lot-costs/{row['id']}',json=body(receipt,version=1)).status_code==200
     login(client)
     with Session(app.state.engine) as db:
         db.get(PurchaseOrder,order).tenant_id='foreign';db.commit()
-    assert client.post('/lot-costs/'+row['id']+'/finalize',json={'version':2,'receipt_version':1,'order_version':1}).status_code==404
+    assert client.post(f'/v3/finance/advanced/lot-costs/{row['id']}/finalize',json={'version':2,'receipt_version':1,'order_version':1}).status_code==404
 
 
 @pytest.mark.parametrize('extra', [{'currency':'USD'},{'effective_on_offset':1},{'base_cost_source':'  '},{'charges':[{'kind':'tax','amount':'-1','source_ref':'Документ'}]},{'charges':[{'kind':'freight','amount':'NaN','source_ref':'Документ'}]},{'charges':[{'kind':'certification','amount':'0.001','source_ref':'Документ'}]},{'charges':[{'kind':'unknown','amount':'1','source_ref':'Документ'}]}])
@@ -118,23 +118,23 @@ def test_bad_inputs_do_not_create_cost(client,extra):
     extra=dict(extra)
     if 'effective_on_offset' in extra:
         extra['effective_on']=(now().astimezone(ZoneInfo('Europe/Moscow')).date()+timedelta(days=extra.pop('effective_on_offset'))).isoformat()
-    login(client);receipt,_,_=create_lot();assert client.post('/lot-costs',json=body(receipt,**extra)).status_code==422
+    login(client);receipt,_,_=create_lot();assert client.post('/v3/finance/advanced/lot-costs',json=body(receipt,**extra)).status_code==422
     with Session(app.state.engine) as db:assert not db.scalars(select(LotCost)).all()
 
 
 def test_zero_lot_stale_create_and_draft_reparent_block(client):
     login(client);empty,_,_=create_lot(received=0)
-    assert client.post('/lot-costs',json=body(empty)).status_code==422
-    receipt,_,_=create_lot();assert client.post('/lot-costs',json=body(receipt,receipt_version=2)).status_code==409
-    row=client.post('/lot-costs',json=body(receipt)).json();other,_,_=create_lot()
-    assert client.put('/lot-costs/'+row['id'],json=body(other,version=1)).status_code==422
+    assert client.post('/v3/finance/advanced/lot-costs',json=body(empty)).status_code==422
+    receipt,_,_=create_lot();assert client.post('/v3/finance/advanced/lot-costs',json=body(receipt,receipt_version=2)).status_code==409
+    row=client.post('/v3/finance/advanced/lot-costs',json=body(receipt)).json();other,_,_=create_lot()
+    assert client.put(f'/v3/finance/advanced/lot-costs/{row['id']}',json=body(other,version=1)).status_code==422
 
 
 def test_cost_revision_and_cas_rollback_on_audit_failure(client,monkeypatch):
-    login(client);receipt,_,_=create_lot();row=client.post('/lot-costs',json=body(receipt)).json()
+    login(client);receipt,_,_=create_lot();row=client.post('/v3/finance/advanced/lot-costs',json=body(receipt)).json()
     def fail(*args,**kwargs):raise RuntimeError('audit unavailable')
     monkeypatch.setattr('apps.api.domains.lot_costs.log',fail)
-    with pytest.raises(RuntimeError):client.put('/lot-costs/'+row['id'],json=body(receipt,version=1,charges=[]))
+    with pytest.raises(RuntimeError):client.put(f'/v3/finance/advanced/lot-costs/{row['id']}',json=body(receipt,version=1,charges=[]))
     with Session(app.state.engine) as db:
         item=db.get(LotCost,row['id']);assert item.version==1 and item.total_cost==Decimal('30.01')
         assert len(db.scalars(select(LotCostRevision)).all())==1

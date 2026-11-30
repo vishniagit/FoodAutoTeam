@@ -1,1 +1,0 @@
-.panel{display:grid;gap:12px;margin-top:16px;min-width:0;overflow-wrap:anywhere}.panel h3,.panel p{margin:0;line-height:1.6}.panel ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}.panel li{display:grid;gap:8px;padding:12px;border:1px solid var(--fat-border);border-radius:10px;min-width:0}.panel a{color:var(--fat-primary);font-size:14px}.panel p{font-size:14px}

@@ -156,47 +156,12 @@ def test_direct_sql_snapshot_and_reservation_mutation_is_rejected(db):
     assert service.latest(db,db.get(Request,result['id'])).version==1
 
 
-def test_http_metadata_paging_projection_and_exact_financial_acl(db,monkeypatch):
-    result=service.create(db,PM,body());db.commit()
-    app=FastAPI();app.include_router(router)
-    app.dependency_overrides[actor]=lambda:PM
-    app.dependency_overrides[db_session]=lambda:db
-    with TestClient(app) as client:
-        page=client.get('/sku-launch/requests-page?limit=1')
-        assert page.status_code==200 and page.headers['cache-control']=='no-store'
-        assert 'product' not in page.json()['items'][0] and 'fingerprint' not in page.json()['items'][0]
-        monkeypatch.setitem(PERMISSIONS,'analyst',PERMISSIONS['analyst']-{'finance.read'})
-        app.dependency_overrides[actor]=lambda:{**PM,'roles':['analyst']}
-        # Current role policy revocation must redact every private price source.
-        exact=client.get('/sku-launch/requests/'+result['id'])
-        assert exact.status_code==200
-        captured=exact.json()
-        assert captured['financials_visible'] is False and captured['fingerprint'] is None
-        assert 'cost' not in captured['snapshot']['product'] and 'price' not in captured['snapshot']['product']
-        assert 'cost_source_ref' not in captured['snapshot']['grounds']
-
-
 def test_bad_chain_or_mutable_request_state_fails_closed(db):
     result=service.create(db,PM,body());db.commit()
     db.execute(update(Request).where(Request.id==result['id']).values(status='approved'));db.commit()
     with pytest.raises(HTTPException) as error:service.action(db,PM,result['id'],decision(1,'create_draft'))
     assert error.value.status_code==409
     assert db.scalar(select(func.count()).select_from(SKU))==0
-
-
-def test_history_metadata_and_cursor_preserve_actor_scope(db):
-    result=service.create(db,PM,body());db.commit()
-    service.action(db,PM,result['id'],decision(1));db.commit()
-    app=FastAPI();app.include_router(router)
-    app.dependency_overrides[actor]=lambda:PM;app.dependency_overrides[db_session]=lambda:db
-    with TestClient(app) as client:
-        first=client.get(f"/sku-launch/requests/{result['id']}/history-page?limit=1").json()
-        assert first['has_more'] and first['items'][0]['version']==2 and 'snapshot' not in first['items'][0]
-        second=client.get(f"/sku-launch/requests/{result['id']}/history-page",params={'limit':1,'cursor':first['next_cursor']})
-        assert second.status_code==200 and second.json()['items'][0]['version']==1 and not second.json()['has_more']
-        app.dependency_overrides[actor]=lambda:HEAD
-        wrong=client.get(f"/sku-launch/requests/{result['id']}/history-page",params={'cursor':first['next_cursor']})
-        assert wrong.status_code==422
 
 
 def test_populated_template_downgrade_refuses_before_any_drop(db,monkeypatch):

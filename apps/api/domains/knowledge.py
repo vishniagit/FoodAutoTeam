@@ -1,6 +1,6 @@
 from datetime import date
 import json
-from fastapi import APIRouter,Depends,HTTPException,Query,Response
+from fastapi import APIRouter,Depends,HTTPException,Response
 from pydantic import BaseModel,ConfigDict,Field,model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -8,7 +8,7 @@ from ..knowledge_models import KnowledgeDocument,KnowledgeVersion
 from ..security import db_session,require,ROLES
 from ..services.operations import owned,claim
 from ..services.audit import log
-from ..services.knowledge import content_hash,can_read,flags,tokens,search
+from ..services.knowledge import content_hash,can_read,flags
 
 router=APIRouter(prefix='/knowledge',tags=['knowledge'])
 
@@ -114,41 +114,20 @@ def readable_rows(db,user,manage=False):
     return rows
 
 
-@router.get('/roles')
 def role_options(user=Depends(require('team.write'))):return ROLES
 
 
-@router.get('/manage')
 def manage(response:Response,user=Depends(require('team.write')),db=Depends(db_session)):
     response.headers['Cache-Control']='no-store'
     return [document_data(document,version) for document,version in readable_rows(db,user,True)]
 
 
-@router.get('/manage/{document_id}')
 def manage_detail(document_id:str,response:Response,user=Depends(require('team.write')),db=Depends(db_session)):
     document=owned(db,KnowledgeDocument,document_id,user['tenant_id']);version=current(db,document)
     response.headers['Cache-Control']='no-store'
     return {'document':document_data(document,version),'content':version_data(version),'access_basis':'team.write_author_configuration'}
 
 
-@router.get('/search')
-def retrieve(response:Response,q:str=Query(min_length=2,max_length=200),limit:int=Query(default=10,ge=1,le=30),
-    include_stale:bool=True,user=Depends(require('tasks.read')),db=Depends(db_session)):
-    terms=tokens(q)
-    if not terms or len(terms)>20:raise HTTPException(422,'Введите от 1 до 20 слов запроса')
-    response.headers['Cache-Control']='no-store'
-    results=search(readable_rows(db,user),q,limit,include_stale)
-    return {'mode':'local_lexical_sections','model_called':False,'external_sources_connected':False,
-        'results':results,'returned':len(results),'no_data':not bool(results)}
-
-
-@router.get('')
-def documents(response:Response,include_archived:bool=False,user=Depends(require('tasks.read')),db=Depends(db_session)):
-    response.headers['Cache-Control']='no-store'
-    return [document_data(document,version) for document,version in readable_rows(db,user) if include_archived or not document.archived]
-
-
-@router.post('',status_code=201)
 def create(body:CreateInput,user=Depends(require('team.write')),db=Depends(db_session)):
     document=KnowledgeDocument(tenant_id=user['tenant_id'],code=body.code,access_roles=body.access_roles);db.add(document)
     try:
@@ -159,7 +138,6 @@ def create(body:CreateInput,user=Depends(require('team.write')),db=Depends(db_se
     return {'document':document_data(document,version),'content':version_data(version)}
 
 
-@router.post('/{document_id}/versions',status_code=201)
 def append(document_id:str,body:AppendInput,user=Depends(require('team.write')),db=Depends(db_session)):
     document=owned(db,KnowledgeDocument,document_id,user['tenant_id'])
     if document.archived:raise HTTPException(422,'Восстановите документ перед добавлением версии')
@@ -169,21 +147,18 @@ def append(document_id:str,body:AppendInput,user=Depends(require('team.write')),
     return {'document':document_data(document,row),'content':version_data(row)}
 
 
-@router.patch('/{document_id}/archive')
 def archive(document_id:str,body:ArchiveInput,user=Depends(require('team.write')),db=Depends(db_session)):
     document=owned(db,KnowledgeDocument,document_id,user['tenant_id']);claim(db,document,body.version);document.archived=body.archived
     log(db,user,'knowledge.archive_changed',{'document_id':document.id,'archived':body.archived});db.commit()
     return document_data(document,current(db,document))
 
 
-@router.get('/{document_id}/versions')
 def versions(document_id:str,response:Response,user=Depends(require('tasks.read')),db=Depends(db_session)):
     document=visible_document(db,document_id,user);response.headers['Cache-Control']='no-store'
     rows=db.scalars(select(KnowledgeVersion).where(KnowledgeVersion.tenant_id==user['tenant_id'],KnowledgeVersion.document_id==document.id).order_by(KnowledgeVersion.revision))
     return [{**{key:getattr(row,key) for key in ('id','revision','title','effective_from','review_on','content_hash','created_at')},**flags(document,row)} for row in rows if can_read(user,row.access_roles)]
 
 
-@router.get('/{document_id}/versions/{version_id}')
 def detail(document_id:str,version_id:str,response:Response,user=Depends(require('tasks.read')),db=Depends(db_session)):
     document=visible_document(db,document_id,user)
     row=db.scalar(select(KnowledgeVersion).where(KnowledgeVersion.tenant_id==user['tenant_id'],KnowledgeVersion.document_id==document.id,KnowledgeVersion.id==version_id))

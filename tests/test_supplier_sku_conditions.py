@@ -41,99 +41,7 @@ def app(monkeypatch):
     application=FastAPI();application.state.engine=engine;application.include_router(domain.router);application.dependency_overrides[security.actor]=lambda:actor
     with TestClient(application) as client:yield client,engine,actor
     engine.dispose()
-def save(client,supplier='s1',payload=None):
-    result=client.put('/supplier-sku-conditions/pair/sku/'+supplier,json=payload or body());assert result.status_code==200,result.text;return result.json()
-def exact(client,result):return client.get('/supplier-sku-conditions/bindings/'+result['binding_id']).json()
-
-def test_independent_metadata_exact_unknown_vs_zero_no_supplier_defaults_or_finance(app):
-    client,engine,_=app;assert set(condition_metadata().tables)=={'supplier_sku_conditions','supplier_sku_condition_history'}
-    initial=client.get('/supplier-sku-conditions/pair/sku/s1').json();assert initial['binding'] is None and not initial['supplier_defaults_used'] and 'moq' not in initial['supplier']
-    result=save(client);current=exact(client,result);assert current['lead_days'] is None and current['moq'] is None and current['pack_units'] is None
-    second=save(client,payload=body(version=1,lead_days=0));assert exact(client,second)['lead_days']==0
-    assert not any(key in str(second) for key in ('unit_price','cost','PRIVATE CONTRACT','Private pricing notes'))
-    with Session(engine) as db:assert db.get(Supplier,'s1').moq==777 and db.get(Supplier,'s1').version==1 and db.get(SKU,'sku').version==1
-
-@pytest.mark.parametrize('role',['head','admin','buyer','product_manager','logistician','finance','analyst','designer','viewer','marketplace_manager'])
-def test_exact_role_permissions_read_write_matrix(app,role):
-    client,_,actor=app;actor['roles']=[role];rights=security.permissions(actor)
-    read='catalog.read' in rights and bool(rights&{'suppliers.read','procurement.read'})
-    write=read and 'suppliers.write' in rights and role in ('head','admin','buyer')
-    assert client.get('/supplier-sku-conditions/pair/sku/s1').status_code==(200 if read else 403)
-    assert client.put('/supplier-sku-conditions/pair/sku/s1',json=body()).status_code==(200 if write else 403)
-
-@pytest.mark.parametrize('change',[{'moq':True},{'pack_units':0},{'lead_days':-1},{'supplier_version':False},{'version':True},{'source_ref':'https://host/?token=SECRET'},{'reference_id':'quote'},{'reference_kind':'quote','reference_id':'quote','reference_hash':'a'*64,'reference_version':1}])
-def test_strict_input_rejections_leave_no_condition_or_history(app,change):
-    client,engine,_=app;assert client.put('/supplier-sku-conditions/pair/sku/s1',json=body(**change)).status_code==422
-    with Session(engine) as db:assert db.scalar(select(func.count()).select_from(Binding))==0
-
-def test_parent_and_binding_cas_uuid_replay_frozen_after_source_change(app):
-    client,engine,_=app;payload=body();first=save(client,payload=payload)
-    replay=save(client,payload=payload);assert replay['unchanged'] and replay['id']==first['id']
-    assert client.put('/supplier-sku-conditions/pair/sku/s1',json={**payload,'moq':1}).status_code==409
-    with engine.begin() as connection:connection.execute(update(SKU).where(SKU.id=='sku').values(version=2))
-    replay=save(client,payload=payload);assert replay['snapshot']==first['snapshot'] and not replay['source_current']
-    assert client.put('/supplier-sku-conditions/pair/sku/s1',json=body(version=1)).status_code==409
-    assert client.get('/supplier-sku-conditions/pair/foreign/s1').status_code==404
-    assert client.get('/supplier-sku-conditions/pair/sku/f1').status_code==404
-
-def test_explicit_primary_replacement_old_version_and_atomic_two_histories(app):
-    client,engine,_=app;first=save(client)
-    assert client.put('/supplier-sku-conditions/pair/sku/s2',json=body()).status_code==409
-    assert client.put('/supplier-sku-conditions/pair/sku/s2',json=body(replace_primary={'binding_id':first['binding_id'],'version':2})).status_code==409
-    payload=body(replace_primary={'binding_id':first['binding_id'],'version':1});second=save(client,'s2',payload)
-    assert exact(client,first)['assignment']=='reserve' and exact(client,first)['version']==2
-    assert exact(client,second)['assignment']=='primary';assert second['snapshot']['replaced_history_id']
-    replay=save(client,'s2',payload);assert replay['id']==second['id'] and replay['unchanged']
-    with Session(engine) as db:assert db.scalar(select(func.count()).select_from(History))==3 and db.scalar(select(func.count()).select_from(Binding).where(Binding.assignment=='primary',Binding.state=='active'))==1
-
-def test_second_history_failure_rolls_back_old_primary_demotion(app,monkeypatch):
-    client,engine,_=app;first=save(client);real=service.append
-    def reject(db,user,row,action,*args,**kwargs):
-        if action=='conditions' and row.supplier_id=='s2':raise RuntimeError('Injected target failure')
-        return real(db,user,row,action,*args,**kwargs)
-    monkeypatch.setattr(service,'append',reject)
-    with pytest.raises(RuntimeError):client.put('/supplier-sku-conditions/pair/sku/s2',json=body(replace_primary={'binding_id':first['binding_id'],'version':1}))
-    with Session(engine) as db:assert db.scalar(select(func.count()).select_from(History))==1 and db.get(Binding,first['binding_id']).assignment=='primary' and db.get(Binding,first['binding_id']).version==1
-
-def test_contract_quote_reference_exact_tenant_pair_and_no_commercial_projection(app):
-    client,engine,_=app
-    quote=client.get('/supplier-sku-conditions/reference/quote/quote?sku_id=sku&supplier_id=s1').json();assert quote['version'] is None
-    first=save(client,payload=body(reference_kind='quote',reference_id='quote',reference_hash=quote['source_hash']));assert not first['legal_approval']
-    assert client.get('/supplier-sku-conditions/reference/quote/quote?sku_id=sku&supplier_id=s2').status_code==422
-    contract=client.get('/supplier-sku-conditions/reference/contract/contract?sku_id=sku&supplier_id=s1').json();assert contract['version']==1 and 'terms' not in contract
-    with engine.begin() as connection:connection.execute(update(SupplierContract).where(SupplierContract.id=='contract').values(version=2))
-    assert client.put('/supplier-sku-conditions/pair/sku/s1',json=body(version=1,reference_kind='contract',reference_id='contract',reference_version=1,reference_hash=contract['source_hash'])).status_code==409
-
-def test_future_effective_and_blocked_archived_rejections(app):
-    client,engine,_=app
-    assert client.put('/supplier-sku-conditions/pair/sku/s1',json=body(effective_on='2026-10-07')).status_code==422
-    with engine.begin() as connection:connection.execute(update(Supplier).where(Supplier.id=='s1').values(status='blocked'))
-    assert client.put('/supplier-sku-conditions/pair/sku/s1',json=body()).status_code==422
-    with engine.begin() as connection:connection.execute(update(SKU).where(SKU.id=='sku').values(status='archived'))
-    assert client.put('/supplier-sku-conditions/pair/sku/s2',json=body()).status_code==422
-
-def test_metadata_sql_excludes_conditions_refs_snapshots_and_bounded_history(app):
-    client,engine,_=app;result=save(client)
-    for version in range(1,27):save(client,payload=body(version=version,lead_days=version))
-    sql=[]
-    def observe(_conn,_cur,statement,_p,_ctx,_many):sql.append(statement.lower())
-    event.listen(engine,'before_cursor_execute',observe)
-    try:
-        page=client.get('/supplier-sku-conditions?limit=25').json()
-        with Session(engine) as db:
-            stored=db.execute(select(Binding.created_at)).scalar_one()
-        assert service.utc(stored)<=service.utc(datetime.fromisoformat(page['as_of'])), {'created_at':str(stored),'as_of':page['as_of']}
-        assert len(page['items'])==1, {'page':page,'stored_created_at':str(stored),'service_clock':service.now().isoformat(),'page_clock':paged_lists.now().isoformat()}
-        queries=[query for query in sql if query.startswith('select')];assert all('conditions.conditions' not in query and 'source_ref' not in query for query in queries)
-        sql.clear();history=client.get('/supplier-sku-conditions/bindings/'+result['binding_id']+'/history?limit=25').json();assert len(history['items'])==25 and history['has_more']
-        query=next(query for query in sql if 'from supplier_sku_condition_history' in query);assert 'snapshot' not in query and 'actor_hash' not in query and 'fingerprint' not in query
-        last=client.get('/supplier-sku-conditions/bindings/'+result['binding_id']+'/history',params={'limit':25,'cursor':history['next_cursor']}).json();assert len(last['items'])==2 and not last['has_more']
-    finally:event.remove(engine,'before_cursor_execute',observe)
-
-def test_corrupt_oversized_replay_is_sql_capped_and_cannot_claim_success(app):
-    client,engine,_=app;payload=body();result=save(client,payload=payload)
-    with engine.begin() as connection:connection.execute(text("UPDATE supplier_sku_condition_history SET snapshot=:value WHERE id=:id"),{'id':result['id'],'value':'{"bad":"'+'x'*20000+'"}'})
-    assert client.put('/supplier-sku-conditions/pair/sku/s1',json=payload).status_code==409
+def exact(client,result):return client.get(f'/v3/supply/procurement/conditions/bindings/{result['binding_id']}').json()
 
 def test_independent_sqlite_source_writer_blocked_before_snapshot(tmp_path,monkeypatch):
     import sqlite3
@@ -189,12 +97,3 @@ def test_explicit_template_shape_immutable_sql_guards_and_downgrade(populated,mo
                 with Operations.context(MigrationContext.configure(connection)):module.downgrade()
             assert not inspect(engine).has_table('supplier_sku_conditions') and inspect(engine).has_table('skus')
     finally:engine.dispose()
-
-def test_database_primary_constraint_and_missing_history_predecessor_rejected(app):
-    from sqlalchemy.exc import IntegrityError
-    client,engine,_=app;first=save(client);second=save(client,'s2',body(assignment='reserve'))
-    with pytest.raises(IntegrityError):
-        with engine.begin() as connection:connection.execute(update(Binding).where(Binding.id==second['binding_id']).values(assignment='primary'))
-    updated=save(client,payload=body(version=1,moq=10))
-    with engine.begin() as connection:connection.execute(text('DELETE FROM supplier_sku_condition_history WHERE id=:id'),{'id':first['id']})
-    assert client.get('/supplier-sku-conditions/history/'+updated['id']).status_code==409

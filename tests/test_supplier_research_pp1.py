@@ -259,7 +259,7 @@ def test_full_flow_provenance_buyer_selection_and_frozen_publication(client, stu
     client.app.state.user = {**BUYER, 'roles': ['product_manager']}
     assert client.patch(patch, json=body).status_code == 403
     assert client.post(f'{ROOT}/shortlists', json={}).status_code == 403
-    assert client.patch(f'/v2/discovery/candidates/{item["id"]}',
+    assert client.patch(f'/v3/new-products/discovery/candidates/{item['id']}',
                         json={'status': 'shortlist', 'version': item['version']}).status_code == 404
     client.app.state.user = BUYER.copy()
     choice = {'run_id': run['id'], 'expected_version': finished['version'], 'request_key': request_key(),

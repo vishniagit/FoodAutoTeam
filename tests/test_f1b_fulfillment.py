@@ -172,26 +172,6 @@ def test_delivered_document_counts_and_real_dry_run(api):
         assert db.scalar(select(func.count()).select_from(SKU).where(SKU.is_component.is_(True))) == 25
 
 
-def test_managed_recipes_require_registry_and_pending_reaches_home(api):
-    from apps.api.domains import master_data, workspace_v2
-    from apps.api.services.platform_myday import live_state
-    api.app.include_router(master_data.router)
-    api.app.include_router(workspace_v2.router)
-    load(api)
-    response = api.put('/master-data/bundles/a', json={'components': [{'component_id': 'b', 'quantity': 2}]})
-    assert response.status_code == 409
-    response = api.patch('/v2/products/a/data', json={'version': 1, 'name': 'Набор', 'category': 'Еда', 'brand': '', 'is_bundle': False})
-    assert response.status_code == 409
-    with Session(api.app.state.engine) as db:
-        assert live_state(db, api.app.state.user, 'head')['fulfillment_pending'] == 3
-        assert live_state(db, {**api.app.state.user, 'roles': ['designer']}, 'designer')['fulfillment_pending'] == 0
-    api.app.state.user['roles'] = ['buyer']
-    unknown = next(r for r in view(api)['items'] if r['code'] == 'UNKNOWN')
-    assert change(api, unknown, proposal={'new_code': 'NEW', 'new_name': 'Новый компонент'}).status_code == 403
-    maybe = next(r for r in view(api)['items'] if r['code'] == 'MAYBE')
-    assert change(api, maybe).status_code == 200
-
-
 def test_cli_default_preview_and_apply_are_idempotent(api, tmp_path, monkeypatch, capsys):
     from sqlalchemy import create_engine
     from apps.api.models import Base

@@ -2,14 +2,12 @@
   "name": "slim-team",
   "private": true,
   "scripts": {
-    "dev": "node scripts/dev.mjs",
-    "build": "pnpm --dir apps/web build",
-    "typecheck": "pnpm --dir apps/web typecheck",
-    "lint": "pnpm --dir apps/web lint",
-    "test:web": "pnpm --dir apps/web test",
-    "test:architecture": "node tools/lint/architecture.test.mjs",
-    "test:browser": "pnpm --dir tools/browser-smoke test",
-    "dev:lan": "node scripts/dev.mjs --lan"
+    "dev": "pnpm --dir apps/platform dev",
+    "build": "pnpm --dir apps/platform build",
+    "typecheck": "pnpm --dir apps/platform typecheck",
+    "lint": "pnpm --dir apps/platform lint",
+    "test:web": "pnpm --dir apps/platform test",
+    "test:browser": "bash apps/platform/e2e/doc-run.sh check"
   },
   "packageManager": "pnpm@11.25.0"
 }

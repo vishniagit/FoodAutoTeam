@@ -178,14 +178,17 @@ def test_demo_and_service_profiles_ignore_tenant_role_overrides(admin):
         for subject, demo in [('demo:head', True), ('system:worker', False)]:
             actor = {'id': subject, 'tenant_id': 'demo', 'roles': ['head'], 'demo': demo}
             assert 'finance.read' in personal.resolve(db, actor).permissions
-    assert admin.post('/auth/demo', json={'role': 'head'}).status_code == 200
+    from test_api import login
+    login(admin)
     assert 'finance.read' in admin.get('/v3/me').json()['permissions']
 
 
 def test_unknown_assignment_rejected_and_custom_accepted(admin):
-    assert admin.post('/employees', json={'name': 'Участник', 'roles': ['custom_missing']}).status_code == 422
+    assert admin.post('/v3/admin/users', json={'name': 'Участник', 'login': 'fixture-member',
+                                              'roles': ['custom_missing']}).status_code == 422
     role = admin.post('/v3/settings/roles', json={'label': 'Помощник', 'base_role': 'designer'}).json()
-    result = admin.post('/employees', json={'name': 'Участник', 'roles': [role['code']]})
+    result = admin.post('/v3/admin/users', json={'name': 'Участник', 'login': 'fixture-member',
+                                                'roles': [role['code']]})
     assert result.status_code == 201, result.text
     assert admin.get('/v3/team/people').status_code == 200
 

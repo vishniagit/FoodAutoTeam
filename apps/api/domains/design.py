@@ -8,7 +8,6 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select,update
-from sqlalchemy.orm import defer
 from ..models import SKU
 from ..workspace_models import DesignAsset, DesignProject, BrandPreset
 from ..security import db_session, require
@@ -18,6 +17,7 @@ from ..services.approval_gates import consume_gate
 from ..services.design_revisions import capture_observed_current,capture_transition
 
 router=APIRouter(prefix='/design',tags=['design'])
+compat_router=APIRouter(prefix='/design',tags=['design'])
 
 
 def png_info(data, *, max_bytes=8*1024*1024):
@@ -56,26 +56,6 @@ def decode_png(value):
     return data,width,height
 
 
-class PresetInput(BaseModel):
-    name: str=Field(min_length=2,max_length=200)
-    background: str=Field(default='#F3F1E9',pattern=r'^#[0-9a-fA-F]{6}$')
-    accent: str=Field(default='#25644B',pattern=r'^#[0-9a-fA-F]{6}$')
-    text_color: str=Field(default='#20392C',pattern=r'^#[0-9a-fA-F]{6}$')
-    font: Literal['Arial','Georgia']='Arial'
-
-
-@router.get('/presets')
-def presets(user=Depends(require('design.read')),db=Depends(db_session)):
-    return [{k:getattr(p,k) for k in ('id','name','background','accent','text_color','font','version')} for p in db.scalars(select(BrandPreset).where(BrandPreset.tenant_id==user['tenant_id']).order_by(BrandPreset.name))]
-
-
-@router.post('/presets',status_code=201)
-def preset_create(body: PresetInput,user=Depends(require('design.write')),db=Depends(db_session)):
-    p=BrandPreset(tenant_id=user['tenant_id'],**body.model_dump());db.add(p);db.flush()
-    log(db,user,'design.preset_created',{'id':p.id});db.commit()
-    return {'id':p.id,'version':p.version}
-
-
 class AssetInput(BaseModel):
     sku_id: str
     name: str=Field(min_length=2,max_length=200)
@@ -89,20 +69,13 @@ def make_asset(db,user,body,kind='source'):
     db.add(a);db.flush();return a
 
 
-@router.post('/assets',status_code=201)
 def asset_create(body: AssetInput,user=Depends(require('design.write')),db=Depends(db_session)):
     owned(db,SKU,body.sku_id,user['tenant_id']);a=make_asset(db,user,body)
     log(db,user,'design.asset_created',{'id':a.id,'sku_id':a.sku_id,'sha256':a.sha256});db.commit()
     return {'id':a.id,'width':a.width,'height':a.height}
 
 
-@router.get('/assets')
-def assets(sku_id: str|None=None,user=Depends(require('design.read')),db=Depends(db_session)):
-    query=select(DesignAsset).options(defer(DesignAsset.data)).where(DesignAsset.tenant_id==user['tenant_id'])
-    if sku_id: query=query.where(DesignAsset.sku_id==sku_id)
-    return [{k:getattr(a,k) for k in ('id','sku_id','name','kind','rights','width','height','sha256','creator','created_at')} for a in db.scalars(query.order_by(DesignAsset.created_at.desc()))]
-
-
+@compat_router.get('/assets/{asset_id}/image')
 @router.get('/assets/{asset_id}/image')
 def asset_image(asset_id: str,user=Depends(require('design.read')),db=Depends(db_session)):
     a=owned(db,DesignAsset,asset_id,user['tenant_id'])
@@ -140,15 +113,6 @@ def project_values(db,user,body):
     return {'sku_id':body.sku_id,'preset_id':p.id,'source_asset_id':a.id,'result_asset_id':result.id,'title':body.title,'brief':body.brief,'settings':{'composition':body.composition.model_dump(),'preset':{k:getattr(p,k) for k in ('id','name','background','accent','text_color','font','version')}}}
 
 
-@router.post('/projects',status_code=201)
-def project_create(body: ProjectInput,user=Depends(require('design.write')),db=Depends(db_session)):
-    serialize_design_write(db,user)
-    row=DesignProject(tenant_id=user['tenant_id'],**project_values(db,user,body));db.add(row);db.flush()
-    capture_transition(db,row,user,'created')
-    log(db,user,'design.project_created',{'id':row.id,'result_asset_id':row.result_asset_id});db.commit()
-    return {'id':row.id,'version':row.version}
-
-
 class ProjectEdit(ProjectInput):
     version: int=Field(ge=1)
 
@@ -168,11 +132,6 @@ def project_edit(project_id: str,body: ProjectEdit,user=Depends(require('design.
     capture_transition(db,row,user,'edited')
     log(db,user,'design.project_updated',{'id':row.id,'version':row.version,'result_asset_id':row.result_asset_id});db.commit()
     return {'version':row.version,'status':row.status}
-
-
-@router.get('/projects')
-def projects(user=Depends(require('design.read')),db=Depends(db_session)):
-    return [{k:getattr(r,k) for k in ('id','sku_id','preset_id','source_asset_id','result_asset_id','title','brief','settings','status','approved_by','version','updated_at')} for r in db.scalars(select(DesignProject).where(DesignProject.tenant_id==user['tenant_id']).order_by(DesignProject.updated_at.desc()))]
 
 
 class Decision(BaseModel):

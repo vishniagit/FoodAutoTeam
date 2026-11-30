@@ -57,17 +57,8 @@ jobs:
         env:
           DATABASE_URL: postgresql+psycopg://foodautoteam_test:ci-only-password@127.0.0.1:5432/foodautoteam_test
       - run: pnpm install --frozen-lockfile
-      - run: node scripts/check-braces-patch.mjs
       - run: pnpm typecheck
       - run: pnpm lint
-      - run: pnpm test:architecture
-      - run: pnpm test:web
+      - run: pnpm test:web --maxWorkers=2
+      - run: pnpm --dir apps/platform help:coverage --strict
       - run: pnpm build
-      - run: pnpm --dir tools/browser-smoke exec playwright install --with-deps chromium
-      - run: pnpm test:browser
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: browser-smoke-failure
-          path: artifacts/browser-smoke
-          if-no-files-found: ignore

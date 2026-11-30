@@ -9,7 +9,6 @@ from apps.api.models import Base,SKU,Task,Audit,now
 from apps.api.calendar_models import BusinessCalendar
 from apps.api.buyer_conversation_models import ConversationBase,BuyerThread,BuyerMessage,BuyerThreadEvent
 from apps.api.services import buyer_conversations as service
-from apps.api.domains import buyer_conversations as domain
 from apps.api.security import actor
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -178,33 +177,6 @@ def test_orm_append_only_and_capped_replay_fail_closed(engine):
         msg=db.scalar(select(BuyerMessage));msg.text='Changed'
         with pytest.raises(ValueError):db.commit()
         db.rollback()
-
-
-def test_http_metadata_pages_exact_restricted_and_cursor_binding(engine):
-    user={**USER};app=FastAPI();app.state.engine=engine;app.include_router(domain.router);app.dependency_overrides[actor]=lambda:user
-    with TestClient(app) as client:
-        payload=body().model_dump(mode='json')
-        result=client.post('/buyer-conversations',json=payload)
-        assert result.status_code==201,result.text
-        identity=result.json()['id']
-        for number in (1,2):
-            payload={**body().model_dump(mode='json'),'source_id':'question-'+str(number+1)}
-            assert client.post('/buyer-conversations',json=payload).status_code==201
-        first=client.get('/buyer-conversations/page?limit=1')
-        assert first.status_code==200 and first.headers['cache-control']=='no-store'
-        assert len(first.json()['items'])==1 and first.json()['has_more']
-        assert 'text' not in first.json()['items'][0] and 'sla' not in first.json()['items'][0]
-        assert client.get('/buyer-conversations/page',params={'limit':1,'cursor':first.json()['next_cursor']}).json()['items'][0]['id']!=first.json()['items'][0]['id']
-        assert client.get('/buyer-conversations/page',params={'channel':'Ozon','cursor':first.json()['next_cursor']}).status_code==422
-        assert client.get('/buyer-conversations/summary').json()['sla_unknown']==3
-        exact=client.get('/buyer-conversations/'+identity).json()
-        assert exact['overdue'] is None and exact['sla_missing_reason']=='company_sla_not_declared'
-        message_id=client.get('/buyer-conversations/'+identity+'/messages-page').json()['items'][0]['id']
-        assert client.get('/buyer-conversations/'+identity+'/messages/'+message_id).json()['text']=='Synthetic product question'
-        user['tenant_id']='two'
-        assert client.get('/buyer-conversations/'+identity).status_code==404
-        assert client.get('/buyer-conversations/'+identity+'/messages/'+message_id).status_code==404
-        assert client.get('/buyer-conversations/page').json()['items']==[]
 
 
 def test_explicit_ddl_only_three_tables_and_populated_downgrade_guard(tmp_path):

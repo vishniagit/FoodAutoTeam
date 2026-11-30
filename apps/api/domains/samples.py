@@ -86,7 +86,6 @@ def samples(user=Depends(require('samples.read')),db=Depends(db_session)):
     return [serialize(db, sample, user, employee=people.get(sample.assignee_id)) for sample in rows]
 
 
-@router.post('',status_code=201)
 def create_sample(body:SampleInput,response:Response,user=Depends(require('samples.write')),db=Depends(db_session)):
     fingerprint = hashlib.sha256(json.dumps(body.model_dump(mode='json'),sort_keys=True,ensure_ascii=False).encode()).hexdigest()
     previous = db.scalar(select(SupplierSample).where(SupplierSample.tenant_id == user['tenant_id'],SupplierSample.request_key == body.request_key))
@@ -120,30 +119,6 @@ class Progress(BaseModel):
     tracking: str = Field(default='',max_length=200)
 
 
-class Assignment(BaseModel):
-    version: int = Field(ge=1)
-    assignee_id: str | None = None
-
-
-@router.put('/{sample_id}/assignment')
-def assign_sample(sample_id:str,body:Assignment,user=Depends(require('samples.write')),db=Depends(db_session)):
-    sample = owned(db,SupplierSample,sample_id,user['tenant_id'])
-    from ..services.supplier_research_samples import research_sample
-    if research_sample(db, sample): raise HTTPException(422,'Управляйте образцом из карточки идеи')
-    if not effective_roles(user) & {'head','admin'}: raise HTTPException(403,'Ответственного меняет руководитель')
-    if sample.status in {'evaluated','accepted','rejected'}: raise HTTPException(422,'Операционная работа с образцом уже завершена')
-    if body.assignee_id: assignee(db,body.assignee_id,'buyer',user['tenant_id'])
-    claim(db,sample,body.version)
-    sample.assignee_id = body.assignee_id
-    for task in db.scalars(select(Task).where(Task.tenant_id == sample.tenant_id,Task.source == 'sample_action',Task.object_ref == sample.id,Task.status.not_in(['done','cancelled']))):
-        claim(db,task,task.version)
-        task.assignee_id = body.assignee_id
-    record(db,sample,user,'reassigned')
-    db.commit()
-    return serialize(db,sample,user)
-
-
-@router.patch('/{sample_id}/progress')
 def progress(sample_id:str,body:Progress,user=Depends(require('samples.write')),db=Depends(db_session)):
     sample = owned(db,SupplierSample,sample_id,user['tenant_id'])
     from ..services.supplier_research_samples import research_sample
@@ -179,7 +154,6 @@ class Evaluation(BaseModel):
     reason: str = Field(min_length=3,max_length=2000)
 
 
-@router.post('/{sample_id}/evaluation')
 def evaluate(sample_id:str,body:Evaluation,user=Depends(require('samples.write')),db=Depends(db_session)):
     sample = owned(db,SupplierSample,sample_id,user['tenant_id'])
     from ..services.supplier_research_samples import research_sample
@@ -204,7 +178,6 @@ class Decision(BaseModel):
     reason: str = Field(min_length=3,max_length=2000)
 
 
-@router.post('/{sample_id}/decision')
 def decide(sample_id:str,body:Decision,user=Depends(require('samples.write')),db=Depends(db_session)):
     sample = owned(db,SupplierSample,sample_id,user['tenant_id'])
     from ..services.supplier_research_samples import research_sample

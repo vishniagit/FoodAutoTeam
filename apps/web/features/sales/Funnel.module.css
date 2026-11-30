@@ -1,8 +1,0 @@
-.toolbar{flex-wrap:wrap;gap:var(--space-3)}
-.controls{min-width:0;max-width:100%;margin:0}
-.controls>:global(.fat-chips){min-width:0;max-width:100%;flex-wrap:wrap}
-@media(max-width:1100px){.toolbar>h2{flex-basis:100%}.controls{width:100%;justify-content:space-between}}
-
-.flag{border-top:1px solid var(--fat-border);padding:8px 0;}
-.flag summary{cursor:pointer;font-weight:600;}
-.flag[open] summary{margin-bottom:6px;}

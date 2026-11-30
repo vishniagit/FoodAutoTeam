@@ -1,3 +1,0 @@
-.meter {display:inline-block;width:48px;height:6px;margin-right:6px;border-radius:3px;background:var(--ds-surface-soft);vertical-align:middle;overflow:hidden;}
-.meter i {display:block;height:100%;border-radius:3px;background:var(--ds-brand);}
-@media (max-width:640px) {.meter {display:none;}}

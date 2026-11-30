@@ -1,11 +1,10 @@
-import json
 from typing import Any,Literal
 from fastapi import APIRouter,Depends,HTTPException,Response
 from pydantic import BaseModel,ConfigDict,Field,model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from ..prompt_models import PromptFamily,PromptVersion,PromptEvalRun
-from ..security import actor,db_session,permissions,require
+from ..security import db_session,permissions,require
 from ..services.operations import owned,claim
 from ..services.audit import log
 from ..services.prompts import fixtures,digest,validate_schema,evaluate,model_fingerprint,bounded_json
@@ -100,19 +99,16 @@ def family_dict(db,row):
         'active_contract_current':active_valid(db,row),'evaluation_policy':'offline_contract_only','production_model_validated':False}
 
 
-@router.get('/tasks')
 def tasks(user=Depends(require('tasks.read'))):
     return [{'task_code':code,'title':suite['title'],'cases':len(suite['cases']),'fixture_hash':digest(suite),'schema':suite['schema'] if 'team.write' in permissions(user) else None,
         'synthetic':True} for code,suite in fixtures().items()]
 
 
-@router.get('')
 def families(response:Response,user=Depends(require('tasks.read')),db=Depends(db_session)):
     response.headers['Cache-Control']='no-store'
     return [family_dict(db,row) for row in db.scalars(select(PromptFamily).where(PromptFamily.tenant_id==user['tenant_id']).order_by(PromptFamily.code))]
 
 
-@router.post('',status_code=201)
 def create(body:FamilyInput,user=Depends(require('team.write')),db=Depends(db_session)):
     family=PromptFamily(tenant_id=user['tenant_id'],code=body.code,task_code=body.task_code,data_class=body.data_class,title=body.title)
     db.add(family)
@@ -125,13 +121,11 @@ def create(body:FamilyInput,user=Depends(require('team.write')),db=Depends(db_se
     return {'family':family_dict(db,family),'prompt_version':version_dict(row)}
 
 
-@router.get('/{family_id}/versions')
 def versions(family_id:str,response:Response,user=Depends(require('team.write')),db=Depends(db_session)):
     owned(db,PromptFamily,family_id,user['tenant_id']);response.headers['Cache-Control']='no-store'
     return [version_dict(row) for row in db.scalars(select(PromptVersion).where(PromptVersion.tenant_id==user['tenant_id'],PromptVersion.family_id==family_id).order_by(PromptVersion.revision))]
 
 
-@router.post('/{family_id}/versions',status_code=201)
 def append_version(family_id:str,body:NewVersion,user=Depends(require('team.write')),db=Depends(db_session)):
     family=owned(db,PromptFamily,family_id,user['tenant_id']);claim(db,family,body.version);family.latest_revision+=1
     row=PromptVersion(tenant_id=family.tenant_id,family_id=family.id,revision=family.latest_revision,creator=user['id'],
@@ -140,7 +134,6 @@ def append_version(family_id:str,body:NewVersion,user=Depends(require('team.writ
     return {'family':family_dict(db,family),'prompt_version':version_dict(row)}
 
 
-@router.get('/{family_id}/evals')
 def evals(family_id:str,response:Response,user=Depends(require('tasks.read')),db=Depends(db_session)):
     owned(db,PromptFamily,family_id,user['tenant_id'])
     ids=select(PromptVersion.id).where(PromptVersion.family_id==family_id,PromptVersion.tenant_id==user['tenant_id'])
@@ -148,7 +141,6 @@ def evals(family_id:str,response:Response,user=Depends(require('tasks.read')),db
     return [eval_dict(row) for row in db.scalars(select(PromptEvalRun).where(PromptEvalRun.tenant_id==user['tenant_id'],PromptEvalRun.prompt_version_id.in_(ids)).order_by(PromptEvalRun.created_at.desc()))]
 
 
-@router.post('/versions/{version_id}/evaluate',status_code=201)
 def run_eval(version_id:str,body:EvalInput,user=Depends(require('team.write')),db=Depends(db_session)):
     version=owned(db,PromptVersion,version_id,user['tenant_id']);family=owned(db,PromptFamily,version.family_id,user['tenant_id'])
     if digest(payload(family,version))!=version.prompt_hash:raise HTTPException(409,'Контрольная сумма версии не совпадает')
@@ -162,7 +154,6 @@ def run_eval(version_id:str,body:EvalInput,user=Depends(require('team.write')),d
     return eval_dict(row)
 
 
-@router.post('/{family_id}/activate')
 def activate(family_id:str,body:Activate,user=Depends(require('team.write')),db=Depends(db_session)):
     family=owned(db,PromptFamily,family_id,user['tenant_id'])
     version=db.scalar(select(PromptVersion).where(PromptVersion.tenant_id==user['tenant_id'],PromptVersion.family_id==family.id,PromptVersion.id==body.prompt_version_id))

@@ -20,9 +20,6 @@ def plans(response:Response,sku_id:str|None=Query(None,max_length=100),channel:L
     if status=='final':query=query.where(Plan.accepted_final.is_(True))
     if status=='cancelled':query=query.where(Plan.cancelled.is_(True))
     return page(db,user,'manual-shipment-plans',query,Plan,{'sku_id':sku_id,'channel':channel,'status':status},limit,cursor,lambda rows:[service.metadata(row) for row in rows],response)
-@router.post('',status_code=201)
-def create(body:service.PlanInput,response:Response,user=Depends(reader),db=Depends(db_session)):
-    row,unchanged=service.save(db,user,'create',body.model_dump(mode='json'));db.commit();response.headers['Cache-Control']='no-store';return {**service.present(db,user,row),'unchanged':unchanged}
 @router.get('/evidence/{identity}')
 def exact_evidence(identity:Identity,response:Response,user=Depends(reader),db=Depends(db_session)):
     response.headers['Cache-Control']='no-store';return service.present(db,user,service.evidence(db,user,identity))
@@ -35,13 +32,3 @@ def history(identity:Identity,response:Response,limit:int=Query(25,ge=1,le=100),
 def exact(identity:Identity,response:Response,user=Depends(reader),db=Depends(db_session)):
     row=service.owned(db,user,identity);source=service.sku(db,user,row.sku_id);response.headers['Cache-Control']='no-store'
     return {'plan':service.data(row),'sku':source,'source_current':source['version']==row.sku_version and source['status']!='archived','manual_only':True,'marketplace_verified':False,'physical_stock_changed':False}
-def write(db,user,identity,action,body,response):
-    row,unchanged=service.save(db,user,action,body.model_dump(mode='json'),identity);db.commit();response.headers['Cache-Control']='no-store';return {**service.present(db,user,row),'unchanged':unchanged}
-@router.put('/{identity}')
-def revise(identity:Identity,body:service.ReviseInput,response:Response,user=Depends(reader),db=Depends(db_session)):return write(db,user,identity,'revise',body,response)
-@router.post('/{identity}/sent')
-def sent(identity:Identity,body:service.FactInput,response:Response,user=Depends(reader),db=Depends(db_session)):return write(db,user,identity,'sent',body,response)
-@router.post('/{identity}/accepted')
-def accepted(identity:Identity,body:service.FactInput,response:Response,user=Depends(reader),db=Depends(db_session)):return write(db,user,identity,'accepted',body,response)
-@router.post('/{identity}/cancel')
-def cancel(identity:Identity,body:service.CancelInput,response:Response,user=Depends(reader),db=Depends(db_session)):return write(db,user,identity,'cancel',body,response)

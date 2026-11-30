@@ -1,5 +1,4 @@
 from ..security import effective_roles
-from ..services.supplier_quote_page import quote_totals
 from datetime import date
 from decimal import Decimal
 from typing import Literal
@@ -7,16 +6,15 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select, update, text
 from sqlalchemy.exc import IntegrityError
-from ..models import SKU, now
-from ..workspace_models import PurchaseOrder, Quote, Receipt, SalesDay, Supplier, ProductPolicy, InventoryIssue
+from ..models import SKU
+from ..workspace_models import PurchaseOrder, Quote, Receipt, Supplier, InventoryIssue
 from ..security import db_session, permissions, require
 from ..services.audit import log
 from ..services.marketplace_reports import today
 from ..services import inventory
 from ..services.approval_gates import consume_gate
-from ..services.inventory import stock_summary
 from ..services import procurement_conditions as purchase_conditions
-from ..services.operations import claim, emit, exception_task, forecast, money, owned, recommend_quantity, resolve_task
+from ..services.operations import claim, emit, exception_task, money, owned, resolve_task
 
 router = APIRouter(tags=['supply'])
 
@@ -30,41 +28,11 @@ class SupplierInput(BaseModel):
     pack_size: int = Field(default=1, ge=1, le=1000000)
 
 
-@router.post('/suppliers', status_code=201)
-def supplier_create(body: SupplierInput, user=Depends(require('suppliers.write')), db=Depends(db_session)):
-    s = Supplier(tenant_id=user['tenant_id'], **body.model_dump())
-    db.add(s)
-    try: db.flush()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(409, 'Поставщик с таким названием уже есть')
-    log(db, user, 'supplier.created', {'id': s.id, 'name': s.name})
-    db.commit()
-    return {'id': s.id}
-
-
-@router.get('/suppliers')
-def suppliers(user=Depends(require('suppliers.read')), db=Depends(db_session)):
-    tenant = user['tenant_id']
-    orders = db.scalars(select(PurchaseOrder).where(PurchaseOrder.tenant_id == tenant)).all()
-    receipts = list(db.scalars(select(Receipt).where(Receipt.tenant_id == tenant)))
-    result = []
-    for s in db.scalars(select(Supplier).where(Supplier.tenant_id == tenant).order_by(Supplier.name)):
-        order_ids = {o.id for o in orders if o.supplier_id == s.id}
-        facts = [r for r in receipts if r.order_id in order_ids]
-        received = sum(r.received for r in facts)
-        defects = sum(r.defective for r in facts)
-        defect_pct = Decimal(defects) / received * 100 if received else None
-        result.append({**{k: getattr(s, k) for k in ('id', 'name', 'country', 'language', 'lead_days', 'moq', 'pack_size', 'status', 'version')}, 'received': received, 'defect_pct': str(money(defect_pct)) if defect_pct is not None else None, 'quality_rating': str(money(100 - defect_pct)) if defect_pct is not None else None, 'rating_source': 'Доля годных единиц из актов приёмки' if facts else 'Нет актов приёмки'})
-    return result
-
-
 class SupplierStatus(BaseModel):
     version: int = Field(ge=1)
     status: Literal['found', 'rfq', 'quoted', 'samples', 'evaluation', 'contract', 'active', 'blocked']
 
 
-@router.patch('/suppliers/{supplier_id}')
 def supplier_status(supplier_id: str, body: SupplierStatus, user=Depends(require('suppliers.write')), db=Depends(db_session)):
     s = owned(db, Supplier, supplier_id, user['tenant_id'])
     allowed = {'found': {'rfq', 'blocked'}, 'rfq': {'quoted', 'blocked'}, 'quoted': {'samples', 'blocked'}, 'samples': {'evaluation', 'blocked'}, 'evaluation': {'contract', 'blocked'}, 'contract': {'active', 'blocked'}, 'active': {'blocked'}, 'blocked': {'found'}}
@@ -96,7 +64,6 @@ class QuoteInput(BaseModel):
         return self
 
 
-@router.post('/supplier-quotes', status_code=201)
 def quote_create(body: QuoteInput, user=Depends(require('suppliers.write')), db=Depends(db_session)):
     owned(db, Supplier, body.supplier_id, user['tenant_id'])
     owned(db, SKU, body.sku_id, user['tenant_id'])
@@ -107,16 +74,6 @@ def quote_create(body: QuoteInput, user=Depends(require('suppliers.write')), db=
     return {'id': row.id}
 
 
-@router.get('/supplier-quotes')
-def quotes(user=Depends(require('suppliers.read')), db=Depends(db_session)):
-    result = []
-    for q in db.scalars(select(Quote).where(Quote.tenant_id == user['tenant_id']).order_by(Quote.created_at.desc())):
-        tco, unit = quote_totals(q)
-        result.append({**{k: str(getattr(q, k)) if isinstance(getattr(q, k), Decimal) else getattr(q, k) for k in ('id', 'supplier_id', 'sku_id', 'quantity', 'unit_price', 'shipping', 'duties', 'tax', 'certification', 'currency', 'exchange_rate', 'rate_date', 'source')}, 'tco_rub': str(tco), 'unit_tco': str(unit) if unit is not None else None, 'rate_source': 'Ручной ввод; автоматический курс ЦБ не подключён'})
-    return result
-
-
-@router.get('/suppliers/{supplier_id}/rfq')
 def rfq(supplier_id: str, sku_id: str, user=Depends(require('suppliers.read')), db=Depends(db_session)):
     s, sku = owned(db, Supplier, supplier_id, user['tenant_id']), owned(db, SKU, sku_id, user['tenant_id'])
     return {'supplier': s.name, 'language': 'Русский', 'requested_language': s.language, 'text': f'Запрос коммерческого предложения: {sku.name} ({sku.code}).\nПросим указать цену по объёмам, MOQ, кратность упаковки, срок производства, условия оплаты, Incoterms, состав и упаковку, срок годности, сертификаты и стоимость образцов.\nПросим отдельно указать доставку и валюту расчётов.', 'sent': False}
@@ -134,7 +91,6 @@ class OrderInput(BaseModel):
     trial_sample_id: str | None = Field(default=None, max_length=64)
 
 
-@router.post('/purchase-orders', status_code=201)
 def order_create(body: OrderInput, user=Depends(require('procurement.order.write')), db=Depends(db_session)):
     basis = purchase_conditions.locked(db, user['tenant_id'], body.sku_id, body.supplier_id)
     purchase_conditions.check_expected(basis, body.conditions_fingerprint)
@@ -174,7 +130,6 @@ def order_create(body: OrderInput, user=Depends(require('procurement.order.write
     return {'id': row.id, 'version': row.version, 'status': row.status, 'conditions': basis, 'warnings': ['У товара уже есть открытый заказ '+existing] if existing else []}
 
 
-@router.get('/purchase-orders')
 def orders(user=Depends(require('procurement.read')), db=Depends(db_session)):
     result = []
     cost_visible = 'finance.read' in permissions(user) or 'buyer' in effective_roles(user)
@@ -195,7 +150,6 @@ class OrderAction(BaseModel):
     note: str = Field(default='', max_length=2000)
 
 
-@router.patch('/purchase-orders/{order_id}')
 def order_action(order_id: str, body: OrderAction, user=Depends(require('procurement.write')), db=Depends(db_session)):
     if db.get_bind().dialect.name == 'sqlite':
         db.execute(text('UPDATE purchase_orders SET id=id WHERE 0=1'))
@@ -295,7 +249,6 @@ class ReceiptInput(BaseModel):
         return self
 
 
-@router.post('/purchase-orders/{order_id}/receipt', status_code=201)
 def receive(order_id: str, body: ReceiptInput, user=Depends(require('procurement.write')), db=Depends(db_session)):
     o = owned(db, PurchaseOrder, order_id, user['tenant_id'])
     if o.status not in {'approved', 'in_transit'}: raise HTTPException(422, 'Приёмка доступна для согласованного заказа или заказа в пути')
@@ -322,44 +275,6 @@ def receive(order_id: str, body: ReceiptInput, user=Depends(require('procurement
     log(db, user, 'purchase.received', {'order_id': o.id, **body.model_dump(mode='json')})
     db.commit()
     return {'id': receipt.id, 'good_units': body.received - body.defective, 'status': o.status, 'version': o.version, 'outstanding': max(0, o.quantity - accepted - body.received), 'surplus': max(0, accepted + body.received - o.quantity), 'awaiting_onec': True}
-
-
-@router.get('/receipts')
-def receipts(user=Depends(require('procurement.read')), db=Depends(db_session)):
-    return [{k: getattr(r, k) for k in ('id', 'order_id', 'received', 'defective', 'expires_on', 'lot', 'note', 'remaining')} for r in db.scalars(select(Receipt).where(Receipt.tenant_id == user['tenant_id']))]
-
-
-@router.get('/procurement/recommendation')
-def recommendation(sku_id: str, supplier_id: str, user=Depends(require('procurement.read')), db=Depends(db_session)):
-    sku = owned(db, SKU, sku_id, user['tenant_id'])
-    supplier = owned(db, Supplier, supplier_id, user['tenant_id'])
-    days = db.scalars(select(SalesDay).where(SalesDay.tenant_id == user['tenant_id'], SalesDay.sku_id == sku_id, SalesDay.day <= today())).all()
-    # Sum channels by day before forecasting; otherwise multi-channel history
-    # would incorrectly average channel observations rather than total demand.
-    daily = {}
-    from types import SimpleNamespace
-    for d in days:
-        row = daily.setdefault(d.day, SimpleNamespace(day=d.day, stock=0, units=0))
-        row.units += d.units
-        row.stock += d.stock
-    from ..services import calc_settings
-    prediction = forecast(list(daily.values()), training_days=calc_settings.get(db, user['tenant_id'], 'supply.forecast_days'))
-    policy = db.scalar(select(ProductPolicy).where(ProductPolicy.tenant_id == user['tenant_id'], ProductPolicy.sku_id == sku_id))
-    transit = sum(max(0, o.quantity - sum(r.received for r in db.scalars(select(Receipt).where(Receipt.tenant_id == user['tenant_id'], Receipt.order_id == o.id)))) for o in db.scalars(select(PurchaseOrder).where(PurchaseOrder.tenant_id == user['tenant_id'], PurchaseOrder.sku_id == sku_id, PurchaseOrder.status.in_(['approved', 'in_transit']))))
-    from ..services.scoped_planning import registered_parameters
-    from ..services.marketplace_reports import today as purchasing_day
-    parameters=registered_parameters(db,user['tenant_id'],sku_id,supplier_id,purchasing_day(),
-        {'safety_days':policy.safety_days if policy else None,'shelf_life_days':policy.shelf_life_days if policy else None},{})
-    if parameters.get('missing_parameters'): return {'forecast':prediction,'parameters':parameters,'quantity':None,'blocked':True,'reason':parameters.get('conditions_reason') or 'Заполните подтверждённые параметры закупки SKU'}
-    if not prediction['reliable']: return {'forecast': prediction, 'quantity': 0, 'blocked': True, 'reason': 'Нужно не менее 14 дней наблюдений с доступным запасом'}
-    balance = stock_summary(db, user['tenant_id'], sku)
-    if not balance['consistent']:
-        return {'forecast': prediction, 'stock_balance': balance, 'quantity': 0, 'blocked': True, 'reason': 'Партийный запас превышает физический: нужна сверка'}
-    result = recommend_quantity(prediction['daily'], balance['available'], transit, parameters['lead_days'], parameters['safety_days'], parameters['moq'], parameters['pack_size'], parameters['shelf_life_days'])
-    capacity = max(Decimal(0), Decimal(prediction['daily']) * parameters['shelf_life_days'] * Decimal('0.5') - sku.stock - transit)
-    if result['quantity'] > capacity:
-        result = {'quantity': 0, 'blocked': True, 'reason': 'Физический запас и MOQ превышают вместимость по сроку годности'}
-    return {'forecast': prediction, 'stock': sku.stock, 'available_stock': balance['available'], 'stock_balance': balance, 'in_transit': transit, **result}
 
 
 @router.get('/inventory/lots')

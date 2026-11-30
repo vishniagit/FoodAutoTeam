@@ -419,7 +419,7 @@ test("fixture: approval comment attachment and PDF preview", async ({
   await context.close();
 });
 
-test("stand: legacy references use the same stand API and cached navigation budget", async ({
+test("stand: cached navigation budget", async ({
   browser,
 }) => {
   test.skip(fixture);
@@ -444,55 +444,9 @@ test("stand: legacy references use the same stand API and cached navigation budg
     return performance.now() - before;
   });
   expect(cached).toBeLessThan(200);
-  const results: Record<string, unknown> = { cached_navigation_ms: cached };
-  // Static legacy UI is read from the existing audit server; every browser API
-  // request is fulfilled by our own stand API. The audit server's API is unused.
-  await context.route("**/api/**", async (route) => {
-    const request = route.request(),
-      url = new URL(request.url());
-    if (request.method() !== "GET" || request.resourceType() === "eventsource")
-      return route.abort();
-    const response = await context.request.get(
-      "http://127.0.0.1:13131" +
-        url.pathname.replace(/^\/api/, "") +
-        url.search,
-    );
-    await route.fulfill({ response });
-  });
-  for (const [label, path] of [
-    ["discovery", "/products/discovery"],
-    ["packaging", "/products/design"],
-    ["tasks", "/tasks"],
-    ["chats", "/chats"],
-    ["competition", "/sales/prices/competition"],
-  ]) {
-    const response = await page.goto("http://127.0.0.1:13096" + path);
-    await page.waitForTimeout(2000);
-    const text = await page.locator("body").innerText();
-    results[label] = {
-      path: page.url(),
-      status: response?.status(),
-      loaded:
-        Boolean(response?.ok()) && text.trim().length > 100 &&
-        !page.url().includes("/login") &&
-        !text.includes("404") &&
-        !text.includes("Internal Server Error"),
-    };
-    if (
-      response?.ok() && text.trim().length > 100 &&
-      !text.includes("Internal Server Error") &&
-      !page.url().includes("/login") &&
-      (await page.locator('input[type="password"]').count()) === 0
-    )
-      await page.screenshot({
-        path: `${evidence}/legacy-${label}-1440-light.png`,
-        animations: "disabled",
-        fullPage: true,
-      });
-  }
   writeFileSync(
-    evidence + "/legacy-and-cache.json",
-    JSON.stringify(results, null, 2),
+    evidence + "/cached-navigation.json",
+    JSON.stringify({ cached_navigation_ms: cached }, null, 2),
   );
   await context.close();
 });

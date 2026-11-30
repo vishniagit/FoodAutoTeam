@@ -11,7 +11,7 @@ from ..services.access_scope_guard import context_for_actor,sku_predicates
 from ..models import Approval, Notification, SKU, now
 from ..security import db_session, permissions, require
 from ..services.audit import log
-from ..services.catalog_code_reservation import guard_codes,writer_lease
+from ..services.catalog_code_reservation import guard_codes
 
 router=APIRouter(prefix='/catalog',tags=['catalog'])
 
@@ -64,9 +64,6 @@ class ProductFields(BaseModel):
 class ProductInput(ProductFields):
     stock: int = Field(default=0,ge=0,le=10000000)
 
-class ProductUpdate(ProductFields):
-    version: int = Field(ge=1)
-
 def commit_product(db):
     try: db.commit()
     except IntegrityError:
@@ -87,11 +84,6 @@ def catalog_read_query(db,user):
     if 'finance.read' in permissions(user) or 'catalog.write' in permissions(user):columns.append(SKU.cost)
     return select(SKU).options(load_only(*columns,raiseload=True)).where(*sku_predicates(db,context_for_actor(user)))
 
-@router.get('')
-def catalog(user=Depends(require('catalog.read')),db=Depends(db_session)):
-    return [product_dict(s,user) for s in db.scalars(catalog_read_query(db,user).order_by(SKU.created_at))]
-
-@router.post('',status_code=201)
 def create(body:ProductInput,user=Depends(require('catalog.write')),db=Depends(db_session)):
     guard_codes(db,user['tenant_id'],[body.code])
     sku=product_policy_defaults.initialize(db, SKU(tenant_id=user['tenant_id'],**body.model_dump()))
@@ -101,41 +93,6 @@ def create(body:ProductInput,user=Depends(require('catalog.write')),db=Depends(d
         db.rollback()
         raise HTTPException(409,'Такой артикул или EAN уже существует в вашей организации')
     log(db,user,'catalog.created',{'id':sku.id,'code':sku.code})
-    commit_product(db)
-    return product_dict(sku,user)
-
-@router.put('/{sku_id}')
-def update_product(sku_id:str,body:ProductUpdate,user=Depends(require('catalog.write')),db=Depends(db_session)):
-    writer_lease(db)
-    previous_code=db.scalar(select(SKU.code).where(SKU.id==sku_id,SKU.tenant_id==user['tenant_id']))
-    if previous_code is None:raise HTTPException(404)
-    guard_codes(db,user['tenant_id'],[previous_code,body.code],existing_sku_id=sku_id)
-    sku=db.scalar(select(SKU).where(SKU.id==sku_id,SKU.tenant_id==user['tenant_id']).with_for_update())
-    if not sku:raise HTTPException(404)
-    if sku.code!=previous_code:raise HTTPException(409,'Артикул изменился во время проверки резерва')
-    if sku.version!=body.version:raise HTTPException(409,'Карточка изменилась. Обновите данные перед сохранением')
-    changes={}
-    for key,value in body.model_dump(exclude={'version'}).items():
-        before=getattr(sku,key)
-        if before!=value:
-            changes[key]={'before':str(before) if isinstance(before,Decimal) else before,'after':str(value) if isinstance(value,Decimal) else value}
-    if changes:
-        claimed=db.execute(update(SKU).where(SKU.id==sku.id,SKU.version==body.version).values(version=SKU.version+1),execution_options={'synchronize_session':False})
-        if not claimed.rowcount:raise HTTPException(409,'Карточка уже изменена другим участником')
-        db.refresh(sku)
-        for key in changes:setattr(sku,key,getattr(body,key))
-        if 'code' in changes:
-            from ..catalog_matrix_models import SKUCodeAlias
-            from ..services.catalog_codes import lookup_key, remember
-            alias = db.get(SKUCodeAlias, (sku.tenant_id, sku.code))
-            if alias is not None:
-                db.delete(alias)
-            before = changes['code']['before']
-            if lookup_key(before) != sku.code:
-                remember(db, user, sku, before, 'legacy_catalog')
-        if sku.status=='active':sku.status='draft'
-        invalidate_approvals(db,sku,user)
-        log(db,user,'catalog.updated',{'id':sku.id,'code':sku.code,'changes':changes,'source':'legacy_catalog'})
     commit_product(db)
     return product_dict(sku,user)
 
@@ -159,7 +116,6 @@ def archive(sku_id:str,body:Archive,user=Depends(require('catalog.write')),db=De
     db.commit()
     return product_dict(sku,user)
 
-@router.post('/{sku_id}/restore')
 def restore(sku_id:str,body:Archive,user=Depends(require('catalog.write')),db=Depends(db_session)):
     sku=db.scalar(select(SKU).where(SKU.id==sku_id,SKU.tenant_id==user['tenant_id']).with_for_update())
     if not sku:raise HTTPException(404)

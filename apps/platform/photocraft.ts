@@ -31,12 +31,12 @@ export function verifyPhotoCraft(
 }
 
 export function photoCraft(): Plugin {
-  const local = resolve(root, "../web/public/vendor/photocraft");
+  const local = resolve(root, "../../.tools/photocraft");
   const source = process.env.PHOTOCRAFT_SRC
     ? resolve(process.env.PHOTOCRAFT_SRC)
     : existsSync(local)
       ? local
-      : resolve(homedir(), "Foodautoteam/apps/web/public/vendor/photocraft");
+      : resolve(homedir(), "Foodautoteam/.tools/photocraft");
   let available = false;
   return {
     name: "slimteam-photocraft",

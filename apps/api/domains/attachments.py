@@ -40,7 +40,6 @@ def download(attachment_id: str, inline: bool = False, user=Depends(actor), db=D
         'Content-Security-Policy': "default-src 'none'; sandbox", 'Content-Length': str(row.size)})
 
 
-@router.get('/{object_type}/{object_id}')
 def list_attachments(object_type: str, object_id: str, response: Response, user=Depends(actor), db=Depends(db_session)):
     row = parent(db, user, object_type, object_id)
     files = db.scalars(select(Attachment).options(defer(Attachment.data)).where(Attachment.tenant_id == user['tenant_id'],
@@ -49,7 +48,6 @@ def list_attachments(object_type: str, object_id: str, response: Response, user=
     return {'object_version': row.version, 'storage': 'database_local', 'can_upload': can_upload(db, user, object_type, row, identity=object_id), 'attachments': [presentation(a) for a in files]}
 
 
-@router.post('/{object_type}/{object_id}', status_code=201)
 def upload(object_type: str, object_id: str, body: Upload, response: Response, user=Depends(actor), db=Depends(db_session)):
     row = parent(db, user, object_type, object_id, write=True)
     if row.version != body.object_version: raise HTTPException(409, 'Объект изменился; обновите карточку перед загрузкой')

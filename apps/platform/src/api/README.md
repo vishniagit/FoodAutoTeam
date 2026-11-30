@@ -4,13 +4,12 @@
 сервера и без подключения к базе:
 
 ```bash
-pnpm --filter api-types generate:platform
+pnpm --dir apps/platform generate:api
 ```
 
 Нужны `.venv/bin/python` (или `PYTHON`) и зависимости `tools/api-types`.
 Экспортёр `scripts/export_openapi.py --platform` оставляет `/v3/*`, личный вход,
-logout, личный inbox и OIDC-пути, затем только используемые схемы. Демонстрационный вход и
-legacy API в контракт не входят. Файл не редактировать вручную.
+выход, личный inbox, ассистента и дайджест, затем только используемые схемы. Файл генерируется автоматически.
 
 URL для клиента `openapi-fetch` — `/api`, cookie отправляется в том же origin.
 У `/v3/health` тоже требуется личный вход. Для изменяющих запросов браузер
@@ -32,7 +31,7 @@ URL для клиента `openapi-fetch` — `/api`, cookie отправляе�
 
 `pnpm --filter platform generate:api` обновляет полный общий
 `packages/shared-types/openapi.json` и отдельный сокращённый TypeScript-контракт
-платформы. Сгенерированный контракт `apps/web` команда не меняет.
+платформы.
 
 Пользовательские настройки, закрепления и до 20 вкладок объектов хранятся только
 в `PUT /v3/me/prefs`. Оболочка не читает и не пишет их в localStorage; `/lab`

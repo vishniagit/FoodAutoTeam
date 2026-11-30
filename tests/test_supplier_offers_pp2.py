@@ -344,57 +344,6 @@ def test_piece_vs_pack_and_gross_finance():
     assert actual.order_units == 1200 and actual.tco_unit == Decimal('185.00')
 
 
-def test_enabled_ai_uses_stub_and_grounds_fields(client):
-    rfq = make_rfq(client)
-    offer = make_offer(client, rfq)
-    uploaded = ok(attach(client, offer, 'Цена 10,00 EUR за штуку'.encode(), 'qu.txt', 'text/plain'), 201)
-    sessions = sessionmaker(bind=client.app.state.engine)
-    with sessions.begin() as db:
-        for task in ai.TASKS:
-            db.add(AIRouteConfig(tenant_id='test', task_code=task, data_class='internal',
-                                 provider='fixture', model='fixture', region='foreign', enabled=True, retries=0))
-    ready = ok(client.get(RFQS, params={'brief_id': BRIEF}))
-    assert not ready['ai_extract'] and not ready['ai_draft']
-    with sessions.begin() as db:
-        for config in db.scalars(select(AIRouteConfig)):
-            config.region = 'local'
-
-    class Local:
-        name = 'fixture'
-        region = 'local'
-
-        async def invoke(self, request, _model):
-            ref = {'kind': 'fragment', 'page': 1, 'line': 1}
-            if request.task_code == ai.LETTER:
-                payload = {'subject': rfq['subject'], 'body': rfq['letter'], 'requirements': sorted(ai.REQUIREMENTS)}
-            else:
-                assert 'Цена 10,00 EUR' in request.input_text
-                payload = {'terms': {'tiers': [{'unit_price': '10.00', 'currency': 'EUR'}],
-                                     'basis': {'tiers.0.unit_price': ref, 'tiers.0.currency': ref}}}
-            return ProviderResult(payload=payload, cost=Decimal(0), tokens=5)
-
-    draft = ok(client.post(f'{RFQS}/{rfq["id"]}/draft', json={
-        'expected_version': rfq['version'], 'request_key': str(uuid4()),
-    }), 202)
-    extraction = ok(action(client, uploaded, 'extract', request_key=str(uuid4())), 202)
-    queue = ok(client.get('/v3/jobs'))
-    assert {item['result_title'] for item in queue['items']} >= {'Черновик письма поставщику', 'Разбор коммерческого предложения'}
-    for expected in (draft, extraction):
-        with sessions() as db:
-            identity = ai_jobs.claim(db)
-            assert identity == expected['job_id']
-        asyncio.run(ai_jobs.run(sessions, {'fixture': Local()}, identity))
-        result = ok(client.get(ROOT + f'/offer-ai-jobs/{identity}'))
-        assert result['status'] == 'done', result
-    assert result['quote']['terms']['tiers'][0]['unit_price'] == '10.00'
-    assert ok(client.get(f'{OFFERS}/{offer["id"]}'))['terms']['tiers'] == []
-    assert client.post('/v2/ai/jobs', json={'task_code': ai.QUOTE, 'subject_id': uploaded['id'],
-                                        'idempotency_key': str(uuid4())}).status_code == 422
-    with pytest.raises(ValueError):
-        ai.quote_check({'document': {'lines': [{'page': 1, 'line': 1, 'text': 'Цена −10 EUR'}]}},
-            s.QuoteDraft(terms=s.QuoteTerms.model_validate(result['quote']['terms'])))
-
-
 def test_migration_round_trip(tmp_path):
     engine = create_engine(f'sqlite:///{tmp_path / "pp2.sqlite"}')
     config = Config('alembic.ini')

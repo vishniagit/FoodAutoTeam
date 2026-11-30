@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field, StrictBool, field_validator
 from sqlalchemy import select
 from ..models import SKU
@@ -18,21 +18,6 @@ from .discovery import commit
 
 router = APIRouter(prefix='/v2/development', tags=['development'])
 options_router = APIRouter(prefix='/v2/development-options', tags=['development'])
-
-
-@options_router.get('/production-basis')
-def production_basis_options(dossier_id: str = Query(max_length=100), user=Depends(require('development.read')), db=Depends(db_session)):
-    from ..services import development_basis
-    row = owned(db, DevelopmentDossier, dossier_id, user['tenant_id'])
-    return development_basis.options(db, user, row)
-
-
-@options_router.get('/orders')
-def order_options(supplier_id: str = Query(max_length=100), sku_id: str = Query(max_length=100), user=Depends(require('procurement.read')), db=Depends(db_session)):
-    supplier = owned(db, Supplier, supplier_id, user['tenant_id']); product = owned(db, SKU, sku_id, user['tenant_id'])
-    rows = db.scalars(select(PurchaseOrder).where(PurchaseOrder.tenant_id == user['tenant_id'], PurchaseOrder.supplier_id == supplier.id,
-        PurchaseOrder.sku_id == product.id, PurchaseOrder.status != 'cancelled').order_by(PurchaseOrder.created_at.desc()).limit(100))
-    return {'items': [{'id': row.id, 'label': f'{row.quantity} шт. · {row.expected_on} · ' + {'draft': 'Черновик', 'approved': 'Согласован', 'in_transit': 'В пути', 'received': 'Принят'}.get(row.status, row.status)} for row in rows]}
 
 
 class Channel(Strict):
@@ -85,14 +70,6 @@ def validate_links(db, user, values):
                 raise HTTPException(422, 'Заказ относится к другому товару или производителю')
 
 
-@router.get('')
-def listing(limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0, le=100000), user=Depends(require('development.read')), db=Depends(db_session)):
-    rows = list(db.scalars(select(DevelopmentDossier).where(DevelopmentDossier.tenant_id == user['tenant_id']).order_by(DevelopmentDossier.updated_at.desc(), DevelopmentDossier.id).offset(offset).limit(limit + 1)))
-    return {'items': [service.present(db, user, row) for row in rows[:limit]], 'has_more': len(rows) > limit,
-        'stages': [{'key': k, 'label': v} for k, v in service.STAGES], 'can_write': 'ideas.write' in permissions(user)}
-
-
-@router.post('', status_code=201)
 def create(body: Create, user=Depends(require('ideas.write')), db=Depends(db_session)):
     if (body.economics or body.budget is not None) and not permissions(user) & {'finance.read', 'suppliers.write'}:
         raise HTTPException(403, 'Нет права менять экономику')
@@ -116,12 +93,6 @@ def create(body: Create, user=Depends(require('ideas.write')), db=Depends(db_ses
     return service.present(db, user, row)
 
 
-@router.get('/{identity}')
-def exact(identity: str, user=Depends(require('development.read')), db=Depends(db_session)):
-    return service.present(db, user, owned(db, DevelopmentDossier, identity, user['tenant_id']))
-
-
-@router.put('/{identity}')
 def edit(identity: str, body: Edit, user=Depends(require('ideas.write')), db=Depends(db_session)):
     row = owned(db, DevelopmentDossier, identity, user['tenant_id'])
     values = body.model_dump(mode='json', exclude={'version'}); validate_links(db, user, values)
@@ -149,7 +120,6 @@ class Action(Strict):
     note: str = Field(min_length=3, max_length=2000)
 
 
-@router.post('/{identity}/actions')
 def action(identity: str, body: Action, user=Depends(require('ideas.write')), db=Depends(db_session)):
     row = owned(db, DevelopmentDossier, identity, user['tenant_id']); claim(db, row, body.version)
     if body.action == 'advance': service.advance(db, user, row, body.note)
@@ -180,7 +150,6 @@ class ProductionBasis(Strict):
         return value.strip()
 
 
-@router.post('/{identity}/production-basis')
 def record_production_basis(identity: str, body: ProductionBasis, user=Depends(require('development.read')), db=Depends(db_session)):
     from ..services import development_basis
     from ..models import now
@@ -217,7 +186,6 @@ class Milestone(Strict):
     scheduled_on: date | None = None
 
 
-@router.post('/{identity}/milestones')
 def milestone(identity: str, body: Milestone, user=Depends(require('development.read')), db=Depends(db_session)):
     if not permissions(user) & {'ideas.write', 'procurement.write'}: raise HTTPException(403)
     row = owned(db, DevelopmentDossier, identity, user['tenant_id'])
@@ -235,35 +203,4 @@ def milestone(identity: str, body: Milestone, user=Depends(require('development.
     row.decisions = {**row.decisions, 'milestones': values}
     service.history(row, user, 'milestone_' + body.kind, body.source_note)
     log(db, user, 'development.milestone', {'id': row.id, 'kind': body.kind}); commit(db)
-    return service.present(db, user, row)
-
-
-class Review(Strict):
-    version: int = Field(ge=1)
-    days: Literal[30, 60, 90]
-    decision: Literal['scale', 'improve', 'stop']
-    note: str = Field(min_length=3, max_length=2000)
-
-
-@router.post('/{identity}/reviews')
-def review(identity: str, body: Review, user=Depends(require('ideas.write')), db=Depends(db_session)):
-    from datetime import timedelta
-    from ..models import now
-    from ..services.operations import resolve_task
-    row = owned(db, DevelopmentDossier, identity, user['tenant_id'])
-    if row.stage != 'launched' or not row.launched_on: raise HTTPException(422, 'Продукт ещё не запущен')
-    claim(db, row, body.version)
-    from ..committee_launch_models import LaunchPlan
-    from ..services.committee_launch_reviews import capture
-    plan = db.scalar(select(LaunchPlan).where(LaunchPlan.tenant_id == row.tenant_id,
-        LaunchPlan.dossier_id == row.id).with_for_update().execution_options(populate_existing=True))
-    if plan:
-        capture(db, user, plan, body.days, decision=body.decision, note=body.note)
-    elif now().date() < date.fromisoformat(row.launched_on) + timedelta(days=body.days):
-        raise HTTPException(422, 'Период оценки ещё не наступил')
-    reviews = {**row.decisions.get('reviews', {}), str(body.days): {'decision': body.decision, 'note': body.note, 'actor': user['id'], 'at': now().isoformat()}}
-    row.decisions = {**row.decisions, 'reviews': reviews}
-    service.history(row, user, 'review_' + str(body.days), body.note)
-    resolve_task(db, user['tenant_id'], 'development_review_' + str(body.days), row.id)
-    log(db, user, 'development.reviewed', {'id': row.id, 'days': body.days, 'decision': body.decision}); commit(db)
     return service.present(db, user, row)

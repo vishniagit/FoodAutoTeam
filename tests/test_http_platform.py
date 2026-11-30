@@ -23,61 +23,61 @@ def claims(monkeypatch):
 
 def test_authenticated_rate_limit_counts_429_and_window_recovers(client):
     login(client);clock=install_limits(authenticated=1)
-    assert client.get('/me').status_code==200
-    response=client.get('/me')
+    assert client.get('/v3/me').status_code==200
+    response=client.get('/v3/me')
     assert response.status_code==429 and response.headers['retry-after']=='60'
     assert response.headers['cache-control']=='no-store'
     snap=app.state.request_metrics.snapshot('demo')
     assert snap['rate_limited']==1 and snap['recorded_requests']==2
     clock[0]+=60
-    assert client.get('/me').status_code==200
+    assert client.get('/v3/me').status_code==200
 
 
 def test_invalid_credentials_cannot_consume_actor_bucket(client,monkeypatch):
     install_limits(authenticated=1)
     def invalid(*args):raise security.HTTPException(401,'invalid')
     monkeypatch.setattr(security,'verified_claims',invalid)
-    assert client.get('/me',headers={'Authorization':'Bearer invalid'}).status_code==401
+    assert client.get('/v3/me',headers={'Authorization':'Bearer invalid'}).status_code==401
     assert app.state.request_metrics.snapshot('demo')['recorded_requests']==0
     login(client)
-    assert client.get('/me').status_code==200
+    assert client.get('/v3/me').status_code==200
 
 
 def test_forwarded_headers_cannot_reset_peer_limit(client):
     install_limits(public=1)
-    assert client.get('/me',headers={'X-Forwarded-For':'192.0.2.1'}).status_code==401
-    blocked=client.get('/me',headers={'X-Forwarded-For':'192.0.2.2','Forwarded':'for=192.0.2.3'})
+    assert client.get('/v3/me',headers={'X-Forwarded-For':'192.0.2.1'}).status_code==401
+    blocked=client.get('/v3/me',headers={'X-Forwarded-For':'192.0.2.2','Forwarded':'for=192.0.2.3'})
     assert blocked.status_code==429
     assert app.state.request_metrics.snapshot('demo')['recorded_requests']==0
 
 
 def test_health_and_login_have_separate_peer_buckets(client):
     install_limits(public=1,health=1,login_requests=1)
-    assert client.get('/me').status_code==401
+    assert client.get('/v3/me').status_code==401
     assert client.get('/health').status_code==200
     assert client.get('/health').status_code==429
-    assert client.post('/auth/demo',json={'role':'head'}).status_code==200
-    assert client.post('/auth/demo',json={'role':'head'}).status_code==429
+    assert client.post('/auth/local/login',json={'login':'missing','password':'synthetic-password'}).status_code==401
+    assert client.post('/auth/local/login',json={'login':'missing','password':'synthetic-password'}).status_code==429
 
 
 def test_verified_tenants_have_distinct_actor_buckets_and_metrics(client,monkeypatch):
     claims(monkeypatch);install_limits(authenticated=2)
     a={'Authorization':'Bearer a'};b={'Authorization':'Bearer b'}
-    assert client.get('/me',headers=a).status_code==200
-    assert client.get('/me',headers=a).status_code==200
-    assert client.get('/me',headers=a).status_code==429
-    assert client.get('/me',headers=b).status_code==200
-    assert client.get('/request-metrics',headers=b).json()['recorded_requests']==1
+    assert client.get('/v3/me',headers=a).status_code==200
+    assert client.get('/v3/me',headers=a).status_code==200
+    assert client.get('/v3/me',headers=a).status_code==429
+    assert client.get('/v3/me',headers=b).status_code==200
+    assert client.get('/v3/settings/request-metrics',headers=b).json()['recorded_requests']==1
     assert app.state.request_metrics.snapshot('org-a')['rate_limited']==1
     assert app.state.request_metrics.snapshot('org-b')['rate_limited']==0
 
 
 def test_metrics_role_and_no_store(client):
-    assert client.get('/request-metrics').status_code==401
+    assert client.get('/v3/settings/request-metrics').status_code==401
     login(client,'viewer')
-    assert client.get('/request-metrics').status_code==403
+    assert client.get('/v3/settings/request-metrics').status_code==403
     login(client,'head')
-    result=client.get('/request-metrics')
+    result=client.get('/v3/settings/request-metrics')
     assert result.status_code==200 and result.headers['cache-control']=='no-store'
     assert result.json()['backend']=='process_local_memory'
 
@@ -90,11 +90,11 @@ def test_real_logs_and_metrics_never_record_raw_path_or_query(client):
     handler=Capture();logger=logging.getLogger('slimteam.http');logger.addHandler(handler)
     try:
         assert client.get('/tasks/private-secret-id?code=callback-private-code').status_code in {404,405}
-        assert client.patch('/tasks/private-secret-id?code=callback-private-code',json={'status':'done','version':1}).status_code==404
+        assert client.patch('/v3/tasks/private-secret-id?code=callback-private-code',json={'status':'done','version':1}).status_code==404
     finally:logger.removeHandler(handler)
     encoded=json.dumps(events)+json.dumps(app.state.request_metrics.snapshot('demo'))
     assert 'private-secret-id' not in encoded and 'callback-private-code' not in encoded
-    assert '/tasks/{task_id}' in encoded
+    assert '/v3/tasks/{identity}' in encoded
 
 
 def test_missing_limiter_fails_closed(client):
@@ -106,9 +106,9 @@ def test_missing_limiter_fails_closed(client):
 def test_logging_failure_does_not_undo_business_write(client,monkeypatch):
     login(client)
     monkeypatch.setattr(app.state.request_metrics,'record',lambda *args:(_ for _ in ()).throw(RuntimeError('private-data')))
-    response=client.post('/tasks',json={'title':'Monitoring isolated','role':'head'})
+    response=client.post('/v3/tasks',json={'title':'Monitoring isolated','role':'head'})
     assert response.status_code==201
-    assert any(row['id']==response.json()['id'] for row in client.get('/tasks').json())
+    assert any(row['id']==response.json()['id'] for row in client.get('/v3/tasks').json()['items'])
 
 
 def test_limits_fail_startup_on_invalid_configuration(tmp_path,monkeypatch):

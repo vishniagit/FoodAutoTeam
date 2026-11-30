@@ -15,11 +15,6 @@ from ..services.attachments import MAX_ENCODED
 router = APIRouter(prefix='/receipt-evidence', tags=['receipt-evidence'])
 
 
-class BarcodePreview(BaseModel):
-    model_config = ConfigDict(extra='forbid')
-    barcode: str = Field(max_length=200, strict=True)
-
-
 class Record(BaseModel):
     model_config = ConfigDict(extra='forbid')
     receipt_version: StrictInt = Field(ge=1)
@@ -43,7 +38,6 @@ class Record(BaseModel):
         return self
 
 
-@router.get('/{identity}')
 def read(identity: str, response: Response, user=Depends(require('procurement.read')), db=Depends(db_session)):
     receipt, sku = service.context(db, user['tenant_id'], identity)
     evidence = db.scalars(select(ReceiptEvidence).where(ReceiptEvidence.tenant_id == user['tenant_id'], ReceiptEvidence.receipt_id == identity)
@@ -57,15 +51,6 @@ def read(identity: str, response: Response, user=Depends(require('procurement.re
         'limitations': {'external_verified': False, 'erp_written': False, 'marking_datamatrix_supported': False, 'camera_decoding': False}}
 
 
-@router.post('/{identity}/barcode-preview')
-def preview(identity: str, body: BarcodePreview, response: Response, user=Depends(require('procurement.read')), db=Depends(db_session)):
-    receipt, sku = service.context(db, user['tenant_id'], identity)
-    response.headers['Cache-Control'] = 'no-store'
-    return {**service.barcode_preview(sku, body.barcode), 'receipt_version': receipt.version, 'sku_version': sku.version,
-        'dry_run': True, 'external_verified': False}
-
-
-@router.post('/{identity}/record', status_code=201)
 def record(identity: str, body: Record, response: Response, user=Depends(require('procurement.write')), db=Depends(db_session)):
     try:
         result = service.record(db, user, identity, body)
@@ -77,7 +62,6 @@ def record(identity: str, body: Record, response: Response, user=Depends(require
     return result
 
 
-@router.get('/{identity}/photos/{attachment_id}/download')
 def download(identity: str, attachment_id: str, user=Depends(require('procurement.read')), db=Depends(db_session)):
     service.context(db, user['tenant_id'], identity)
     row = db.scalar(select(Attachment).where(Attachment.id == attachment_id, Attachment.tenant_id == user['tenant_id'],

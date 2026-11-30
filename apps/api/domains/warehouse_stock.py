@@ -1,6 +1,4 @@
 """Warehouse stock uploads and the fulfillment provider's stock receiver."""
-import base64
-import binascii
 import hashlib
 import json
 import secrets
@@ -51,42 +49,6 @@ class RowsInput(BaseModel):
     dry_run: bool = False
 
 
-def run(db, user, items, as_of, **options):
-    try:
-        result = stock.load(db, user, items, as_of, **options)
-        db.commit()
-    except stock.StockError as error:
-        db.rollback()
-        raise HTTPException(409 if isinstance(error, stock.Stale) else 422, str(error)) from None
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(409, 'Остатки изменились во время загрузки; повторите') from None
-    return result
-
-
-@router.get('/v2/supply/warehouse')
-def overview(user=Depends(require('catalog.read')), db=Depends(db_session)):
-    return stock.overview(db, user['tenant_id'])
-
-
-@router.post('/v2/supply/warehouse/file')
-def upload(body: FileInput, user=Depends(require('procurement.write')), db=Depends(db_session)):
-    """A report saved from 1C (.xls, .xlsx or text). Check with dry_run first, then load."""
-    try:
-        data = base64.b64decode(body.content_base64, validate=True)
-        items, as_of, warnings = stock.parse(stock.file_rows(data, body.filename))
-    except (ValueError, binascii.Error) as error:
-        raise HTTPException(422, str(error) if isinstance(error, stock.StockError) else 'Файл не прочитан: нужен base64') from None
-    return run(db, user, items, body.as_of or as_of, source='file', filename=body.filename, warnings=warnings, dry_run=body.dry_run)
-
-
-@router.post('/v2/supply/warehouse/rows')
-def rows(body: RowsInput, user=Depends(require('procurement.write')), db=Depends(db_session)):
-    try: items = stock.normalized([r.model_dump() for r in body.rows])
-    except stock.StockError as error: raise HTTPException(422, str(error)) from None
-    return run(db, user, items, body.as_of, source='api', dry_run=body.dry_run)
-
-
 SYSTEM = attempts.SYSTEM
 
 
@@ -94,7 +56,6 @@ def active_key(db, tenant):
     return db.scalar(select(IntegrationKey).where(IntegrationKey.tenant_id == tenant, IntegrationKey.system == SYSTEM, IntegrationKey.revoked_at.is_(None)))
 
 
-@router.get('/settings/onec-stock')
 def settings(user=Depends(require('integrations.read')), db=Depends(db_session)):
     key = active_key(db, user['tenant_id'])
     metadata = None
@@ -119,7 +80,6 @@ def key_notice(db, user, action):
                             object_ref=reference, role=role, title=title))
 
 
-@router.post('/settings/onec-stock/key')
 def issue(user=Depends(require('integrations.write')), db=Depends(db_session)):
     """A new key, shown once; the previous one stops working."""
     stock.integration_lock(db, user['tenant_id'])
@@ -132,7 +92,6 @@ def issue(user=Depends(require('integrations.write')), db=Depends(db_session)):
     return {'key': value, 'prefix': value[:10]}
 
 
-@router.delete('/settings/onec-stock/key')
 def revoke(user=Depends(require('integrations.write')), db=Depends(db_session)):
     stock.integration_lock(db, user['tenant_id'])
     key = active_key(db, user['tenant_id'])
@@ -268,7 +227,6 @@ class FreshnessInput(BaseModel):
         return self
 
 
-@router.put('/settings/onec-stock/freshness')
 def save_freshness(body: FreshnessInput, user=Depends(require('integrations.write')), db=Depends(db_session)):
     row = stock.monitor_settings(db, user['tenant_id'], create=True, expected_version=body.version)
     if row.notification_role != body.notification_role:

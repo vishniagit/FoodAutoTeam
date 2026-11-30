@@ -88,12 +88,6 @@ def close_tasks(db,row):
         change_status(db,task,task.version,'done',mode='domain_condition',source_kind='contract.review_completed')
 
 
-@router.get('')
-def contracts(user=Depends(require('suppliers.read')),db=Depends(db_session)):
-    return [serialize(db,row,user) for row in db.scalars(select(SupplierContract).where(SupplierContract.tenant_id==user['tenant_id']).order_by(SupplierContract.created_at.desc()))]
-
-
-@router.post('',status_code=201)
 def create(body:ContractInput,user=Depends(require('suppliers.write')),db=Depends(db_session)):
     supplier=owned(db,Supplier,body.supplier_id,user['tenant_id'])
     if supplier.status=='blocked': raise HTTPException(422,'Поставщик заблокирован')
@@ -102,7 +96,6 @@ def create(body:ContractInput,user=Depends(require('suppliers.write')),db=Depend
     return serialize(db,row,user)
 
 
-@router.put('/{identity}')
 def edit(identity:str,body:ContractEdit,user=Depends(require('suppliers.write')),db=Depends(db_session)):
     row=owned(db,SupplierContract,identity,user['tenant_id'])
     if row.status=='signed': raise HTTPException(422,'Подписанный договор неизменяем')
@@ -126,7 +119,6 @@ class Decision(BaseModel):
     supplier_version: int | None = Field(default=None,ge=1)
 
 
-@router.post('/{identity}/decision')
 def decide(identity:str,body:Decision,user=Depends(require('suppliers.write')),db=Depends(db_session)):
     row=owned(db,SupplierContract,identity,user['tenant_id'])
     supplier=owned(db,Supplier,row.supplier_id,user['tenant_id'])

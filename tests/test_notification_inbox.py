@@ -259,24 +259,3 @@ def test_reassignment_during_context_fetch_cannot_expose_new_private_task(reader
     response=api.get(ROOT+'?state=all')
     assert response.status_code==200,response.text
     assert response.json()['items']==[] and 'PRIVATE FINANCE' not in response.text
-
-
-def test_event_group_producer_advances_event_clock_but_read_does_not(reader,monkeypatch):
-    api,_,engine=reader
-    with Session(engine) as db:
-        source=OutboxEvent(tenant_id=TENANT,event_type='payout.mismatch',payload={'reference':'same-ref'})
-        db.add(source);db.flush();_handle_event(db,source);db.commit()
-        notice=db.scalar(select(Notification).where(Notification.tenant_id==TENANT,Notification.kind=='event'))
-        identity,before=notice.id,notice.last_event_at
-    from apps.api.services import event_worker
-    later=now()+timedelta(seconds=1)
-    monkeypatch.setattr(event_worker,'now',lambda:later)
-    with Session(engine) as db:
-        source=OutboxEvent(tenant_id=TENANT,event_type='payout.mismatch',payload={'reference':'same-ref'})
-        db.add(source);db.flush();_handle_event(db,source);db.commit()
-        notice=db.get(Notification,identity)
-        assert notice.event_count==2 and notice.last_event_at.replace(tzinfo=later.tzinfo)==later
-        assert notice.last_event_at!=before
-    # Role acknowledgement is still available and leaves event chronology alone.
-    # This fixture's head role does not receive finance alerts, preserving old ACL.
-    assert api.post('/notifications/'+identity+'/read').status_code==404

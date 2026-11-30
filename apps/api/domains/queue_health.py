@@ -37,12 +37,10 @@ class Requeue(BaseModel):
     reason:str=Field(min_length=3,max_length=1000)
 
 
-@router.get('')
 def get_health(response:Response,user=Depends(require('audit.read')),db=Depends(db_session)):
     response.headers['Cache-Control']='no-store';return health(db,user['tenant_id'])
 
 
-@router.put('/settings')
 def save_settings(body:Settings,user=Depends(require('automation.write')),db=Depends(db_session)):
     row=db.scalar(select(QueueSettings).where(QueueSettings.tenant_id==user['tenant_id']))
     values=body.model_dump(exclude={'version'})
@@ -59,7 +57,6 @@ def save_settings(body:Settings,user=Depends(require('automation.write')),db=Dep
     db.refresh(row);return settings_dict(row)
 
 
-@router.post('/deliveries/{identity}/requeue')
 def requeue(identity:str,body:Requeue,user=Depends(require('automation.write')),db=Depends(db_session)):
     initial=db.scalar(select(QueueDelivery).where(QueueDelivery.id==identity,QueueDelivery.tenant_id==user['tenant_id']))
     if not initial:raise HTTPException(404,'Доставка не найдена')

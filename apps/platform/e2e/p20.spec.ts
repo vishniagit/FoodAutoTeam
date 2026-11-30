@@ -669,62 +669,6 @@ test("head: cached navigation and facade response fit the acceptance budgets", a
   expect(Math.max(...responses)).toBeLessThan(500);
 });
 
-test("head: legacy screens use the same local fixture for visual comparison", async ({
-  page,
-  context,
-}) => {
-  test.setTimeout(180_000);
-  await login(context, "head");
-  await context.route("http://127.0.0.1:13096/api/**", async (route) => {
-    if (route.request().method() !== "GET") return route.abort();
-    const url = new URL(route.request().url());
-    const response = await route.fetch({
-      url: `${origin}${url.pathname}${url.search}`,
-      headers: { ...route.request().headers(), Origin: origin },
-    });
-    await route.fulfill({ response });
-  });
-  const screens = [
-    "/supply",
-    "/supply/orders",
-    "/supply/suppliers",
-    "/supply/lots",
-    "/supply/shipments",
-    "/tools/supplier-sku-conditions",
-    "/supply/parameters",
-    "/tools/supply-risk",
-    "/tools/quarantine",
-    "/supply/issues",
-  ];
-  for (const [index, path] of screens.entries()) {
-    const response = await page.goto(`http://127.0.0.1:13096${path}`);
-    if (!response?.ok()) {
-      writeFileSync(
-        `${evidence}/legacy-status.json`,
-        JSON.stringify(
-          {
-            path,
-            status: response?.status(),
-            reason:
-              "Существующий аудит-стенд вернул ошибку до загрузки интерфейса; не перезапускался",
-          },
-          null,
-          2,
-        ),
-      );
-      test.skip(
-        true,
-        `Аудит-стенд 13096: HTTP ${response?.status()}; требуется владелец стенда`,
-      );
-    }
-    await page.getByRole("main").waitFor();
-    await expect(page.getByText(/P20/).first()).toBeVisible();
-    await page.screenshot({
-      path: `${evidence}/legacy-${index}-light-comfort-1440.png`,
-    });
-  }
-});
-
 test("P1 registry prototype for comparison with the supply registry", async ({
   page,
 }) => {

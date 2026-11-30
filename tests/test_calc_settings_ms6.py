@@ -293,28 +293,6 @@ def test_bidding_dead_zone_and_ad_waste_window(engine, populated):
         assert proposed() is None and waste() is None
 
 
-def test_supply_parameters_and_stockout_count(engine, populated, monkeypatch):
-    from apps.api.domains.workspace_v2 import supply_period
-    from apps.api.services import insight_analyses, scoped_planning, stock_v2
-    from apps.api.services.sales_coverage import SalesCoverage
-    monkeypatch.setattr(SalesCoverage, 'complete', lambda *args: True)
-    monkeypatch.setattr(stock_v2, 'overview', lambda *args: {'products': [
-        {'id': 'sku', 'provider': 'wb', 'days': 16, 'quantity_complete': True},
-        {'id': 'empty', 'provider': 'wb', 'days': 7, 'quantity_complete': True},
-    ]})
-    with Session(engine) as db:
-        window = lost_revenue.core.period('2026-11')
-        def values():
-            since, until = supply_period(db, identity())
-            parameters = scoped_planning.registered_parameters(db, TENANT, 'sku', None, until,
-                {'safety_days': None, 'shelf_life_days': 180}, {'moq': 1, 'pack_size': 1})
-            return (until-since).days+1, parameters['lead_days'], parameters['safety_days'], \
-                insight_analyses.forecast(db, identity(), window)['ending']
-        assert values() == (30, None, None, 1)
-        save(db, {'supply.velocity_days': 20, 'supply.lead_days': 5, 'supply.safety_days': 3, 'supply.stockout_days': 17})
-        assert values() == (20, 5, 3, 2)
-
-
 @pytest.mark.parametrize('key,value', [('insights.change_pct', '81'), ('insights.change_money', '1700'),
                                        ('insights.change_units', 51)])
 def test_significance_parameters_change_the_ranking(engine, monkeypatch, key, value):

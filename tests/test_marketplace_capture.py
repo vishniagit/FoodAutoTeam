@@ -30,25 +30,6 @@ def test_wb_reviews_unanswered_first_then_answered_since_window():
     with pytest.raises(ResponseError):asyncio.run(fetch_page('wb','reviews',DAY,DAY,{},client=FakeClient({'data':{}})))
 
 
-def test_reviews_capture_escalates_safety_and_drops_buyer_name(client,monkeypatch):
-    accounts=setup(client,monkeypatch)
-    rows=[feedback('f1',1,'Отравился после зефира'),feedback('f2',2,'Сухой'),feedback('f3',5,'Отлично',answer='Спасибо!'),feedback('f2',2,'Сухой'),{**feedback('f4',5,''),'state':'wbRu'}]
-    finish(capture(client,accounts['wb'],'reviews'),rows)
-    from apps.api.workspace_models import Review
-    with Session(app.state.engine) as db:
-        reviews={r.source_id:r for r in db.scalars(select(Review).where(Review.channel=='WB'))}
-        assert reviews['f1'].status=='escalated' and reviews['f1'].safety_flag and reviews['f2'].status=='new' and reviews['f3'].status=='answered'
-        # Published by WB without waiting for the seller: nothing to answer.
-        assert reviews['f4'].status=='published'
-        facts=list(db.scalars(select(Fact).where(Fact.kind=='reviews')))
-        assert len(facts)==4 and all('userName' not in f.raw for f in facts) and {f.quantity for f in facts}=={1,2,5}
-    data=client.get('/v2/sales/reviews').json()
-    assert [r['rating'] for r in data['open']]==[1,2] and data['open'][0]['safety_flag'] and data['summary']['safety_open']==1
-    assert data['answered'][0]['answer']=='Спасибо!'
-    finish(capture(client,accounts['wb'],'reviews'),[feedback('f2',2,'Сухой',answer='Учтём')])
-    with Session(app.state.engine) as db:assert db.scalar(select(Review).where(Review.source_id=='f2')).status=='answered'
-
-
 def test_price_pages_for_both_marketplaces():
     source=FakeClient({'data':{'listGoods':[{'nmID':1,'sizes':[{'price':200,'discountedPrice':100}]}]}})
     rows,cursor,done=asyncio.run(fetch_page('wb','prices',DAY,DAY,{},client=source))
@@ -80,128 +61,12 @@ def test_prices_capture_is_a_snapshot_per_offer(client,monkeypatch):
     with pytest.raises(AssertionError):finish(capture(client,accounts['wb'],'prices'),[{'nmID':124,'sizes':[]}])
 
 
-def test_review_answer_suggestions_templates_and_answered_mark(client,monkeypatch):
-    from apps.api.services.review_replies_v2 import topic
-    assert topic(4,'Упаковки обе лопнули',False)=='damaged' and topic(4,'Подскажите, там полбанки должно быть?',False)=='question'
-    assert topic(3,'Твердовата, липнет к зубам',False)=='taste' and topic(5,'Без текста',False)=='positive_short' and topic(1,'',True)=='safety'
-    accounts=setup(client,monkeypatch)
-    finish(capture(client,accounts['wb'],'reviews'),[feedback('f1',5,'Вкусно'),feedback('f2',2,'Упаковка порвана'),feedback('f3',5,'Отлично',answer='Спасибо!')])
-    data=client.get('/v2/sales/reviews').json()
-    open_={r['text']:r for r in data['open']}
-    assert open_['Упаковка порвана']['suggestion']['template']=='damaged' and open_['Вкусно']['suggestion']['template']=='positive'
-    assert all('suggestion' not in r for r in data['answered'])
-    templates={t['code']:t for t in client.get('/v2/sales/review-templates').json()['items']}
-    assert templates["positive"]["version"]==0 and len(templates)==11
-    body={'version':0,'title':'Спасибо','text':'Здравствуйте! Спасибо за {товар}!','active':True}
-    saved=client.put('/v2/sales/review-templates/positive',json=body).json();assert saved['version']==1
-    assert client.put('/v2/sales/review-templates/positive',json=body).status_code==409
-    assert client.put('/v2/sales/review-templates/unknown',json=body).status_code==404
-    review=next(r for r in client.get('/v2/sales/reviews').json()['open'] if r['text']=='Вкусно')
-    assert review['suggestion']['text']=='Здравствуйте! Спасибо за Synthetic product!'
-    r=client.post('/v2/sales/reviews/'+review['id']+'/answered',json={'version':review['version'],'text':'Спасибо! Пишите test@example.com'})
-    assert r.status_code==200 and r.json()['status']=='answered'
-    assert client.post('/v2/sales/reviews/'+review['id']+'/answered',json={'version':r.json()['version'],'text':''}).status_code==409
-    from apps.api.workspace_models import Review
-    with Session(app.state.engine) as db:
-        row=db.get(Review,review['id']);assert row.draft=='Спасибо! Пишите [EMAIL]'
-    # A later load does not reopen a review answered in the cabinet.
-    finish(capture(client,accounts['wb'],'reviews'),[feedback('f1',5,'Вкусно')])
-    with Session(app.state.engine) as db:assert db.get(Review,review['id']).status=='answered'
-    login(client,'viewer');assert client.put('/v2/sales/review-templates/positive',json={**body,'version':1}).status_code==403
-    assert client.post('/v2/sales/reviews/'+review['id']+'/answered',json={'version':1}).status_code==403
-
-
-def test_review_insights_themes_and_falling_rating(client,monkeypatch):
-    from apps.api.services import review_insights_v2
-    from apps.api.services.review_insights_v2 import themes
-    from apps.api.services.review_replies_v2 import topic
-    assert themes('Прислали не тот вкус, и срок годности истекает через месяц',2,False)==['wrong_item','expiry']
-    assert themes('Этот камень я нашла на дне чашки',3,False)==['safety'] and themes('Не понравилось',1,False)==['taste']
-    assert themes('Без текста',2,False)==['other'] and themes('Отличный срок годности',5,False)==[]
-    # Praise inside a low review is not a complaint; a 4-star review counts only for assembly, expiry or packaging.
-    assert themes('Достоинства: дорого, но вкусно Недостатки: слиплось',2,False)==['taste'] and themes('Суховат',4,False)==[]
-    assert topic(2,'Вместо вишнёвого пришёл с маракуйей',False)=='wrong_item' and topic(2,'Просрочен',False)=='expiry' and topic(5,'Срок годности большой',False)=='positive'
-    monkeypatch.setattr(review_insights_v2,'moscow_today',lambda:DAY+timedelta(days=1))
-    accounts=setup(client,monkeypatch)
-    with Session(app.state.engine) as db:
-        sku=db.scalar(select(SKU).where(SKU.tenant_id=='demo',SKU.status=='active').order_by(SKU.code))
-        db.add(Offer(tenant_id='demo',account_id=accounts['wb']['id'],external_sku='123',article='ST-001',sku_id=sku.id));db.commit();sku_id=sku.id
-    at=lambda f,days:{**f,'createdDate':str(DAY-timedelta(days=days))+'T09:00:00Z'}
-    rows=[at(feedback(f'old{i}',5,'Отлично'),40+i) for i in range(6)]+[at(feedback(f'new{i}',5),i) for i in range(3)]
-    rows+=[at(feedback('bad1',2,'Прислали не тот вкус'),1),at(feedback('bad2',1,'Слипшийся и приторный'),2),at(feedback('bad3',3,'Без текста'),3)]
-    finish(capture(client,accounts['wb'],'reviews'),rows)
-    data=client.get('/v2/sales/reviews/insights').json()
-    assert data['summary']=={'reviews':12,'recent':6,'complaints':3,'falling':1}
-    by={t['code']:t for t in data['themes']}
-    assert by['wrong_item']['recent']==1 and by['wrong_item']['products'][0]['id']==sku_id and by['taste']['quotes'][0]['rating']==1
-    assert by['other']['recent']==1 and 'safety' not in by
-    product=data['products'][0]
-    assert product['id']==sku_id and product['average']=='3.50' and product['before']=='5.00' and product['falling'] and product['negative']==3
-    from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule
-    from apps.api.services.workspace_signals import run
-    with Session(app.state.engine) as db:
-        rule=Rule(tenant_id='demo',code='S7',mode='active',config={'min_reviews':5});db.add(rule);db.flush()
-        assert run(db,rule)['created']==1
-        task=db.scalar(select(Task).where(Task.source=='v2.s7',Task.status!='done'))
-        assert task.object_ref==sku_id and task.role=='product_manager' and '3,50 ★ за 30 дней, было 5,00' in task.title and 'пересорт и недовложение — 1' in task.title
-        # Fewer reviews than the rule needs: no longer a signal, the task closes.
-        rule.config={'min_reviews':7};db.flush();assert run(db,rule)['closed']==1
-        db.rollback()
-    brief=client.get('/v2/me/brief').json()
-    assert any(a['key']=='rating' and a['href']=='/sales/reviews/insights' for a in brief['attention'])
-
-
 def test_wb_questions_unanswered_first_then_answered_since_window():
     client=FakeClient({'data':{'questions':[{'id':'q1','text':'?','createdDate':'2026-10-01T10:00:00Z'}]}})
     rows,cursor,done=asyncio.run(fetch_page('wb','questions',DAY,DAY,{},client=client))
     assert not done and cursor=={'answered':True,'skip':0} and client.calls[0][0]=='/api/v1/questions' and client.calls[0][1]['isAnswered']=='false'
     rows,cursor,done=asyncio.run(fetch_page('wb','questions',DAY,DAY,cursor,client=client))
     assert done and client.calls[1][1]['isAnswered']=='true' and 'dateFrom' in client.calls[1][1]
-
-
-def test_questions_capture_drafts_answers_and_rule_s15(client,monkeypatch):
-    from datetime import datetime, timezone
-    from apps.api.services import content_v2
-    monkeypatch.setattr(content_v2,'moscow_today',lambda:DAY)
-    accounts=setup(client,monkeypatch)
-    chars=[{'name':n,'value':v} for n,v in (('Состав',['эритрит','какао']),('Срок годности',['6 мес']),('Энергетическая ценность калории (на 100 гр.)',120))]
-    finish(capture(client,accounts['wb'],'catalog'),[{'nmID':7,'vendorCode':'ST-7','title':'Зефир','subjectName':'Зефир','characteristics':chars,'sizes':[]}])
-    old=(datetime.now(timezone.utc)-timedelta(hours=30)).isoformat().replace('+00:00','Z')
-    fresh=(datetime.now(timezone.utc)-timedelta(hours=2)).isoformat().replace('+00:00','Z')
-    product={'nmId':7,'productName':'Зефир','supplierArticle':'ST-7'}
-    rows=[{'id':'q1','text':'Какой состав и есть ли сахар?','createdDate':old,'answer':None,'productDetails':product,'userName':'Анна'},
-          {'id':'q2','text':'Сколько грамм белка?','createdDate':fresh,'answer':None,'productDetails':product},
-          {'id':'q3','text':'Когда будет в наличии?','createdDate':fresh,'answer':None,'productDetails':product},
-          {'id':'q4','text':'Какой срок?','createdDate':old,'answer':{'text':'6 месяцев'},'productDetails':product}]
-    finish(capture(client,accounts['wb'],'questions'),rows)
-    data=client.get('/v2/sales/reviews/questions').json()
-    by={q['id']:q for q in data['waiting']}
-    assert data['summary']['waiting']==3 and data['summary']['over_day']==1 and data['answered'][0]['id']=='q4'
-    assert by['q1']['suggestion']=='Здравствуйте! Состав: эритрит, какао. Если остались вопросы — пишите, будем рады помочь!'
-    assert [t['code'] for t in by['q2']['topics']]==['nutrition'] and 'белки / жиры / углеводы' not in by['q2']['suggestion'] and '120 ккал' in by['q2']['suggestion']
-    assert by['q2']['missing']==['Белки, жиры, углеводы'] and by['q3']['suggestion'] is None and by['q1']['sku_id']
-    with Session(app.state.engine) as db:
-        assert all('userName' not in f.raw for f in db.scalars(select(Fact).where(Fact.kind=='questions')))
-    from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule
-    from apps.api.services.workspace_signals import run
-    with Session(app.state.engine) as db:
-        rule=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S15'))
-        if rule is None:rule=Rule(tenant_id='demo',code='S15',mode='active',config={'hours':24});db.add(rule)
-        rule.mode='active';db.flush()
-        assert run(db,rule)['created']==1
-        task=db.scalar(select(Task).where(Task.source=='v2.s15',Task.status!='done'))
-        assert task.object_ref=='q1' and task.role=='marketplace_manager' and 'Какой состав' in task.title
-        db.commit()
-    # Answered in the cabinet: the next load has no q1 among unanswered questions.
-    finish(capture(client,accounts['wb'],'questions'),rows[1:])
-    assert {q['id'] for q in client.get('/v2/sales/reviews/questions').json()['waiting']}=={'q2','q3'}
-    with Session(app.state.engine) as db:
-        rule=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S15'))
-        assert run(db,rule)['closed']==1
-        db.rollback()
-    brief=client.get('/v2/me/brief').json()
-    assert not any(a['key']=='questions' for a in brief['attention'])
-    login(client,'logistician');assert client.get('/v2/sales/reviews/questions').status_code==403
 
 
 def test_wb_ads_list_then_statistics_by_fifty():
@@ -217,69 +82,6 @@ def test_wb_ads_list_then_statistics_by_fifty():
     assert done and stats.calls[0]==('/adv/v3/fullstats',{'ids':'1,2','beginDate':str(DAY),'endDate':str(DAY)})
     assert asyncio.run(fetch_page('wb','ads',DAY,DAY,{'stage':'stats','ids':[1],'offset':0},client=FakeClient(None)))[0]==[]
     assert request_interval('wb','ads')>=3600
-
-
-def test_ads_spend_drr_and_rule_s5(client,monkeypatch):
-    from apps.api.services import ads_v2
-    monkeypatch.setattr(ads_v2,'moscow_today',lambda:DAY+timedelta(days=1))
-    accounts=setup(client,monkeypatch)
-    finish(capture(client,accounts['wb'],'catalog'),[{'nmID':7,'vendorCode':'ST-7','title':'Зефир','sizes':[]},{'nmID':8,'vendorCode':'ST-8','title':'Пастила','sizes':[]}])
-    sales=[{**wb('1000',f'S{i}'),'nmId':7,'supplierArticle':'ST-7'} for i in range(5)]
-    finish(capture(client,accounts['wb'],'sales'),sales)
-    def nm(n,spend,orders,price):return {'nmId':n,'name':'x','views':1000,'clicks':50,'atbs':5,'orders':orders,'shks':orders,'sum':spend,'sum_price':price}
-    day={'date':str(DAY)+'T00:00:00+03:00','apps':[{'appType':1,'nms':[nm(7,600,2,2000),nm(8,1500,0,0)]},{'appType':32,'nms':[nm(7,400,1,1000)]}]}
-    outside={'date':str(DAY-timedelta(days=40)),'apps':[{'appType':1,'nms':[nm(7,999,9,9)]}]}
-    job=capture(client,accounts['wb'],'ads')
-    finish(job,[{'advertId':11,'days':[day,outside]}])
-    data=client.get('/v2/sales/ads').json()
-    by={i['nm_ids'][0]:i for i in data['items']}
-    # Placements are summed; days outside the window are dropped.
-    assert by['7']['spend']=='1000.00' and by['7']['orders']==3 and by['7']['clicks']==100 and by['7']['revenue']=='5000.00' and by['7']['drr']=='20.0' and by['7']['cpo']=='333.33'
-    assert by['8']['orders']==0 and by['8']['drr'] is None and data['summary']=={**data['summary'],'spend':'2500.00','orders':3,'campaigns':1}
-    assert data['campaigns'][0]['id']=='11' and data['campaigns'][0]['products']==2 and data['days'][0]['spend']=='2500.00'
-    from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule
-    from apps.api.services.workspace_signals import run
-    with Session(app.state.engine) as db:
-        rule=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S5'))
-        if rule is None:rule=Rule(tenant_id='demo',code='S5',mode='active',config={'drr':15,'min_spend':1000});db.add(rule)
-        rule.mode='active';rule.config={'drr':15,'min_spend':1000};db.flush()
-        assert run(db,rule)['created']==2
-        titles=sorted(t.title for t in db.scalars(select(Task).where(Task.source=='v2.s5')))
-        assert 'ДРР 20,0 %' in titles[0]+titles[1] and any('заказов с рекламы нет' in t for t in titles)
-        rule.config={'drr':25,'min_spend':1000};db.flush()
-        assert run(db,rule)['closed']==1
-        db.rollback()
-    brief=client.get('/v2/me/brief').json()
-    assert any(a['key']=='ads' and a['count']==2 and a['href']=='/sales/ads' for a in brief['attention'])
-    login(client,'logistician');assert client.get('/v2/sales/ads').status_code==403
-
-
-def test_wb_funnel_week_against_week_and_drop_causes(client,monkeypatch):
-    source=FakeClient({'data':{'products':[]}})
-    rows,cursor,done=asyncio.run(fetch_page('wb','funnel',DAY,DAY,{},client=source))
-    body=source.calls[0][1]
-    assert done and source.calls[0][0]=='/api/analytics/v3/sales-funnel/products'
-    assert body['selectedPeriod']=={'start':str(DAY-timedelta(days=7)),'end':str(DAY-timedelta(days=1))} and body['pastPeriod']['end']==str(DAY-timedelta(days=8))
-    accounts=setup(client,monkeypatch)
-    finish(capture(client,accounts['wb'],'catalog'),[{'nmID':7,'vendorCode':'ST-7','title':'Зефир','sizes':[]}])
-    def stat(opens,cart,orders):return {'openCount':opens,'cartCount':cart,'orderCount':orders,'orderSum':orders*500,'buyoutCount':orders,'wbClub':{'orderCount':1}}
-    row={'product':{'nmId':7,'title':'Зефир','vendorCode':'ST-7','productRating':4.8},'statistic':{'selected':stat(500,40,20),'past':stat(1000,80,40)}}
-    finish(capture(client,accounts['wb'],'funnel'),[row])
-    from apps.api.services.funnel_v2 import by_product, causes
-    with Session(app.state.engine) as db:
-        sku=db.scalar(select(Offer.sku_id).where(Offer.external_sku=='7'))
-        f=by_product(db,'demo')[sku]
-        assert 'wbClub' not in db.scalar(select(Fact.raw).where(Fact.kind=='funnel'))['selected']
-    assert f['now']['openCount']==500 and f['before']['openCount']==1000 and f['now']['to_cart']==8.0 and f['now']['to_order']==50.0 and f['rating']==4.8
-    # Half the opens at the same conversion: the cause is visibility, not the card.
-    found=causes(f)
-    assert len(found)==1 and 'открывали на 50 % реже (1000 → 500)' in found[0]
-    f['now']['to_cart']=4.0
-    assert any('в корзину кладут реже — 8,0 % → 4,0 %' in c for c in causes(f))
-    # A new load replaces the snapshot.
-    finish(capture(client,accounts['wb'],'funnel'),[])
-    with Session(app.state.engine) as db:assert by_product(db,'demo')=={}
-    login(client);assert client.get('/v2/products/'+sku+'/sales').json()['funnel'] is None
 
 
 def test_status_hides_streams_that_can_never_load(client,monkeypatch):
@@ -361,33 +163,6 @@ def test_archived_ozon_card_links_its_sales_to_an_archived_product(client,monkey
         status={code:status for code,status in db.execute(select(SKU.code,SKU.status).where(SKU.code.in_(['1209000001','1209000002'])))}
         assert status=={'1209000001':'active','1209000002':'archived'}
         assert db.scalar(select(Offer.sku_id).where(Offer.external_sku=='202')) is not None
-
-
-def test_wb_promo_calendar_list_then_details_and_overview(client,monkeypatch):
-    listing=FakeClient({'data':{'promotions':[{'id':5,'name':'Осень'},{'id':3,'name':'Скоро'}]}})
-    rows,cursor,done=asyncio.run(fetch_page('wb','promos',DAY,DAY,{},client=listing))
-    assert rows==[] and not done and cursor=={'stage':'details','ids':[3,5],'offset':0} and listing.calls[0][1]['allPromo']=='true'
-    assert listing.calls[0][1]['startDateTime']==str(DAY)+'T00:00:00Z' and request_interval('wb','promos')>=3600
-    details=FakeClient({'data':{'promotions':[]}})
-    rows,cursor,done=asyncio.run(fetch_page('wb','promos',DAY,DAY,cursor,client=details))
-    assert done and details.calls[0]==('/api/v1/calendar/promotions/details',{'promotionIDs':[3,5]})
-    accounts=setup(client,monkeypatch)
-    from datetime import datetime, timezone
-    iso=lambda d:d.strftime('%Y-%m-%dT%H:%M:%SZ')
-    current=datetime.now(timezone.utc)
-    running={'id':5,'name':'Осень','type':'regular','startDateTime':iso(current-timedelta(days=1)),'endDateTime':iso(current+timedelta(days=5)),
-             'inPromoActionTotal':4,'inPromoActionLeftovers':3,'notInPromoActionTotal':9,'notInPromoActionLeftovers':6,'participationPercentage':30,
-             'ranging':[{'participationRate':50,'boost':3}]}
-    soon={'id':3,'name':'Скоро','type':'auto','startDateTime':iso(current+timedelta(days=10)),'endDateTime':iso(current+timedelta(days=12))}
-    ended={'id':1,'name':'Прошла','type':'regular','startDateTime':iso(current-timedelta(days=9)),'endDateTime':iso(current-timedelta(days=2))}
-    finish(capture(client,accounts['wb'],'promos'),[running,soon,ended])
-    data=client.get('/v2/sales/promos').json()
-    assert [p['id'] for p in data['items']]==['5','3'] and data['items'][0]['status']=='now' and data['items'][1]['auto']
-    assert data['summary']=={'now':1,'soon':1,'in_now':4,'thin':0} and data['items'][0]['ranging']==[{'condition':None,'rate':50,'boost':3}]
-    # The next load replaces the calendar.
-    finish(capture(client,accounts['wb'],'promos'),[soon])
-    assert [p['id'] for p in client.get('/v2/sales/promos').json()['items']]==['3']
-    login(client,'logistician');assert client.get('/v2/sales/promos').status_code==403
 
 
 def test_job_queued_behind_a_rate_limited_one_shows_when_that_one_retries(client,monkeypatch):

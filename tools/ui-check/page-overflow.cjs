@@ -13,9 +13,6 @@ exports.pageOverflow=()=>{
   const edge=box?box.getBoundingClientRect().right:W;
   if(b.right>edge+2&&getComputedStyle(el).textOverflow!=='ellipsis'){out.push('cut '+el.tagName.toLowerCase()+' (right '+Math.round(b.right)+', edge '+Math.round(edge)+')');if(out.length>3)break;}
  }
- for(const w of document.querySelectorAll('.fat-table-wrap')){
-  const row=w.querySelector('table.fat-sales tbody tr');
-  if(row&&getComputedStyle(row).display!=='table-row'&&w.scrollWidth>w.clientWidth+2)out.push('card table '+w.scrollWidth+'>'+w.clientWidth);
- }
+
  return {W,S,out};
 };

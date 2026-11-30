@@ -178,7 +178,7 @@ test("head: expense request through approval and payment appears in journal", as
   await login(page, "head");
   const label = `P21 UAT ${Date.now()}`;
   const cash = await context.request.post(
-    `${origin}/api/v2/finance/cash-ledger`,
+    `${origin}/api/v3/expenses`,
     {
       headers: { Origin: origin },
       data: {

@@ -133,17 +133,17 @@ def client(tmp_path, monkeypatch):
 def test_http_setup_login_logout_and_cookie_flags(client, caplog):
     client, engine = client
     entry = invitation(engine, payroll=True)
-    result = client.post('/auth/local/setup', json={'token': entry['token'], 'password': PASSWORD})
+    result = client.post('/v3/auth/accept-invite', json={'token': entry['token'], 'password': PASSWORD})
     assert result.status_code == 200
     assert 'HttpOnly' in result.headers['set-cookie'] and 'SameSite=strict' in result.headers['set-cookie']
     assert result.headers['cache-control'] == 'no-store'
-    identity = client.get('/me').json()
-    assert identity['id'] == entry['subject'] and identity['demo'] is False and identity['roles'] == ['admin']
+    identity = client.get('/v3/me').json()
+    assert identity['id'] == entry['subject'] and identity['roles'] == ['admin']
     assert 'finance.write' in identity['permissions'] and 'team.write' in identity['permissions']
     assert client.post('/auth/logout').status_code == 200
-    assert client.get('/me').status_code == 401
+    assert client.get('/v3/me').status_code == 401
     assert client.post('/auth/local/login', json={'login': 'administrator', 'password': PASSWORD}).status_code == 200
-    assert client.get('/me').json()['id'] == entry['subject']
+    assert client.get('/v3/me').json()['id'] == entry['subject']
     assert PASSWORD not in caplog.text and entry['token'] not in caplog.text
 
 
@@ -151,15 +151,15 @@ def test_http_rejects_csrf_and_never_echoes_secrets(client):
     client, engine = client
     entry = invitation(engine)
     body = {'token': entry['token'], 'password': PASSWORD}
-    assert client.post('/auth/local/setup', headers={'Origin': 'https://untrusted.test'}, json=body).status_code == 403
+    assert client.post('/v3/auth/accept-invite', headers={'Origin': 'https://untrusted.test'}, json=body).status_code == 403
     client.headers.pop('Origin')
-    assert client.post('/auth/local/setup', json=body).status_code == 403
+    assert client.post('/v3/auth/accept-invite', json=body).status_code == 403
     client.headers['Origin'] = 'http://127.0.0.1:3000'
     for invalid in [{'token': entry['token'], 'password': PASSWORD, 'unknown': 'secret'}, {'password': PASSWORD}, [PASSWORD]]:
-        result = client.post('/auth/local/setup', json=invalid)
+        result = client.post('/v3/auth/accept-invite', json=invalid)
         assert result.status_code == 400
         assert PASSWORD not in result.text and entry['token'] not in result.text
-    assert client.get('/auth/local/setup?token='+entry['token']).status_code == 405
+    assert client.get('/v3/auth/accept-invite?token='+entry['token']).status_code == 405
 
 
 def test_login_is_subject_to_existing_request_limits(client):
@@ -191,10 +191,10 @@ def test_offline_cli_writes_only_a_private_fragment_file(client, tmp_path, monke
 def test_deactivation_blocks_an_existing_local_session_immediately(client):
     client, engine = client
     entry = invitation(engine)
-    assert client.post('/auth/local/setup', json={'token': entry['token'], 'password': PASSWORD}).status_code == 200
-    assert client.get('/me').status_code == 200
+    assert client.post('/v3/auth/accept-invite', json={'token': entry['token'], 'password': PASSWORD}).status_code == 200
+    assert client.get('/v3/me').status_code == 200
     with Session(engine) as db:
         db.scalar(select(LocalAccount)).active = False
         db.commit()
-    assert client.get('/me').status_code == 403
+    assert client.get('/v3/me').status_code == 403
     assert client.post('/auth/local/login', json={'login': 'administrator', 'password': PASSWORD}).status_code == 401

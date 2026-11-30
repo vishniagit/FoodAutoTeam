@@ -68,7 +68,6 @@ def get_settings(response: Response, user=Depends(require('notifications.read'))
     return presentation(owned(db, user))
 
 
-@router.put('')
 def save_settings(body: Settings, response: Response, user=Depends(require('notifications.read')), db=Depends(db_session)):
     row = owned(db, user)
     values = body.model_dump(exclude={'version'})

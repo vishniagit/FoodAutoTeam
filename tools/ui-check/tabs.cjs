@@ -1,4 +1,4 @@
-// Every tab row (.fat-tabs, object navigation) shows its current tab: a row that
+// Every tab row (tablist or object navigation) shows its current tab: a row that
 // scrolls sideways must bring the selected tab into view and offer arrows.
 // WIDTH sets the viewport (default 390). Rows hidden on this width are skipped.
 const {open}=require('./common.cjs');

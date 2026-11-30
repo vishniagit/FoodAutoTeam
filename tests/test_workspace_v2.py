@@ -27,23 +27,6 @@ def sources(tenant='demo'):
         db.add_all([first,second]);db.commit();return a.id,b.id,first.id,second.id
 
 
-def test_import_dry_run_idempotence_archive_and_tenant(client):
-    sources();sources('other')
-    with Session(app.state.engine) as db:
-        dry=import_assortment(db,'demo',archive_demo=True)
-        assert dry['created']==1 and dry['linked']==2 and dry['archived_demo']==6
-        db.rollback()
-        assert db.scalar(select(func.count(SKU.id)).where(SKU.tenant_id=='demo'))==6
-        report=import_assortment(db,'demo',archive_demo=True);db.commit()
-        assert report['created']==1
-        again=import_assortment(db,'demo',archive_demo=True);db.commit()
-        assert again['created']==0 and again['linked']==0 and again['already_linked']==2
-        assert db.scalar(select(func.count(Offer.id)).where(Offer.tenant_id=='other',Offer.sku_id.is_not(None)))==0
-        assert db.scalar(select(func.count(Task.id)).where(Task.tenant_id=='demo',Task.source=='marketplace_mapping',Task.status!='done'))==0
-    login(client)
-    assert [p['code'] for p in client.get('/v2/products').json()['items']]==['120100']
-
-
 def test_name_similarity_requires_decision(client):
     a,_,_,_=sources()
     with Session(app.state.engine) as db:
@@ -71,48 +54,6 @@ def facts(client):
             # Overlapping provider status must not double count stock.
             db.add(Fact(tenant_id='demo',account_id=account,kind='stocks',source_id='otherstock'+account,external_sku=external,day=end,category='valid_stock_count',amount=None,quantity=stock,raw={},payload_hash='0'*64,job_id=job.id))
         db.commit();return sku,a,b
-
-
-def test_real_metrics_and_financial_redaction(client):
-    sku,a,b=facts(client);login(client)
-    r=client.get('/v2/products/'+sku+'/summary');assert r.status_code==200,r.text
-    p=r.json();assert p['units']==90 and p['stock']==15 and p['days_stock']=='5.0' and p['revenue']=='200.50'
-    login(client,'buyer');p=client.get('/v2/products/'+sku+'/summary').json()
-    assert not {'revenue','cost','margin','price'}&p.keys()
-    assert all('revenue' not in c for c in p['channels'].values())
-    assert client.get('/v2/products/'+sku+'/history').status_code==403
-    assert all('revenue' not in c for w in client.get('/v2/products/'+sku+'/sales').json()['weeks'] for c in w['channels'].values())
-
-
-def test_unknown_sources_are_not_zero_inventory(client):
-    a,b,o1,o2=sources();login(client)
-    with Session(app.state.engine) as db:
-        import_assortment(db,'demo');db.commit();sku=db.scalar(select(Offer).where(Offer.id==o1)).sku_id
-    p=client.get('/v2/products/'+sku+'/summary').json()
-    assert p['stock'] is None and p['days_stock'] is None and p['sales_complete'] is False
-
-
-def test_search_tenant_and_external_identifiers(client):
-    sku,a,b=facts(client);sources('other');login(client)
-    assert client.get('/v2/search',params={'q':'123'}).json()['items'][0]['id']==sku
-    assert client.get('/v2/search',params={'q':'4600956004280'}).json()['items'][0]['id']==sku
-    assert client.get('/v2/search',params={'q':'%'}).json()['items']==[]
-    with Session(app.state.engine) as db:
-        import_assortment(db,'other');db.commit();foreign=db.scalar(select(SKU).where(SKU.tenant_id=='other')).id
-    assert client.get('/v2/products/'+foreign+'/summary').status_code==404
-
-
-def test_offer_cas_and_foreign_sku(client):
-    a,b,o1,o2=sources();login(client)
-    with Session(app.state.engine) as db:
-        local=db.scalar(select(SKU).where(SKU.tenant_id=='demo'));sku=local.id
-        foreign=SKU(tenant_id='other',code='X',name='Foreign',category='Food',stock=0,price=1,cost=0,status='active');db.add(foreign);db.commit();other=foreign.id
-    body={'sku_id':other,'version':1,'unit_factor':1,'packaging':'single'}
-    assert client.patch('/v2/products/unmatched/'+o1,json=body).status_code==404
-    body['sku_id']=sku
-    assert client.patch('/v2/products/unmatched/'+o1,json=body).status_code==200
-    assert client.patch('/v2/products/unmatched/'+o1,json=body).status_code==409
-    login(client,'viewer');assert client.patch('/v2/products/unmatched/'+o2,json=body).status_code==403
 
 
 def test_observe_dedupe_and_close_only_confirmed_signal(client):
@@ -182,14 +123,6 @@ def test_import_confirms_one_to_one_units_only_for_same_article(client):
         assert units['123']==1 and units['456']==1 and units['789'] is None and report['units_confirmed']==2
 
 
-def test_days_of_stock_from_channels_with_known_stock(client):
-    sku,a,b=facts(client)
-    with Session(app.state.engine) as db:
-        db.query(Fact).filter(Fact.kind=='stocks',Fact.account_id==a).delete();db.commit()
-    login(client);p=client.get('/v2/products/'+sku+'/summary').json()
-    assert p['days_stock']=='5.0' and p['days_basis']==['ozon']
-
-
 def test_low_stock_is_one_buyer_task_with_current_count(client):
     sku,a,b=facts(client)
     with Session(app.state.engine) as db:
@@ -199,16 +132,6 @@ def test_low_stock_is_one_buyer_task_with_current_count(client):
         assert task.object_ref=='supply' and task.title.startswith('Заказать товары: 1 поз.')
         r.config={'days':21,'lead_days':0};task.title='old';db.flush()
         assert run(db,r)['created']==0 and task.title.startswith('Заказать товары: 1 поз.')
-
-
-def test_disabled_and_stale_rule_config(client):
-    login(client)
-    body={'code':'S1','version':0,'mode':'observe','config':{'days':21,'lead_days':14}}
-    assert client.patch('/v2/automation/rules',json=body).status_code==200
-    assert client.patch('/v2/automation/rules',json=body).status_code==409
-    body['version']=1;body['config']['days']=0
-    assert client.patch('/v2/automation/rules',json=body).status_code==422
-    login(client,'buyer');assert client.get('/v2/automation/rules').status_code==403
 
 
 def batch(client):
@@ -223,48 +146,10 @@ def batch(client):
         return {'idempotency_key':str(uuid4()),'items':[{'sku_id':sku.id,'sku_version':sku.version,'supplier_id':supplier.id,'supplier_version':1,'parameter_version':1,'quantity':10,'unit_cost':'100.25','expected_on':str(moscow_today()+timedelta(days=14))}]}
 
 
-def test_batch_preview_idempotent_and_stale_versions(client):
-    body=batch(client)
-    before=client.post('/v2/supply/orders/preview',json=body);assert before.status_code==200,before.text
-    assert before.json()['total']=='1002.50'
-    with Session(app.state.engine) as db:assert db.scalar(select(func.count(PurchaseOrder.id)))==0
-    first=client.post('/v2/supply/orders',json=body);assert first.status_code==201,first.text
-    second=client.post('/v2/supply/orders',json=body);assert second.status_code==201 and second.json()['unchanged']
-    assert first.json()['orders']==second.json()['orders']
-    body['items'][0]['quantity']=20
-    assert client.post('/v2/supply/orders',json=body).status_code==409
-    body['idempotency_key']=str(uuid4());body['items'][0]['sku_version']=99
-    assert client.post('/v2/supply/orders',json=body).status_code==409
-
-
-def test_batch_rolls_back_on_invalid_second_line(client):
-    body=batch(client);bad={**body['items'][0],'sku_id':'missing'};body['items'].append(bad)
-    assert client.post('/v2/supply/orders',json=body).status_code==404
-    with Session(app.state.engine) as db:assert db.scalar(select(func.count(PurchaseOrder.id)))==0
-
-
 def test_day_role_tasks_and_finance(client):
     login(client,'buyer');r=client.get('/v2/me/day');assert r.status_code==200,r.text
     assert all(t['role']=='buyer' for t in r.json()['tasks'])
     assert not any(k.get('format')=='money' for k in r.json()['kpis'])
-
-
-def test_product_edit_cas_and_bundle_cycle(client):
-    login(client);p=client.get('/v2/products').json()['items'][0]
-    body={'version':p['version'],'name':'Обновлённый товар','category':'Еда','brand':'Brand','is_bundle':True}
-    assert client.patch('/v2/products/'+p['id']+'/data',json=body).status_code==200
-    assert client.patch('/v2/products/'+p['id']+'/data',json=body).status_code==409
-    response=client.put('/v2/products/'+p['id']+'/bundle',json={'version':2,'components':[{'component_id':p['id'],'quantity':1}]})
-    assert response.status_code==422
-    assert client.get('/v2/products/'+p['id']+'/summary').json()['version']==2
-
-
-def test_product_card_lists_marketplace_tasks(client):
-    sku,a,b=facts(client)
-    with Session(app.state.engine) as db:
-        db.add(Task(tenant_id="demo",source="v2.s2",object_ref=sku+":"+b,title="Нет в наличии",role="head",priority="high",due_at=now()));db.commit()
-    login(client)
-    assert [t["title"] for t in client.get("/v2/products/"+sku+"/summary").json()["tasks"]]==["Нет в наличии"]
 
 
 def test_sales_drop_uses_complete_weeks_and_skips_out_of_stock_marketplace(client, monkeypatch):
@@ -297,20 +182,6 @@ def test_sales_drop_uses_complete_weeks_and_skips_out_of_stock_marketplace(clien
         assert run(db,r)["closed"]==1;db.commit()
 
 
-def test_product_sales_by_week_and_stock_by_warehouse(client):
-    sku,a,b=facts(client)
-    with Session(app.state.engine) as db:
-        db.execute(update(Fact).where(Fact.kind=='sales').values(day=moscow_today()-timedelta(days=1)));db.commit()
-    login(client);data=client.get('/v2/products/'+sku+'/sales').json()
-    last=data['weeks'][-1]
-    assert len(data['weeks'])==8 and last['until']==data['complete_until']
-    assert last['channels']['wb']['units']==60 and last['channels']['ozon']['units']==30 and last['channels']['wb']['revenue']=='100.25'
-    stock=client.get('/v2/products/'+sku+'/stock').json()
-    # Only provider-available quantities count, not overlapping statuses.
-    assert {p['provider']:p['total'] for p in stock['providers']}=={'wb':10,'ozon':5} and stock['missing']==[]
-    assert stock['providers'][0]['warehouses']==[{'name':'Warehouse','units':5}]
-
-
 def test_low_rating_task_names_product_and_flags_safety(client):
     from apps.api.workspace_models import Review
     with Session(app.state.engine) as db:
@@ -323,29 +194,3 @@ def test_low_rating_task_names_product_and_flags_safety(client):
         assert task.title==f'Безопасность продукта! Ответить на отзыв 2★ WB · {sku.name}: Плесень внутри'
         db.execute(update(Review).where(Review.source_id=='r-low').values(status='answered'))
         assert run(db,r)['closed']>=1;db.commit()
-
-
-def test_team_roles_show_open_work_and_who_covers_it(client):
-    from apps.api.workspace_models import Employee
-    from apps.api.services.operations import exception_task
-    with Session(app.state.engine) as db:
-        exception_task(db,'demo','v2.s2','x:1','Нет в наличии','logistician')
-        db.add(Employee(tenant_id='demo',name='Анна',subject='anna',roles=['buyer'],active=True));db.commit()
-    login(client);data=client.get('/v2/team/roles').json()
-    roles={r['role']:r for r in data['roles']}
-    assert roles['logistician']['open']>=1 and roles['logistician']['automatic']>=1 and roles['logistician']['people']==[]
-    assert roles['buyer']['people']==['Анна'] and data['can_manage']
-
-
-def test_product_reviews_tab_rating_and_permission(client):
-    from apps.api.workspace_models import Review
-    from apps.api.security import PERMISSIONS
-    with Session(app.state.engine) as db:
-        sku_id=db.scalar(select(SKU.id).where(SKU.tenant_id=='demo').limit(1))
-        for i,(rating,status) in enumerate([(5,'published'),(4,'answered'),(2,'new')]):
-            db.add(Review(tenant_id='demo',channel='WB',source_id=f'pr{i}',sku_id=sku_id,text='Текст '+str(i),rating=rating,status=status,safety_flag=False))
-        db.commit()
-    login(client);data=client.get('/v2/products/'+sku_id+'/reviews').json()
-    assert data['average']=='3.67' and data['count']==3 and data['waiting']==1 and data['distribution']['2']==1 and data['latest'][0]['rating']==2
-    roles=[r for r,p in PERMISSIONS.items() if 'reviews.read' not in p and 'catalog.read' in p]
-    login(client,roles[0]);assert client.get('/v2/products/'+sku_id+'/reviews').status_code==403

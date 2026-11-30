@@ -15,20 +15,17 @@ from ..services import telegram_report as tg, telegram_report_settings as config
 router=APIRouter(prefix='/v2/settings/telegram-report',tags=['telegram-reports'])
 
 
-@router.get('/presets',response_model=config.PresetCatalog)
 def presets(response:Response,user=Depends(require('team.write'))):
     response.headers['Cache-Control']='no-store'
     config.authorize(user)
     return config.preset_catalog()
 
 
-@router.get('')
 def settings(response:Response,user=Depends(require('team.write')),db=Depends(db_session)):
     response.headers['Cache-Control']='no-store'
     return config.present(db,user)
 
 
-@router.put('')
 def save(body:config.SaveSettings,response:Response,user=Depends(require('team.write')),db=Depends(db_session)):
     response.headers['Cache-Control']='no-store'
     try:
@@ -44,7 +41,6 @@ class PreviewInput(BaseModel):
     until:date|None=None
 
 
-@router.post('/preview')
 def preview(body:PreviewInput,response:Response,user=Depends(require('team.write')),db=Depends(db_session)):
     response.headers['Cache-Control']='no-store'
     config.authorize(user)
@@ -67,7 +63,6 @@ def preview(body:PreviewInput,response:Response,user=Depends(require('team.write
         'external_messages_sent':0,'ai_calls':0}
 
 
-@router.get('/history')
 def history(response:Response,user=Depends(require('team.write')),db=Depends(db_session)):
     response.headers['Cache-Control']='no-store';config.authorize(user)
     rows=list(db.scalars(select(Record).where(Record.tenant_id==user['tenant_id'],Record.kind==config.CLAIM_KIND,

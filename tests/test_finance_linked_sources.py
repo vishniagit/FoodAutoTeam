@@ -18,14 +18,15 @@ from apps.api.workspace_models import Employee
 from apps.api.opex_models import CashPayrollGrant, CashAccount, OpexEntry, CashMonthlyPlan
 from apps.api.calculation_models import CalculationImport, CalculationSourceRow
 from apps.api.finance_source_models import FinancialLinkedSource as Source, FinancialSourceJob as Job, FinancialSourceRun as Run, FinancialSourceApplication as Application
-from apps.api.domains.finance_sources import router
+from apps.api.domains.platform_v3 import router
 from apps.api.services import finance_sources as service, finance_sources_jobs as jobs, finance_sources_review as review, cash_ledger as cash
 from apps.api.services.finance_sources_download import download, google_document, SourceDownloadError, MAX_BYTES
 from apps.api.services.finance_source_access import SERVICE_ID, payroll_delegate_allowed, worker_scope
 from apps.api.services.cash_import import digest
 from apps.api.services import calculation_import, cash_import
 
-ROOT='/v2/finance/cash-ledger/linked-sources'
+ROOT='/v3/finance/sources'
+RUNS='/v3/finance/source-runs'
 URL='https://docs.google.com/spreadsheets/d/19Ht20sFn7zjRpRzZvLX4FgQA62E-dPuyaJ3RhV-VMkk/edit#gid=0'
 OWNER={'id':'linked-owner','tenant_id':'one','roles':['head'],'demo':False}
 
@@ -86,12 +87,12 @@ def sync(client,engine,state,source):
 
 
 def preview(client,run):
-    response=client.get(ROOT+'/runs/'+run+'/preview');assert response.status_code==200,response.text
+    response=client.get(RUNS+'/'+run+'/preview');assert response.status_code==200,response.text
     return response.json()
 
 
 def apply(client,source,run,rows,activate=True,key=None):
-    return client.post(ROOT+'/runs/'+run+'/apply',json={'source_version':source['version'],'preview_hash':rows['preview_hash'],
+    return client.post(RUNS+'/'+run+'/apply',json={'source_version':source['version'],'preview_hash':rows['preview_hash'],
         'selected_rows':[row['id'] for row in rows['rows'] if row['selected_default']], 'activate':activate,'request_key':key or str(uuid4())})
 
 
@@ -111,12 +112,12 @@ def test_initial_preview_is_private_and_never_posts_until_accepted_then_replays_
         assert db.scalar(select(func.count()).select_from(Application))==1
         assert db.scalar(select(func.count()).select_from(CashPayrollGrant))==1
     user['id']='other-finance';user['roles']=['finance']
-    assert client.get(ROOT+'/runs/'+run+'/preview').status_code==403
+    assert client.get(RUNS+'/'+run+'/preview').status_code==403
     assert client.get(ROOT).status_code==200  # aggregate cards contain no payroll data
     assert client.get(ROOT).json()['items'][0]['url']==''
     assert client.get(ROOT).json()['items'][0]['account_mapping']=={}
     user['tenant_id']='other'
-    assert client.get(ROOT+'/runs/'+run+'/preview').status_code==404
+    assert client.get(RUNS+'/'+run+'/preview').status_code==404
 
 
 def test_active_source_only_adds_known_new_rows_and_preserves_manual_changes(linked):
@@ -138,7 +139,7 @@ def test_active_source_only_adds_known_new_rows_and_preserves_manual_changes(lin
     assert row['action']=='conflict' and row['reason']=='manual_changed' and not row['selected_default']
     with Session(engine) as db:assert db.get(OpexEntry,identity).amount==120
     body={'source_version':source['version'],'preview_hash':data['preview_hash'],'selected_rows':[row['id']],'activate':True,'request_key':str(uuid4())}
-    response=client.post(ROOT+'/runs/'+run+'/apply',json=body)
+    response=client.post(RUNS+'/'+run+'/apply',json=body)
     assert response.status_code==200,response.text
     with Session(engine) as db:assert db.get(OpexEntry,identity).amount==130
 
@@ -234,7 +235,7 @@ def test_initial_unselected_historical_rows_never_become_automatic_new_rows(link
     client,engine,_user,state=linked;source=create(client);run=capture(engine,state);data=preview(client,run)
     body={'source_version':source['version'],'preview_hash':data['preview_hash'],'selected_rows':[],
         'activate':True,'request_key':str(uuid4())}
-    response=client.post(ROOT+'/runs/'+run+'/apply',json=body);assert response.status_code==200,response.text
+    response=client.post(RUNS+'/'+run+'/apply',json=body);assert response.status_code==200,response.text
     source=client.get(ROOT).json()['items'][0]
     again=sync(client,engine,state,source);reviewed=preview(client,again)
     assert reviewed['rows'][0]['reason']=='initial_review_required' and not reviewed['rows'][0]['selected_default']
@@ -288,7 +289,7 @@ def test_reviewed_change_preserves_existing_vat_and_payment_links(linked):
     state['parsed']=parsed(operation('130'))
     run=sync(client,engine,state,source);data=preview(client,run);row=next(row for row in data['rows'] if row['target_id']==identity)
     body={'source_version':source['version'],'preview_hash':data['preview_hash'],'selected_rows':[row['id']],'activate':False,'request_key':str(uuid4())}
-    response=client.post(ROOT+'/runs/'+run+'/apply',json=body);assert response.status_code==200,response.text
+    response=client.post(RUNS+'/'+run+'/apply',json=body);assert response.status_code==200,response.text
     with Session(engine) as db:
         target=db.get(OpexEntry,identity);assert target.amount==130 and target.vat==20 and target.links=={'planned_entry_id':planned_id}
     state['parsed']=parsed(operation('10'))
@@ -316,7 +317,7 @@ def test_acknowledging_disappearance_does_not_accept_possible_replacement(linked
     state['parsed']=parsed(operation('130',uid=None,line=19))
     run=sync(client,engine,state,source);data=preview(client,run)
     missing=next(row for row in data['rows'] if row['reason']=='missing_from_source')
-    response=client.post(ROOT+'/runs/'+run+'/apply',json={'source_version':source['version'],'preview_hash':data['preview_hash'],
+    response=client.post(RUNS+'/'+run+'/apply',json={'source_version':source['version'],'preview_hash':data['preview_hash'],
         'selected_rows':[missing['id']],'activate':False,'request_key':str(uuid4())})
     assert response.status_code==200,response.text
     again=sync(client,engine,state,source);data=preview(client,again)

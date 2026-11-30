@@ -1,6 +1,5 @@
 // At 390 px: the page must not scroll sideways, nothing may be cut off by an
-// overflow:hidden box, and card tables (.fat-sales) must fit their frame.
-// Wide data tables may scroll inside .fat-table-wrap.
+// Content within an intentional scroll container can be wider than the viewport.
 const {open}=require('./common.cjs');
 const {pageOverflow}=require('./page-overflow.cjs');
 (async()=>{const {browser,page,base,paths}=await open(390,844);let failed=0;

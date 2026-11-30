@@ -7,7 +7,7 @@ const path=require('path');
 const MODE=process.env.MODE||'shots';
 const PHASE=process.env.PHASE||'now';
 const WIDTHS=(process.env.WIDTHS||'1280,390').split(',').map(Number);
-const SELECTORS=['h1','h2','.fat-button','.fat-control','.fat-content select','.fat-content input:not([type=checkbox]):not([type=radio])','.fat-kpi','.fat-panel','.fat-empty','.fat-tabs a','.fat-badge','[data-ui=metrics]>article','[data-ui=metrics]>a','.fat-select'];
+const SELECTORS=['h1','h2','main button','main select','main input:not([type=checkbox]):not([type=radio])','[data-block]','[role=tab]','main table'];
 const PROPS=['height','paddingTop','paddingRight','borderRadius','fontSize','fontWeight','color','backgroundColor','boxShadow','gap'];
 const name=p=>(p==='/'?'home':p.replace(/^\//,'').replace(/[^\w-]+/g,'_'));
 (async()=>{
@@ -24,7 +24,7 @@ const name=p=>(p==='/'?'home':p.replace(/^\//,'').replace(/[^\w-]+/g,'_'));
    const data=await page.evaluate(({SELECTORS,PROPS})=>{
     const res={};
     const h1=document.querySelector('h1');
-    res._page={scrollHeight:document.documentElement.scrollHeight,scrollWidth:document.documentElement.scrollWidth,h1Top:h1?Math.round(h1.getBoundingClientRect().top+window.scrollY):null,h1Count:document.querySelectorAll('h1').length,selects:document.querySelectorAll('select').length,nativeSelects:document.querySelectorAll('select:not(.fat-select select)').length};
+    res._page={scrollHeight:document.documentElement.scrollHeight,scrollWidth:document.documentElement.scrollWidth,h1Top:h1?Math.round(h1.getBoundingClientRect().top+window.scrollY):null,h1Count:document.querySelectorAll('h1').length,selects:document.querySelectorAll('select').length};
     for(const sel of SELECTORS){
      const els=[...document.querySelectorAll(sel)].slice(0,40);
      res[sel]=els.map(el=>{const cs=getComputedStyle(el);const o={};for(const k of PROPS)o[k]=cs[k];o.rect=Math.round(el.getBoundingClientRect().height);return o;});

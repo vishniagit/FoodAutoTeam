@@ -1,5 +1,0 @@
-.workspace-navigation-group{margin-bottom:16px}
-.workspace-navigation-title{font-size:10px;line-height:1.5;letter-spacing:.055em;color:var(--ds-muted);margin:8px 12px;text-transform:uppercase}
-
-.workspace-skip-link{position:fixed;top:-100px;left:16px;z-index:4000;padding:12px 18px;border-radius:8px;background:var(--ds-text);color:var(--ds-surface);font-weight:600;}
-.workspace-skip-link:focus{top:16px;outline:3px solid var(--ds-border-strong);outline-offset:3px;}

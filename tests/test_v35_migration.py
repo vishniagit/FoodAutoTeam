@@ -119,33 +119,3 @@ def test_postgresql_repeatable_read_keeps_all_sources_consistent_with_independen
         assert during['point']['source_hash']==before['point']['source_hash']
         assert during['point']['sku_total']==1
     assert service.preview(engine,user)['point']['sku_total']==0
-
-
-def test_postgresql_simultaneous_identical_capture_dedups(migrated,monkeypatch):
-    engine,_=migrated
-    if engine.dialect.name!='postgresql':pytest.skip('Real PostgreSQL concurrent dedup proof')
-    from concurrent.futures import ThreadPoolExecutor
-    from threading import Barrier,Lock
-    from apps.api.services import catalog_quality_runtime as service
-    from apps.api.domains.catalog_quality import CaptureInput
-    at=datetime(2030,1,1,10,tzinfo=timezone.utc)
-    monkeypatch.setattr(service,'now',lambda:at)
-    user={'id':'actor','tenant_id':'tenant','roles':['product_manager']}
-    value=service.preview(engine,user)
-    body=CaptureInput(expected_source_hash=value['point']['source_hash'],business_date=value['point']['business_date'])
-    original=service.collect;barrier=Barrier(2);mutex=Lock();calls=0
-    def aligned(db,actor):
-        nonlocal calls
-        result=original(db,actor)
-        with mutex:calls+=1;wait=calls<=2
-        if wait:barrier.wait(timeout=10)
-        return result
-    monkeypatch.setattr(service,'collect',aligned)
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        futures=[pool.submit(service.capture,engine,user,body) for _ in range(2)]
-        results=[future.result(timeout=20) for future in futures]
-    assert results[0]['id']==results[1]['id']
-    assert sorted(row['unchanged'] for row in results)==[False,True]
-    with engine.connect() as connection:
-        assert connection.scalar(text('SELECT COUNT(*) FROM catalog_quality_snapshots'))==1
-        assert connection.scalar(text("SELECT COUNT(*) FROM audit WHERE action='catalog_quality.captured'"))==1

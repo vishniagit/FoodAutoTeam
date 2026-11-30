@@ -2,7 +2,6 @@
 from datetime import timedelta
 from decimal import Decimal
 from typing import Literal
-from urllib.parse import urlsplit
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field
 from sqlalchemy import select
@@ -132,38 +131,6 @@ def candidate_update(identity: str, body: CandidateInput, user=Depends(require('
     return service.candidate_present(row)
 
 
-class PromoteInput(Version):
-    supplier_id: str | None = Field(default=None, max_length=100)
-    name: str = Field(min_length=3, max_length=200)
-    country: str = Field(min_length=2, max_length=100)
-    lead_days: int = Field(ge=1, le=365)
-    moq: int = Field(ge=1, le=1000000)
-    pack_size: int = Field(ge=1, le=1000000)
-    conditions_source: str = Field(min_length=3, max_length=2000)
-
-
-@router.post('/candidates/{identity}/promote')
-def promote(identity: str, body: PromoteInput, user=Depends(require('suppliers.write')), db=Depends(db_session)):
-    if 'ideas.read' not in permissions(user): raise HTTPException(403)
-    row = service.discovery_candidate(db, identity, user['tenant_id'])
-    search = service.discovery_search(db, row.search_id, user['tenant_id'])
-    if search.brief.get('mode', 'manufacturers') != 'manufacturers':
-        raise HTTPException(422, 'Продуктовую возможность передают в идеи, а не в поставщики')
-    if row.supplier_id: return {'supplier_id': row.supplier_id}
-    if row.status == 'rejected': raise HTTPException(409, 'Сначала верните кандидата в подборку')
-    claim(db, row, body.version)
-    if body.supplier_id:
-        supplier = owned(db, Supplier, body.supplier_id, user['tenant_id'])
-    else:
-        supplier = service.create_manufacturer(db, user, row, name=body.name, country=body.country,
-            lead_days=body.lead_days, moq=body.moq, pack_size=body.pack_size,
-            conditions_source=body.conditions_source)
-    if supplier.status == 'blocked': raise HTTPException(409, 'Поставщик заблокирован')
-    row.supplier_id = supplier.id; row.status = 'shortlist'
-    log(db, user, 'discovery.promoted', {'id': row.id, 'supplier_id': supplier.id}); commit(db)
-    return {'supplier_id': supplier.id}
-
-
 def saved_present(row):
     return {k: getattr(row, k) for k in ('id', 'title', 'brief', 'weekly', 'next_run_at', 'last_search_id', 'last_error', 'version')}
 
@@ -210,7 +177,6 @@ def saved_action(identity: str, body: SavedAction, user=Depends(require('ideas.w
     commit(db); return saved_present(row)
 
 
-@router.get('/manufacturers/{supplier_id}')
 def profile(supplier_id: str, user=Depends(require('suppliers.read')), db=Depends(db_session)):
     supplier = owned(db, Supplier, supplier_id, user['tenant_id'])
     row = db.scalar(select(ManufacturerProfile).where(ManufacturerProfile.tenant_id == user['tenant_id'], ManufacturerProfile.supplier_id == supplier.id))
@@ -218,7 +184,6 @@ def profile(supplier_id: str, user=Depends(require('suppliers.read')), db=Depend
             'details': row.details if row else {'country': supplier.country}, 'history': row.history if row else []}
 
 
-@router.put('/manufacturers/{supplier_id}')
 def profile_save(supplier_id: str, body: ProfileInput, user=Depends(require('suppliers.write')), db=Depends(db_session)):
     supplier = owned(db, Supplier, supplier_id, user['tenant_id'])
     row = db.scalar(select(ManufacturerProfile).where(ManufacturerProfile.tenant_id == user['tenant_id'], ManufacturerProfile.supplier_id == supplier.id))

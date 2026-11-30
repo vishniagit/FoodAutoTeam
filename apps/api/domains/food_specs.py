@@ -1,12 +1,11 @@
 """Technical completeness is not a legal or laboratory validation."""
 from decimal import Decimal
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from ..food_models import FoodSpecification
 from ..models import SKU
-from ..security import db_session, require
 from ..services.audit import log
 
 router = APIRouter(prefix='/food-specs', tags=['food-specs'])
@@ -71,18 +70,6 @@ def owned_sku(db, sku_id, tenant, lock=False):
 def owned_spec(db, sku_id, tenant):
     return db.scalar(select(FoodSpecification).where(FoodSpecification.tenant_id == tenant,
                                                     FoodSpecification.sku_id == sku_id))
-
-
-@router.get('/{sku_id}')
-def get_spec(sku_id: str, response: Response, user=Depends(require('catalog.read')), db=Depends(db_session)):
-    response.headers['Cache-Control'] = 'no-store'
-    sku = owned_sku(db, sku_id, user['tenant_id'])
-    return presentation(owned_spec(db, sku_id, user['tenant_id']), sku)
-
-
-@router.put('/{sku_id}')
-def save_spec(sku_id: str, body: SpecInput, user=Depends(require('catalog.write')), db=Depends(db_session)):
-    return write_spec(sku_id, body, user, db)
 
 
 def write_spec(sku_id, body, user, db, *, commit=True):

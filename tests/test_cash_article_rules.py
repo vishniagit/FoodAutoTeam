@@ -33,15 +33,15 @@ def test_rule_preview_cas_targets_both_fact_and_monthly_plan_and_protects_manual
             kind='unclassified',source_key='p'*64,source={'label':'Original article'},issues=[]))
         db.commit()
     body={'label':'Original article','direction':'out','category_code':'services','kind':'opex','version':0}
-    preview=client.post(URL+'/rules/label/preview',json=body)
+    preview=client.post('/v3/finance/rules/preview',json=body)
     assert preview.status_code==200,preview.text
     values=preview.json()
     assert (values['operations'],values['monthly_plans'],values['protected_count'])==(1,1,1)
     assert values['amounts']=={'actual':'10.00','plan':'25.00','combined':'35.00'}
-    applied=client.post(URL+'/rules/label',json={**body,'preview_hash':values['preview_hash']})
+    applied=client.put('/v3/finance/rules',json={**body,'preview_hash':values['preview_hash']})
     assert applied.status_code==200,applied.text
     assert (applied.json()['reclassified'],applied.json()['monthly_plans'])==(1,1)
-    assert client.post(URL+'/rules/label',json={**body,'preview_hash':values['preview_hash']}).status_code==409
+    assert client.put('/v3/finance/rules',json={**body,'preview_hash':values['preview_hash']}).status_code==409
     with Session(app.state.engine) as db:
         plan=db.scalar(select(CashMonthlyPlan))
         assert (plan.kind,plan.category_code,plan.version,plan.source['label'])==('opex','services',2,'Original article')
@@ -49,24 +49,24 @@ def test_rule_preview_cas_targets_both_fact_and_monthly_plan_and_protects_manual
         assert protected.kind=='unclassified' and protected.version==1
     # Preview includes row versions: changing the observed ledger invalidates acceptance.
     body['version']=1;body['category_code']='rent'
-    observed=client.post(URL+'/rules/label/preview',json=body).json()
+    observed=client.post('/v3/finance/rules/preview',json=body).json()
     with Session(app.state.engine) as db:
         plan=db.scalar(select(CashMonthlyPlan));plan.version+=1;plan.amount=Decimal('30');db.commit()
-    assert client.post(URL+'/rules/label',json={**body,'preview_hash':observed['preview_hash']}).status_code==409
+    assert client.put('/v3/finance/rules',json={**body,'preview_hash':observed['preview_hash']}).status_code==409
 
 
 def test_categories_validate_direction_kind_destination_and_label_privacy(client):
     owner(client)
     category={'code':'custom_ads','name':'My advertising','kind':'opex','direction':'out','pnl_code':'advertising'}
-    response=client.post(URL+'/dictionary/categories',json=category)
+    response=client.post('/v3/finance/categories',json=category)
     assert response.status_code==201,response.text
     assert response.json()['pnl_code']=='advertising'
-    assert any(row['code']=='custom_ads' for row in client.get(URL+'/dictionary').json()['categories'])
+    assert any(row['code']=='custom_ads' for row in client.get('/v3/finance/dictionary').json()['categories'])
     for invalid in ({'direction':'in'},{'kind':'financing'},{'pnl_code':'interest'}):
-        assert client.post(URL+'/dictionary/categories',json={**category,'code':'invalid',**invalid}).status_code==422
-    assert client.post(URL+'/rules/label/preview',json={'label':'Original','category_code':'custom_ads','kind':'financing','version':0}).status_code==422
+        assert client.post('/v3/finance/categories',json={**category,'code':'invalid',**invalid}).status_code==422
+    assert client.post('/v3/finance/rules/preview',json={'label':'Original','category_code':'custom_ads','kind':'financing','version':0}).status_code==422
     app.dependency_overrides.pop(actor)
-    assert client.post(URL+'/rules/label/preview',json={'label':'Private','category_code':'services','kind':'opex','version':0}).status_code==403
+    assert client.post('/v3/finance/rules/preview',json={'label':'Private','category_code':'services','kind':'opex','version':0}).status_code==403
 
 
 def test_two_previews_rematch_before_applying_and_never_duplicate_fact(client):
@@ -77,7 +77,7 @@ def test_two_previews_rematch_before_applying_and_never_duplicate_fact(client):
         first=cash.save_preview(db,user,'one',{**empty,'operations':[statement_operation(2,'document-one')]})
         second=cash.save_preview(db,user,'two',{**empty,'operations':[statement_operation(8,'document-two')]})
         ids=(first.id,second.id);db.commit()
-    results=[client.post(URL+'/imports/'+identity+'/apply',json={'version':1}) for identity in ids]
+    results=[client.post('/v3/finance/imports/'+identity+'/apply',json={'version':1}) for identity in ids]
     assert all(result.status_code==200 for result in results)
     assert [result.json()['created'] for result in results]==[1,0]
     with Session(app.state.engine) as db:assert len(list(db.scalars(select(OpexEntry))))==1
@@ -92,9 +92,9 @@ def test_rule_keeps_legacy_original_label_and_leaves_manual_entry_untouched(clie
                 source_key=key,source={},created_by='synthetic'))
         db.commit()
     body={'label':'Legacy article','category_code':'services','kind':'opex','version':0}
-    preview=client.post(URL+'/rules/label/preview',json=body).json()
+    preview=client.post('/v3/finance/rules/preview',json=body).json()
     assert (preview['operations'],preview['protected_count'])==(1,1)
-    assert client.post(URL+'/rules/label',json={**body,'preview_hash':preview['preview_hash']}).status_code==200
+    assert client.put('/v3/finance/rules',json={**body,'preview_hash':preview['preview_hash']}).status_code==200
     with Session(app.state.engine) as db:
         imported=db.scalar(select(OpexEntry).where(OpexEntry.source_key.is_not(None)))
         manual=db.scalar(select(OpexEntry).where(OpexEntry.source_key.is_(None)))
@@ -115,21 +115,9 @@ def test_global_rule_does_not_override_source_or_purpose_specific_decisions(clie
             kind='opex',source_key='plan-key',source={'label':'Specific article'},issues=[]))
         db.commit()
     body={'label':'Specific article','category_code':'services','kind':'opex','version':0}
-    preview=client.post(URL+'/rules/label/preview',json=body).json()
+    preview=client.post('/v3/finance/rules/preview',json=body).json()
     assert (preview['operations'],preview['monthly_plans'],preview['protected_count'])==(0,0,2)
-    assert client.post(URL+'/rules/label',json={**body,'preview_hash':preview['preview_hash']}).status_code==200
+    assert client.put('/v3/finance/rules',json={**body,'preview_hash':preview['preview_hash']}).status_code==200
     with Session(app.state.engine) as db:
         assert db.scalar(select(OpexEntry)).category_code=='delivery'
         assert db.scalar(select(CashMonthlyPlan)).category_code=='ads'
-
-
-def test_unknown_monthly_article_names_require_personal_access(client):
-    login(client)
-    with Session(app.state.engine) as db:
-        db.add(CashMonthlyPlan(tenant_id='demo',period=date(2026,10,1),amount=25,category_code='',category='Private unknown name',
-            kind='unclassified',source_key='private-plan-key',source={'document':'private-source'},issues=[]))
-        db.commit()
-    response=client.get(URL+'/analytics?since=2026-10-01&until=2026-10-31')
-    assert response.status_code==200,response.text
-    assert 'Private unknown name' not in response.text
-    assert response.json()['matrix'][0]['categories']==[{'category':'Без статьи','actual':'0.00','plan':'25.00','difference':'-25.00'}]

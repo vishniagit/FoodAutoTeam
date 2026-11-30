@@ -7,9 +7,9 @@ from decimal import Decimal
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
-from ..ai_models import AIBudget, AIMonthLedger, AIRouteConfig
+from ..ai_models import AIBudget, AIMonthLedger
 from ..assistant_models import AssistantConversation, AssistantMessage
 from ..models import now
 from ..security import db_session, require
@@ -30,12 +30,6 @@ USERS = {'admin', 'head'}  # owner decision 17.11.2026: open to the head as well
 def admin(user=Depends(require('team.write'))):
     # Using the assistant: administrators and the head. Its tools read with the user's own rights.
     if not USERS & effective_roles(user): raise HTTPException(403, 'Помощник доступен руководителю и администратору')
-    return user
-
-
-def configure_admin(user=Depends(require('team.write'))):
-    # Assistant settings stay with administrators.
-    if 'admin' not in effective_roles(user): raise HTTPException(403, 'Настройки помощника меняет администратор')
     return user
 
 
@@ -62,52 +56,6 @@ def status_data(db, user):
 @router.get('/status')
 def status(response: Response, user=Depends(admin), db=Depends(db_session)):
     response.headers['Cache-Control'] = 'no-store'
-    return status_data(db, user)
-
-
-class SettingsInput(BaseModel):
-    model_config = ConfigDict(extra='forbid')
-    enabled: bool = Field(strict=True)
-    monthly_limit: Decimal = Field(ge=0, le=1000000000, max_digits=12, decimal_places=2)
-    route_version: int = Field(ge=0, strict=True)
-
-
-def set_budget(db, tenant, scope, key, limit, create_only=False):
-    row = db.scalar(select(AIBudget).where(AIBudget.tenant_id == tenant, AIBudget.scope == scope, AIBudget.scope_key == key)
-        .with_for_update().execution_options(populate_existing=True))
-    if row is not None and create_only: return
-    ledger = db.scalar(select(AIMonthLedger).where(AIMonthLedger.tenant_id == tenant, AIMonthLedger.scope == scope,
-        AIMonthLedger.scope_key == key, AIMonthLedger.month == now().strftime('%Y-%m')))
-    if ledger and ledger.spent_units + ledger.reserved_units > units(limit):
-        raise HTTPException(409, 'Лимит ниже уже потраченного в этом месяце')
-    if row is None:
-        db.add(AIBudget(tenant_id=tenant, scope=scope, scope_key=key, monthly_limit=limit, monthly_limit_units=units(limit), version=1))
-    else:
-        row.monthly_limit, row.monthly_limit_units, row.version = limit, units(limit), row.version + 1
-
-
-@router.put('/settings')
-def configure(body: SettingsInput, user=Depends(configure_admin), db=Depends(db_session)):
-    tenant = user['tenant_id']
-    if body.enabled and (problems := service.setup_problems()):
-        raise HTTPException(409, ' '.join(problems))
-    row = service.route_row(db, tenant)
-    values = {'provider': service.provider(), 'model': service.model(), 'region': 'foreign', 'enabled': body.enabled,
-        'timeout_seconds': service.ROUTE_TIMEOUT, 'retries': 0}
-    if row is None:
-        if body.route_version != 0: raise HTTPException(409, 'Настройки изменились, обновите страницу')
-        db.add(AIRouteConfig(tenant_id=tenant, task_code=service.TASK, data_class=service.DATA_CLASS, version=1, **values))
-    else:
-        changed = db.execute(update(AIRouteConfig).where(AIRouteConfig.id == row.id, AIRouteConfig.tenant_id == tenant,
-            AIRouteConfig.version == body.route_version).values(**values, version=body.route_version + 1),
-            execution_options={'synchronize_session': False})
-        if not changed.rowcount: raise HTTPException(409, 'Настройки изменились, обновите страницу')
-    set_budget(db, tenant, 'task', service.TASK, body.monthly_limit)
-    set_budget(db, tenant, 'user', user_key(user['id']), body.monthly_limit)
-    # The organisation budget is shared by every AI task; create it only when missing.
-    set_budget(db, tenant, 'tenant', '*', body.monthly_limit, create_only=True)
-    log(db, user, 'assistant.configured', {'enabled': body.enabled, 'monthly_limit': str(body.monthly_limit), 'model': values['model']})
-    db.commit()
     return status_data(db, user)
 
 

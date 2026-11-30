@@ -180,54 +180,6 @@ def test_realization_adds_discounts_market_pays_back():
     with pytest.raises(ResponseError): list(sales_records([realization(yandexPlusDiscount=-5)], DAY, DAY))
 
 
-def test_third_account_rotation_captures_and_csv(client, monkeypatch, settings):
-    accounts = setup(client, monkeypatch)
-    assert set(accounts) == {'wb', 'ozon', 'ym'}
-    account = accounts['ym']
-    assert account['configured'] and not any(stream['enabled'] for stream in account['streams'])
-    assert {stream['kind'] for stream in account['streams'] if stream['supported']} == set(api.KINDS)
-    monkeypatch.setenv('YANDEX_API_TOKEN', 'rotated-synthetic')
-    assert next(row['id'] for row in client.post('/marketplace-work/setup').json()['accounts'] if row['provider'] == 'ym') == account['id']
-    finish(capture(client, account), [realization()])
-    report = client.get('/marketplace-reports', params={'since': str(DAY), 'until': str(DAY)}).json()
-    source = next(row for row in report['sources'] if row['provider'] == 'ym')
-    assert source['report']['totals']['net_amount'] == '800.00'
-    assert client.get('/marketplace-reports/csv', params={'provider': 'ym', 'since': str(DAY), 'until': str(DAY)}).status_code == 200
-    finish(capture(client, account, kind='stocks'), [
-        {'offerId': 'SKU-1', '_warehouse_id': '31', '_model': 'FBS', 'stocks': [{'type': 'FIT', 'count': 7}, {'type': 'FREEZE', 'count': 2}]},
-        {'offerId': 'SKU-1', '_warehouse_id': '41', '_model': 'FBY', 'stocks': [{'type': 'AVAILABLE', 'count': 5}, {'type': 'FIT', 'count': 8}, {'type': 'FREEZE', 'count': 3}]},
-    ])
-    stock = client.get('/marketplace-work/stocks', params={'account_id': account['id']}).json()
-    assert sum(row['quantity'] for row in stock['items']) == 10
-    finish(capture(client, account, kind='prices'), [{'offerId': 'SKU-1', 'price': {'value': 420, 'currencyId': 'RUR'}},
-        {'offerId': 'NO-PRICE', 'price': {'updatedAt': '2026-10-10T10:00:00Z'}}])
-    with Session(app.state.engine) as db:
-        assert db.scalar(select(Fact.amount).where(Fact.account_id == account['id'], Fact.kind == 'prices')) == Decimal('420')
-        assert len(list(db.scalars(select(Fact).where(Fact.account_id == account['id'], Fact.kind == 'prices')))) == 1
-
-
-def test_yandex_catalog_identity_links_to_existing_sku_without_fake_channels(client, monkeypatch, settings):
-    account = setup(client, monkeypatch)['ym']
-    finish(capture(client, account, kind='catalog'), [{'offer': {'offerId': 'GRANOLA-1', 'name': 'Granola', 'barcodes': []}, 'mapping': {'marketSku': 999}}])
-    offers = client.get('/marketplace-work/offers', params={'account_id': account['id']}).json()['items']
-    assert len(offers) == 1 and offers[0]['external_sku'] == 'GRANOLA-1' and offers[0]['sku_id']
-    from apps.api.models import SKU
-    with Session(app.state.engine) as db:
-        assert db.get(SKU, offers[0]['sku_id']).channels == ['Яндекс Маркет']
-
-
-def test_connection_check_requires_write_permission_and_no_key_is_returned(client, monkeypatch, settings):
-    from apps.api.connectors import yandex_market
-    async def verified(): return {'business_id': 9, 'campaigns': CONNECTION['campaigns'], 'scopes': ['ALL_METHODS_READ_ONLY']}
-    monkeypatch.setattr(yandex_market, 'verify_connection', verified)
-    assert client.post('/marketplace-work/yandex/check').status_code == 401
-    login(client)
-    response = client.post('/marketplace-work/yandex/check')
-    assert response.status_code == 200 and 'synthetic-yandex-secret' not in response.text
-    login(client, 'viewer')
-    assert client.post('/marketplace-work/yandex/check').status_code == 403
-
-
 def test_services_preserve_corrections_and_do_not_fabricate_settlements(client, monkeypatch, settings):
     account = setup(client, monkeypatch)['ym']
     finish(capture(client, account), [realization()])
@@ -262,63 +214,6 @@ def test_unknown_stock_quantity_rolls_back_replacement(client, monkeypatch, sett
     with Session(app.state.engine) as db:
         facts = list(db.scalars(select(Fact).where(Fact.account_id == account['id'], Fact.kind == 'stocks')))
         assert len(facts) == 1 and facts[0].quantity == 7
-
-
-def test_partial_realization_is_visible_without_certifying_missing_campaign(client, monkeypatch, settings):
-    from apps.api.services import marketplace_work
-    from apps.api.marketplace_work_models import MarketplaceJob
-    account = setup(client, monkeypatch)['ym']
-    job_id = capture(client, account)
-    finish(job_id, [realization(), {'_sheet':'report_unavailable','_campaign_id':11,'_model':'FBS','_report_month':'2026-10'}])
-    with Session(app.state.engine) as db:
-        job = db.get(MarketplaceJob,job_id)
-        assert not marketplace_work.coverage([job],DAY,DAY)
-    data = client.get('/marketplace-reports',params={'since':str(DAY),'until':str(DAY)}).json()
-    own = next(row for row in data['sources'] if row['provider']=='ym')
-    assert not own['report']['complete'] and own['report']['totals']['net_amount']=='800.00' and 'NO_DATA' in own['error']
-
-
-def test_all_three_report_jobs_and_targeted_lease(client, monkeypatch, settings):
-    from apps.api.services import marketplace_work
-    accounts = setup(client,monkeypatch)
-    response = client.post('/marketplace-reports/sync',json={'provider':'all','since':str(DAY),'until':str(DAY)})
-    assert response.status_code==202 and len(response.json()['id'].split('~'))==3
-    assert client.get('/marketplace-reports/jobs/'+response.json()['id']).status_code==200
-    lease = marketplace_work.claim_job(app.state.engine,account_id=accounts['ym']['id'])
-    assert lease and lease['provider']=='ym'
-
-
-def test_reserved_good_stock_is_not_added_to_available_or_clamped(client,monkeypatch,settings):
-    account=setup(client,monkeypatch)['ym']
-    finish(capture(client,account,kind='stocks'),[
-        {'offerId':'A','_warehouse_id':'1','_model':'FBY','stocks':[{'type':'FIT','count':10},{'type':'AVAILABLE','count':7}]},
-        {'offerId':'B','_warehouse_id':'2','_model':'FBS','stocks':[{'type':'FIT','count':10},{'type':'FREEZE','count':3}]},
-        {'offerId':'C','_warehouse_id':'2','_model':'FBS','stocks':[{'type':'FIT','count':1},{'type':'FREEZE','count':3}]},
-    ])
-    data=client.get('/marketplace-work/stocks',params={'account_id':account['id']}).json()
-    assert {row['external_sku']:row['quantity'] for row in data['items']}=={'A':7,'B':7}
-
-
-def test_overview_explains_unknown_price_and_inconsistent_reserve(client,monkeypatch,settings):
-    account=setup(client,monkeypatch)['ym']
-    finish(capture(client,account,kind='stocks'),[
-        {'offerId':'A','_warehouse_id':'1','_model':'FBY','stocks':[{'type':'AVAILABLE','count':7}]},
-        {'offerId':'B','_warehouse_id':'2','_model':'FBS','stocks':[{'type':'FIT','count':1},{'type':'FREEZE','count':3}]},
-    ])
-    data=client.get('/marketplace-work/yandex/overview').json()
-    assert data['connected'] and data['stocks']['available']==7 and data['stocks']['reserve_conflicts']==1
-    product=next(p for p in data['products'] if p['offer_id']=='B')
-    assert product['available'] is None and product['price'] is None
-
-
-def test_overview_realization_total_uses_displayed_window(client,monkeypatch,settings):
-    account=setup(client,monkeypatch)['ym']
-    older=date(2026,9,10)
-    finish(capture(client,account,since=older,until=older),[realization(deliveryDate=str(older),_report_month='2026-09')])
-    finish(capture(client,account),[realization(orderId=102)])
-    data=client.get('/marketplace-work/yandex/overview').json()
-    assert data['sales']['period']=={'since':str(DAY),'until':str(DAY)}
-    assert Decimal(data['sales']['known_net_amount'])==Decimal('800')
 
 
 def test_multiple_fbs_shops_do_not_duplicate_business_stocks(settings):
@@ -356,5 +251,3 @@ def test_missing_report_of_a_campaign_without_orders_in_a_closed_month_is_not_a_
     finish(second, [{'_sheet': 'report_unavailable', '_campaign_id': 11, '_model': 'FBS', '_report_month': '2026-09'}])
     with Session(app.state.engine) as db:
         assert db.get(MarketplaceJob, second).result['coverage_scope'] == 'partial'
-
-

@@ -66,7 +66,7 @@ def test_waiting_cannot_be_bypassed_via_in_progress_or_legacy_api(client,populat
     assert client.get('/v3/tasks/task').json()['allowed_transitions']==[]
     for target in ('in_progress','done','cancelled'):
         assert client.patch('/v3/tasks/task',json={'version':3,'status':target}).status_code==403
-        assert client.patch('/tasks/task',json={'version':3,'status':target}).status_code==403
+        assert client.patch('/tasks/task',json={'version':3,'status':target}).status_code==404
     client.app.dependency_overrides[actor]=lambda:user()
     assert client.patch('/v3/tasks/task',json={'version':3,'status':'in_progress'}).status_code==200
     client.app.dependency_overrides[actor]=lambda:user('marketplace_manager')

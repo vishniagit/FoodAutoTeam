@@ -55,7 +55,6 @@ def main():
             process = subprocess.Popen(command, cwd=cwd, env=env, stdout=log, stderr=log)
             processes.append(process)
             return process
-        # Only this new app is built; the legacy apps/web build is never invoked.
         built = launch([node, 'node_modules/vite/bin/vite.js', 'build'], cwd=ROOT/'apps/platform', env=shared, name='build')
         if built.wait() != 0:
             raise RuntimeError('P13c build failed')

@@ -12,7 +12,6 @@ from sqlalchemy.orm import Session
 from apps.api.committee_models import CommitteeCondition
 from apps.api.discovery_models import DiscoveryCandidate, ManufacturerProfile
 from apps.api.domains import approvals, samples, supply
-from apps.api.domains.platform_v3 import supplier_offers, supplier_selection
 from apps.api.food_models import FoodSpecification
 from apps.api.models import Approval, Audit, Notification, Task
 from apps.api.rfq_models import RFQEvent, RFQRequest
@@ -34,10 +33,6 @@ SAMPLES = ROOT + '/samples'
 
 @pytest.fixture
 def stand(client):
-    client.app.include_router(supplier_selection.router, prefix='/v3')
-    client.app.include_router(supplier_offers.router, prefix='/v3')
-    for routes in (approvals, supply, samples):
-        client.app.include_router(routes.router)
     return client
 
 
@@ -202,7 +197,7 @@ def test_committee_rejection_and_sample_overage(stand):
         approval = db.scalar(select(Approval).where(Approval.object_type == 'launch_budget_overage'))
         assert approval and approval.status == 'pending'
         identity = approval.id
-    send(stand, '/approvals/' + identity + '/decision', {'decision': 'approve', 'version': 1}, 'chair')
+    send(stand, '/v3/tasks/tools/approvals/' + identity + '/decision', {'decision': 'approve', 'version': 1}, 'chair')
     sample = sample_step(stand, sample, 'fund')
     assert sample['funded']
     sample = accept_sample(stand, sample)
@@ -258,16 +253,16 @@ def test_atomic_transfer_and_purchase(stand, monkeypatch, step):
     check = get(stand, SELECT + f"/{result['id']}/order-preview", 'buyer')
     assert check['order']['quantity'] == 120 and check['order']['unit_cost'] == '12.00'
     order = {**check['order'], 'supplier_selection_id': result['id']}
-    send(stand, '/purchase-orders', {**order, 'quantity': 126}, 'buyer', status=422)
-    send(stand, '/purchase-orders', {**order, 'unit_cost': '13.00'}, 'buyer', status=422)
-    draft = send(stand, '/purchase-orders', order, 'buyer', status=201)
+    send(stand, '/v3/supply/procurement/orders', {**order, 'quantity': 126}, 'buyer', status=422)
+    send(stand, '/v3/supply/procurement/orders', {**order, 'unit_cost': '13.00'}, 'buyer', status=422)
+    draft = send(stand, '/v3/supply/procurement/orders', order, 'buyer', status=201)
     assert draft['status'] == 'draft'
     with Session(engine) as db:
         db.add(FoodSpecification(tenant_id='test', sku_id=sku, ingredients='Пектин и яблоки'))
         db.commit()
     changed = get(stand, SELECT + f"/{result['id']}/order-preview", 'buyer')
     assert any('изменились состав' in change for change in changed['changes']) and not changed['order']
-    send(stand, '/purchase-orders/' + draft['id'], {'action': 'approve', 'version': 1}, method='PATCH', status=422)
+    send(stand, '/v3/supply/procurement/orders/' + draft['id'], {'action': 'approve', 'version': 1}, method='PATCH', status=422)
 
 
 def test_selection_waits_for_sku_and_trial_uses_samples_budget(stand):
@@ -281,9 +276,9 @@ def test_selection_waits_for_sku_and_trial_uses_samples_budget(stand):
     get(stand, SELECT + f"/{first['id']}/order-preview", 'buyer', status=409)
     trial, _ = request(stand, offers[0], amount='60', kind='trial')
     create = {**trial['trial_order'], 'trial_sample_id': trial['id']}
-    draft = send(stand, '/purchase-orders', create, 'buyer', status=201)
-    send(stand, '/purchase-orders', create, 'buyer', status=409)
-    order = send(stand, '/purchase-orders/' + draft['id'], {'action': 'approve', 'version': 1}, method='PATCH')
+    draft = send(stand, '/v3/supply/procurement/orders', create, 'buyer', status=201)
+    send(stand, '/v3/supply/procurement/orders', create, 'buyer', status=409)
+    order = send(stand, '/v3/supply/procurement/orders/' + draft['id'], {'action': 'approve', 'version': 1}, method='PATCH')
     assert order['status'] == 'approved'
     assert get(stand, SAMPLES + '/' + trial['id'], 'buyer')['funded']
     view = get(stand, path)
@@ -325,8 +320,8 @@ def test_trial_can_supply_required_sample_before_selection(stand):
     assert trial['trial_order']['quantity'] == 3 and not trial['funded']
     with Session(stand.app.state.engine) as db:
         assert not db.scalar(select(SupplierSelectionDecision))
-    order = send(stand, '/purchase-orders', {**trial['trial_order'], 'trial_sample_id': trial['id']}, 'buyer', status=201)
-    send(stand, '/purchase-orders/' + order['id'], {'action': 'approve', 'version': 1}, method='PATCH')
+    order = send(stand, '/v3/supply/procurement/orders', {**trial['trial_order'], 'trial_sample_id': trial['id']}, 'buyer', status=201)
+    send(stand, '/v3/supply/procurement/orders/' + order['id'], {'action': 'approve', 'version': 1}, method='PATCH')
     trial = accept_sample(stand, get(stand, f"{SAMPLES}/{trial['id']}", 'buyer'))
     choice, _ = select_supplier(stand, selection_input(idea, offers[0], version, sample_id=trial['id']))
     assert choice['sample_status'] == 'accepted'

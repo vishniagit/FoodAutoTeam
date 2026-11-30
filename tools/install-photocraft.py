@@ -1,29 +1,37 @@
-"""Install the pinned upstream PhotoCraft web release and retain our local bridge."""
-from pathlib import Path
+"""Install a verified PhotoCraft bundle from a local directory."""
+import argparse
 import hashlib
-import io
-import urllib.request
-import zipfile
+import json
+from pathlib import Path
+from shutil import copyfile
 
-VERSION = '0.9.0'
-SHA256 = 'b3fa5ab6a9d32bc5ff7dfdde31939a2337471a196a2e70f1ff961a61b1bb02e6'
-URL = f'https://github.com/storytold/photocraft/releases/download/v{VERSION}/photocraft-web-{VERSION}.zip'
-TARGET = Path(__file__).resolve().parents[1] / 'apps/web/public/vendor/photocraft'
-FILES = ('index.html', 'photocraft-web-4cc0a6fe355463b6.js', 'photocraft-web-4cc0a6fe355463b6_bg.wasm', 'LICENSE-APACHE', 'LICENSE-MIT')
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / 'apps/platform/photocraft.manifest.json'
 
 
 def main():
-    with urllib.request.urlopen(URL, timeout=90) as response:
-        archive = response.read(32 * 1024 * 1024)
-    if hashlib.sha256(archive).hexdigest() != SHA256:
-        raise SystemExit('PhotoCraft archive checksum mismatch; nothing installed')
-    with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
-        content = {name: bundle.read(f'photocraft-web-{VERSION}/{name}') for name in FILES}
-    content['index.html'] = content['index.html'].replace(b'</head>', b'<script src="./foodautoteam-bridge.js" defer></script></head>')
-    TARGET.mkdir(parents=True, exist_ok=True)
-    for name, data in content.items():
-        (TARGET / name).write_bytes(data)
-    print(f'PhotoCraft {VERSION} installed; verified SHA-256 {SHA256}')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source', type=Path, help='PhotoCraft bundle from an existing platform build')
+    parser.add_argument('--destination', type=Path, default=ROOT / '.tools/photocraft')
+    args = parser.parse_args()
+    source = args.source.resolve()
+    target = args.destination.resolve()
+    manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
+    for name, expected in manifest['files'].items():
+        path = source / name
+        try:
+            with path.open('rb') as stream:
+                actual = hashlib.file_digest(stream, 'sha256').hexdigest()
+        except OSError:
+            parser.error(f'PhotoCraft: не удалось прочитать {name}')
+        if actual != expected:
+            parser.error(f'PhotoCraft: не совпадает SHA-256 ({name})')
+    if source != target:
+        for name in manifest['files']:
+            path = target / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            copyfile(source / name, path)
+    print(f"PhotoCraft {manifest['version']}: {target}")
 
 
 if __name__ == '__main__':

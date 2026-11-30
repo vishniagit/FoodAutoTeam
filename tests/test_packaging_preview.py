@@ -5,6 +5,7 @@ from fastapi import FastAPI,HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine,select,func
 from sqlalchemy.orm import Session
+from apps.api.domains.platform_v3 import router as platform_router
 from apps.api.models import SKU,Base,Audit
 from apps.api.food_models import FoodSpecification
 from apps.api.domains.packaging_preview import router
@@ -72,7 +73,7 @@ def api_client(tmp_path):
     engine=create_engine('sqlite:///'+str(tmp_path/'preview.db'),connect_args={'check_same_thread':False});Base.metadata.create_all(engine)
     with Session(engine) as db:
         db.add(SKU(id='sku',tenant_id='org',code='BOX',name='Гранола',category='food',brand='Бренд',ean='4006381333931',price=Decimal('100'),cost=Decimal('30'),stock=0,channels=[],status='active',version=1));db.commit()
-    application=FastAPI();application.include_router(router)
+    application=FastAPI();application.include_router(platform_router)
     user={'id':'person','tenant_id':'org','roles':['designer'],'demo':False}
     application.dependency_overrides[actor]=lambda:user
     def session():
@@ -87,7 +88,7 @@ def body(**changes):return {'sku_id':'sku','sku_version':1,'food_version':0,**ch
 
 def test_preview_uses_sources_versions_and_never_approves_or_writes(api_client):
     client,user,engine=api_client
-    first=client.post('/packaging-preview',json=body());assert first.status_code==200,first.text
+    first=client.post('/v3/packaging/preview',json=body());assert first.status_code==200,first.text
     result=first.json();assert result['source_versions']=={'sku':1,'food':0}
     assert result['status']=='internal_draft' and not result['factory_approved'] and not result['cmyk'] and not result['legal_validation'] and not result['gs1_assignment_verified']
     assert first.headers['cache-control']=='no-store'
@@ -95,36 +96,36 @@ def test_preview_uses_sources_versions_and_never_approves_or_writes(api_client):
     assert len(result['drawing']['panels'])==4
     assert any(row['kind']=='ean_bar' for row in result['drawing']['rects'])
     assert any('Гранола' in row['text'] for row in result['drawing']['texts'])
-    assert client.post('/packaging-preview',json=body()).json()['svg_sha256']==result['svg_sha256']
+    assert client.post('/v3/packaging/preview',json=body()).json()['svg_sha256']==result['svg_sha256']
     with Session(engine) as db:assert db.scalar(select(func.count()).select_from(Audit))==0
 
 
 @pytest.mark.parametrize('role,expected',[('designer',200),('head',200),('admin',200),('product_manager',200),('buyer',403),('finance',403),('viewer',403)])
 def test_design_read_roles(api_client,role,expected):
     client,user,_=api_client;user['roles']=[role]
-    assert client.post('/packaging-preview',json=body()).status_code==expected
+    assert client.post('/v3/packaging/preview',json=body()).status_code==expected
 
 
 def test_tenant_and_source_versions(api_client):
     client,user,engine=api_client
-    user['tenant_id']='other';assert client.post('/packaging-preview',json=body()).status_code==404
-    user['tenant_id']='org';assert client.post('/packaging-preview',json=body(sku_version=2)).status_code==409
-    assert client.post('/packaging-preview',json=body(food_version=1)).status_code==409
+    user['tenant_id']='other';assert client.post('/v3/packaging/preview',json=body()).status_code==404
+    user['tenant_id']='org';assert client.post('/v3/packaging/preview',json=body(sku_version=2)).status_code==409
+    assert client.post('/v3/packaging/preview',json=body(food_version=1)).status_code==409
     with Session(engine) as db:
         row=db.get(SKU,'sku');row.status='archived';db.commit()
-    assert client.post('/packaging-preview',json=body()).status_code==409
+    assert client.post('/v3/packaging/preview',json=body()).status_code==409
 
 
 @pytest.mark.parametrize('changes',[{'sku_version':True},{'sku_version':'1'},{'width_mm':'NaN'},{'width_mm':'Infinity'},{'glue_mm':0},{'safe_mm':0},{'html':'<script>'},{'width_mm':'90.001'}])
 def test_bounded_strict_input(api_client,changes):
-    client,_,_=api_client;assert client.post('/packaging-preview',json=body(**changes)).status_code==422
+    client,_,_=api_client;assert client.post('/v3/packaging/preview',json=body(**changes)).status_code==422
 
 
 def test_pdf_real_vector_backend_embeds_font_and_preserves_physical_page(api_client):
     import re
     import base64
     import zlib
-    client,_,_=api_client;response=client.post('/packaging-preview/pdf',json=body())
+    client,_,_=api_client;response=client.post('/v3/packaging/preview/pdf',json=body())
     assert response.status_code==200,response.text
     data=response.content
     assert data.startswith(b'%PDF-') and response.headers['content-type']=='application/pdf'
@@ -143,7 +144,7 @@ def test_pdf_real_vector_backend_embeds_font_and_preserves_physical_page(api_cli
         streams.append(stream)
     assert any(b' re f' in stream or b' re f*' in stream for stream in streams)  # actual vector bar rectangles
     assert any(b'0413' in stream for stream in streams)  # embedded Cyrillic ToUnicode mapping
-    assert client.post('/packaging-preview/pdf',json=body()).content==data  # invariant PDF output
+    assert client.post('/v3/packaging/preview/pdf',json=body()).content==data  # invariant PDF output
 
 
 def test_pdf_rejects_missing_glyph_without_substituting_source():

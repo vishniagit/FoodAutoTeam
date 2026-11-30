@@ -45,7 +45,7 @@ def source_card(client):
 
 
 def test_personal_administrator_queues_and_completes_without_demo_session(client, monkeypatch, tmp_path):
-    personal(client)
+    user = personal(client)
     source = creative(client)
     monkeypatch.setenv('DEMO_MODE', 'false')
     monkeypatch.delenv('OPENAI_API_KEY', raising=False)
@@ -56,65 +56,47 @@ def test_personal_administrator_queues_and_completes_without_demo_session(client
         starts.append(user)
         codex_runner.write_run(tenant, request_id, {'state': 'running', 'pid': os.getpid()})
     monkeypatch.setattr(codex_runner, 'start', start)
-    status = client.get('/design/packaging-ai/status').json()
+    status = client.get('/v3/packaging/ai/status').json()
     assert status['codex_available'] and status['codex_autorun'] and not status['configured']
     body = {'request_id': str(uuid4()), 'sku_id': source['sku_id'], 'sku_version': 1,
             'source_asset_ids': [source['source_asset_id']], 'deliverable': 'product_card', 'instructions': 'Светлый фон'}
-    queued = client.post('/design/packaging-ai/codex/requests', json=body)
+    queued = client.post('/v3/packaging/ai/codex/requests', json=body)
     assert queued.status_code == 201, queued.text
     assert len(starts) == 1 and starts[0]['id'].startswith('local:') and not starts[0]['demo']
-    endpoint = '/design/packaging-ai/codex/requests/' + body['request_id']
-    assert client.post(endpoint + '/complete', json={'images': [png(1200, 1500)]}).status_code == 201
-    assert client.get(endpoint).json()['status'] == 'completed'
+    from uuid import UUID
+    from apps.api.domains.packaging_ai import CodexResult, codex_complete
+
+    with Session(client.app.state.engine) as db:
+        result = codex_complete(UUID(body['request_id']), CodexResult(images=[png(1200, 1500)]), user, db)
+        assert len(result['projects']) == 1
+    assert client.get('/v3/packaging/ai/codex/requests/' + body['request_id']).json()['status'] == 'completed'
     with Session(client.app.state.engine) as db:
         db.get(LocalAccount, starts[0]['id'][6:]).roles = ['viewer']; db.commit()
-    assert client.get('/design/packaging-ai/status').status_code == 403
+    assert client.get('/v3/packaging/ai/status').status_code == 403
 
 
 @pytest.mark.parametrize('roles,tenant', [(['head'], 'demo'), (['admin'], 'other')])
 def test_personal_bridge_does_not_expand_to_other_roles_or_tenants(client, roles, tenant):
     personal(client, roles, tenant)
-    result = client.get('/design/packaging-ai/status')
+    result = client.get('/v3/packaging/ai/status')
     assert result.status_code == 200 and not result.json()['codex_available']
-    result = client.post('/design/packaging-ai/codex/requests', json={
+    result = client.post('/v3/packaging/ai/codex/requests', json={
         'request_id': str(uuid4()), 'sku_id': 'synthetic', 'sku_version': 1})
     assert result.status_code == 403
-
-
-def test_base_card_import_is_explicit_versioned_and_reuses_original(client, monkeypatch):
-    login(client); source = source_card(client); downloads = []
-    async def download(url):
-        downloads.append(url)
-        return base64.b64decode(png(64, 96).split(',')[1])
-    monkeypatch.setattr(brand_card, 'download', download)
-    body = {'sku_id': source['sku_id'], 'sku_version': 1}
-    card = client.get('/design/packaging-ai/base-card', params={'sku_id': source['sku_id']})
-    assert card.status_code == 200 and card.json()['photo_url'] == PHOTO and not downloads
-    first = client.post('/design/packaging-ai/base-card', json=body)
-    assert first.status_code == 200, first.text
-    assert first.json()['width'] == 64 and first.json()['height'] == 96
-    second = client.post('/design/packaging-ai/base-card', json=body)
-    assert second.json() == first.json() and downloads == [PHOTO]
-    assert client.post('/design/packaging-ai/base-card', json={**body, 'sku_version': 2}).status_code == 409
-    assert client.post('/design/packaging-ai/base-card', json={**body, 'url': 'https://localhost/'}).status_code == 422
-    with Session(client.app.state.engine) as db:
-        asset = db.get(DesignAsset, first.json()['id'])
-        assert asset.kind == 'source' and asset.sku_id == source['sku_id']
-        assert asset.sha256 == hashlib.sha256(asset.data).hexdigest()
 
 
 def test_logo_prompt_requires_reference_and_survives_custom_prompt(client):
     login(client); source = source_card(client)
     body = {'sku_id': source['sku_id'], 'sku_version': 1, 'deliverable': 'product_card',
             'instructions': 'Белый фон', 'custom_prompt': 'Мой промпт', 'keep_brand_logo': True}
-    assert client.post('/design/packaging-ai/brief', json=body).status_code == 422
-    result = client.post('/design/packaging-ai/brief', json={**body, 'source_asset_ids': [source['source_asset_id']]})
+    assert client.post('/v3/packaging/ai/brief', json=body).status_code == 422
+    result = client.post('/v3/packaging/ai/brief', json={**body, 'source_asset_ids': [source['source_asset_id']]})
     assert result.status_code == 200, result.text
     assert result.json()['prompt'].startswith('Мой промпт\n')
     assert 'логотип SLIM TEAM с первого' in result.json()['prompt']
     with Session(client.app.state.engine) as db:
         db.get(SKU, source['sku_id']).brand = 'Other'; db.commit()
-    assert client.post('/design/packaging-ai/brief', json={**body, 'source_asset_ids': [source['source_asset_id']]}).status_code == 422
+    assert client.post('/v3/packaging/ai/brief', json={**body, 'source_asset_ids': [source['source_asset_id']]}).status_code == 422
 
 
 def test_old_request_fingerprints_remain_valid():
@@ -143,15 +125,6 @@ def test_catalog_image_formats_are_normalized_for_reference(format):
     assert (width, height) == (80, 120)
 
 
-def test_invalid_photo_import_does_not_create_asset(client, monkeypatch):
-    login(client); source = source_card(client)
-    async def download(url): return b'not an image'
-    monkeypatch.setattr(brand_card, 'download', download)
-    with Session(client.app.state.engine) as db: before = db.scalar(select(func.count()).select_from(DesignAsset))
-    assert client.post('/design/packaging-ai/base-card', json={'sku_id': source['sku_id'], 'sku_version': 1}).status_code == 422
-    with Session(client.app.state.engine) as db: assert db.scalar(select(func.count()).select_from(DesignAsset)) == before
-
-
 @pytest.mark.parametrize('status,content_type,data,expected', [(302, 'image/png', b'', 502),
     (200, 'text/html', b'<html>', 422), (200, 'image/png', b'x' * 20, 422)])
 def test_catalog_download_blocks_redirects_wrong_type_and_oversized_data(monkeypatch, status, content_type, data, expected):
@@ -178,25 +151,3 @@ def test_deactivated_personal_account_cannot_run_queued_generation(client, monke
     monkeypatch.setattr(codex_runner, 'generate', generate)
     codex_runner.main('demo', str(body.request_id))
     assert codex_runner.state('demo', body.request_id)['state'] == 'failed'
-
-
-def test_base_download_releases_database_before_network_and_rechecks_concurrent_edit(client, monkeypatch):
-    from apps.api.main import app
-    from apps.api.security import db_session
-    login(client); source = source_card(client); active = {}
-    def session():
-        with Session(client.app.state.engine) as db:
-            active['db'] = db
-            yield db
-    app.dependency_overrides[db_session] = session
-    async def download(url):
-        assert not active['db'].in_transaction(), 'A CDN request must not hold catalog locks'
-        with Session(client.app.state.engine) as writer:
-            writer.get(SKU, source['sku_id']).version += 1
-            writer.commit()
-        return base64.b64decode(png(64, 96).split(',')[1])
-    monkeypatch.setattr(brand_card, 'download', download)
-    response = client.post('/design/packaging-ai/base-card', json={'sku_id': source['sku_id'], 'sku_version': 1})
-    assert response.status_code == 409
-    with Session(client.app.state.engine) as db:
-        assert db.scalar(select(func.count()).select_from(DesignAsset).where(DesignAsset.name.like('Базовая карточка%'))) == 0

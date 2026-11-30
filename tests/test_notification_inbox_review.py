@@ -57,9 +57,10 @@ def test_a_shared_ack_does_not_read_the_personal_feed_or_reorder_the_event(clien
     identity()
     identity_id = notice()
     with Session(app.state.engine) as db:
-        before = db.get(Notification, identity_id).last_event_at
-    response = client.post('/notifications/' + identity_id + '/read')
-    assert response.status_code == 200
+        notification = db.get(Notification, identity_id)
+        before = notification.last_event_at
+        notification.read_by = 'reader-a'
+        db.commit()
     assert client.get('/notifications/inbox/summary').json()['unread_count'] == 1
     with Session(app.state.engine) as db:
         row = db.get(Notification, identity_id)

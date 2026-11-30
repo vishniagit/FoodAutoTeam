@@ -1,3 +1,0 @@
-.text {margin:var(--space-2) 0 0;color:var(--ds-muted);line-height:1.6;}
-.actions {display:flex;justify-content:flex-end;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-6);}
-@media(max-width:600px) {.actions>* {flex:1 1 auto;}}

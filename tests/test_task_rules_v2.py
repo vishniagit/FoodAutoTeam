@@ -85,25 +85,6 @@ def test_request_limit_is_not_a_task_even_when_the_load_goes_stale(client,monkey
         db.rollback()
 
 
-def test_rules_report_shows_stuck_jumpy_and_off_rules(client):
-    with Session(app.state.engine) as db:
-        for code in ('S9','S13','S8'):rule(db,code)
-        db.execute(update(Rule).where(Rule.tenant_id=='demo',Rule.code=='S16').values(mode='disabled'))
-        for i in range(3):
-            t=exception_task(db,'demo','v2.s9',f'card{i}','Исправить карточку','product_manager','normal',5);t.due_at=now()-timedelta(hours=1)
-        # 12 sync tasks that closed by themselves, a few minutes apart: jumpy.
-        for i in range(12):exception_task(db,'demo','marketplace_sync',f'st{i}','Исправить загрузку','admin');db.flush();resolve_task(db,'demo','marketplace_sync',f'st{i}')
-        # 25 mapping tasks closed in one go: a mass closing, not jumps.
-        for i in range(25):exception_task(db,'demo','marketplace_mapping',f'of{i}','Сопоставить товар','product_manager');db.flush();resolve_task(db,'demo','marketplace_mapping',f'of{i}')
-        db.commit()
-    login(client);r=client.get('/v2/team/rules');assert r.status_code==200,r.text
-    d=r.json();rows={i['code']:i for i in d['items']}
-    assert rows['S9']['hints']==['stuck'] and rows['S9']['overdue']==3 and rows['S9']['unassigned']==3 and rows['S9']['days']==5
-    assert rows['S13']['hints']==['jumpy'] and rows['S13']['by_rule']==12 and rows['S13']['within_day']==12 and rows['S13']['median_hours']==0
-    assert rows['S8']['mass']==25 and rows['S8']['closed']==0 and 'jumpy' not in rows['S8']['hints']
-    assert 'off' in rows['S16']['hints'] and d['items'][0]['code']=='S9' and d['total']['by_people']==0
-
-
 def review_task(db,source_id,rating=3):
     sku=db.scalar(select(SKU).where(SKU.tenant_id=='demo').limit(1))
     db.add(Review(tenant_id='demo',channel='WB',source_id=source_id,sku_id=sku.id,text='Так себе',rating=rating,status='new',safety_flag=False));db.flush()

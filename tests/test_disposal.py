@@ -12,13 +12,13 @@ from test_quarantine import setup_lot, change
 
 
 def request(client, lot, version=2, quantity=4, reference='DISPOSAL-001'):
-    return client.post('/inventory/disposals', json={'receipt_id': lot, 'receipt_version': version,
+    return client.post('/v3/supply/procurement/inventory/disposals', json={'receipt_id': lot, 'receipt_version': version,
         'quantity': quantity, 'reference': reference, 'reason': 'Подтверждённый дефект партии',
         'disposition': 'destruction'})
 
 
 def action(client, row, action='approve', version=1, **extra):
-    return client.patch('/inventory/disposals/'+row['id'], json={'version': version,
+    return client.patch(f'/v3/supply/procurement/inventory/disposals/{row['id']}', json={'version': version,
         'action': action, 'reason': 'Проверено ответственным лицом', **extra})
 
 
@@ -26,35 +26,6 @@ def quarantined(client):
     product, lot = setup_lot(client)
     assert change(client, lot).status_code == 200
     return product, lot
-
-
-def test_disposal_partial_atomic_once_and_history(client):
-    product, lot = quarantined(client)
-    stock = next(s['stock'] for s in client.get('/catalog').json() if s['id'] == product['id'])
-    row = request(client, lot).json()
-    assert row['status'] == 'pending'
-    assert request(client, lot).json()['unchanged']
-    assert request(client, lot, quantity=5).status_code == 409
-    assert action(client, row, 'execute', execution_reference='ACT-001').status_code == 422
-    assert action(client, row).json()['version'] == 2
-    assert next(s['stock'] for s in client.get('/catalog').json() if s['id'] == product['id']) == stock
-    assert action(client, row, 'execute', 2).status_code == 422
-    done = action(client, row, 'execute', 2, execution_reference='ACT-001')
-    assert done.status_code == 200, done.text
-    assert done.json()['status'] == 'executed'
-    assert [e['action'] for e in done.json()['history']] == ['created', 'approve', 'execute']
-    assert action(client, row, 'execute', 2, execution_reference='ACT-001').status_code == 409
-    assert action(client, row, 'reject', 3).status_code == 422
-    with Session(app.state.engine) as db:
-        assert db.get(SKU, product['id']).stock == stock
-        movement = db.scalar(select(InventoryExpectedMovement).where(InventoryExpectedMovement.reference == row['id']))
-        assert movement.quantity == -4 and movement.accounted_snapshot_id is None
-        receipt = db.get(Receipt, lot)
-        assert (receipt.remaining, receipt.version, receipt.quarantined) == (6, 3, True)
-        assert len(list(db.scalars(select(InventoryDisposal)))) == 1
-        assert all(t.status == 'done' for t in db.scalars(select(Task).where(Task.object_ref == row['id'])))
-        assert db.scalar(select(Task).where(Task.source == 'lot_quarantine')).status == 'open'
-        assert len(list(db.scalars(select(Audit).where(Audit.action.like('inventory.disposal_%'))))) == 3
 
 
 def test_disposal_full_closes_quarantine_task(client):
@@ -115,7 +86,7 @@ def test_disposal_multiple_requests_stale_after_first_execution(client):
     assert action(client, second).status_code == 200
     assert action(client, first, 'execute', 2, execution_reference='ACT-FIRST').status_code == 200
     assert action(client, second, 'execute', 2, execution_reference='ACT-SECOND').status_code == 409
-    assert client.get('/inventory/disposals').json()[0]['status'] == 'approved'
+    assert client.get('/v3/supply/procurement/inventory/disposals').json()[0]['status'] == 'approved'
 
 
 def test_receipt_cas_failure_rolls_back_already_decremented_sku(client):
@@ -148,7 +119,7 @@ def test_disposal_role_permissions(client, role):
     product, lot = quarantined(client)
     row = request(client, lot).json()
     login(client, role)
-    assert client.get('/inventory/disposals').status_code == (200 if 'procurement.read' in PERMISSIONS[role] else 403)
+    assert client.get('/v3/supply/procurement/inventory/disposals').status_code == (200 if 'procurement.read' in PERMISSIONS[role] else 403)
     assert request(client, lot, reference='ROLE-REQUEST').status_code == (201 if 'procurement.write' in PERMISSIONS[role] else 403)
     assert action(client, row).status_code == (200 if role in {'head', 'admin'} else 403)
 
@@ -157,7 +128,7 @@ def test_disposal_tenant_isolation(client):
     product, lot = quarantined(client)
     row = request(client, lot).json()
     app.dependency_overrides[actor] = lambda: {'id': 'other', 'tenant_id': 'other', 'roles': ['head']}
-    assert client.get('/inventory/disposals').json() == []
+    assert client.get('/v3/supply/procurement/inventory/disposals').json() == []
     assert request(client, lot).status_code == 404
     assert action(client, row).status_code == 404
 

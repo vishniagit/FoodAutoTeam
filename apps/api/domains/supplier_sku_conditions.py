@@ -4,7 +4,6 @@ from typing import Literal
 from fastapi import APIRouter,Depends,HTTPException,Query,Response
 from sqlalchemy import select
 from sqlalchemy.orm import load_only
-from sqlalchemy.exc import IntegrityError
 from ..security import actor,db_session
 from ..models import SKU
 from ..workspace_models import Supplier
@@ -57,10 +56,3 @@ def pair(sku_id:str,supplier_id:str,response:Response,user=Depends(actor),db=Dep
     identity=db.scalar(select(Binding.id).where(Binding.tenant_id==user['tenant_id'],Binding.sku_id==sku_id,Binding.supplier_id==supplier_id))
     response.headers['Cache-Control']='no-store'
     return {'sku':sku,'supplier':supplier,'binding':service.present(db,user,service.owned(db,user,identity)) if identity else None,'configured':identity is not None,'may_write':'suppliers.write' in service.permissions(user) and bool(effective_roles(user)&{'buyer','head','admin'}),'supplier_defaults_used':False}
-
-@router.put('/pair/{sku_id}/{supplier_id}')
-def save(sku_id:str,supplier_id:str,body:service.Input,response:Response,user=Depends(actor),db=Depends(db_session)):
-    try:result=service.save(db,user,sku_id,supplier_id,body);db.commit()
-    except IntegrityError:db.rollback();raise HTTPException(409,'Связь, основной поставщик или ключ запроса уже заняты') from None
-    except Exception:db.rollback();raise
-    response.headers['Cache-Control']='no-store';return result

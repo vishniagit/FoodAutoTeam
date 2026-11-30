@@ -80,7 +80,7 @@ def article_body(roles):
 
 def test_knowledge_search_detail_and_global_search_acl(client, engine):
     # Core authoring endpoint is used to prepare realistic version/ACL records.
-    response = client.post('/knowledge', json=article_body(['head', 'marketplace_manager']))
+    response = client.post('/v3/team/knowledge', json=article_body(['head', 'marketplace_manager']))
     assert response.status_code == 201, response.text
     identity = response.json()['document']['id']
     for role, visible in [('head', True), ('marketplace_manager', True), ('designer', False)]:
@@ -169,9 +169,18 @@ def test_maps_append_raci_permissions_conflicts_and_atomic_audit(client, engine)
     from test_process_maps import XML
     from apps.api.raci_models import RACIBase
     RACIBase.metadata.create_all(engine)
-    response = client.post('/process-maps', json={'title': 'Тестовая карта', 'source_note': 'Ручной пример для проверки', 'xml': XML, 'idempotency_key': 'map-test'})
-    assert response.status_code == 201, response.text
-    identity = response.json()['map']['id']
+    from apps.api.domains import process_maps
+    from apps.api.process_map_models import ProcessMap
+
+    with Session(engine) as db:
+        parent = ProcessMap(tenant_id=user()['tenant_id'], title='Тестовая карта', creator=user()['id'],
+                            idempotency_key='map-test', fingerprint='fixture')
+        db.add(parent)
+        db.flush()
+        body = process_maps.Import(source_note='Ручной пример для проверки', xml=XML, idempotency_key='map-test')
+        process_maps.add_version(db, user(), parent, body, XML, 1)
+        identity = parent.id
+        db.commit()
     assert client.get('/v3/team/maps').json()['data']['items'][0]['id'] == identity
     assert client.get(f'/v3/team/maps/{identity}').json()['data']['version']['number'] == 1
     path = f'/v3/team/maps/{identity}/versions/1/raci'

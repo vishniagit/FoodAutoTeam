@@ -130,7 +130,7 @@ def test_onec_key_metadata_and_durable_rotation_notices(client):
         assert db.scalar(select(func.count()).select_from(Notification).where(Notification.kind.like('integration.key_%'))) == 6
     login(client, 'designer')
     assert client.get('/v3/settings/onec-stock').json()['key'] is None
-    assert client.get('/settings/onec-stock').json()['key'] is None
+    assert client.get('/v3/settings/onec-stock').json()['key'] is None
     assert client.post('/v3/settings/onec-stock/key').status_code == 403
 
 

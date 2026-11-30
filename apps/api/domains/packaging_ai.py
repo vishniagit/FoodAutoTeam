@@ -199,23 +199,6 @@ def codex_request_allowed(user, value):
         codex_allowed(user)
 
 
-@router.get('/base-card')
-def base_card(response: Response, sku_id: str = Query(min_length=1, max_length=100), user=Depends(require('design.read')), db=Depends(db_session)):
-    response.headers['Cache-Control'] = 'no-store'
-    return brand_card.metadata(db, user, sku_id)
-
-
-class BaseCardInput(BaseModel):
-    model_config = ConfigDict(extra='forbid')
-    sku_id: str = Field(min_length=1, max_length=100)
-    sku_version: int = Field(ge=1)
-
-
-@router.post('/base-card')
-async def import_base_card(body: BaseCardInput, user=Depends(require('design.write')), db=Depends(db_session)):
-    return await brand_card.import_card(db, user, body.sku_id, body.sku_version)
-
-
 def codex_view(db, user, value):
     sku = owned(db, SKU, value['input']['sku_id'], user['tenant_id'])
     projects = saved(db, user['tenant_id'], launch_prefix(GenerationInput(**value['input'])))
@@ -309,7 +292,6 @@ class CodexResult(BaseModel):
     images: list[str] = Field(min_length=1, max_length=3)
 
 
-@router.post('/codex/requests/{request_id}/complete', status_code=201)
 def codex_complete(request_id: UUID, body: CodexResult, user=Depends(require('design.write')), db=Depends(db_session)):
     codex_allowed(user)
     value = codex_design.read(user['tenant_id'], request_id)
@@ -387,7 +369,6 @@ def export_package(project_id: str, user=Depends(require('design.read')), db=Dep
         'Content-Disposition': 'attachment; filename="product-card.zip"' if is_card else 'attachment; filename="packaging-draft.zip"', 'Cache-Control': 'no-store'})
 
 
-@router.get('/history')
 def history(response: Response, sku_id: str = Query(min_length=1, max_length=100),
             offset: int = Query(0, ge=0, le=10000), limit: int = Query(6, ge=1, le=25),
             kind: Literal['packaging', 'product_card'] = 'packaging',
@@ -457,34 +438,3 @@ def save_generated(db, user, body, images, engine=None):
     except BaseException:
         db.rollback()
         raise
-
-
-@router.post('/generate', status_code=201)
-async def generate(body: GenerationInput, user=Depends(require('design.write')), db=Depends(db_session)):
-    prefix = launch_prefix(body)
-    existing = saved(db, user['tenant_id'], prefix)
-    if existing:
-        original = db.scalar(select(DesignProject.brief).where(DesignProject.tenant_id == user['tenant_id'],
-            DesignProject.brief.startswith(prefix)).limit(1))
-        if original[len(prefix):].startswith('Параметры: ') and not original.startswith(prefix + 'Параметры: ' + fingerprint(body) + '\n'):
-            raise HTTPException(409, 'Этот запуск уже сохранён с другим заданием. Создайте новый запуск.')
-        return {'projects': existing, 'reused': True}
-    if not provider.configured(user['tenant_id']):
-        raise HTTPException(503, 'Генерация не подключена. Настройте OPENAI_API_KEY и PACKAGING_AI_TENANT_ID на сервере.')
-    identity = user['tenant_id']
-    if identity in active:
-        raise HTTPException(409, 'В организации уже выполняется генерация упаковки. Дождитесь завершения.')
-    active.add(identity)
-    try:
-        _, assets, prompt, _ = prepare(db, user, body)
-        brief_text(body, prompt)
-        references = [bytes(asset.data) for asset in assets]
-        # Release database locks while the external provider works.
-        db.rollback()
-        images = await provider.generate(prompt, references, body.variants)
-        return save_generated(db, user, body, images)
-    except BaseException:
-        db.rollback()
-        raise
-    finally:
-        active.discard(identity)

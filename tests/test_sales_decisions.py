@@ -17,7 +17,7 @@ from apps.api.workspace_v2_models import WorkspaceSignalRule
 from apps.api.security import actor
 from apps.api.services import sales_decision_metrics as metrics
 
-ROOT = '/v2/sales/decisions'
+ROOT = '/v3/sales/decisions'
 DAY = date(2026,11,3)
 SINCE, UNTIL = DAY-timedelta(days=15), DAY-timedelta(days=9)
 
@@ -62,9 +62,11 @@ def commercial(client, monkeypatch):
 
 
 def observed(client):
-    response=client.get(ROOT,params={'since':str(SINCE),'until':str(UNTIL)})
-    assert response.status_code==200,response.text
-    return response.json()['items']
+    from apps.api.services import sales_decision_metrics
+    identity = client.get('/v3/me').json()
+    user = {**identity, 'tenant_id': identity.get('tenant_id', 'demo')}
+    with Session(client.app.state.engine) as db:
+        return sales_decision_metrics.observations(db, user, SINCE, UNTIL, 'all')['items']
 
 
 def create_body(item, **changes):
@@ -75,7 +77,7 @@ def create_body(item, **changes):
 
 def create_action(client, **changes):
     body=create_body(observed(client)[0],**changes)
-    response=client.post(ROOT+'/actions',json=body)
+    response=client.post(ROOT,json=body)
     assert response.status_code==201,response.text
     return response.json(),body
 
@@ -113,74 +115,74 @@ def test_incomplete_ads_are_unknown_and_cannot_back_an_ad_decision(client,commer
     item=next(i for i in observed(client) if i['offer_id']==offers[0])
     assert not item['observation']['ads_complete'] and item['observation']['drr'] is None
     assert not any(s['kind']=='ads' for s in item['suggestions'])
-    assert client.post(ROOT+'/actions',json=create_body(item)).status_code==422
+    assert client.post(ROOT,json=create_body(item)).status_code==422
 
 
 def test_creation_is_idempotent_and_another_active_decision_is_rejected(client,commercial):
     action,body=create_action(client)
-    again=client.post(ROOT+'/actions',json=body)
+    again=client.post(ROOT,json=body)
     assert again.status_code==201 and again.json()['id']==action['id'] and again.json()['unchanged']
     changed={**body,'note':'Другое содержание'}
-    assert client.post(ROOT+'/actions',json=changed).status_code==409
-    assert client.post(ROOT+'/actions',json={**body,'request_key':str(uuid4())}).status_code==409
+    assert client.post(ROOT,json=changed).status_code==409
+    assert client.post(ROOT,json={**body,'request_key':str(uuid4())}).status_code==409
     with Session(app.state.engine) as db:
         assert db.scalar(select(func.count()).select_from(Record).where(Record.kind=='sales_action'))==1
         task=db.get(Task,action['task_id'])
         assert task.checklist[0]['label']==body['note']
-    assert client.get('/v2/tasks/'+action['task_id']).status_code==200
+    assert client.get(f'/v3/tasks/{action['task_id']}').status_code==200
 
 
 def test_changed_sources_never_save_a_stale_baseline(client,commercial):
     item=observed(client)[0];body=create_body(item)
     with Session(app.state.engine) as db:
         offer=db.get(Offer,item['offer_id']);offer.version+=1;db.commit()
-    assert client.post(ROOT+'/actions',json=body).status_code==409
+    assert client.post(ROOT,json=body).status_code==409
     with Session(app.state.engine) as db:assert db.scalar(select(func.count()).select_from(Record).where(Record.kind=='sales_action'))==0
 
 
 def test_implementation_and_equal_length_result_are_frozen(client,commercial):
     action,_=create_action(client)
     request=event_body(action)
-    response=client.post(ROOT+'/actions/'+action['id']+'/events',json=request)
+    response=client.post(ROOT+'/'+action['id']+'/events',json=request)
     assert response.status_code==200,response.text
     current=response.json();assert current['revision']==2 and current['status']=='implemented'
-    assert client.post(ROOT+'/actions/'+action['id']+'/events',json=request).json()['unchanged']
-    detail=client.get(ROOT+'/actions/'+action['id']).json();assessment=detail['assessment']
+    assert client.post(ROOT+'/'+action['id']+'/events',json=request).json()['unchanged']
+    detail=client.get(ROOT+'/'+action['id']).json();assessment=detail['assessment']
     assert assessment['ready'] and assessment['since']==str(DAY-timedelta(days=7)) and assessment['until']==str(DAY-timedelta(days=1))
     assert assessment['delta']['net_revenue'] in {'500.00','1000.00'}
     assert assessment['delta']['ad_spend'] in {'-100.25','-200.50'}
     assert assessment['delta']['financial']['profit']=='0.00'
     request=event_body(current,'evaluate',preview_hash=assessment['preview_hash'])
-    final=client.post(ROOT+'/actions/'+action['id']+'/events',json=request)
+    final=client.post(ROOT+'/'+action['id']+'/events',json=request)
     assert final.status_code==200,final.text
     assert final.json()['status']=='evaluated' and final.json()['result']['ready']
     with Session(app.state.engine) as db:
         assert db.get(Task,action['task_id']).status=='done'
         count=db.scalar(select(func.count()).select_from(Record).where(Record.kind.in_(['sales_action','sales_action_event'])))
         assert count==3
-    assert client.post(ROOT+'/actions/'+action['id']+'/events',json=request).json()['unchanged']
+    assert client.post(ROOT+'/'+action['id']+'/events',json=request).json()['unchanged']
 
 
 def test_future_window_cannot_be_evaluated_and_revision_is_not_replaced(client,commercial):
     action,_=create_action(client)
     request=event_body(action,implemented_on=str(DAY))
-    response=client.post(ROOT+'/actions/'+action['id']+'/events',json=request)
+    response=client.post(ROOT+'/'+action['id']+'/events',json=request)
     assert response.status_code==200,response.text
-    assert not client.get(ROOT+'/actions/'+action['id']).json()['assessment']['ready']
-    assert client.post(ROOT+'/actions/'+action['id']+'/events',json=event_body(action,'cancel')).status_code==409
+    assert not client.get(ROOT+'/'+action['id']).json()['assessment']['ready']
+    assert client.post(ROOT+'/'+action['id']+'/events',json=event_body(action,'cancel')).status_code==409
     current=response.json()
-    assert client.post(ROOT+'/actions/'+action['id']+'/events',json=event_body(current,'evaluate',preview_hash='f'*64)).status_code==422
+    assert client.post(ROOT+'/'+action['id']+'/events',json=event_body(current,'evaluate',preview_hash='f'*64)).status_code==422
 
 
 def test_changed_result_requires_a_new_comparison(client,commercial):
     action,_=create_action(client)
-    current=client.post(ROOT+'/actions/'+action['id']+'/events',json=event_body(action)).json()
-    assessment=client.get(ROOT+'/actions/'+action['id']).json()['assessment']
+    current=client.post(ROOT+'/'+action['id']+'/events',json=event_body(action)).json()
+    assessment=client.get(ROOT+'/'+action['id']).json()['assessment']
     with Session(app.state.engine) as db:
         offer=db.get(Offer,action['offer_id'])
         fact=db.scalar(select(Fact).where(Fact.account_id==offer.account_id,Fact.kind=='sales',Fact.category=='sale',Fact.day>SINCE))
         fact.amount+=1;fact.revision+=1;db.commit()
-    response=client.post(ROOT+'/actions/'+action['id']+'/events',json=event_body(current,'evaluate',preview_hash=assessment['preview_hash']))
+    response=client.post(ROOT+'/'+action['id']+'/events',json=event_body(current,'evaluate',preview_hash=assessment['preview_hash']))
     assert response.status_code==409,response.text
 
 
@@ -188,24 +190,24 @@ def test_sales_roles_do_not_receive_financial_baselines_or_results(client,commer
     action,_=create_action(client)
     login(client,'marketplace_manager')
     assert all('financial' not in row for row in observed(client))
-    detail=client.get(ROOT+'/actions/'+action['id']).json()
+    detail=client.get(ROOT+'/'+action['id']).json()
     assert 'financial' not in detail['baseline']
-    assert 'financial' not in client.get(ROOT+'/actions').json()['items'][0]['baseline']
+    assert 'financial' not in client.get(ROOT).json()['items'][0]['baseline']
     login(client,'logistician');assert client.get(ROOT).status_code==403
-    login(client,'viewer');assert client.post(ROOT+'/actions',json=create_body({'offer_id':'x','source_hash':'f'*64})).status_code==403
+    login(client,'viewer');assert client.post(ROOT,json=create_body({'offer_id':'x','source_hash':'f'*64})).status_code==403
 
 
 def test_other_tenant_cannot_read_or_transition_a_decision(client,commercial):
     action,_=create_action(client)
     app.dependency_overrides[actor]=lambda:{'id':'foreign-user','tenant_id':'foreign','roles':['head'],'demo':False}
-    assert client.get(ROOT+'/actions').json()['items']==[]
-    assert client.get(ROOT+'/actions/'+action['id']).status_code==404
-    assert client.post(ROOT+'/actions/'+action['id']+'/events',json=event_body(action)).status_code==404
+    assert client.get(ROOT).json()['items']==[]
+    assert client.get(ROOT+'/'+action['id']).status_code==404
+    assert client.post(ROOT+'/'+action['id']+'/events',json=event_body(action)).status_code==404
 
 
 def test_immutable_history_and_cancellation(client,commercial):
     action,_=create_action(client)
-    response=client.post(ROOT+'/actions/'+action['id']+'/events',json=event_body(action,'cancel'))
+    response=client.post(ROOT+'/'+action['id']+'/events',json=event_body(action,'cancel'))
     assert response.status_code==200 and response.json()['status']=='cancelled'
     with app.state.engine.begin() as conn:
         with pytest.raises(Exception,match='append-only'):
@@ -214,5 +216,5 @@ def test_immutable_history_and_cancellation(client,commercial):
 
 @pytest.mark.parametrize('patch',[{'expected_profit_delta':1.2},{'due_on':'2000-01-01'},{'since':str(DAY)},{'note':'  '},{'kind':'external_send'}])
 def test_invalid_action_inputs_never_create_records(client,commercial,patch):
-    response=client.post(ROOT+'/actions',json=create_body(observed(client)[0],**patch))
+    response=client.post(ROOT,json=create_body(observed(client)[0],**patch))
     assert response.status_code==422,response.text

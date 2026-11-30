@@ -4,7 +4,7 @@ import json,math
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from apps.api.domains.request_metrics import router
+from apps.api.domains.platform_v3.admin_knowledge import router
 from apps.api.security import actor
 from apps.api.services.request_metrics import RequestMetrics,BOUNDS
 
@@ -12,7 +12,7 @@ from apps.api.services.request_metrics import RequestMetrics,BOUNDS
 @pytest.fixture
 def metrics_api():
     collector=RequestMetrics();collector.register_routes(['/catalog/{sku_id}','/tasks','/request-metrics'])
-    app=FastAPI();app.state.request_metrics=collector;app.include_router(router)
+    app=FastAPI();app.state.request_metrics=collector;app.include_router(router, prefix='/v3')
     user={'id':'head','tenant_id':'one','roles':['head'],'demo':False}
     app.dependency_overrides[actor]=lambda:user
     with TestClient(app) as client:yield client,collector,user
@@ -23,14 +23,14 @@ def test_authenticated_tenant_snapshot_does_not_expose_other_series_or_occupancy
     collector.record('one','GET','/tasks',200,.025)
     collector.record('one','POST','/tasks',429,.050)
     collector.record('two','GET','/catalog/{sku_id}',500,1)
-    result=client.get('/request-metrics')
+    result=client.get('/v3/settings/request-metrics')
     assert result.status_code==200 and result.headers['cache-control']=='no-store'
     data=result.json();assert data['recorded_requests']==2 and data['errors']==1 and data['rate_limited']==1
     assert len(data['series'])==2 and all(row['route_template']=='/tasks' for row in data['series'])
     assert 'two' not in result.text and 'catalog' not in result.text
     assert not {'global_series_count','total_tenants','global_dropped'}&data.keys()
-    user['tenant_id']='two';assert client.get('/request-metrics').json()['recorded_requests']==1
-    user['roles']=['buyer'];assert client.get('/request-metrics').status_code==403
+    user['tenant_id']='two';assert client.get('/v3/settings/request-metrics').json()['recorded_requests']==1
+    user['roles']=['buyer'];assert client.get('/v3/settings/request-metrics').status_code==403
 
 
 def test_registered_templates_only_and_safe_json_log_fields():
@@ -114,7 +114,7 @@ def test_missing_collector_returns_unavailable_and_invalid_tenants_not_recorded(
     for tenant in (None,'',True,'x'*201,'private\nheader'):
         assert collector.record(tenant,'GET','/tasks',200,.1) is False
     del client.app.state.request_metrics
-    assert client.get('/request-metrics').status_code==503
+    assert client.get('/v3/settings/request-metrics').status_code==503
 
 
 def test_registration_memory_limit_and_finite_very_large_elapsed():

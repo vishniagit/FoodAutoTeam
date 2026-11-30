@@ -13,8 +13,6 @@ from sqlalchemy.orm import Session
 from apps.api.committee_launch_models import LaunchMilestone, LaunchPlan, LaunchReview
 from apps.api.committee_models import CommitteeDecision
 from apps.api.discovery_models import DevelopmentDossier
-from apps.api.domains import approvals, supply
-from apps.api.domains.platform_v3.tasks import router as tasks_router
 from apps.api.models import Audit, Notification, Task, now
 from apps.api.opex_models import OpexEntry
 from apps.api.report_models import BITS, FactSKUDay
@@ -32,9 +30,6 @@ from test_platform_ops import offline  # noqa: F401
 
 @pytest.fixture
 def stand(client):
-    client.app.include_router(supply.router)
-    client.app.include_router(approvals.router)
-    client.app.include_router(tasks_router, prefix='/v3')
     return client
 
 
@@ -148,17 +143,17 @@ def test_purchase_guards_budget_overage_versions_and_financial_sources(stand, mo
         assert basis['ready']
     order = {'sku_id': sku_id, 'supplier_id': 'factory', 'quantity': 3, 'unit_cost': '80',
              'expected_on': verification_deadline}
-    send(stand, '/purchase-orders', order, 'buyer', status=409)
+    send(stand, '/v3/supply/procurement/orders', order, 'buyer', status=409)
     item_path = API + '/items/' + plan['item_id']
     condition_id = get(stand, item_path)['decision']['conditions'][0]['id']
     condition_path = API + '/conditions/' + condition_id + '/verify'
     send(stand, condition_path, ticket(1, evidence='Проверена выписка', valid_until=verification_deadline), 'finance')
-    send(stand, '/purchase-orders', order, 'buyer', status=409)
+    send(stand, '/v3/supply/procurement/orders', order, 'buyer', status=409)
     plan = set_estimate(stand, path)
     send(stand, path + '/estimate/confirm', ticket(plan['version']), 'chair', status=403)
     plan = send(stand, path + '/estimate/confirm', ticket(plan['version']), 'finance')
-    draft = send(stand, '/purchase-orders', order, 'buyer', status=201)
-    approved_path = '/purchase-orders/' + draft['id']
+    draft = send(stand, '/v3/supply/procurement/orders', order, 'buyer', status=201)
+    approved_path = '/v3/supply/procurement/orders/' + draft['id']
     send(stand, approved_path, {'action': 'approve', 'version': draft['version']}, method='PATCH', status=409)
     get(stand, path + '/expense-options', 'manager', status=403)
     assert [row['id'] for row in get(stand, path + '/expense-options', 'finance')] == ['actual']
@@ -167,8 +162,9 @@ def test_purchase_guards_budget_overage_versions_and_financial_sources(stand, mo
     assert next(line for line in plan['budget']['lines'] if line['article'] == 'design')['actual'] == '75.00'
     requested = send(stand, path + '/overage', ticket(plan['version'], order_id=draft['id'], reason='Пробная партия'), 'buyer')
     approval = requested['budget']['overage_id']
-    send(stand, '/approvals/' + approval + '/decision', {'decision': 'approve', 'version': 1}, 'manager', status=404)
-    send(stand, '/approvals/' + approval + '/decision', {'decision': 'approve', 'version': 1})
+    approval_path = '/v3/tasks/tools/approvals/' + approval + '/decision'
+    send(stand, approval_path, {'decision': 'approve', 'version': 1}, 'manager', status=404)
+    send(stand, approval_path, {'decision': 'approve', 'version': 1})
     with monkeypatch.context() as patch:
         patch.setattr(launch, 'local_today', lambda *_: date.fromisoformat(verification_deadline) + timedelta(days=1))
         send(stand, approved_path, {'action': 'approve', 'version': draft['version']}, method='PATCH', status=409)
@@ -183,7 +179,7 @@ def test_purchase_guards_budget_overage_versions_and_financial_sources(stand, mo
     assert budget['expenses'][0]['id'] == 'actual'
     plan = set_estimate(stand, path, batch='250')
     assert plan['budget']['confirmed_at'] is None and plan['budget']['overage_id'] is None
-    send(stand, '/purchase-orders', order, 'buyer', status=409)
+    send(stand, '/v3/supply/procurement/orders', order, 'buyer', status=409)
 
 
 def test_launch_commitments_end_at_day_zero(stand, monkeypatch):
@@ -213,8 +209,8 @@ def test_launch_commitments_end_at_day_zero(stand, monkeypatch):
         assert first['order_status'] == 'draft'
         db.commit()
     first_id = first['order_id']
-    send(stand, '/purchase-orders/' + first_id, {'action': 'approve', 'version': 1}, method='PATCH')
-    draft = send(stand, '/purchase-orders', {**order, 'quantity': 10}, 'buyer', status=201)
+    send(stand, '/v3/supply/procurement/orders/' + first_id, {'action': 'approve', 'version': 1}, method='PATCH')
+    draft = send(stand, '/v3/supply/procurement/orders', {**order, 'quantity': 10}, 'buyer', status=201)
     with Session(engine) as db:
         launch_plan = db.get(LaunchPlan, plan['id'])
         stamped = db.scalar(select(Audit).where(Audit.action == 'purchase.changed', Audit.detail['id'].as_string() == first_id))
@@ -234,8 +230,8 @@ def test_launch_commitments_end_at_day_zero(stand, monkeypatch):
         db.commit()
         original = evidence(db, launch_plan, 30)
     monkeypatch.setattr(launch, 'local_today', lambda *_: day_zero + timedelta(days=1))
-    send(stand, '/purchase-orders/' + draft['id'], {'action': 'approve', 'version': draft['version']}, method='PATCH')
-    replenishment = send(stand, '/purchase-orders', {**order, 'quantity': 20}, 'buyer', status=201)
+    send(stand, '/v3/supply/procurement/orders/' + draft['id'], {'action': 'approve', 'version': draft['version']}, method='PATCH')
+    replenishment = send(stand, '/v3/supply/procurement/orders', {**order, 'quantity': 20}, 'buyer', status=201)
     plan = get(stand, path)
     assert [row['id'] for row in plan['budget']['orders']] == [first_id]
     assert plan['budget']['draft_orders'] == []
@@ -399,8 +395,6 @@ def test_agenda_uses_original_supplier_shortlist_after_new_publication(stand):
 
 
 def test_launch_amounts_in_explain_follow_the_role_permission(stand):
-    from apps.api.domains.platform_v3 import explain as explain_api
-    stand.app.include_router(explain_api.router, prefix='/v3')
     _, _, _, path = introduced(stand)
     set_estimate(stand, path)
     today = now().date().isoformat()

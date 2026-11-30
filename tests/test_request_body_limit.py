@@ -72,8 +72,8 @@ def test_invalid_configuration_and_state_fail_closed():
 
 def test_real_body_overflow_does_not_create_task(client):
     login(client)
-    before=client.get('/tasks').json()
+    before=client.get('/v3/tasks').json()
     app.state.request_body_limit=1024
-    response=client.post('/tasks',content=b'{' + b' '*1100 + b'}',headers={'Content-Type':'application/json'})
+    response=client.post('/v3/tasks',content=b'{' + b' '*1100 + b'}',headers={'Content-Type':'application/json'})
     assert response.status_code==413 and response.headers['cache-control']=='no-store'
-    assert client.get('/tasks').json()==before
+    assert client.get('/v3/tasks').json()==before

@@ -3,14 +3,14 @@ from datetime import date
 from collections import Counter
 import json
 from typing import Literal
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from ..calculation_models import CalculationImport as Batch, CalculationSourceRow as Row, CalculationRecord as Record
-from ..calculation_schemas import CalculationCostInput, CalculationRecordInput, BudgetInput, BudgetRecordInput, ForecastInput, ForecastRecordInput, CalculationOrderInput, BulkCostInput, UnitCostPreviewInput, UnitCostApplyInput, UnitCostReviewInput
+from ..calculation_schemas import CalculationRecordInput, BudgetInput, BudgetRecordInput, CalculationOrderInput
 from ..security import db_session, require
-from ..services import calculation_center as service, calculation_import as reader, unit_cost_upload as unit_costs
+from ..services import calculation_center as service, calculation_import as reader
 
 router = APIRouter(prefix='/calculation-center', tags=['calculation-center'])
 PRIVATE_RECORD_KINDS = (
@@ -53,12 +53,6 @@ class ResolutionInput(BaseModel):
     def identity(self):
         if self.action == 'link' and not self.sku_id: raise ValueError('Выберите товар для подтверждения связи')
         return self
-
-
-class CandidateInput(BaseModel):
-    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-    version: int = Field(ge=1, strict=True)
-    note: str = Field(min_length=3, max_length=1000)
 
 
 class PreviewInput(BaseModel):
@@ -140,50 +134,6 @@ def resolve(identity: str, body: ResolutionInput, user=Depends(require('finance.
     return result
 
 
-@router.get('/cost-candidates')
-def cost_candidates(as_of: date | None = None, user=Depends(require('finance.read')), db=Depends(db_session)):
-    return service.cost_candidates(db, user, as_of or service.business_today(db, user['tenant_id']))
-
-
-@router.post('/costs/confirm-bulk', status_code=201)
-def confirm_bulk(body: BulkCostInput, user=Depends(require('finance.write')), db=Depends(db_session)):
-    result = service.save_bulk_costs(db, user, body)
-    commit(db)
-    return result
-
-
-@router.post('/unit-costs/read-file')
-async def read_unit_costs(request: Request, filename: str = Query(min_length=1, max_length=200),
-                          user=Depends(require('finance.write')), db=Depends(db_session)):
-    service.whole_workspace(user)
-    from ..services.unit_cost_review import reconcile
-    try:
-        book = reader.read_file(await request.body(), filename)
-        sheets = unit_costs.detect(book)
-        review = reconcile(db, user, book, sheets)
-    except (ValueError, UnicodeError) as exc: raise HTTPException(422, str(exc)) from None
-    return {'name': filename, 'sheets': sheets, 'review': review}
-
-
-@router.post('/unit-costs/preview')
-def preview_unit_costs(body: UnitCostPreviewInput, user=Depends(require('finance.write')), db=Depends(db_session)):
-    return unit_costs.preview(db, user, body)
-
-
-@router.post('/unit-costs', status_code=201)
-def apply_unit_costs(body: UnitCostApplyInput, user=Depends(require('finance.write')), db=Depends(db_session)):
-    result = unit_costs.apply(db, user, body)
-    commit(db)
-    return result
-
-
-@router.post('/unit-costs/review', status_code=201)
-def review_unit_costs(body: UnitCostReviewInput, user=Depends(require('finance.write')), db=Depends(db_session)):
-    result = unit_costs.review(db, user, body)
-    commit(db)
-    return result
-
-
 @router.get('/rows/{identity}/comparison')
 def comparison(identity: str, sku_id: str = Query(min_length=1, max_length=64), user=Depends(require('finance.read')), db=Depends(db_session)):
     return service.identity_comparison(db, user, identity, sku_id)
@@ -198,32 +148,10 @@ def source_row(identity: str, user=Depends(require('finance.read')), db=Depends(
             'resolution': row.resolution, 'source_ref': batch.source_ref if batch else '', 'source_metadata': batch.metadata_snapshot if batch else {}}
 
 
-@router.post('/rows/{identity}/development', status_code=201)
-def promote(identity: str, body: CandidateInput, user=Depends(require('ideas.write')), db=Depends(db_session)):
-    result = service.promote_candidate(db, user, identity, body)
-    commit(db)
-    return result
-
-
 @router.get('/products/{sku_id}/costs')
 def cost_history(sku_id: str, user=Depends(require('finance.read')), db=Depends(db_session)):
     service.product(db, user, sku_id)
     return {'items': [service.cost_dict(row) for row in reversed(service.costs_for(db, user['tenant_id'], [sku_id]))]}
-
-
-@router.post('/products/{sku_id}/costs', status_code=201)
-def save_cost(sku_id: str, body: CalculationCostInput, user=Depends(require('finance.write')), db=Depends(db_session)):
-    result = service.save_cost(db, user, sku_id, body)
-    commit(db)
-    return result
-
-
-@router.post('/products/{sku_id}/cost-impact')
-def cost_impact(sku_id: str, body: CalculationCostInput, response: Response,
-                user=Depends(require('finance.read')), db=Depends(db_session)):
-    from ..services import cost_impact
-    response.headers['Cache-Control'] = 'no-store'
-    return cost_impact.preview(db, user, sku_id, body)
 
 
 @router.post('/products/{sku_id}/preview')
@@ -252,19 +180,6 @@ def facts(sku_id: str, channel: Literal['wb', 'ozon'], as_of: date | None = None
     return service.facts(db, user, sku_id, as_of or service.business_today(db, user['tenant_id']), channel)
 
 
-@router.get('/records/{identity}/export')
-def export_record(identity: str, user=Depends(require('finance.read')), db=Depends(db_session)):
-    row = db.scalar(select(Record).where(Record.tenant_id == user['tenant_id'], Record.id == identity))
-    if row is None: raise HTTPException(404, 'Расчёт не найден')
-    if row.kind in PRIVATE_RECORD_KINDS:
-        raise HTTPException(404, 'Используйте раздел, которому принадлежит запись')
-    if row.sku_id: service.product(db, user, row.sku_id)
-    else: service.whole_workspace(user)
-    if service.digest(row.snapshot) != row.fingerprint: raise HTTPException(409, 'Целостность снимка нарушена')
-    return Response(json.dumps({'id': row.id, 'fingerprint': row.fingerprint, 'snapshot': row.snapshot}, ensure_ascii=False, indent=2),
-                    media_type='application/json', headers={'Content-Disposition': f'attachment; filename="calculation-{row.id}.json"'})
-
-
 @router.post('/budget/preview')
 def budget_preview(body: BudgetInput, user=Depends(require('finance.read')), db=Depends(db_session)):
     return service.budget_preview(db, user, body)
@@ -283,18 +198,6 @@ def budget_records(user=Depends(require('finance.read')), db=Depends(db_session)
     return {'items': [{'id': row.id, 'snapshot': row.snapshot, 'created_at': row.created_at}
                      for row in db.scalars(select(Record).where(Record.tenant_id == user['tenant_id'], Record.kind == 'budget')
                      .order_by(Record.created_at.desc()).limit(50))]}
-
-
-@router.post('/products/{sku_id}/forecast/preview')
-def forecast_preview(sku_id: str, body: ForecastInput, user=Depends(require('finance.read')), db=Depends(db_session)):
-    return service.forecast_preview(db, user, sku_id, body)
-
-
-@router.post('/products/{sku_id}/forecast/records', status_code=201)
-def save_forecast(sku_id: str, body: ForecastRecordInput, user=Depends(require('finance.write')), db=Depends(db_session)):
-    result = service.save_forecast(db, user, sku_id, body)
-    commit(db)
-    return result
 
 
 @router.post('/records/{identity}/order', status_code=201)

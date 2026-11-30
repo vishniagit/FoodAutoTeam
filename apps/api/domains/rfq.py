@@ -1,7 +1,7 @@
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal
 from typing import Literal
-from fastapi import APIRouter,Depends,HTTPException,Response
+from fastapi import APIRouter,Depends,HTTPException
 from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -38,9 +38,6 @@ class Draft(BaseModel):
         value=value.strip()
         if len(value)<3:raise ValueError('Укажите технические условия и их источник')
         return value
-
-
-class Edit(Draft):version:int=Field(ge=1,strict=True)
 
 
 class Evidence(BaseModel):
@@ -105,7 +102,6 @@ def flush(db):
     except IntegrityError:db.rollback();raise HTTPException(409,'Запрос или событие уже записаны; обновите карточку')
 
 
-@router.post('',status_code=201)
 def create(body:Draft,user=Depends(require('suppliers.write')),db=Depends(db_session)):
     digest=fingerprint(body.model_dump(mode='json'))
     row=db.scalar(select(RFQRequest).where(RFQRequest.tenant_id==user['tenant_id'],RFQRequest.idempotency_key==body.idempotency_key))
@@ -119,32 +115,6 @@ def create(body:Draft,user=Depends(require('suppliers.write')),db=Depends(db_ses
     commit(db);return {'request':presentation(row),'unchanged':False}
 
 
-@router.get('')
-def listing(response:Response,user=Depends(require('suppliers.read')),db=Depends(db_session)):
-    response.headers['Cache-Control']='no-store'
-    return [presentation(row) for row in db.scalars(select(RFQRequest).where(RFQRequest.tenant_id==user['tenant_id']).order_by(RFQRequest.created_at.desc(),RFQRequest.id).limit(200))]
-
-
-@router.get('/{identity}')
-def detail(identity:str,response:Response,user=Depends(require('suppliers.read')),db=Depends(db_session)):
-    response.headers['Cache-Control']='no-store';row=owned(db,RFQRequest,identity,user['tenant_id'])
-    events=db.scalars(select(RFQEvent).where(RFQEvent.tenant_id==user['tenant_id'],RFQEvent.request_id==row.id).order_by(RFQEvent.created_at,RFQEvent.id))
-    return {'request':presentation(row),'events':[event_data(item) for item in events],'manual_transport':True,'translated':False}
-
-
-@router.put('/{identity}')
-def edit(identity:str,body:Edit,user=Depends(require('suppliers.write')),db=Depends(db_session)):
-    row=owned(db,RFQRequest,identity,user['tenant_id']);digest=fingerprint(body.model_dump(mode='json'))
-    if existing_event(db,row,body.idempotency_key,digest):return {'request':presentation(row),'unchanged':True}
-    if row.status!='draft':raise HTTPException(422,'Редактируется только черновик')
-    values=draft_values(db,body,user);claim(db,row,body.version)
-    for key,value in values.items():setattr(row,key,value)
-    db.add(RFQEvent(tenant_id=row.tenant_id,request_id=row.id,kind='draft_updated',occurred_at=now(),actor=user['id'],source=body.conditions_source,note='Обновлён черновик',data={'snapshot':row.source_snapshot,'text':row.text,'version':row.version},idempotency_key=body.idempotency_key,fingerprint=digest))
-    log(db,user,'rfq.draft_updated',{'id':row.id,'version':row.version});commit(db)
-    return {'request':presentation(row),'unchanged':False}
-
-
-@router.post('/{identity}/events')
 def record(identity:str,body:Evidence,user=Depends(require('suppliers.write')),db=Depends(db_session)):
     row=owned(db,RFQRequest,identity,user['tenant_id']);digest=fingerprint(body.model_dump(mode='json'))
     previous=existing_event(db,row,body.idempotency_key,digest)

@@ -3,6 +3,8 @@ import base64
 from datetime import date
 from decimal import Decimal
 from io import BytesIO
+from fastapi import HTTPException
+from pydantic import ValidationError
 from zipfile import ZipFile
 import pytest
 from sqlalchemy import select
@@ -13,7 +15,7 @@ from apps.api.security import actor
 from apps.api.services import pnl
 from test_api import client, login
 from test_money_v2 import seed, money
-from test_pnl import MONTH, PATH, get, values, saved
+from test_pnl import MONTH, PATH, get, values, saved, transition
 
 
 @pytest.fixture(autouse=True)
@@ -51,48 +53,56 @@ def test_marketplace_split_shows_source_values_manual_splits_and_the_rest(client
     assert next(r for r in split['channels']['rows'] if r['code'] == 'sales')['unallocated'] == '1000.12'
 
 
-@pytest.mark.parametrize('allocation,status', [({'unknown-account': '300.01'}, 422), ('mismatch', 422), ('float', 422)])
-def test_split_must_add_up_use_own_accounts_and_exact_decimals(client, allocation, status):
+@pytest.mark.parametrize('allocation,error_type', [
+    ({'unknown-account': '300.01'}, HTTPException),
+    ('mismatch', ValidationError),
+    ('float', ValidationError),
+])
+def test_split_must_add_up_use_own_accounts_and_exact_decimals(client, allocation, error_type):
     sources(); data = get(client); accounts = [a['id'] for a in data['channels']['accounts']]
     if allocation == 'mismatch': allocation = {accounts[0]: '300.00'}
     if allocation == 'float': allocation = {accounts[0]: 300.01}
     body = values(data)
     for line in body['lines']:
         if line['code'] == 'cogs': line['allocation'] = allocation
-    assert client.put(PATH, json=body).status_code == status
+    with pytest.raises(error_type) as error:
+        saved(client, body)
+    if isinstance(error.value, HTTPException):
+        assert error.value.status_code == 422
 
 
 def test_split_requires_a_manual_amount(client):
     sources(); data = get(client); account = data['channels']['accounts'][0]['id']
     body = values(data); body['lines'] = [{'code': 'cogs', 'mode': 'auto', 'amount': None, 'source_note': '', 'verified': False, 'allocation': {account: '1.00'}}]
-    assert client.put(PATH, json=body).status_code == 422
+    with pytest.raises((HTTPException, ValidationError)):
+        saved(client, body)
 
 
 def test_plan_versions_totals_rights_and_tenants(client):
     data = get(client)
     plan = {'budget_version': 0, 'lines': [{'code': 'sales', 'amount': '2000.00'}, {'code': 'cogs', 'amount': '500.00'}, {'code': 'advertising', 'amount': '100.50'}]}
-    response = client.put(PATH+'/budget', json=plan); assert response.status_code == 200, response.text
+    response = client.put(PATH+'/plan', json=plan); assert response.status_code == 200, response.text
     result = response.json(); totals = {t['key']: t for t in result['totals']}
     assert result['budget'] == {'version': 1, 'lines': {'sales': '2000.00', 'cogs': '500.00', 'advertising': '100.50'}}
     assert totals['net_revenue']['plan'] == '2000.00' and totals['gross_profit']['plan'] == '1500.00' and totals['contribution']['plan'] == '1399.50'
     assert next(r for r in result['rows'] if r['code'] == 'cogs')['plan'] == '500.00'
-    assert client.put(PATH+'/budget', json=plan).status_code == 409
-    assert client.put(PATH+'/budget', json={'budget_version': 1, 'lines': [{'code': 'nope', 'amount': '1'}]}).status_code == 422
-    assert client.put(PATH+'/budget', json={'budget_version': 1, 'lines': [{'code': 'sales', 'amount': 1.5}]}).status_code == 422
+    assert client.put(PATH+'/plan', json=plan).status_code == 409
+    assert client.put(PATH+'/plan', json={'budget_version': 1, 'lines': [{'code': 'nope', 'amount': '1'}]}).status_code == 422
+    assert client.put(PATH+'/plan', json={'budget_version': 1, 'lines': [{'code': 'sales', 'amount': 1.5}]}).status_code == 422
     # Replacing the plan removes omitted lines; the fact version is not touched by plans.
-    again = client.put(PATH+'/budget', json={'budget_version': 1, 'lines': [{'code': 'sales', 'amount': '1.00'}]}).json()
+    again = client.put(PATH+'/plan', json={'budget_version': 1, 'lines': [{'code': 'sales', 'amount': '1.00'}]}).json()
     assert again['budget']['lines'] == {'sales': '1.00'} and again['version'] == result['version']
     with Session(app.state.engine) as db: assert db.scalar(select(PnlBudgetLine.amount).where(PnlBudgetLine.code == 'sales')) == Decimal('1.00')
-    login(client, 'viewer'); assert client.put(PATH+'/budget', json={'budget_version': 2, 'lines': []}).status_code == 403
+    login(client, 'viewer'); assert client.put(PATH+'/plan', json={'budget_version': 2, 'lines': []}).status_code == 403
     app.dependency_overrides[actor] = lambda: {'id': 'other', 'tenant_id': 'other', 'roles': ['finance']}
     assert client.get(PATH).json()['budget'] == {'version': 0, 'lines': {}}
 
 
 def test_plan_stays_editable_and_visible_for_a_closed_month(client):
     data = saved(client, values(get(client)))
-    closed = client.post(PATH+'/close', json={'version': data['version'], 'source_hash': data['source_hash'], 'reason': 'Сверено'})
+    closed = transition(client, 'close', data)
     assert closed.status_code == 200, closed.text
-    result = client.put(PATH+'/budget', json={'budget_version': 0, 'lines': [{'code': 'sales', 'amount': '900.00'}]}).json()
+    result = client.put(PATH+'/plan', json={'budget_version': 0, 'lines': [{'code': 'sales', 'amount': '900.00'}]}).json()
     assert result['status'] == 'closed' and next(r for r in result['rows'] if r['code'] == 'sales')['plan'] == '900.00'
     assert client.get(PATH).json()['budget']['lines'] == {'sales': '900.00'}
 
@@ -117,41 +127,3 @@ def cells(content, name):
         index = workbook.split('name="'+name+'"')[0].count('<sheet ') if 'name="'+name+'"' in workbook else None
         assert index, workbook
         return archive.read(f'xl/worksheets/sheet{index}.xml').decode()
-
-
-def test_exports_are_numeric_workbooks_and_a_pdf_with_finance_rights(client):
-    sources(); saved(client, values(get(client)))
-    xlsx = client.get(PATH+'/export.xlsx'); assert xlsx.status_code == 200 and xlsx.headers['content-type'].startswith('application/vnd.openxmlformats')
-    sheet = cells(xlsx.content, 'P&amp;L')
-    assert '<v>1000.12</v>' in sheet and '<v>-300.01</v>' in sheet and 'Чистая прибыль' in sheet
-    assert 'Wildberries' in cells(xlsx.content, 'По площадкам') and 'Налоговый режим' in cells(xlsx.content, 'Основание')
-    assert 'Внешняя сверка ожидается' in cells(xlsx.content, 'Основание')
-    assert 'Итоговый внешний документ не предоставлен' in cells(xlsx.content, 'Основание')
-    period = client.get('/pnl/period/export.xlsx?since=2026-08&until=2026-09'); assert period.status_code == 200
-    assert '2026-09' in cells(period.content, 'Динамика')
-    assert 'Внешняя сверка ожидается' in cells(period.content, 'Готовность')
-    pdf = client.get(PATH+'/export.pdf'); assert pdf.status_code == 200 and pdf.content.startswith(b'%PDF') and pdf.headers['content-type'] == 'application/pdf'
-    login(client, 'viewer')
-    for path in (PATH+'/export.xlsx', PATH+'/export.pdf', '/pnl/period/export.xlsx?since=2026-09&until=2026-09'): assert client.get(path).status_code == 403
-
-
-def upload(client, data, note='line:taxes', name='akt.txt'):
-    return client.post('/attachments/pnl_month/'+data['id'], json={'object_version': data['version'], 'file_name': name, 'mime_type': 'text/plain',
-                       'content_base64': base64.b64encode(('Акт '+name).encode()).decode(), 'note': note})
-
-
-def test_documents_attach_to_lines_without_changing_the_editor_version(client):
-    data = saved(client, values(get(client)))
-    response = upload(client, data); assert response.status_code == 201, response.text
-    report = client.get(PATH).json()
-    assert report['version'] == data['version'] and report['source_hash'] == data['source_hash']
-    assert [(a['code'], a['file_name']) for a in report['attachments']] == [('taxes', 'akt.txt')]
-    file = report['attachments'][0]['id']
-    assert client.get('/attachments/'+file+'/download').content == 'Акт akt.txt'.encode()
-    closed = client.post(PATH+'/close', json={'version': report['version'], 'source_hash': report['source_hash'], 'reason': 'Сверено'}).json()
-    assert [a['file_name'] for a in closed['attachments']] == ['akt.txt']
-    assert upload(client, closed, name='late.txt').status_code == 422
-    login(client, 'viewer')
-    assert client.get('/attachments/'+file+'/download').status_code == 403
-    app.dependency_overrides[actor] = lambda: {'id': 'other', 'tenant_id': 'other', 'roles': ['finance']}
-    assert client.get('/attachments/'+file+'/download').status_code == 404

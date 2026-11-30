@@ -45,14 +45,6 @@ def set_cookie(response, token):
                         max_age=local_auth.SESSION_TTL)
 
 
-@router.post('/setup', response_model=CredentialResult, openapi_extra=credential_schema('token', 'password'))
-async def setup(request: Request, response: Response, db=Depends(db_session)):
-    body = await credentials(request, ('token', 'password'))
-    token = await run_in_threadpool(local_auth.setup, db, body['token'], body['password'], request.cookies.get('slim_session'))
-    set_cookie(response, token)
-    return {'ok': True}
-
-
 @router.post('/login', response_model=CredentialResult, openapi_extra=credential_schema('login', 'password'))
 async def login(request: Request, response: Response, db=Depends(db_session)):
     body = await credentials(request, ('login', 'password'))

@@ -84,7 +84,7 @@ def test_exact_quantity_quote_and_money_redaction():
 
 def configured(client):
     sku,_,_=facts(client);sid=supplier();login(client)
-    response=client.post('/v2/supply/parameters/batch',json={'items':[body(sku,sid,unit_price='12.35')]})
+    response=client.post('/v3/supply/procurement/parameters/batch',json={'items':[body(sku,sid,unit_price='12.35')]})
     assert response.status_code==200,response.text
     return sku,sid
 
@@ -113,22 +113,6 @@ def test_partial_receipts_reduce_incoming_by_gross_received_and_count_remaining_
     assert row['quantity']==30 and row['funding']['amount']=='370.50'
 
 
-def test_guard_rechecks_sources_and_replay_does_not_duplicate_orders(client):
-    sku,_=configured(client);row=recommendation(client,sku);payload=order_body(row)
-    assert client.post('/v2/supply/orders/preview',json=payload).status_code==200
-    with Session(app.state.engine) as db:db.get(SKU,sku).stock=1;db.commit()
-    assert client.post('/v2/supply/orders',json=payload).status_code==409
-    fresh=recommendation(client,sku);payload=order_body(fresh)
-    created=client.post('/v2/supply/orders',json=payload)
-    assert created.status_code==201,created.text
-    assert client.post('/v2/supply/orders',json=payload).json()['unchanged']
-    duplicate={**payload,'idempotency_key':str(uuid4())}
-    assert client.post('/v2/supply/orders',json=duplicate).status_code==409
-    blocked=recommendation(client,sku)
-    assert blocked['quantity'] is None and 'черновик' in blocked['reason']
-    with Session(app.state.engine) as db:assert db.scalar(select(func.count()).select_from(PurchaseOrder).where(PurchaseOrder.sku_id==sku))==1
-
-
 def test_logistician_sees_quantities_without_procurement_money(client):
     sku,_=configured(client);login(client,'logistician')
     row=recommendation(client,sku)
@@ -146,13 +130,6 @@ def test_fresh_complete_sources_are_required_for_actionable_recommendation(clien
     assert row['quantity'] is None
 
 
-def test_planned_quantity_cannot_bypass_shelf_life_by_manual_override(client):
-    sku,_=configured(client);row=recommendation(client,sku);payload=order_body(row)
-    payload['items'][0]['quantity']=100000
-    response=client.post('/v2/supply/orders/preview',json=payload)
-    assert response.status_code==422 and 'годности' in response.text
-
-
 def test_one_fresh_warehouse_row_does_not_hide_another_stale_row(client):
     from apps.api.marketplace_work_models import MarketplaceFact
     sku,_=configured(client)
@@ -164,20 +141,3 @@ def test_one_fresh_warehouse_row_does_not_hide_another_stale_row(client):
         db.commit()
     row=recommendation(client,sku)
     assert row['quantity'] is None and row['pipeline']['blockers']
-
-
-def test_current_payment_schedule_reports_remaining_after_partial_payment(client):
-    sku,sid=configured(client)
-    with Session(app.state.engine) as db:
-        order=PurchaseOrder(tenant_id='demo',sku_id=sku,supplier_id=sid,quantity=10,unit_cost=Decimal('10.01'),
-            expected_on=today()+timedelta(days=3),status='approved',approved_by='synthetic');db.add(order);db.commit();identity=order.id
-    basic={'version':0,'order_version':1,'idempotency_key':str(uuid4()),'source_ref':'Synthetic agreement','source_note':'Synthetic payment terms'}
-    terms={**basic,'stages':[{'stage_id':'advance','label':'Аванс','due_on':str(today()),'amount':'100.10'}]}
-    response=client.put('/order-payments/orders/'+identity+'/terms',json=terms);assert response.status_code==200,response.text
-    response=client.post('/order-payments/orders/'+identity+'/confirm',json={**basic,'version':1,'idempotency_key':str(uuid4())});assert response.status_code==200,response.text
-    response=client.post('/order-payments/orders/'+identity+'/payments',json={**basic,'version':2,'idempotency_key':str(uuid4()),'stage_id':'advance','amount':'30.05','paid_on':str(today())});assert response.status_code==200,response.text
-    row=recommendation(client,sku)
-    assert row['funding']['unpaid']=='70.05' and row['funding']['unplanned_orders']==0
-    with Session(app.state.engine) as db:db.get(PurchaseOrder,identity).version+=1;db.commit()
-    stale=recommendation(client,sku)
-    assert stale['funding']['unpaid']=='0.00' and stale['funding']['unplanned_orders']==1

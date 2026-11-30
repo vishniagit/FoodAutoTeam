@@ -10,7 +10,6 @@ from apps.api.models import Base,Notification,Audit
 from apps.api.calendar_models import BusinessCalendar
 from apps.api.forecast_quality_models import ForecastQualityEvidence
 from apps.api.forecast_quality_job_models import JobBase,ForecastQualityJob,ForecastQualityJobDelivery
-from apps.api.domains.forecast_quality_automation import router,AutomationInput
 from apps.api.services import forecast_quality_worker as worker,forecast_quality_runtime as runtime
 from apps.api.services.scoped_forecast import Scope
 from apps.api.security import actor
@@ -152,37 +151,8 @@ def test_permissions_and_cross_tenant_settings(jobs):
     with pytest.raises(HTTPException) as error:worker.get_config(jobs,{**LOG,'tenant_id':'two'},'onesku',Scope(**SCOPE),AT)
     assert error.value.status_code==404
 
-def test_http_settings_history_detail_safe_and_finance_free(jobs):
-    setup(jobs);worker.tick(jobs,AT)
-    app=FastAPI();app.state.engine=jobs;app.include_router(router);app.dependency_overrides[actor]=lambda:LOG
-    with TestClient(app) as http:
-        current=http.get('/forecast-quality/onesku/automation',params={'channel':'WB','manual_account_label':'manual'})
-        assert current.status_code==200 and current.json()['auto_enabled']
-        page=http.get('/forecast-quality/onesku/automation/history',params={'channel':'WB','manual_account_label':'manual','limit':1})
-        assert len(page.json()['items'])==1 and not page.json()['has_more']
-        row=page.json()['items'][0]
-        detail=http.get('/forecast-quality/automation-deliveries/'+row['id'])
-        assert detail.status_code==200 and 'source' not in detail.json()['report'] and 'PRIVATE' not in detail.text
-        assert http.put('/forecast-quality/onesku/automation',json={**config().model_dump(),'scope':SCOPE}).status_code==403
-        assert http.get('/forecast-quality/onesku/automation?manual_account_label=manual').status_code==422
-
 def test_job_delivery_orm_immutable(jobs):
     setup(jobs);worker.tick(jobs,AT)
     with Session(jobs) as db:
         row=db.scalar(select(ForecastQualityJobDelivery));row.source_hash='a'*64
         with pytest.raises(ValueError,match='append-only'):db.commit()
-
-
-def test_forged_delivery_policy_binding_rejected_by_exact_read(jobs):
-    from uuid import uuid4
-    from test_forecast_quality_runtime import body,record_body
-    setup(jobs)
-    preview=runtime.preview(jobs,HEAD,'onesku',body());evidence=runtime.record(jobs,HEAD,'onesku',record_body(preview))
-    identity=str(uuid4())
-    with Session(jobs) as db:
-        job=db.scalar(select(ForecastQualityJob))
-        db.add(ForecastQualityJobDelivery(id=identity,tenant_id='one',sku_id='onesku',scope_hash=job.scope_hash,week_start=START,
-            job_id=job.id,job_version=job.version,policy_version=2,evidence_id=evidence['id'],notification_id='forged-reference',
-            source_hash=evidence['source_hash'],created_at=AT));db.commit()
-    app=FastAPI();app.state.engine=jobs;app.include_router(router);app.dependency_overrides[actor]=lambda:LOG
-    with TestClient(app) as http:assert http.get('/forecast-quality/automation-deliveries/'+identity).status_code==409

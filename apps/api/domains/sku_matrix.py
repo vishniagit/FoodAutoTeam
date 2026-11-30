@@ -157,14 +157,12 @@ def public_rows(records):
     return [{key: value for key, value in row.items() if key != 'product'} for row in records]
 
 
-@router.get('/accounts')
 def available_accounts(response: Response, user=Depends(require('catalog.write')), db=Depends(db_session)):
     response.headers['Cache-Control'] = 'no-store'
     rows = db.scalars(select(IntegrationAccount).where(IntegrationAccount.tenant_id == user['tenant_id'], IntegrationAccount.system.in_(['onec', 'wb', 'ozon'])).order_by(IntegrationAccount.id).limit(100)).all()
     return [{'id': row.id, 'system': row.system, 'name': row.name} for row in rows]
 
 
-@router.post('/inspect')
 def inspect_file(body: Inspect, response: Response, user=Depends(require('catalog.write'))):
     response.headers['Cache-Control'] = 'no-store'
     try: parsed = workbook(body.xlsx_base64, body.sheet_name, body.header_row)
@@ -175,7 +173,6 @@ def inspect_file(body: Inspect, response: Response, user=Depends(require('catalo
         'parser': parsed['parser'], 'maximum_rows': 500, 'external_connections': False}
 
 
-@router.post('/preview')
 def preview(body: Preview, response: Response, user=Depends(require('catalog.write')), db=Depends(db_session)):
     response.headers['Cache-Control'] = 'no-store'
     parsed, records, _, _, catalog_hash = preview_data(db, user, body)
@@ -184,7 +181,6 @@ def preview(body: Preview, response: Response, user=Depends(require('catalog.wri
             'confidence': 'deterministic_evidence_only_not_probability', 'automatic_confirmation': False}
 
 
-@router.post('/apply')
 def apply(body: Apply, user=Depends(require('catalog.write')), db=Depends(db_session)):
     from ..services.matrix_extended import EXTRA_FIELDS, apply_rows
     if set(body.mapping) & EXTRA_FIELDS or any(s.mode == 'update' for s in body.selections):
@@ -252,9 +248,3 @@ def apply(body: Apply, user=Depends(require('catalog.write')), db=Depends(db_ses
     except (IntegrityError, ValidationError):
         db.rollback(); raise HTTPException(409, 'Связи/артикул/EAN изменились или невалидны; повторите предпросмотр') from None
     return {**result, 'unchanged': False}
-
-
-@router.get('/template')
-def template(user=Depends(require('catalog.write'))):
-    from ..services.product_template import workbook_bytes
-    return Response(workbook_bytes(), media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', headers={'Content-Disposition':'attachment; filename="products-template.xlsx"', 'Cache-Control':'no-store'})

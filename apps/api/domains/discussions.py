@@ -10,8 +10,7 @@ from ..models import Approval, Task, Notification, SKU, now
 from ..security import ROLES, actor, db_session, permissions
 from ..services.audit import log
 from ..services.task_visibility import query_visible_tasks
-from .approvals import is_visible, approval_dict
-from ..services.task_presenter import task_dict
+from .approvals import is_visible
 
 router = APIRouter(prefix='/discussions', tags=['discussions'])
 # A product thread holds the team's notes about the product; it notifies no one.
@@ -49,7 +48,6 @@ class NewMessage(BaseModel):
             raise ValueError('Введите сообщение')
         return value.strip()
 
-@router.get('/{kind}/{identity}')
 def messages(kind: Kind, identity: str, response: Response,
              before: str | None = Query(None, max_length=128),
              user=Depends(actor), db=Depends(db_session)):
@@ -69,7 +67,6 @@ def messages(kind: Kind, identity: str, response: Response,
     return {'unread_count': db.scalar(unread_query), 'items': [presented(row) for row in reversed(rows[:50])],
             'has_more': len(rows) > 50, 'next_before': rows[49].id if len(rows) > 50 else None}
 
-@router.post('/{kind}/{identity}', status_code=201)
 def send(kind: Kind, identity: str, body: NewMessage,
          user=Depends(actor), db=Depends(db_session)):
     object_row = visible_object(db, user, kind, identity)
@@ -114,35 +111,3 @@ def send(kind: Kind, identity: str, body: NewMessage,
             return replay(old)
         raise
     return presented(row)
-
-@router.get('/objects/{kind}/{identity}')
-def object_detail(kind: Kind, identity: str, response: Response, user=Depends(actor), db=Depends(db_session)):
-    row = visible_object(db, user, kind, identity)
-    response.headers['Cache-Control'] = 'no-store'
-    if kind == 'product': return {'id': row.id, 'code': row.code, 'name': row.name}
-    return task_dict(row, db, user) if kind == 'task' else approval_dict(row, user, db)
-
-
-class ReadInput(BaseModel):
-    last_message_id: str = Field(min_length=1, max_length=128)
-
-
-@router.post('/{kind}/{identity}/read')
-def read_messages(kind: Kind, identity: str, body: ReadInput, user=Depends(actor), db=Depends(db_session)):
-    visible_object(db, user, kind, identity)
-    anchor = db.scalar(select(Message).where(Message.id == body.last_message_id, Message.tenant_id == user['tenant_id'], Message.object_type == kind, Message.object_id == identity))
-    if not anchor: raise HTTPException(422, 'Сообщение не принадлежит этому обсуждению.')
-    # Serialize acknowledgements using the thread row, including SQLite's write
-    # lock. A late request cannot move the personal read marker backwards.
-    from sqlalchemy import update
-    model = {'task': Task, 'approval': Approval, 'product': SKU}[kind]
-    db.execute(update(model).where(model.id == identity, model.tenant_id == user['tenant_id']).values(id=identity))
-    receipt = db.scalar(select(ReadState).where(ReadState.tenant_id == user['tenant_id'], ReadState.object_type == kind, ReadState.object_id == identity, ReadState.actor == user['id']))
-    if receipt:
-        previous = db.scalar(select(Message).where(Message.id == receipt.last_message_id, Message.tenant_id == user['tenant_id']))
-        if previous and (previous.created_at, previous.id) >= (anchor.created_at, anchor.id): return {'ok': True}
-        receipt.last_message_id = anchor.id
-    else:
-        db.add(ReadState(tenant_id=user['tenant_id'], object_type=kind, object_id=identity, actor=user['id'], last_message_id=anchor.id))
-    log(db, user, 'discussion.read', {'object_type': kind, 'object_id': identity, 'last_message_id': anchor.id})
-    db.commit(); return {'ok': True}

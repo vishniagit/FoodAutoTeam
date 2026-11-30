@@ -73,35 +73,7 @@ def s17():
         return candidates(db,Rule(tenant_id='demo',code='S17',mode='active',config={'drop_percent':15}),now())
 
 
-def test_rule_s17_on_a_rise_buyers_saw_and_revenue_behind_the_marketplace(client):
-    sku=seed_rise()
-    active,known=s17()
-    assert sku+':wb' in known and list(active)==[sku+':wb']
-    title=active[sku+':wb']
-    assert title.startswith('Цена Wildberries · ') and 'подняли на 20 % (100 → 120 ₽)' in title and 'выручка за 2 недели −48,6 % при −12,6 % у площадки' in title
-    login(client);m=next(i for i in client.get('/v2/sales/price-effect').json()['items'] if i['id']==sku)
-    assert m['buyer_before']=='80' and m['buyer_after']=='96' and m['buyer_change']==20.0 and m['verdict']=='worse'
-
-
 def test_rule_s17_skips_a_rise_the_marketplace_discount_absorbed(client):
     sku=seed_rise(buyer_follows=False)
     active,known=s17()
     assert active=={} and sku+':wb' in known
-
-
-def test_rule_s17_task_opens_product_sales(client):
-    sku=seed_rise()
-    login(client)
-    rule=next(r for r in client.get('/v2/automation/rules').json()['items'] if r['code']=='S17')
-    assert rule['mode']=='active' and rule['config']=={'drop_percent':15} and rule['role']=='marketplace_manager'
-    result=next(r for r in client.post('/v2/automation/run').json()['items'] if r['code']=='S17')
-    assert result['created']==1 and result['external_writes']==0
-    task=next(t for t in client.get('/v2/tasks').json()['items'] if t['source']=='v2.s17')
-    assert task['href']=='/products/'+sku+'/sales' and task['source_name']=='S17 · Подорожание ухудшило продажи'
-
-
-def test_one_product_is_still_set_against_the_whole_marketplace(client):
-    # The marketplace comes from all its sales, not only from the product asked for.
-    sku=seed_rise()
-    login(client);m=client.get('/v2/sales/price-effect?sku='+sku).json()['items'][0]
-    assert m['market_change']==-12.6 and m['revenue_change']==-48.6 and m['verdict']=='worse'

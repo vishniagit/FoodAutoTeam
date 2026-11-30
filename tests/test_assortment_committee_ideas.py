@@ -1,4 +1,4 @@
-"""AK12 flow and authorization through the real V3 and legacy routes, on SQLite."""
+"""AK12 flow and authorization through the V3 routes, on SQLite."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from uuid import uuid4
@@ -13,9 +13,7 @@ from apps.api.ai_job_models import IdeaResearchRun
 from apps.api.approval_policy_models import ApprovalExecution, ApprovalPolicy
 from apps.api.committee_models import COMMITTEE_TABLES, CommitteeDecision, CommitteeVote
 from apps.api.committee_schemas import DEFAULT_WEIGHTS
-from apps.api.domains import growth, workspace_v2
-from apps.api.domains.platform_v3.assortment_committee import router as committee_router
-from apps.api.domains.platform_v3.new_products import router as products_router
+from apps.api.domains.platform_v3 import router
 from apps.api.models import Audit, Base, now
 from apps.api.security import actor
 from apps.api.services import notification_inbox
@@ -52,10 +50,7 @@ def seed_staff(db, tenant='test', subjects=None):
 @pytest.fixture
 def client(tmp_path):
     app = FastAPI()
-    app.include_router(committee_router, prefix='/v3')
-    app.include_router(products_router, prefix='/v3')
-    app.include_router(growth.router)
-    app.include_router(workspace_v2.router)
+    app.include_router(router)
     engine = create_engine(f'sqlite:///{tmp_path / "committee.sqlite"}')
     Base.metadata.create_all(engine)
     app.state.engine = engine
@@ -239,8 +234,7 @@ def test_admission_versions_permissions_replay_and_staleness(client, monkeypatch
     send(client, path + '/triage', {**request, 'reason': 'Другое тело'}, 'author', status=409)
     get(client, path, 'manager', 404)
     send(client, path + '/triage', ticket(pending['version'], action='approve'), 'admin', status=403)
-    send(client, '/ideas/' + new['id'], {'version': new['version'], 'action': 'approve'}, method='PATCH', status=422)
-    send(client, PRODUCTS + '/ideas/' + new['id'], {'version': new['version'], 'action': 'approve'}, method='PATCH', status=422)
+    send(client, '/v3/new-products/ideas/' + new['id'], {'version': new['version'], 'action': 'approve'}, method='PATCH', status=422)
     ready = send(client, path + '/triage', ticket(pending['version'], action='approve',
         due_at=(now() + timedelta(days=3)).isoformat()))
     assert ready['state'] == 'research_pending'
@@ -353,8 +347,22 @@ def test_author_conflict_recusal_and_failed_filter(client):
     assert rejected['state'] == 'rejected' and rejected['filter_result'] == 'fail'
 
 
+def permit(db, row, kind='idea', tenant='demo', route=None):
+    from apps.api.models import Approval
+    from apps.api.services import approval_objects as objects
+    from apps.api.services.approval_gates import bind_approval, requirements
+
+    required = requirements(db, tenant, kind, row)
+    a = Approval(tenant_id=tenant, title='Проверка', description='', requester='head', requester_roles=['head'],
+                 template_id='template', route=route or required['required_roles'], mode=required['mode'],
+                 object_type=kind, object_id=row.id, object_version=row.version,
+                 snapshot=objects.snapshot(kind, row), status='approved')
+    db.add(a); db.flush(); bind_approval(db, a, required)
+    db.flush()
+    return a
+
+
 def test_launch_condition_approval_gate_and_concurrent_finalize(client):
-    from test_approval_policies import permit
     path, meeting, item_path = open_sitting(client, quorum=2)
     current = get(client, path)
     engine = client.app.state.engine

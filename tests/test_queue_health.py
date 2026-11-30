@@ -9,7 +9,7 @@ from sqlalchemy.exc import DBAPIError
 from apps.api.models import Base,Notification,now
 from apps.api.workspace_models import OutboxEvent
 from apps.api.queue_models import QueueDelivery,QueueSettings
-from apps.api.domains.queue_health import router
+from apps.api.domains.platform_v3.admin_knowledge import router
 from apps.api.services.queue_health import process_batch,begin_cycle,finish_cycle,health
 from apps.api.security import actor
 
@@ -18,7 +18,7 @@ from apps.api.security import actor
 def queue():
     engine=create_engine('sqlite://',connect_args={'check_same_thread':False},poolclass=StaticPool)
     Base.metadata.create_all(engine)
-    app=FastAPI();app.state.engine=engine;app.include_router(router)
+    app=FastAPI();app.state.engine=engine;app.include_router(router, prefix='/v3')
     user={'id':'head','tenant_id':'one','roles':['head'],'demo':False}
     app.dependency_overrides[actor]=lambda:user
     with TestClient(app) as c:yield c,engine,user
@@ -53,7 +53,7 @@ def test_poison_rolls_back_own_effects_and_valid_events_continue(queue):
         assert {row.object_ref for row in db.scalars(select(Notification))}=={'valid','foreign'}
         delivery=db.scalar(select(QueueDelivery).where(QueueDelivery.event_id=='poison'))
         assert delivery.attempts==1 and delivery.state=='retry' and delivery.last_error_code=='INVALID_EVENT'
-    output=c.get('/queue-health').json()
+    output=c.get('/v3/settings/queues').json()
     assert output['outbox']['pending']==1 and output['outbox']['retry']==1
     assert 'secret@example' not in str(output) and 'private.event' not in str(output)
 
@@ -70,30 +70,30 @@ def test_outer_transaction_rollback_preserves_atomic_delivery(queue):
 
 def test_retry_backoff_limit_dead_letter_and_manual_requeue_cas(queue):
     c,engine,_=queue;events(engine)
-    assert c.put('/queue-health/settings',json={'version':0,'max_attempts':2,'retry_seconds':5,'retry_cap_seconds':10,'max_requeues':1}).status_code==200
+    assert c.put('/v3/settings/queues',json={'version':0,'max_attempts':2,'retry_seconds':5,'retry_cap_seconds':10,'max_requeues':1}).status_code==200
     instant=now();assert tick(engine,instant)['failed']==1
     assert tick(engine,instant+timedelta(seconds=4))['failed']==0
     assert tick(engine,instant+timedelta(seconds=5))['dead']==1
     assert tick(engine,instant+timedelta(days=1))['failed']==0
-    dead=c.get('/queue-health').json()['outbox']['dead_letters'][0]
+    dead=c.get('/v3/settings/queues').json()['outbox']['dead_letters'][0]
     body={'version':dead['version']+1,'idempotency_key':'retry-one','reason':'Source repaired'}
-    assert c.post(f"/queue-health/deliveries/{dead['id']}/requeue",json=body).status_code==409
+    assert c.post(f'/v3/settings/queues/{dead['id']}/requeue',json=body).status_code==409
     body['version']=dead['version']
-    result=c.post(f"/queue-health/deliveries/{dead['id']}/requeue",json=body)
+    result=c.post(f'/v3/settings/queues/{dead['id']}/requeue',json=body)
     assert result.status_code==200,result.text
-    duplicate=c.post(f"/queue-health/deliveries/{dead['id']}/requeue",json=body)
+    duplicate=c.post(f'/v3/settings/queues/{dead['id']}/requeue',json=body)
     assert duplicate.json()['unchanged']
-    assert c.post(f"/queue-health/deliveries/{dead['id']}/requeue",json={**body,'reason':'Other reason'}).status_code==409
+    assert c.post(f'/v3/settings/queues/{dead['id']}/requeue',json={**body,'reason':'Other reason'}).status_code==409
     tick(engine,now()+timedelta(seconds=20));tick(engine,now()+timedelta(seconds=30))
-    dead=c.get('/queue-health').json()['outbox']['dead_letters'][0]
+    dead=c.get('/v3/settings/queues').json()['outbox']['dead_letters'][0]
     assert dead['total_attempts']==4 and dead['requeues']==1
-    assert c.post(f"/queue-health/deliveries/{dead['id']}/requeue",json={'version':dead['version'],
+    assert c.post(f'/v3/settings/queues/{dead['id']}/requeue',json={'version':dead['version'],
         'idempotency_key':'retry-two','reason':'Another repair'}).status_code==422
 
 
 def test_heartbeat_unknown_running_success_failed_and_stale(queue):
     c,engine,_=queue;instant=now()
-    assert c.get('/queue-health').json()['worker']['status']=='unknown'
+    assert c.get('/v3/settings/queues').json()['worker']['status']=='unknown'
     cycles=begin_cycle(engine,['one','two'],instant)
     with Session(engine) as db:assert health(db,'one',instant)['worker']['status']=='running'
     finish_cycle(engine,cycles,success=True,tenant_summaries={'one':{'processed':3,'payload':'secret'}},instant=instant+timedelta(seconds=1))
@@ -116,27 +116,27 @@ def test_batch_cap_settings_versions_and_tenant_permissions(queue):
         for i in range(120):db.add(OutboxEvent(tenant_id='one',event_type='sku.created',payload={'i':i}))
         db.commit()
     assert tick(engine,limit=1000)['processed']==100
-    config=c.put('/queue-health/settings',json={'version':0,'batch_size':3}).json()
+    config=c.put('/v3/settings/queues',json={'version':0,'batch_size':3}).json()
     assert config['version']==1
-    assert c.put('/queue-health/settings',json={'version':0,'batch_size':3}).status_code==409
+    assert c.put('/v3/settings/queues',json={'version':0,'batch_size':3}).status_code==409
     assert tick(engine)['processed']==3
-    assert c.put('/queue-health/settings',json={'version':1,'max_attempts':11}).status_code==422
+    assert c.put('/v3/settings/queues',json={'version':1,'max_attempts':11}).status_code==422
     user['tenant_id']='two'
-    assert c.get('/queue-health').json()['outbox']['pending']==0
+    assert c.get('/v3/settings/queues').json()['outbox']['pending']==0
     user['roles']=['buyer']
-    assert c.get('/queue-health').status_code==403
-    assert c.put('/queue-health/settings',json={'version':0}).status_code==403
+    assert c.get('/v3/settings/queues').status_code==403
+    assert c.put('/v3/settings/queues',json={'version':0}).status_code==403
 
 
 def test_deadletter_tenant_scope_and_http_detail_is_not_exposed(queue):
     c,engine,user=queue;events(engine)
     def invalid(db,event):raise HTTPException(422,'phone +7-999-111-22-33 secret=abc')
-    c.put('/queue-health/settings',json={'version':0,'max_attempts':1})
+    c.put('/v3/settings/queues',json={'version':0,'max_attempts':1})
     tick(engine,callback=invalid)
-    dead=c.get('/queue-health').json()['outbox']['dead_letters'][0]
+    dead=c.get('/v3/settings/queues').json()['outbox']['dead_letters'][0]
     assert dead['error_code']=='DOMAIN_VALIDATION'
     user['tenant_id']='two'
-    assert c.post(f"/queue-health/deliveries/{dead['id']}/requeue",json={'version':dead['version'],
+    assert c.post(f'/v3/settings/queues/{dead['id']}/requeue',json={'version':dead['version'],
         'idempotency_key':'other-tenant','reason':'Not owned'}).status_code==404
 
 
@@ -174,7 +174,7 @@ def test_malformed_event_type_is_redacted_in_queue_report(queue):
     with Session(engine) as db:
         db.add(OutboxEvent(tenant_id='one',event_type='user@example.test secret=token',payload={}))
         db.commit()
-    response=c.get('/queue-health')
+    response=c.get('/v3/settings/queues')
     assert response.json()['outbox']['by_type']=={'unclassified':1}
     assert 'user@example' not in response.text and 'secret=token' not in response.text
 
@@ -193,9 +193,9 @@ def test_worker_discovery_includes_configuration_only_tenant(queue):
 @pytest.mark.parametrize('invalid',[True,1.0,'1'])
 def test_queue_versions_and_settings_require_json_integers(queue,invalid):
     c,_,_=queue
-    assert c.put('/queue-health/settings',json={'version':invalid}).status_code==422
-    assert c.put('/queue-health/settings',json={'version':0,'max_attempts':invalid}).status_code==422
-    assert c.post('/queue-health/deliveries/not-found/requeue',json={'version':invalid,
+    assert c.put('/v3/settings/queues',json={'version':invalid}).status_code==422
+    assert c.put('/v3/settings/queues',json={'version':0,'max_attempts':invalid}).status_code==422
+    assert c.post('/v3/settings/queues/not-found/requeue',json={'version':invalid,
         'idempotency_key':'strict-version','reason':'Retry investigation'}).status_code==422
 
 

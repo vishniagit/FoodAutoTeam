@@ -48,7 +48,7 @@ def test_finance_confirmation_changes_current_cogs_not_closed_period_or_raw_fact
     assert Decimal(next(line for line in report['rows'] if line['code'] == 'cogs')['amount']) == 200
     closed_response = transition(client, 'close', report)
     assert closed_response.status_code == 200, closed_response.text
-    closed = closed_response.json()
+    closed = client.get(PATH).json()
     assert closed['status'] == 'closed'
     with Session(app.state.engine) as db:
         history = [(r.id, json.dumps(r.snapshot, ensure_ascii=False, sort_keys=True, default=str)) for r in db.scalars(select(PnlRevision))]

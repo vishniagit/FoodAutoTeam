@@ -16,11 +16,11 @@ from apps.api.calculation_models import CalculationRecord as Record
 from apps.api.local_account_models import LocalAccount
 from apps.api.models import Audit, SKU
 from apps.api.workspace_models import Employee
-from apps.api.domains.telegram_report_bot import router
+from apps.api.domains.platform_v3 import router
 from apps.api.services import queue_health, telegram_report_bot as bot, telegram_report_settings as config, telegram_report as tg
 from test_telegram_report_settings import sales
 
-ROOT='/v2/settings/telegram-report/bot'
+ROOT='/v3/settings/telegram/bot'
 AT=datetime(2026,11,4,12,0,tzinfo=timezone.utc)
 USER={'id':'owner','tenant_id':'one','roles':['head'],'demo':False}
 

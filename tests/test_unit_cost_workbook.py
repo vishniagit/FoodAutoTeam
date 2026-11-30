@@ -8,7 +8,7 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from test_api import client
 from test_calculation_center import sku, ROOT
-from test_unit_cost_upload import read, preview, apply, second
+from test_unit_cost_upload import read, preview, apply, second, unit_request
 from apps.api.main import app
 from apps.api.models import SKU
 from apps.api.calculation_models import CalculationImport, ProductCostVersion, CalculationSourceRow
@@ -119,7 +119,7 @@ def test_whole_workbook_review_finds_secondary_candidates_and_does_not_write(cli
     with Session(app.state.engine) as db:
         db.get(SKU, identity).cost = Decimal('390'); db.commit()
     book = workbook(); book['sheets'].append({'name': 'Черновик', 'rows': [row(1, {'A': 'Код SKU','B': 'Наименование','C': 'Себестоимость'}),row(2, {'A': 'CALC-2','B': 'Чай','C': '244'})]})
-    response = client.post(ROOT+'/unit-costs/read-file', params={'filename':'unit.xlsx'}, content=xlsx(book))
+    response = unit_request(client, 'read-file', params={'filename':'unit.xlsx'}, content=xlsx(book))
     assert response.status_code == 200, response.text
     review = response.json()['review']
     assert any(r['code']=='CALC-1' for r in review['changed'])
@@ -167,21 +167,6 @@ def test_upload_preserves_original_cost_formula_and_shows_legacy_cost(client):
         assert identity in dated.return_estimated
 
 
-def test_existing_quick_cost_register_keeps_legacy_price_before_the_first_dated_edit(client):
-    from datetime import timedelta
-    from apps.api.services.calculation_center import business_today
-    from apps.api.services.product_cost_history import DatedCosts
-    identity=sku(client)
-    with Session(app.state.engine) as db:
-        product=db.get(SKU,identity);product.cost=Decimal('390');db.commit();version=product.version
-    response=client.post('/v2/products/costs',json={'items':[{'id':identity,'version':version,'cost':'376'}]})
-    assert response.status_code==200 and response.json()['saved']==1,response.text
-    with Session(app.state.engine) as db:
-        today=business_today(db,'demo');product=db.get(SKU,identity);dated=DatedCosts(db,'demo',[identity])
-        assert dated.value(product,today-timedelta(days=1))==Decimal('390')
-        assert dated.value(product,today)==Decimal('376')
-
-
 def test_preview_does_not_backdate_without_explicit_history_choice(client,monkeypatch):
     from datetime import date
     from apps.api.services import unit_cost_upload as upload
@@ -189,8 +174,8 @@ def test_preview_does_not_backdate_without_explicit_history_choice(client,monkey
     monkeypatch.setattr(upload.center,'business_today',lambda *_:date(2026,10,30))
     monkeypatch.setattr(upload,'history_start',lambda *_:date(2026,7,14))
     body={'sheet':sheet['name'],'rows':sheet['rows']}
-    assert client.post(ROOT+'/unit-costs/preview',json=body).json()['effective_on']=='2026-10-30'
-    history=client.post(ROOT+'/unit-costs/preview',json={**body,'whole_history':True}).json()
+    assert unit_request(client, 'preview',json=body).json()['effective_on']=='2026-10-30'
+    history=unit_request(client, 'preview',json={**body,'whole_history':True}).json()
     assert history['effective_on']=='2026-07-14'
     assert apply(client,sheet,history,['CALC-1'],effective_on=None,whole_history=True).status_code==201
 
@@ -221,10 +206,10 @@ def test_manual_correction_can_be_reviewed_then_applied_without_losing_original(
     sheet=read(client,'Код SKU;Наименование;Себестоимость\nTYPO-1;Сгущёнка;390\n')
     sheet['rows'][0].update(code='CALC-1',cost='376',correction_note='Исправлены код и упаковка')
     body={'sheet':sheet['name'],'rows':sheet['rows'],'name':'Оперативные правки','source_ref':'Расчёт команды'}
-    reviewed=client.post(ROOT+'/unit-costs/review',json=body)
+    reviewed=unit_request(client, 'review',json=body)
     assert reviewed.status_code==201,reviewed.text
     assert reviewed.json()['prices_confirmed'] is False
-    assert client.post(ROOT+'/unit-costs/review',json=body).json()['unchanged']
+    assert unit_request(client, 'review',json=body).json()['unchanged']
     with Session(app.state.engine) as db:
         assert db.get(SKU,identity).cost==0
         assert db.scalar(select(func.count()).select_from(ProductCostVersion))==0
@@ -263,10 +248,10 @@ def test_concurrent_registered_cost_change_requires_a_fresh_preview(client):
 def test_review_retry_stays_idempotent_after_catalog_rename(client):
     identity=sku(client);sheet=read(client,'Код SKU;Себестоимость\nCALC-1;376\n')
     body={'sheet':sheet['name'],'rows':sheet['rows'],'name':'Ручная правка','source_ref':'Звонок поставщику'}
-    saved=client.post(ROOT+'/unit-costs/review',json=body).json()
+    saved=unit_request(client, 'review',json=body).json()
     with Session(app.state.engine) as db:
         product=db.get(SKU,identity);product.name='Другое название';product.version+=1;db.commit()
-    repeated=client.post(ROOT+'/unit-costs/review',json=body)
+    repeated=unit_request(client, 'review',json=body)
     assert repeated.status_code==201 and repeated.json()['id']==saved['id'] and repeated.json()['unchanged']
 
 

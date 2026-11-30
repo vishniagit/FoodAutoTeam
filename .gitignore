@@ -13,8 +13,6 @@ dist/
 # Slim Team website and API
 node_modules/
 node_modules.quarantine-*/
-.next/
-.next-dev/
 .pytest_cache/
 .tools/
 .mypy_cache/
@@ -40,8 +38,4 @@ output/codex-design/
 # Pasted bot token; the real setting is .env.telegram
 tgapi.txt
 # Installed by tools/install-photocraft.py; generated images
-apps/web/public/vendor/photocraft/
 output/imagegen/
-
-# Isolated production build used by contextual help browser acceptance
-apps/web/.next-*/

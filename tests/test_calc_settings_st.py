@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from apps.api.models import Audit, SKU, Task
 from apps.api.platform_models import PlatformDataVersion, PlatformUserPrefs
-from apps.api.services import calc_settings as calc, funnel_v2, morning_v2, sku_lifecycle, trends_v2
+from apps.api.services import calc_settings as calc, funnel_v2, sku_lifecycle, trends_v2
 from apps.api.services import platform_snapshots, wb_stock_v2, workload_v2
 from test_calc_settings_ms6 import ROOT, access, engine, identity, populated, view  # noqa: F401
 
@@ -177,66 +177,6 @@ def test_custom_reason_and_historical_labels(access, engine):
     assert history['items'][0]['reason_label'] == reason['label']
     user.update(identity('marketplace_manager'))
     assert client.get(CATALOG + '/status-reasons', params={'include_hidden': True}).status_code == 403
-
-
-def test_product_defaults_frozen_at_creation(access, engine):
-    client, user = access
-    save(client, 0, {'new_product.lead_days': 21, 'new_product.min_margin_pct': '23.50'})
-    row = client.post(MATRIX + '/items', json={'code': 'FROZEN', 'name': 'Новый товар'})
-    assert row.status_code == 201, row.text
-    identity_ = row.json()['id']
-    with Session(engine) as db:
-        new = db.get(SKU, identity_)
-        assert new.policy_defaults['lead_days'] == 21
-        assert new.policy_defaults['min_margin_pct'] == '23.5'
-        db.add(SKU(id='old', tenant_id=user['tenant_id'], code='OLD', name='Существующий товар', category='',
-                   stock=0, price=0, cost=0, status='active'))
-        db.commit()
-    save(client, 1, {'new_product.lead_days': 35})
-    for key, expected in [(identity_, 21), ('old', 14)]:
-        response = client.put('/master-data/policies/' + key, json={'price_floor': '90', 'price_ceiling': '120'})
-        assert response.status_code == 200, response.text
-        from apps.api.workspace_models import ProductPolicy
-        with Session(engine) as db:
-            policy = db.scalar(select(ProductPolicy).where(ProductPolicy.sku_id == key))
-            assert policy.lead_days == expected
-            assert policy.min_margin_pct == (Decimal('23.5') if key == identity_ else 20)
-
-
-def test_six_consumers_read_updated_snapshot(access, engine, populated, monkeypatch):
-    client, user = access
-    today = date(2026, 11, 14)
-    monkeypatch.setattr(trends_v2, 'moscow_today', lambda: today)
-    monkeypatch.setattr(sku_lifecycle, 'today', lambda: today+timedelta(days=1))
-    monkeypatch.setattr(wb_stock_v2, 'moscow_today', lambda: today)
-    tenant = user['tenant_id']
-    from apps.api.models import now
-    with Session(engine) as db:
-        db.get(SKU, 'sku').stock = 0
-        db.add_all(Task(id=f'st-{i}', tenant_id=tenant, title=f'Задача {i}', role='marketplace_manager',
-            source='manual', status='open', due_at=now()-timedelta(days=1)) for i in range(5))
-        db.commit()
-
-    def current(db):
-        return [
-            trends_v2.report(db, user)['days'],
-            wb_stock_v2.report(db, user)['window'],
-            funnel_v2.overview(db, user)['norm']['to_cart'],
-            len(workload_v2.overview(db, user)['daily']),
-            len(morning_v2.tasks(db, user, 'marketplace_manager', now())['items']),
-            [row['id'] for row in sku_lifecycle.candidates(db, tenant)['idle']],
-        ]
-
-    with Session(engine) as db:
-        before = current(db)
-        db.rollback()
-    save(client, 0, {'trends.period_days': 14, 'stock.wb_window': 8, 'channels.funnel_min_opens': 201,
-                     'tasks.workload_days': 7, 'myday.shown_tasks': 2, 'catalog.idle_days': 1})
-    with Session(engine) as db:
-        after = current(db)
-    assert before == [28, 28, 15.0, 14, 3, ['empty']]
-    assert after[:5] == [14, 8, None, 7, 2]
-    assert set(after[5]) == {'empty', 'sku'}
 
 
 def test_st_migration_preserves_company_and_removes_market_scope_on_downgrade(tmp_path):

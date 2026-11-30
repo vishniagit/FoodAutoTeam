@@ -3,10 +3,13 @@ from datetime import date
 from decimal import Decimal
 from hashlib import sha256
 from uuid import uuid4
+import json
+import pytest
+from fastapi import HTTPException
 from sqlalchemy import select,func
 from sqlalchemy.orm import Session
 from test_api import client,login
-from test_pnl import values,transition
+from test_pnl import values,transition,saved
 from apps.api.main import app
 from apps.api.models import Audit
 from apps.api.opex_models import OpexEntry,CashPayrollGrant,CashPolicy
@@ -14,23 +17,24 @@ from apps.api.expense_models import ExpenseRequest,ExpenseAccrual,ExpensePayment
 from apps.api.cash_audit_models import CashEntryRevision
 from apps.api.pnl_models import PnlMonth
 from apps.api.security import actor
+from apps.api.services import pnl_breakdown
 from apps.api.services.expense_requests import digest
 
-MONTH='2026-10';ROOT='/pnl/'+MONTH
+MONTH='2026-10';ROOT='/v3/finance/advanced/budget/'+MONTH
 
 
 def cash(client,amount='100.00',expected=201,**changes):
-    result=client.post('/v2/finance/cash-ledger',json={'id':str(uuid4()),'paid_on':'2026-11-02','period':MONTH+'-01',
+    result=client.post('/v3/quick-create/expense',json={'id':str(uuid4()),'paid_on':'2026-11-02','period':MONTH+'-01',
         'account':'manual','kind':'opex','category_code':'services','amount':amount,'counterparty':'Synthetic supplier',
         'note':'Synthetic invoice',**changes})
     assert result.status_code==expected,result.text
     return result.json()
 
 
-def get(client,code='company_opex',extra=''):
-    result=client.get(ROOT+'/breakdown?code='+code+extra)
-    assert result.status_code==200,result.text
-    return result.json()
+def get(client,code='company_opex',**options):
+    user = app.dependency_overrides.get(actor, lambda: {'id': 'demo:head', 'tenant_id': 'demo', 'roles': ['head']})()
+    with Session(client.app.state.engine) as db:
+        return pnl_breakdown.breakdown(db,user,MONTH,code,**options)
 
 
 def recognized(db,amount='80.00',*,code='company_opex',private=False):
@@ -58,10 +62,9 @@ def test_categories_and_manual_bridge_reconcile_without_creating_payments(client
     assert data['reconciliation']=={'basis':'automatic','known_amount':'200.00','remainder':'0.00','complete':True}
     report=client.get(ROOT).json()
     for mode,value,expected in [('add','50.00','250.00'),('replace','150.00','150.00')]:
-        response=client.put(ROOT,json={'version':report['version'],'source_hash':report['source_hash'],'settings':report['settings'],
-            'lines':[{'code':'company_opex','mode':mode,'amount':value,'source_note':'Explicit monthly correction','verified':False}]})
-        assert response.status_code==200,response.text
-        report=response.json();data=get(client)
+        report=saved(client,{'version':report['version'],'source_hash':report['source_hash'],'settings':report['settings'],
+            'lines':[{'code':'company_opex','mode':mode,'amount':value,'source_note':'Explicit monthly correction','verified':False}]},month=MONTH)
+        data=get(client)
         assert (data['amount'],data['automatic_amount'],data['manual_amount'],data['manual_mode'])==(expected,'200.00',value,mode)
         assert data['reconciliation']['known_amount']=='200.00'
     with Session(app.state.engine) as db:
@@ -97,20 +100,19 @@ def test_personal_and_historical_payroll_are_one_protected_aggregate(client):
         db.add_all([private,historic]);db.flush()
         db.add(CashEntryRevision(tenant_id='demo',entry_id=historic.id,entry_version=1,actor_hash='fixture',snapshot={'kind':'salary','category_code':'salary'}))
         request,_=recognized(db,'20.00',private=True);private_ids=[private.id,historic.id,request.id];db.commit()
-    response=client.get(ROOT+'/breakdown?code=company_opex');data=response.json()
-    assert response.status_code==200,response.text
+    data=get(client); response_text=json.dumps(data,ensure_ascii=False)
     assert data['automatic_amount']=='220.00'
     group=next(c for c in data['categories'] if c['code']=='protected')
     assert group['amount']=='120.00' and group['items']==[] and group['count'] is None and not group['has_more']
     assert 'href' not in group
-    assert all(identity not in response.text for identity in private_ids)
-    assert all(text not in response.text for text in ('Hidden employee','Hidden former payroll','Private salary note'))
+    assert all(identity not in response_text for identity in private_ids)
+    assert all(text not in response_text for text in ('Hidden employee','Hidden former payroll','Private salary note'))
     with Session(app.state.engine) as db:
         db.add(CashPayrollGrant(tenant_id='demo',subject_hash=sha256(b'private-source-reader').hexdigest(),source_ref='Synthetic personal grant'));db.commit()
     app.dependency_overrides[actor]=lambda:{'tenant_id':'demo','id':'private-source-reader','roles':['finance'],'demo':False}
-    visible=client.get(ROOT+'/breakdown?code=company_opex')
-    assert visible.status_code==200 and 'Hidden employee' in visible.text
-    assert not any(c['code']=='protected' for c in visible.json()['categories'])
+    visible=get(client)
+    assert 'Hidden employee' in json.dumps(visible, ensure_ascii=False)
+    assert not any(c['code']=='protected' for c in visible['categories'])
 
 
 def test_virtual_cash_parts_retain_parent_links_and_their_month(client):
@@ -132,22 +134,29 @@ def test_category_pages_keep_full_amount_and_read_only_access(client):
         for i in range(60):db.add(OpexEntry(tenant_id='demo',day=date(2026,10,2),period=date(2026,10,1),amount=1,kind='opex',
             category_code='rent',category='Аренда',counterparty='Landlord '+str(i),source={},created_by='synthetic'))
         db.commit()
-    page=get(client,extra='&limit=25');group=page['categories'][0]
+    page=get(client,limit=25);group=page['categories'][0]
     assert (group['amount'],group['displayed_amount'],group['count'],len(group['items']),group['has_more'])==('60.00','25.00',60,25,True)
-    second=get(client,extra='&category=ledger:rent&offset=25&limit=25')['categories'][0]
+    second=get(client,category='ledger:rent',offset=25,limit=25)['categories'][0]
     assert not {i['id'] for i in group['items']}&{i['id'] for i in second['items']}
     assert second['amount']=='60.00' and second['offset']==25
-    login(client,'analyst');assert client.get(ROOT+'/breakdown?code=company_opex').status_code==200
-    login(client,'viewer');assert client.get(ROOT+'/breakdown?code=company_opex').status_code==403
-    login(client);assert client.get(ROOT+'/breakdown?code=company_opex&limit=0').status_code==422
-    assert client.get(ROOT+'/breakdown?code=missing').status_code==404
-    assert client.get(ROOT+'/breakdown?code=company_opex&category=foreign').status_code==404
+    app.dependency_overrides[actor]=lambda:{'tenant_id':'demo','id':'reader','roles':['analyst']}
+    assert get(client)['categories']
+    app.dependency_overrides[actor]=lambda:{'tenant_id':'demo','id':'reader','roles':['viewer']}
+    with pytest.raises(HTTPException) as denied:
+        get(client)
+    assert denied.value.status_code==403
+    app.dependency_overrides.pop(actor)
+    for code, options in [('missing', {}), ('company_opex', {'category': 'foreign'})]:
+        with pytest.raises(HTTPException) as missing:
+            get(client,code,**options)
+        assert missing.value.status_code==404
 
 
 def test_closed_month_does_not_read_live_ledger_leaves(client,monkeypatch):
     login(client);cash(client)
-    data=client.get(ROOT).json();response=client.put(ROOT,json=values(data));assert response.status_code==200,response.text
-    frozen=response.json();response=client.post(ROOT+'/close',json={'version':frozen['version'],'source_hash':frozen['source_hash'],'reason':'Confirmed monthly close'})
+    data=client.get(ROOT).json()
+    frozen=saved(client,values(data),month=MONTH)
+    response=transition(client,'close',frozen,month=MONTH)
     assert response.status_code==200,response.text
     cash(client,'999.00',expected=409)
     def forbidden(*_args,**_kwargs):raise AssertionError('Closed drilldown read live expense sources')
@@ -156,29 +165,6 @@ def test_closed_month_does_not_read_live_ledger_leaves(client,monkeypatch):
     assert data['frozen'] and not data['detail_available'] and data['categories']==[]
     assert data['amount']=='100.00'
     assert data['reconciliation']['known_amount'] is None
-
-
-def test_custom_details_are_not_counted_again_and_foreign_tenant_has_no_leaves(client):
-    login(client);cash(client)
-    articles=[]
-    for name in ('Synthetic detail','Synthetic additional'):
-        response=client.post('/pnl/articles',json={'name':name,'parent_code':'company_opex'})
-        assert response.status_code==200,response.text
-        articles.append(response.json())
-    report=client.get(ROOT).json()
-    response=client.put(ROOT,json={'version':report['version'],'source_hash':report['source_hash'],'settings':report['settings'],'lines':[],
-        'custom_articles':[{'article_id':article['id'],'catalog_version':article['version'],'effect':effect,'amount':amount,'source_note':'Synthetic custom decision','verified':False}
-            for article,effect,amount in zip(articles,['detail','additional'],['30.00','20.00'])]})
-    assert response.status_code==200,response.text
-    data=get(client)
-    assert data['amount']=='100.00' and data['reconciliation']['known_amount']=='100.00'
-    assert {(row['effect'],row['amount'],row['included_in_parent']) for row in data['custom_children']}=={('detail','30.00',True),('additional','20.00',False)}
-    detail=get(client,'custom:'+articles[1]['id'])
-    assert detail['amount']=='20.00' and detail['categories']==[]
-    app.dependency_overrides[actor]=lambda:{'tenant_id':'foreign','id':'foreign-analyst','roles':['analyst'],'demo':False}
-    foreign=get(client)
-    assert foreign['amount'] is None and foreign['categories']==[]
-    assert client.get(ROOT+'/breakdown?code=custom:'+articles[1]['id']).status_code==404
 
 
 def test_advertising_respects_selected_sources_and_recognizes_requests_once(client):

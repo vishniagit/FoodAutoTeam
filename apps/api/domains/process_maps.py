@@ -7,7 +7,7 @@ from ..prompt_models import PromptFamily
 from ..security import db_session, require, ROLES
 from ..services.audit import log
 from ..services.operations import claim, owned
-from ..services.process_maps import digest, parse_xml, diff_versions
+from ..services.process_maps import digest, parse_xml
 from .task_types import CATALOG
 
 router = APIRouter(prefix='/process-maps', tags=['process-maps'])
@@ -28,10 +28,6 @@ class Import(BaseModel):
     lane_roles: dict[str, str] = Field(default_factory=dict, max_length=200)
     mappings: list[Mapping] = Field(default_factory=list, max_length=1000)
     idempotency_key: str = Field(min_length=3, max_length=100)
-
-
-class Create(Import):
-    title: str = Field(min_length=3, max_length=200)
 
 
 class Append(Import):
@@ -115,63 +111,18 @@ def add_version(db, user, parent, body, source, number):
     return row
 
 
-@router.get('')
 def listing(response: Response, user=Depends(require('tasks.read')), db=Depends(db_session)):
     response.headers['Cache-Control'] = 'no-store'
     rows = db.scalars(select(ProcessMap).where(ProcessMap.tenant_id == user['tenant_id']).order_by(ProcessMap.updated_at.desc(), ProcessMap.id).limit(100)).all()
     return {'items': [head_data(row) for row in rows], 'limit': 100, 'company_processes_inferred': False}
 
 
-@router.post('', status_code=201)
-def create(body: Create, user=Depends(require('automation.write')), db=Depends(db_session)):
-    fingerprint = digest(body.model_dump())
-    previous = db.scalar(select(ProcessMap).where(ProcessMap.tenant_id == user['tenant_id'], ProcessMap.idempotency_key == body.idempotency_key))
-    if previous:
-        if previous.fingerprint != fingerprint:
-            raise HTTPException(409, 'Ключ импорта использован для других данных')
-        return {'map': head_data(previous), 'version': version_data(version_row(db, previous, 1)), 'unchanged': True}
-    if body.xml is None:
-        raise HTTPException(422, 'Для первой версии нужен XML')
-    if not body.title.strip() or len(body.source_note.strip()) < 3:
-        raise HTTPException(422, 'Укажите название и источник')
-    parent = ProcessMap(tenant_id=user['tenant_id'], title=body.title.strip(), creator=user['id'],
-                        idempotency_key=body.idempotency_key, fingerprint=fingerprint)
-    db.add(parent)
-    try:
-        db.flush()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(409, 'Ключ импорта уже использован') from None
-    row = add_version(db, user, parent, body, body.xml, 1)
-    commit(db)
-    return {'map': head_data(parent), 'version': version_data(row), 'unchanged': False}
-
-
-@router.get('/{identity}')
 def detail(identity: str, response: Response, user=Depends(require('tasks.read')), db=Depends(db_session)):
     response.headers['Cache-Control'] = 'no-store'
     parent = owned(db, ProcessMap, identity, user['tenant_id'])
     return {'map': head_data(parent), 'version': version_data(version_row(db, parent, parent.current_version))}
 
 
-@router.get('/{identity}/versions/{number}')
-def read_version(identity: str, number: int, response: Response, user=Depends(require('tasks.read')), db=Depends(db_session)):
-    response.headers['Cache-Control'] = 'no-store'
-    parent = owned(db, ProcessMap, identity, user['tenant_id'])
-    return version_data(version_row(db, parent, number), source=True)
-
-
-@router.get('/{identity}/diff')
-def difference(identity: str, before: int, after: int, response: Response, user=Depends(require('tasks.read')), db=Depends(db_session)):
-    response.headers['Cache-Control'] = 'no-store'
-    parent = owned(db, ProcessMap, identity, user['tenant_id'])
-    old, new = version_row(db, parent, before), version_row(db, parent, after)
-    return {'before': before, 'after': after, 'structure': diff_versions(old.normalized, new.normalized),
-        'source_changed': old.source_sha256 != new.source_sha256,
-        'lane_roles_changed': old.lane_roles != new.lane_roles, 'mappings_changed': old.mappings != new.mappings}
-
-
-@router.post('/{identity}/versions')
 def append(identity: str, body: Append, user=Depends(require('automation.write')), db=Depends(db_session)):
     parent = owned(db, ProcessMap, identity, user['tenant_id'])
     previous = db.scalar(select(ProcessMapVersion).where(ProcessMapVersion.tenant_id == parent.tenant_id,

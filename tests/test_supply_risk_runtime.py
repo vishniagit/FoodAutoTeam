@@ -11,8 +11,8 @@ from apps.api.workspace_models import Supplier, PurchaseOrder, SalesDay, Receipt
 from apps.api.calendar_models import BusinessCalendar
 from apps.api.supply_risk_models import SupplyRiskEvidence
 from apps.api.services import supply_risk_runtime as service
-from apps.api.domains.supply_risk import router, RecordInput
-from apps.api.domains.supply import router as supply_router
+from apps.api.domains.supply_risk import RecordInput
+from apps.api.domains.platform_v3.procurement_ops import router
 from apps.api.security import actor
 
 AT = datetime(2030, 1, 1, 10, tzinfo=timezone.utc)
@@ -163,56 +163,30 @@ def test_projection_read_sql_does_not_select_financial_columns(source):
 
 @pytest.fixture
 def client(source):
-    app=FastAPI();app.state.engine=source;app.include_router(router);app.include_router(supply_router)
+    app=FastAPI();app.state.engine=source;app.include_router(router, prefix='/v3')
     app.dependency_overrides[actor]=lambda:USER
     with TestClient(app) as client:yield client,app
 
 
 def test_api_tenant_rights_history_and_source_cas(client):
     client,app=client
-    assert client.get('/supply-risk/orders').status_code==200
-    assert len(client.get('/supply-risk/orders').json()['items'])==1
+    assert client.get('/v3/supply/procurement/risks/orders').status_code==200
+    assert len(client.get('/v3/supply/procurement/risks/orders').json()['items'])==1
     data={'version':1,'expected_on':'2030-01-03','horizon_days':4}
-    assert client.post('/supply-risk/two/preview',json=data).status_code==404
-    value=client.post('/supply-risk/one/preview',json=data).json()
+    assert client.post('/v3/supply/procurement/risks/two/preview',json=data).status_code==404
+    value=client.post('/v3/supply/procurement/risks/one/preview',json=data).json()
     record={**data,'preview_hash':value['preview_hash'],'business_date':value['business_date']}
     app.dependency_overrides[actor]=lambda:{**USER,'roles':['finance']}
-    assert client.post('/supply-risk/one/preview',json=data).status_code==200
-    assert client.post('/supply-risk/one/record',json=record).status_code==403
+    assert client.post('/v3/supply/procurement/risks/one/preview',json=data).status_code==200
+    assert client.post('/v3/supply/procurement/risks/one/record',json=record).status_code==403
     app.dependency_overrides[actor]=lambda:USER
-    saved=client.post('/supply-risk/one/record',json=record)
+    saved=client.post('/v3/supply/procurement/risks/one/record',json=record)
     assert saved.status_code==201
-    assert client.get('/supply-risk/one/history').json()['items'][0]['id']==saved.json()['id']
+    assert client.get('/v3/supply/procurement/risks/one/history').json()['items'][0]['id']==saved.json()['id']
     app.dependency_overrides[actor]=lambda:{**USER,'tenant_id':'two'}
-    assert client.get('/supply-risk/evidence/'+saved.json()['id']).status_code==404
+    assert client.get(f'/v3/supply/procurement/risks/evidence/{saved.json()['id']}').status_code==404
     app.dependency_overrides[actor]=lambda:{**USER,'roles':['designer']}
-    assert client.post('/supply-risk/one/preview',json=data).status_code==403
-
-
-def test_reschedule_atomically_records_current_new_order_version(client,source):
-    client,_=client
-    response=client.patch('/purchase-orders/one',json={'version':1,'action':'reschedule','expected_on':'2030-01-03','note':'Synthetic delay'})
-    assert response.status_code==200,response.text
-    assert response.json()['version']==2
-    with Session(source) as db:
-        row=db.scalar(select(SupplyRiskEvidence))
-        assert row.order_version==2 and row.origin=='reschedule'
-        assert row.previous_on==TODAY and row.expected_on==TODAY+timedelta(days=2)
-        assert service.present(db,USER,row)['current_sources'] is True
-        assert db.scalar(select(func.count()).select_from(Task).where(Task.source=='supply_delayed'))==1
-        assert db.scalar(select(func.count()).select_from(OutboxEvent).where(OutboxEvent.event_type=='supply.delayed'))==1
-
-
-def test_unexpected_risk_failure_rolls_back_order_tasks_and_event(client,source,monkeypatch):
-    client,_=client
-    def fail(*_):raise HTTPException(409,'Synthetic source conflict')
-    monkeypatch.setattr(service,'auto_reschedule',fail)
-    assert client.patch('/purchase-orders/one',json={'version':1,'action':'reschedule','expected_on':'2030-01-03','note':'Synthetic delay'}).status_code==409
-    with Session(source) as db:
-        assert db.get(PurchaseOrder,'one').version==1 and db.get(PurchaseOrder,'one').expected_on==TODAY
-        assert db.scalar(select(func.count()).select_from(SupplyRiskEvidence))==0
-        assert db.scalar(select(func.count()).select_from(Task))==0
-        assert db.scalar(select(func.count()).select_from(OutboxEvent))==0
+    assert client.post('/v3/supply/procurement/risks/one/preview',json=data).status_code==403
 
 
 def test_orm_evidence_is_immutable(source):
@@ -280,15 +254,6 @@ def test_calculated_daily_overflow_and_legacy_dates_are_insufficient_not_500(sou
         assert value['state']=='insufficient_data'
 
 
-def test_existing_reschedule_outside_supported_date_records_insufficient_instead_of_rejecting(client):
-    client,_=client
-    response=client.patch('/purchase-orders/one',json={'version':1,'action':'reschedule','expected_on':'2200-01-01','note':'Legacy long schedule'})
-    assert response.status_code==200,response.text
-    assert response.json()['supply_risk']['state']=='insufficient_data'
-    explicit=client.post('/supply-risk/one/preview',json={'version':2,'expected_on':'2201-01-01'})
-    assert explicit.status_code==422
-
-
 def test_unsupported_other_arrival_preserves_source_date_and_blocks_projection(source):
     with Session(source) as db:
         db.add(PurchaseOrder(tenant_id='one',supplier_id='one',sku_id='one',quantity=10,unit_cost=1,expected_on=date(2200,1,1),status='approved',note=''))
@@ -303,15 +268,15 @@ def test_orders_exact_search_and_foreign_parent_chain_excluded(client,source):
     with Session(source) as db:
         db.add(PurchaseOrder(id='bad-chain',tenant_id='one',supplier_id='two',sku_id='two',quantity=1,unit_cost=1,expected_on=TODAY,status='approved',note=''))
         db.commit()
-    assert [row['id'] for row in client.get('/supply-risk/orders?q=one').json()['items']]==['one']
-    assert client.get('/supply-risk/orders?q=bad-chain').json()['items']==[]
-    assert client.get('/supply-risk/orders?q=%25').json()['items']==[]
+    assert [row['id'] for row in client.get('/v3/supply/procurement/risks/orders?q=one').json()['items']]==['one']
+    assert client.get('/v3/supply/procurement/risks/orders?q=bad-chain').json()['items']==[]
+    assert client.get('/v3/supply/procurement/risks/orders?q=%25').json()['items']==[]
 
 
 @pytest.mark.parametrize('changes', [{'version':True},{'horizon_days':85},{'horizon_days':1.0},{'unexpected':1}])
 def test_strict_cas_horizon_and_body_contract(client,changes):
     client,_=client
-    response=client.post('/supply-risk/one/preview',json={'version':1,'expected_on':'2030-01-03',**changes})
+    response=client.post('/v3/supply/procurement/risks/one/preview',json={'version':1,'expected_on':'2030-01-03',**changes})
     assert response.status_code==422
 
 
@@ -323,11 +288,11 @@ def test_bounded_history_cursor_scope_and_no_implicit_detail_read(client,source)
                 previous_on=TODAY,expected_on=TODAY+timedelta(days=2),horizon_days=4,source_hash=format(i,'064x'),preview_hash='b'*64,
                 source_snapshot={'private_marker':'must not serialize in list'},result={},state='insufficient_data',origin='manual',actor='actor'))
         db.commit()
-    first=client.get('/supply-risk/one/history?limit=25').json()
+    first=client.get('/v3/supply/procurement/risks/one/history?limit=25').json()
     assert len(first['items'])==25 and first['has_more']
     assert 'source_snapshot' not in first['items'][0] and 'result' not in first['items'][0]
-    second=client.get('/supply-risk/one/history',params={'limit':25,'cursor':first['next_cursor']}).json()
+    second=client.get('/v3/supply/procurement/risks/one/history',params={'limit':25,'cursor':first['next_cursor']}).json()
     assert len(second['items'])==2 and second['has_more'] is False
     assert not ({row['id'] for row in first['items']} & {row['id'] for row in second['items']})
     app.dependency_overrides[actor]=lambda:{**USER,'id':'new-actor'}
-    assert client.get('/supply-risk/one/history',params={'cursor':first['next_cursor']}).status_code==422
+    assert client.get('/v3/supply/procurement/risks/one/history',params={'cursor':first['next_cursor']}).status_code==422

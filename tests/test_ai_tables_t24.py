@@ -21,7 +21,7 @@ TEXTS = [('Пришёл раздавленный, упаковка порван�
 
 
 def tenant(client):
-    return client.get('/me').json()['tenant_id']
+    return client.get('/v3/me').json()['tenant_id']
 
 
 def seed_reviews(client, old=True):

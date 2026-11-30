@@ -22,7 +22,6 @@ from apps.api.models import Base, Task, SKU, Audit
 from apps.api.calendar_models import BusinessCalendar
 from apps.api.automatic_capture_models import CapturePolicy as Policy, CaptureConfiguration as Configuration, CaptureEvidence as Evidence
 from apps.api.services import automatic_capture as service
-from apps.api.domains import automatic_capture as domain
 from apps.api.security import db_session, actor
 from apps.api.monthly_adoption_models import MonthlySurveyEvidence
 from apps.api.effort_models import TaskEffort
@@ -331,30 +330,6 @@ def test_exact_replay_uses_frozen_sources_even_after_registered_state_changes(en
         assert service.evidence_exact(db, HEAD, capture['id']) == before
 
 
-def test_http_history_metadata_cursor_and_current_acl(engine):
-    row = policy(engine, enabled=True)
-    first = service.capture_one(engine, row['id'], NOW)
-    service.capture_one(engine, row['id'], datetime(2026, 10, 2, 9, tzinfo=timezone.utc))
-    app = FastAPI()
-    app.state.engine = engine
-    app.include_router(domain.router)
-    user = dict(HEAD)
-    app.dependency_overrides[actor] = lambda: user
-    def session():
-        with Session(engine) as db:
-            yield db
-    app.dependency_overrides[db_session] = session
-    with TestClient(app) as client:
-        url = '/automatic-capture/policies/' + row['id'] + '/history-page'
-        page = client.get(url, params={'limit': 1})
-        assert page.status_code == 200 and page.headers['cache-control'] == 'no-store'
-        assert 'snapshot' not in page.json()['items'][0] and 'source_hash' not in page.json()['items'][0]
-        second = client.get(url, params={'limit': 1, 'cursor': page.json()['next_cursor']})
-        assert second.json()['items'][0]['id'] == first['id']
-        user['roles'] = ['designer']
-        assert client.get(url).status_code == 403
-
-
 def test_finance_revocation_blocks_old_financial_profile_before_json(engine, monkeypatch):
     row = policy(engine, role='finance', enabled=True)
     capture = service.capture_one(engine, row['id'], NOW)
@@ -461,36 +436,6 @@ def test_configuration_history_exact_and_current_finance_acl(engine):
         with pytest.raises(HTTPException) as exc:
             service.configuration_exact(db, {**HEAD, 'roles': ['buyer']}, row['id'], evidence_id)
         assert exc.value.status_code == 403
-
-
-def test_new_readonly_preview_and_configuration_history_http_contract(engine):
-    row = policy(engine)
-    app = FastAPI()
-    app.state.engine = engine
-    app.include_router(domain.router)
-    user = dict(HEAD)
-    app.dependency_overrides[actor] = lambda: user
-    def session():
-        with Session(engine) as db:
-            yield db
-    app.dependency_overrides[db_session] = session
-    path = '/automatic-capture/policies/' + row['id']
-    with TestClient(app) as client:
-        metadata = client.get(path + '/configuration-history-page').json()
-        assert len(metadata['items']) == 1 and 'configuration' not in metadata['items'][0]
-        identity = metadata['items'][0]['id']
-        detail = client.get(path + '/configuration-history/' + identity)
-        assert detail.status_code == 200 and detail.json()['immutable'] is True
-        assert detail.headers['cache-control'] == 'no-store'
-        preview = client.post(path + '/preview')
-        assert preview.status_code == 200 and preview.json()['manual_preview'] is True
-        assert preview.json()['immutable_capture'] is False and preview.json()['enabled'] is False
-        user['roles'] = ['buyer']
-        assert client.get(path + '/configuration-history/' + identity).status_code == 403
-        assert client.post(path + '/preview').status_code == 200  # Own role aggregate is readable.
-    with Session(engine) as db:
-        assert db.scalar(select(Evidence.id)) is None
-        assert db.get(Policy, row['id']).last_attempt_at is None
 
 
 @pytest.fixture

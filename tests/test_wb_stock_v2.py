@@ -36,22 +36,6 @@ def seed(fresh=True):
     return ids
 
 
-def test_stock_that_does_not_sell_from_wb_and_what_to_ship(client):
-    ids=seed()
-    login(client);d=client.get('/v2/supply/wb').json()
-    cards={i['nm_id']:i for i in d['items']}
-    stuck,ship=cards['123'],cards['124']
-    assert stuck['id']==ids['123'] and stuck['status']=='stuck' and stuck['stock']==100 and stuck['returning']==4 and stuck['to_buyers']==3
-    assert stuck['sold_wb']==0 and stuck['sold_own']==56 and stuck['own_share']==100 and stuck['cover_days'] is None and stuck['ship']==0
-    assert stuck['availability_label']=='неликвид' and stuck['price']=='500' and stuck['value']=='50000'
-    # 28 days at 1 a day, nothing in WB warehouses.
-    assert ship['status']=='ship' and ship['ship']==28 and ship['stock']==0
-    assert d['totals']=={'stock':100,'sold_wb':0,'sold_own':84,'stuck':1,'stuck_units':100,'stuck_value':'50000','ship':1,'ship_units':28}
-    assert [i['nm_id'] for i in d['items']]==['123','124']
-    assert next(i for i in client.get('/v2/supply/wb?days=14').json()['items'] if i['nm_id']=='124')['ship']==14
-    assert client.get('/v2/supply/wb?days=10').status_code==422
-
-
 def s18():
     from apps.api.services.workspace_signals import candidates
     from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule
@@ -68,12 +52,3 @@ def test_rule_s18_one_task_for_all_stuck_cards(client):
 def test_rule_s18_waits_for_fresh_stock(client):
     seed(fresh=False)
     assert s18()==({},set())
-
-
-def test_rule_s18_task_opens_wb_stock(client):
-    seed()
-    login(client)
-    result=next(r for r in client.post('/v2/automation/run').json()['items'] if r['code']=='S18')
-    assert result['created']==1 and result['external_writes']==0
-    task=next(t for t in client.get('/v2/tasks').json()['items'] if t['source']=='v2.s18')
-    assert task['href']=='/supply/wb' and task['source_name']=='S18 · Запас на складах WB не продаётся'

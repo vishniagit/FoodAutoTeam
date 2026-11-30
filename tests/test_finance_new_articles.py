@@ -43,8 +43,8 @@ def test_unknown_names_get_a_suggestion_and_one_task_that_closes_after_mapping(c
         assert len(open_tasks) == 2 and all(t.role == "finance" for t in open_tasks)
         assert any("Аренда склада" in t.title or "аренда склада" in t.title for t in open_tasks)
     body = {"label": "аренда склада подольск", "direction": "out", "category_code": "rent", "kind": "opex", "version": 0}
-    preview = client.post(URL + "/rules/label/preview", json=body).json()
-    assert client.post(URL + "/rules/label", json={**body, "preview_hash": preview["preview_hash"]}).status_code == 200
+    preview = client.post("/v3/finance/rules/preview", json=body).json()
+    assert client.put("/v3/finance/rules", json={**body, "preview_hash": preview["preview_hash"]}).status_code == 200
     with Session(app.state.engine) as db:
         states = {t.object_ref.split(":", 2)[2]: t.status for t in tasks(db)}
         assert states["аренда склада подольск"] == "done" and states["непонятная статья"] not in ("done", "cancelled")

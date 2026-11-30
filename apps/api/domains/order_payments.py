@@ -3,7 +3,6 @@ from datetime import date
 from fastapi import APIRouter,Depends,HTTPException,Query,Response
 from sqlalchemy import select
 from sqlalchemy.orm import load_only
-from sqlalchemy.exc import IntegrityError
 from ..security import actor,db_session
 from ..order_payment_models import OrderPaymentPlan as Plan,OrderPaymentEvidence as Evidence
 from ..services import order_payments as service
@@ -32,11 +31,6 @@ def cash_option(identity:str,response:Response,user=Depends(actor),db=Depends(db
     cash_right(user);row=service.cash(db,user,identity)
     if row is None or row.actual or row.amount>=0:raise HTTPException(404,'Плановая строка выбытия не найдена')
     response.headers['Cache-Control']='no-store';return cash_data(row)
-
-def perform(db,user,order_id,body,action):
-    try:result=service.save(db,user,order_id,body,action);db.commit();return result
-    except IntegrityError:db.rollback();raise HTTPException(409,'Версия плана, ключ запроса или связь ДДС уже заняты') from None
-    except Exception:db.rollback();raise
 
 @router.get('/calendar')
 def calendar(response:Response,start:date,opening:str|None=Query(None,max_length=30),user=Depends(actor),db=Depends(db_session)):
@@ -75,19 +69,3 @@ def history(identity:str,response:Response,limit:int=Query(25,ge=1,le=100),curso
     query=select(Evidence).where(Evidence.tenant_id==user['tenant_id'],Evidence.plan_id==identity).options(load_only(Evidence.id,Evidence.plan_id,Evidence.sequence,Evidence.action,Evidence.order_version,Evidence.payment_stage_id,Evidence.payment_units,Evidence.payment_on,Evidence.created_at,raiseload=True))
     def present(rows):return [{**{k:getattr(row,k) for k in ('id','plan_id','sequence','action','order_version','payment_stage_id')},'payment_amount':service.money(row.payment_units) if row.payment_units is not None else None,'payment_on':str(row.payment_on) if row.payment_on else None,'created_at':service.utc(row.created_at).isoformat(),'immutable':True,'integrity_checked':False} for row in rows]
     return page(db,user,'order-payment-history',query,Evidence,{'plan_id':identity},limit,cursor,present,response)
-
-@router.put('/orders/{order_id}/terms')
-def terms(order_id:str,body:service.TermsInput,response:Response,user=Depends(actor),db=Depends(db_session)):
-    response.headers['Cache-Control']='no-store';return perform(db,user,order_id,body,'terms')
-
-@router.post('/orders/{order_id}/confirm')
-def confirm(order_id:str,body:service.ActionInput,response:Response,user=Depends(actor),db=Depends(db_session)):
-    response.headers['Cache-Control']='no-store';return perform(db,user,order_id,body,'confirm')
-
-@router.post('/orders/{order_id}/cancel')
-def cancel(order_id:str,body:service.ActionInput,response:Response,user=Depends(actor),db=Depends(db_session)):
-    response.headers['Cache-Control']='no-store';return perform(db,user,order_id,body,'cancel')
-
-@router.post('/orders/{order_id}/payments')
-def payment(order_id:str,body:service.PaymentInput,response:Response,user=Depends(actor),db=Depends(db_session)):
-    response.headers['Cache-Control']='no-store';return perform(db,user,order_id,body,'payment')

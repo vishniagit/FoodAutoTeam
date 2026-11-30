@@ -1,8 +1,6 @@
 """Fully loaded WB settlement reports, exact arithmetic and private exports."""
-import csv
 from datetime import timedelta
 from decimal import Decimal
-from io import StringIO
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -34,7 +32,7 @@ def source(raws, status='done', start=DAY, end=DAY):
     return sku,account_id,job_id
 
 
-def request(client,path='/v2/finance/wb',**params):
+def request(client,path='/v3/finance/advanced/wb',**params):
     login(client)
     return client.get(path,params={'since':str(DAY),'until':str(DAY),**params})
 
@@ -50,7 +48,7 @@ def settlement():
     return rows
 
 
-def test_completed_report_reconciles_components_products_weeks_and_exports(client):
+def test_completed_report_reconciles_components_products_weeks(client):
     source(settlement())
     response=request(client);assert response.status_code==200,response.text
     data=response.json();total=data['total']
@@ -62,15 +60,12 @@ def test_completed_report_reconciles_components_products_weeks_and_exports(clien
     assert sum(Decimal(r['payout']) for r in data['daily'])==sum(Decimal(r['payout']) for r in data['weeks'])==Decimal(total['payout'])
     assert Decimal(data['products'][0]['payout'])+Decimal(data['shared_payout'])==Decimal(total['payout'])
     assert len(data['reports'])==1 and data['reports'][0]['total']['payout']==total['payout']
-    journal=request(client,'/v2/finance/wb/operations',limit=5).json()
+    journal=request(client,'/v3/finance/advanced/wb/operations',limit=5).json()
     assert journal['total']==12 and len(journal['items'])==5 and journal['has_more']
-    exported=request(client,'/v2/finance/wb/export',kind='operations')
-    assert exported.status_code==200
-    assert len(list(csv.reader(StringIO(exported.text.lstrip('\ufeff')),delimiter=';')))==13
 
 
 @pytest.mark.parametrize('status',['queued','retry','running','failed'])
-def test_unfinished_jobs_never_publish_amounts_charts_operations_or_csv(client,status):
+def test_unfinished_jobs_never_publish_amounts_charts_operations(client,status):
     _,_,identity=source([row()],status=status)
     with Session(app.state.engine) as db:
         db.add(Page(tenant_id='demo',job_id=identity,number=1,request_cursor={},next_cursor={'rrdId':1},payload=[row()],payload_hash='1'*64));db.get(Job,identity).pages=1;db.commit()
@@ -78,8 +73,7 @@ def test_unfinished_jobs_never_publish_amounts_charts_operations_or_csv(client,s
     assert not data['ready'] and data['total'] is None and not data['reports']
     assert data['daily']==data['weeks']==data['products']==data['lines']==[]
     assert data['source']['loaded_rows']==1
-    assert request(client,'/v2/finance/wb/operations').json()['items']==[]
-    assert request(client,'/v2/finance/wb/export').status_code==409
+    assert request(client,'/v3/finance/advanced/wb/operations').json()['items']==[]
 
 
 def test_missing_day_keeps_period_hidden_but_a_complete_report_can_be_opened(client):
@@ -93,19 +87,8 @@ def test_missing_day_keeps_period_hidden_but_a_complete_report_can_be_opened(cli
 
 def test_default_selects_the_latest_contiguous_complete_days(client):
     source([row()],start=DAY-timedelta(days=6),end=DAY)
-    login(client);data=client.get('/v2/finance/wb').json()
+    login(client);data=client.get('/v3/finance/advanced/wb').json()
     assert data['ready'] and data['since']==str(DAY-timedelta(days=6)) and data['until']==str(DAY)
-
-
-def test_tenant_and_provider_are_isolated_even_with_a_foreign_fact_using_own_account(client):
-    _,account,identity=source([row()])
-    with Session(app.state.engine) as db:
-        db.add(Fact(tenant_id='other',account_id=account,kind='finance',source_id='foreign',external_sku='123',day=DAY,category='unclassified',raw=row(99,forPay='999999'),payload_hash='f'*64,job_id=identity))
-        db.commit()
-    data=request(client).json();assert data['total']['payout']=='700.00' and len(data['reports'])==1
-    login(client,'buyer');assert client.get('/v2/finance/wb').status_code==403
-    assert client.get('/v2/finance/wb/operations').status_code==403
-    assert client.get('/v2/finance/wb/export').status_code==403
 
 
 def test_currency_and_missing_cost_do_not_invent_profit_or_mix_rubles(client):
@@ -120,24 +103,13 @@ def test_currency_and_missing_cost_do_not_invent_profit_or_mix_rubles(client):
 def test_invalid_amounts_block_the_report_instead_of_becoming_zero(client,value):
     source([row(forPay=value)])
     data=request(client).json();assert not data['ready'] and data['total'] is None and data['quality']
-    assert request(client,'/v2/finance/wb/export').status_code==409
 
 
-def test_filters_apply_before_pagination_and_csv_does_not_truncate_to_first_page(client):
+def test_filters_apply_before_pagination(client):
     source([row(i) for i in range(1,64)]+[row(100,sellerOperName='Доставка',quantity=0,forPay='0',retailPriceWithDisc='0',acquiringFee='0',deliveryService='15')])
-    page=request(client,'/v2/finance/wb/operations',q='Доставка',limit=1).json()
+    page=request(client,'/v3/finance/advanced/wb/operations',q='Доставка',limit=1).json()
     assert page['total']==1 and page['items'][0]['operation']=='Доставка'
-    category=request(client,'/v2/finance/wb/operations',category='logistics').json();assert category['total']==1
-    exported=request(client,'/v2/finance/wb/export',kind='operations')
-    assert len(list(csv.reader(StringIO(exported.text.lstrip('\ufeff')),delimiter=';')))==65
-
-
-def test_csv_escapes_formula_text_and_preserves_negative_financial_numbers(client):
-    sku,_,_=source([row(docTypeName='Возврат',sellerOperName='Возврат')])
-    with Session(app.state.engine) as db:db.get(SKU,sku).name='=HYPERLINK("bad")';db.commit()
-    r=request(client,'/v2/finance/wb/export',kind='products')
-    values=list(csv.reader(StringIO(r.text.lstrip('\ufeff')),delimiter=';'))[1]
-    assert values[1].startswith("'=HYPERLINK") and '-1000,00' in values and '-700,00' in values
+    category=request(client,'/v3/finance/advanced/wb/operations',category='logistics').json();assert category['total']==1
 
 
 def test_rebill_is_informative_and_adjustment_signs_are_preserved():

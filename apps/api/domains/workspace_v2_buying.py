@@ -12,8 +12,13 @@ from ..workspace_models import Supplier, PurchaseOrder
 from ..services import workspace_v2 as read
 from ..services.audit import log
 from .workspace_v2_router import router
-from .workspace_v2_directory import days_word
 
+
+def days_word(n):
+    """«1 день», «3 дня», «30 дней» — the setting may now change the window."""
+    tail = n % 100
+    word = 'дней' if 11 <= tail <= 14 else {1: 'день', 2: 'дня', 3: 'дня', 4: 'дня'}.get(n % 10, 'дней')
+    return f'{n} {word}'
 
 def supply_period(db, user):
     from ..services import calc_settings
@@ -139,12 +144,6 @@ def recommendations(user=Depends(require('procurement.read')),db=Depends(db_sess
         'suppliers':[{'id':s.id,'name':s.name,'version':s.version,'moq':s.moq,'pack_size':s.pack_size,'lead_days':s.lead_days} for s in basis[1].values()]}
 
 
-@router.get('/supply/order-conditions')
-def order_conditions(sku_id:str,supplier_id:str,user=Depends(require('procurement.read')),db=Depends(db_session)):
-    from ..services.procurement_conditions import Context
-    return Context(db,user['tenant_id'],read.period()[1]).resolve(sku_id,supplier_id)
-
-
 class OrderLine(BaseModel):
     sku_id:str
     sku_version:int=Field(ge=1)
@@ -163,7 +162,6 @@ class OrderBatch(BaseModel):
     items:list[OrderLine]=Field(min_length=1,max_length=50)
 
 
-@router.post('/supply/orders/preview')
 def order_preview(body:OrderBatch,user=Depends(require('procurement.order.write')),db=Depends(db_session)):
     return validate_orders(body,user,db)
 
@@ -212,7 +210,6 @@ def validate_orders(body,user,db):
     return {'items':lines,'total':str(total),'author':user['id'],'idempotency_key':str(body.idempotency_key),'requires_approval':True,'external_writes':0}
 
 
-@router.post('/supply/orders',status_code=201)
 def create_orders(body:OrderBatch,user=Depends(require('procurement.order.write')),db=Depends(db_session)):
     from ..workspace_v2_models import WorkspaceOrderBatch
     from ..services.core_field_provenance import digest

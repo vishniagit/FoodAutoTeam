@@ -173,7 +173,9 @@ def test_mounted_api_preserves_core_login_and_upload_limits(client):
     assert client.post('/api/auth/local/login', json=body).status_code == 429
     api.state.request_body_limit = 1024
     api.state.document_upload_body_limit = 2048
-    assert client.post('/api/product-documents/does-not-exist', content=b'x' * 1500).status_code == 405
+    upload_path = '/api/v3/products/catalog/documents/does-not-exist'
+    assert client.post(upload_path, content=b'x' * 1500).status_code != 413
+    assert client.post(upload_path, content=b'x' * 2500).status_code == 413
     assert client.post('/api/does-not-exist', content=b'x' * 1500).status_code == 413
 
 

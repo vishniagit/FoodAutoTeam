@@ -256,25 +256,6 @@ def test_task_mutations_empty_and_unauthenticated(client):
     assert client.post('/v3/tasks/'+identity+'/comments',json={'version':1,'text':'Тест'}).status_code == 401
 
 
-def test_private_projection_cache_revokes_grants_and_invalidates_audit(engine):
-    from hashlib import sha256
-    from apps.api.opex_models import CashPayrollGrant
-    from apps.api.services import platform_read_cache as cache
-    calls = []
-    with Session(engine) as db:
-        def compute(): calls.append(1); return {'number':len(calls)}
-        assert cache.cached(db,user(),'test',compute)['number'] == 1
-        assert cache.cached(db,user(),'test',compute)['number'] == 1
-        assert cache.cached(db,user(identity='second'),'test',compute)['number'] == 2
-        grant = CashPayrollGrant(tenant_id='pa1',subject_hash=sha256(b'person').hexdigest(),source_ref='test')
-        db.add(grant); db.commit()
-        assert cache.cached(db,user(),'test',compute)['number'] == 3
-        db.delete(grant); db.commit()
-        assert cache.cached(db,user(),'test',compute)['number'] == 1
-        db.add(Audit(tenant_id='pa1',actor='person',action='pnl.saved',detail={})); db.commit()
-        assert cache.cached(db,user(),'test',compute)['number'] == 4
-
-
 @pytest.mark.parametrize('operation', ['create', 'patch', 'comment'])
 def test_mutation_rights_and_missing(client, populated, operation):
     def request():

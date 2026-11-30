@@ -107,13 +107,11 @@ def request_dict(row):
     return {key:getattr(row,key) for key in ('id','stream_id','start','end','reason','requester','stream_snapshot','batch_baseline','status','version','evidence','created_at')}
 
 
-@router.get('/templates')
 def templates(user=Depends(actor)):
     if 'integrations.read' not in permissions(user):raise HTTPException(403)
     return [{'key':key,**spec,'connected':False} for key,spec in TEMPLATES.items() if not spec['financial'] or 'finance.read' in permissions(user)]
 
 
-@router.get('/reprocess-requests')
 def requests(response:Response,user=Depends(actor),db=Depends(db_session)):
     if 'integrations.read' not in permissions(user):raise HTTPException(403)
     visible={row.id for row in db.scalars(select(StreamDefinition).where(StreamDefinition.tenant_id==user['tenant_id'])) if not TEMPLATES[row.template_key]['financial'] or 'finance.read' in permissions(user)}
@@ -121,7 +119,6 @@ def requests(response:Response,user=Depends(actor),db=Depends(db_session)):
     return [request_dict(row) for row in db.scalars(select(StreamReprocessRequest).where(StreamReprocessRequest.tenant_id==user['tenant_id'],StreamReprocessRequest.stream_id.in_(visible)).order_by(StreamReprocessRequest.created_at.desc()))]
 
 
-@router.patch('/reprocess-requests/{identity}')
 def request_action(identity:str,body:RequestAction,user=Depends(actor),db=Depends(db_session)):
     initial=db.scalar(select(StreamReprocessRequest).where(StreamReprocessRequest.id==identity,StreamReprocessRequest.tenant_id==user['tenant_id']))
     if not initial:raise HTTPException(404)
@@ -141,14 +138,12 @@ def request_action(identity:str,body:RequestAction,user=Depends(actor),db=Depend
     db.commit();return request_dict(row)
 
 
-@router.get('')
 def streams(response:Response,user=Depends(actor),db=Depends(db_session)):
     if 'integrations.read' not in permissions(user):raise HTTPException(403)
     response.headers['Cache-Control']='no-store'
     return [presentation(db,user,row) for row in db.scalars(select(StreamDefinition).where(StreamDefinition.tenant_id==user['tenant_id']).order_by(StreamDefinition.created_at)) if not TEMPLATES[row.template_key]['financial'] or 'finance.read' in permissions(user)]
 
 
-@router.post('',status_code=201)
 def create(body:StreamInput,user=Depends(actor),db=Depends(db_session)):
     access(user,body.template_key,write=True);linked=account(db,user,body.template_key,body.account_scope);validate_import_stream(body.template_key,body.import_stream,linked)
     row=StreamDefinition(tenant_id=user['tenant_id'],**body.model_dump());db.add(row)
@@ -159,7 +154,6 @@ def create(body:StreamInput,user=Depends(actor),db=Depends(db_session)):
     return presentation(db,user,row)
 
 
-@router.put('/{identity}')
 def edit(identity:str,body:StreamUpdate,user=Depends(actor),db=Depends(db_session)):
     row=locked_stream(db,user,identity,write=True)
     if (body.template_key,body.account_scope)!=(row.template_key,row.account_scope):raise HTTPException(422,'Тип и кабинет потока неизменяемы')
@@ -170,20 +164,17 @@ def edit(identity:str,body:StreamUpdate,user=Depends(actor),db=Depends(db_sessio
     db.commit();return presentation(db,user,row)
 
 
-@router.get('/{identity}/batches')
 def batches(identity:str,user=Depends(actor),db=Depends(db_session)):
     row=locked_stream(db,user,identity)
     if not row.import_stream:return []
     return [batch_meta(batch) for batch in db.scalars(select(ImportBatch).where(ImportBatch.tenant_id==user['tenant_id'],ImportBatch.stream==row.import_stream).order_by(ImportBatch.updated_at.desc()))]
 
 
-@router.get('/{identity}/checkpoints')
 def checkpoints(identity:str,user=Depends(actor),db=Depends(db_session)):
     locked_stream(db,user,identity)
     return [{'version':row.version,'actor':row.actor,'position':row.position,'created_at':row.created_at} for row in db.scalars(select(StreamCheckpoint).where(StreamCheckpoint.tenant_id==user['tenant_id'],StreamCheckpoint.stream_id==identity).order_by(StreamCheckpoint.version))]
 
 
-@router.put('/{identity}/checkpoint')
 def checkpoint(identity:str,body:CheckpointInput,user=Depends(actor),db=Depends(db_session)):
     row=locked_stream(db,user,identity,write=True)
     if not row.active:raise HTTPException(422,'Запись потока выключена')
@@ -205,7 +196,6 @@ def checkpoint(identity:str,body:CheckpointInput,user=Depends(actor),db=Depends(
     db.commit();db.refresh(row);return presentation(db,user,row)
 
 
-@router.post('/{identity}/reprocess',status_code=201)
 def request_reprocess(identity:str,body:ReprocessInput,response:Response,user=Depends(actor),db=Depends(db_session)):
     stream=locked_stream(db,user,identity,write=True)
     digest=hashlib.sha256(json.dumps({'stream_id':identity,**body.model_dump(mode='json')},sort_keys=True,ensure_ascii=False).encode()).hexdigest()

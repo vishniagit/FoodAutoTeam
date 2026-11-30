@@ -45,7 +45,6 @@ def sessions(db, user, scope='own'):
     return result
 
 
-@router.get('')
 def list_sessions(request: Request, response: Response, scope: Literal['own', 'tenant'] = 'own',
                   user=Depends(actor), db=Depends(db_session)):
     if scope == 'tenant' and not administrator(user): raise HTTPException(403, 'Сессии команды доступны руководителю')
@@ -59,31 +58,11 @@ def list_sessions(request: Request, response: Response, scope: Literal['own', 't
             'bearer_tokens_revoked': False, 'demo_identity_is_role': True}}
 
 
-@router.post('/{kind}/{identity}/revoke')
-def revoke(kind: Literal['demo', 'oidc'], identity: str, request: Request, response: Response,
-           user=Depends(actor), db=Depends(db_session)):
-    model = OIDCSession if kind == 'oidc' else DemoSession
-    filters = conditions(model, user, administrator(user))
-    row = db.scalar(select(model).where(model.public_id == identity, *filters).with_for_update()) if filters is not None else None
-    if row is None: raise HTTPException(404, 'Активная сессия не найдена')
-    is_current = row.token_hash == current_hash(request)
-    # Delete the exact row under the same tenant/subject scope used above.
-    deleted = db.execute(delete(model).where(model.public_id == identity, *filters),
-                         execution_options={'synchronize_session': False})
-    if deleted.rowcount != 1: raise HTTPException(409, 'Сессия уже отозвана')
-    log(db, user, 'session.revoked', {'session_id': identity, 'kind': kind,
-        'subject': row.subject if kind == 'oidc' else 'demo:'+row.role, 'current': is_current})
-    db.commit()
-    if is_current: response.delete_cookie('slim_session')
-    return {'revoked': True, 'current_revoked': is_current, 'provider_session_revoked': False}
-
-
 class RevokeOwn(BaseModel):
     model_config = ConfigDict(extra='forbid')
     include_current: bool = True
 
 
-@router.post('/revoke-own')
 def revoke_own(body: RevokeOwn, request: Request, response: Response, user=Depends(actor), db=Depends(db_session)):
     active = current_hash(request)
     count, current_revoked = 0, False

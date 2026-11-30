@@ -117,28 +117,6 @@ def test_automatic_validation_scan_is_bounded_and_does_not_requeue_unchanged_bas
     assert pnl_validation.tick(app.state.engine,clock+timedelta(minutes=11,seconds=15))['checked']==0
 
 
-def test_validation_queue_history_is_aggregate_immutable_and_does_not_save_pnl(client):
-    login(client)
-    path='/pnl/2026-09'
-    response=client.post(path+'/validate');assert response.status_code==202,response.text
-    queued=response.json();assert queued['state']=='queued'
-    assert client.post(path+'/validate').json()['id']==queued['id']
-    pending=client.get(path+'/validations').json()['items']
-    assert len(pending)==1 and pending[0]['state']=='queued' and pending[0]['id']==queued['id']
-    with Session(app.state.engine) as db:
-        assert db.scalar(select(func.count()).select_from(PnlMonth))==0
-    delivered=operations_delivery_tick(app.state.engine);assert delivered['failed']==0
-    items=client.get(path+'/validations').json()['items'];assert len(items)==1
-    assert items[0]['state']=='needs_review' and not items[0]['stale']
-    assert set(items[0]['checks']['axes'])=={'sources','review','reconciliation','closure'}
-    assert client.post(path+'/validate').json()['id']==items[0]['id']
-    with Session(app.state.engine) as db:
-        assert db.scalar(select(func.count()).select_from(PnlValidationRun))==1
-        assert db.scalar(select(func.count()).select_from(PnlMonth))==0
-    with pytest.raises(Exception):
-        with app.state.engine.begin() as db:db.execute(text("DELETE FROM pnl_validation_runs"))
-
-
 def test_fingerprint_ignores_clock_but_tracks_decisions():
     report={'month':'2026-09','version':0,'status':'draft','settings':{},'rows':[], 'blockers':[], 'source_hash':'one','as_of':'2026-11-01'}
     old=pnl_validation.fingerprint(report)
@@ -146,19 +124,3 @@ def test_fingerprint_ignores_clock_but_tracks_decisions():
     assert pnl_validation.fingerprint(report)==old
     report['settings']={'tax_regime':'approved'}
     assert pnl_validation.fingerprint(report)!=old
-
-
-def test_validation_and_replay_access_and_tenant_isolation(client):
-    login(client,'buyer')
-    assert client.post('/pnl/2026-09/validate').status_code==403
-    assert client.get('/pnl/2026-09/validations').status_code==403
-    login(client,'finance')
-    body={'since':'2026-09-01','until':'2026-09-30'}
-    assert client.post('/pnl/source-normalization/preview',json=body).status_code==403
-    login(client)
-    with Session(app.state.engine) as db:
-        fixture_fact(db,tenant='other');db.commit()
-    response=client.post('/pnl/source-normalization/preview',json=body)
-    assert response.status_code==200,response.text
-    assert response.json()['summary']['checked_rows']==0
-    assert client.post('/pnl/source-normalization/apply',json=body).status_code==422

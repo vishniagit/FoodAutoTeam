@@ -21,11 +21,11 @@ from apps.api.calculation_models import CalculationRecord as Record
 from apps.api.workspace_models import Employee
 from apps.api.role_policy_models import RolePolicy
 from apps.api.access_policy_models import AccessPolicy, AccessPolicyEvidence
-from apps.api.domains.telegram_reports import router
+from apps.api.domains.platform_v3 import router
 from apps.api.services import telegram_report as tg, telegram_report_settings as config, telegram_report_delivery as delivery
 from apps.worker import telegram_report as cli
 
-ROOT='/v2/settings/telegram-report'
+ROOT='/v3/settings/telegram'
 AT=datetime(2026,11,2,3,30,tzinfo=timezone.utc)
 DUE=AT+timedelta(hours=1)
 TOKEN='123456:'+('s'*35)

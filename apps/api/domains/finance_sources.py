@@ -1,11 +1,10 @@
 """Private financial link configuration and explicit reviewed applications."""
 from typing import Literal
 from uuid import UUID, uuid4
-from fastapi import APIRouter, Depends, Response, HTTPException
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.exc import IntegrityError
-from ..security import db_session, require
-from ..services import finance_sources as service, finance_sources_review as review
+from ..services import finance_sources as service
 
 router = APIRouter(prefix='/v2/finance/cash-ledger/linked-sources', tags=['linked-financial-sources'])
 
@@ -81,42 +80,3 @@ def persist(db, operation):
         result = operation(); db.commit(); return result
     except IntegrityError:
         db.rollback(); raise HTTPException(409, 'Источник или задание уже изменены; обновите результат') from None
-
-
-def no_cache(response):
-    response.headers['Cache-Control'] = 'no-store'
-
-
-@router.get('')
-def sources(response: Response, user=Depends(require('finance.read')), db=Depends(db_session)):
-    no_cache(response); return service.list_sources(db, user)
-
-
-@router.post('', status_code=201)
-def create(body: Create, response: Response, user=Depends(require('finance.write')), db=Depends(db_session)):
-    no_cache(response); return persist(db, lambda: service.configure(db, user, body))
-
-
-@router.patch('/{identity}')
-def patch(identity: str, body: Patch, response: Response, user=Depends(require('finance.write')), db=Depends(db_session)):
-    no_cache(response); return persist(db, lambda: service.configure(db, user, body, identity))
-
-
-@router.post('/{identity}/sync', status_code=202)
-def sync(identity: str, body: Sync, response: Response, user=Depends(require('finance.write')), db=Depends(db_session)):
-    no_cache(response); return persist(db, lambda: service.request_sync(db, user, identity, body))
-
-
-@router.get('/{identity}/runs')
-def runs(identity: str, response: Response, user=Depends(require('finance.read')), db=Depends(db_session)):
-    no_cache(response); return service.list_runs(db, user, identity)
-
-
-@router.get('/runs/{identity}/preview')
-def preview(identity: str, response: Response, user=Depends(require('finance.read')), db=Depends(db_session)):
-    no_cache(response); return service.preview(db, user, identity)
-
-
-@router.post('/runs/{identity}/apply')
-def apply(identity: str, body: Apply, response: Response, user=Depends(require('finance.write')), db=Depends(db_session)):
-    no_cache(response); return persist(db, lambda: review.apply(db, user, identity, body))

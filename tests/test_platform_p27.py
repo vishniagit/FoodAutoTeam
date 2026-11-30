@@ -82,7 +82,7 @@ def test_receiver_lifecycle_tenant_replay_history_and_secrets(client, engine, ca
         all_data += [r.key_hash for r in db.scalars(select(IntegrationKey))]
         all_data += [r.name for r in db.scalars(select(WarehouseStockRow))]
         assert key not in json.dumps(all_data, default=str)
-    for path in ['/v3/settings/onec-stock', '/settings/onec-stock', '/v3/supply/warehouse', '/v3/supply/replenishment', '/v3/settings/audit']:
+    for path in ['/v3/settings/onec-stock', '/v3/supply/warehouse', '/v3/supply/replenishment', '/v3/settings/audit']:
         response = client.get(path)
         assert response.status_code == 200, response.text
         assert key not in response.text

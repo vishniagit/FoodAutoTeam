@@ -35,7 +35,7 @@ def body(version=1, data=b'Evidence report', **extra):
 
 @pytest.mark.parametrize('kind', ['sample','contract','quality_claim'])
 def test_upload_download_parent_cas_and_deduplication(client, kind):
-    login(client); identity=parent(kind); path='/attachments/'+kind+'/'+identity
+    login(client); identity=parent(kind); path='/v3/files/'+kind+'/'+identity
     initial=client.get(path); assert initial.status_code==200 and initial.json()['can_upload']
     result=client.post(path,json=body()); assert result.status_code==201,result.text
     item=result.json()['attachment']; assert result.json()['parent_version']==2 and item['object_version']==2
@@ -56,11 +56,11 @@ def test_upload_download_parent_cas_and_deduplication(client, kind):
 
 @pytest.mark.parametrize('kind', ['sample','contract','quality_claim'])
 def test_isolation_permissions_and_bad_file_rollback(client,kind):
-    login(client); identity=parent(kind); foreign=parent(kind,'foreign'); path='/attachments/'+kind+'/'+identity
+    login(client); identity=parent(kind); foreign=parent(kind,'foreign'); path='/v3/files/'+kind+'/'+identity
     bad=client.post(path,json=body(file_name='report.png',mime_type='image/png'))
     assert bad.status_code==422 and client.get(path).json()['object_version']==1
-    assert client.get('/attachments/'+kind+'/'+foreign).status_code==404
-    assert client.post('/attachments/'+kind+'/'+foreign,json=body()).status_code==404
+    assert client.get('/v3/files/'+kind+'/'+foreign).status_code==404
+    assert client.post('/v3/files/'+kind+'/'+foreign,json=body()).status_code==404
     item=client.post(path,json=body()).json()['attachment']
     with Session(app.state.engine) as db:
         record=db.get(Attachment,item['id']); record.tenant_id='foreign'; db.commit()
@@ -71,7 +71,7 @@ def test_isolation_permissions_and_bad_file_rollback(client,kind):
 
 @pytest.mark.parametrize('kind,status', [('contract','approved'),('contract','signed'),('sample','accepted'),('sample','rejected'),('quality_claim','done'),('quality_claim','cancelled')])
 def test_terminal_parent_preserves_evidence_boundary(client,kind,status):
-    login(client); identity=parent(kind,status=status); path='/attachments/'+kind+'/'+identity
+    login(client); identity=parent(kind,status=status); path='/v3/files/'+kind+'/'+identity
     listing=client.get(path); assert listing.status_code==200 and not listing.json()['can_upload']
     assert client.post(path,json=body()).status_code==422
     assert client.get(path).json()['object_version']==1
@@ -83,7 +83,7 @@ def test_assignment_and_quality_claim_parent_link(client):
         person=Employee(tenant_id='demo',name='Другой закупщик',roles=['buyer'],active=True,subject='other');db.add(person);db.commit();employee_id=person.id
     identity=parent('sample',assignee_id=employee_id)
     login(client,'buyer')
-    path='/attachments/sample/'+identity
+    path='/v3/files/sample/'+identity
     assert not client.get(path).json()['can_upload'] and client.post(path,json=body()).status_code==403
     login(client,'product_manager')
     assert client.post(path,json=body()).status_code==201
@@ -91,10 +91,10 @@ def test_assignment_and_quality_claim_parent_link(client):
     claim_id=parent('quality_claim')
     with Session(app.state.engine) as db:
         task=db.get(Task,claim_id);order=db.get(PurchaseOrder,task.object_ref);order.tenant_id='foreign';db.commit()
-    assert client.get('/attachments/quality_claim/'+claim_id).status_code==404
+    assert client.get('/v3/files/quality_claim/'+claim_id).status_code==404
     with Session(app.state.engine) as db:
         ordinary=Task(tenant_id='demo',title='Обычная задача',role='buyer',source='manual',due_at=now());db.add(ordinary);db.commit();identity=ordinary.id
-    assert client.get('/attachments/quality_claim/'+identity).status_code==404
+    assert client.get('/v3/files/quality_claim/'+identity).status_code==404
 
 
 @pytest.mark.parametrize('extra', [{'file_name':'../report.txt'}, {'file_name':'C:\\report.txt'}, {'file_name':'evil\r\n.txt'}, {'file_name':'evil\u202e.txt'}, {'mime_type':'text/html'}, {'file_name':'bad.svg','mime_type':'image/svg+xml'}, {'content_base64':'invalid!!'}, {'content_base64':base64.b64encode(b'\x00binary').decode()}, {'content_base64':base64.b64encode(b'<html>bad</html>').decode()}, {'content_base64':base64.b64encode(b'\xff').decode()}])
@@ -124,14 +124,14 @@ def test_binary_format_structure_and_bounds():
 def test_download_checks_integrity_and_requires_authentication(client):
     assert client.get('/attachments/unknown/download').status_code==401
     login(client); identity=parent('contract')
-    item=client.post('/attachments/contract/'+identity,json=body()).json()['attachment']
+    item=client.post('/v3/files/contract/'+identity,json=body()).json()['attachment']
     with Session(app.state.engine) as db:
         row=db.get(Attachment,item['id']);row.data=b'changed';db.commit()
     assert client.get('/attachments/'+item['id']+'/download').status_code==409
 
 
 def test_parent_claim_and_blob_rollback_when_audit_fails(client, monkeypatch):
-    login(client);identity=parent('sample');path='/attachments/sample/'+identity
+    login(client);identity=parent('sample');path='/v3/files/sample/'+identity
     def fail(*args,**kwargs): raise RuntimeError('audit unavailable')
     monkeypatch.setattr('apps.api.domains.attachments.log',fail)
     with pytest.raises(RuntimeError):client.post(path,json=body())

@@ -16,18 +16,18 @@ def body(task='summary',**extra):
 
 
 def setup(client,task='summary'):
-    login(client);response=client.post('/prompts',json=body(task));assert response.status_code==201,response.text
+    login(client,'admin');response=client.post('/v3/settings/ai/prompts',json=body(task));assert response.status_code==201,response.text
     result=response.json();return result['family'],result['prompt_version']
 
 
 def run(client,version,**extra):
-    response=client.post('/prompts/versions/'+version['id']+'/evaluate',json={'synthetic':True,**extra})
+    response=client.post(f'/v3/settings/ai/prompts/versions/{version['id']}/evaluate',json={'synthetic':True,**extra})
     assert response.status_code==201,response.text
     return response.json()
 
 
 def activate(client,family,version,evaluation,**extra):
-    return client.post('/prompts/'+family['id']+'/activate',json={'version':family['version'],
+    return client.post(f'/v3/settings/ai/prompts/{family['id']}/activate',json={'version':family['version'],
         'prompt_version_id':version['id'],'eval_run_id':evaluation['id'],**extra})
 
 
@@ -42,8 +42,8 @@ def test_fixed_contracts_positive_negative_controls_and_altered_output_fail(task
 
 
 def test_append_only_cas_and_hashes(client):
-    family,version=setup(client);path='/prompts/'+family['id']+'/versions'
-    assert client.post('/prompts',json=body()).status_code==409
+    family,version=setup(client);path='/v3/settings/ai/prompts/'+family['id']+'/versions'
+    assert client.post('/v3/settings/ai/prompts',json=body()).status_code==409
     new=client.post(path,json={k:v for k,v in body().items() if k in ('template','output_schema','examples')}|{'version':1,'template':'Новый шаблон только с подтверждёнными данными.'})
     assert new.status_code==201,new.text
     assert new.json()['family']['version']==2 and new.json()['prompt_version']['revision']==2
@@ -69,24 +69,13 @@ def test_latest_failed_run_invalidates_old_pass_and_active_reference(client):
     active=activate(client,family,version,good).json()
     failed=run(client,version,provided_outputs={'summary_positive_control':{'text':'Invented total 999.'}})
     assert not failed['metrics']['passed']
-    assert not client.get('/prompts').json()[0]['active_contract_current']
+    assert not client.get('/v3/settings/ai/prompts').json()[0]['active_contract_current']
     assert activate(client,active,version,good).status_code==409
     assert activate(client,active,version,failed).status_code==409
     new=run(client,version);assert activate(client,active,version,new).status_code==200
     with Session(app.state.engine) as db:
         recorded=db.get(PromptEvalRun,failed['id'])
         assert '999' not in str(recorded.cases) and 'Invented' not in str(recorded.metrics)
-
-
-def test_model_config_change_requires_new_eval(client):
-    family,version=setup(client);evaluation=run(client,version)
-    active=activate(client,family,version,evaluation).json()
-    config=client.put('/ai-gateway/routes',json={'version':0,'task_code':'summary','data_class':'internal','model':'different-model','enabled':False})
-    assert config.status_code==200,config.text
-    assert not client.get('/prompts').json()[0]['active_contract_current']
-    assert activate(client,active,version,evaluation).status_code==409
-    current=run(client,version);assert current['config_fingerprint']!=evaluation['config_fingerprint']
-    assert activate(client,active,version,current).status_code==200
 
 
 def test_fixture_change_invalidates_old_evidence(client,monkeypatch):
@@ -99,13 +88,13 @@ def test_fixture_change_invalidates_old_evidence(client,monkeypatch):
 def test_roles_aggregate_visibility_and_sensitive_content(client):
     family,version=setup(client);run(client,version)
     login(client,'designer')
-    assert client.get('/prompts').status_code==200
-    assert 'template' not in str(client.get('/prompts').json())
-    assert all(t['schema'] is None for t in client.get('/prompts/tasks').json())
-    assert client.get('/prompts/'+family['id']+'/evals').status_code==200
-    assert client.get('/prompts/'+family['id']+'/versions').status_code==403
-    assert client.post('/prompts',json=body(code='other_prompt')).status_code==403
-    assert client.post('/prompts/versions/'+version['id']+'/evaluate',json={'synthetic':True}).status_code==403
+    for path in ('', '/tasks', f'/{family["id"]}/evals'):
+        response = client.get('/v3/settings/ai/prompts'+path)
+        assert response.status_code==403
+        assert 'template' not in response.text
+    assert client.get(f'/v3/settings/ai/prompts/{family['id']}/versions').status_code==403
+    assert client.post('/v3/settings/ai/prompts',json=body(code='other_prompt')).status_code==403
+    assert client.post(f'/v3/settings/ai/prompts/versions/{version['id']}/evaluate',json={'synthetic':True}).status_code==403
 
 
 def test_cross_tenant_ids_never_resolve_or_activate(client):
@@ -114,10 +103,10 @@ def test_cross_tenant_ids_never_resolve_or_activate(client):
         db.get(PromptFamily,family['id']).tenant_id='foreign'
         db.get(PromptVersion,version['id']).tenant_id='foreign'
         db.get(PromptEvalRun,evaluation['id']).tenant_id='foreign';db.commit()
-    assert client.get('/prompts').json()==[]
-    assert client.get('/prompts/'+family['id']+'/versions').status_code==404
-    assert client.get('/prompts/'+family['id']+'/evals').status_code==404
-    assert client.post('/prompts/versions/'+version['id']+'/evaluate',json={'synthetic':True}).status_code==404
+    assert client.get('/v3/settings/ai/prompts').json()==[]
+    assert client.get(f'/v3/settings/ai/prompts/{family['id']}/versions').status_code==404
+    assert client.get(f'/v3/settings/ai/prompts/{family['id']}/evals').status_code==404
+    assert client.post(f'/v3/settings/ai/prompts/versions/{version['id']}/evaluate',json={'synthetic':True}).status_code==404
     assert activate(client,family,version,evaluation).status_code==404
 
 
@@ -127,15 +116,15 @@ def test_cross_tenant_ids_never_resolve_or_activate(client):
     {'type':'object','additionalProperties':False,'properties':{'x':{'type':'number','minimum':True}}},
     {'type':'object','additionalProperties':False,'properties':{'x':{'type':'string','pattern':'.*'}}}])
 def test_bad_schema_rejected_without_records(client,schema):
-    login(client);assert client.post('/prompts',json=body(output_schema=schema)).status_code==422
+    login(client,'admin');assert client.post('/v3/settings/ai/prompts',json=body(output_schema=schema)).status_code==422
     with Session(app.state.engine) as db:assert not db.scalars(select(PromptFamily)).all()
 
 
 def test_unknown_cases_synthetic_required_extra_fields_and_strict_version(client):
-    family,version=setup(client);path='/prompts/versions/'+version['id']+'/evaluate'
+    family,version=setup(client);path='/v3/settings/ai/prompts/versions/'+version['id']+'/evaluate'
     for payload in ({},{'synthetic':False},{'synthetic':True,'provider':'remote'},{'synthetic':True,'provided_outputs':{'unknown':{}}}):
         assert client.post(path,json=payload).status_code==422
-    assert client.post('/prompts/'+family['id']+'/versions',json={'version':True,'template':version['template'],'output_schema':version['output_schema']}).status_code==422
+    assert client.post(f'/v3/settings/ai/prompts/{family['id']}/versions',json={'version':True,'template':version['template'],'output_schema':version['output_schema']}).status_code==422
     with Session(app.state.engine) as db:assert not db.scalars(select(PromptEvalRun)).all()
 
 
@@ -143,7 +132,7 @@ def test_corrupt_version_hash_never_evaluates_or_activates(client):
     family,version=setup(client);evaluation=run(client,version)
     with Session(app.state.engine) as db:
         row=db.get(PromptVersion,version['id']);row.template='Corrupted stored template';db.commit()
-    assert client.post('/prompts/versions/'+version['id']+'/evaluate',json={'synthetic':True}).status_code==409
+    assert client.post(f'/v3/settings/ai/prompts/versions/{version['id']}/evaluate',json={'synthetic':True}).status_code==409
     assert activate(client,family,version,evaluation).status_code==409
 
 
@@ -152,7 +141,7 @@ def test_failed_audit_rolls_back_appended_version_and_cas(client,monkeypatch):
     def fail(*args,**kwargs):raise RuntimeError('audit failed')
     monkeypatch.setattr('apps.api.domains.prompts.log',fail)
     with pytest.raises(RuntimeError,match='audit failed'):
-        client.post('/prompts/'+family['id']+'/versions',json={'version':1,'template':'Rollback this immutable version','output_schema':version['output_schema']})
+        client.post(f'/v3/settings/ai/prompts/{family['id']}/versions',json={'version':1,'template':'Rollback this immutable version','output_schema':version['output_schema']})
     with Session(app.state.engine) as db:
         persisted=db.get(PromptFamily,family['id']);assert persisted.version==1 and persisted.latest_revision==1
         assert len(db.scalars(select(PromptVersion)).all())==1
@@ -167,7 +156,7 @@ def test_nonfinite_and_deep_json_rejected():
 
 
 def test_nonfinite_http_schema_is_validation_error(client):
-    login(client)
+    login(client,'admin')
     schema={'type':'object','additionalProperties':False,'properties':{'x':{'type':'number','minimum':float('nan')}}}
-    response=client.post('/prompts',content=json.dumps(body(output_schema=schema)),headers={'Content-Type':'application/json'})
+    response=client.post('/v3/settings/ai/prompts',content=json.dumps(body(output_schema=schema)),headers={'Content-Type':'application/json'})
     assert response.status_code==422

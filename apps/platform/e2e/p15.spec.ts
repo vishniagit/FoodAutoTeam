@@ -391,15 +391,14 @@ test("catalog screens axe light/dark × three densities and responsive evidence"
   }
 });
 
-test("legacy comparison and merged catalog screens on the stand", async ({
+test("merged catalog screens on the stand", async ({
   page,
   context,
 }) => {
-  test.skip(fixture, "Legacy comparisons use the read-only stand screens");
+  test.skip(fixture, "Use the stand catalog");
   test.setTimeout(120_000);
   await login(context, "head");
   const original = (await api(context, "/v3/me")).prefs;
-  const comparisons: unknown[] = [];
   try {
     await context.request.put(`${origin}/api/v3/me/prefs`, {
       headers: { Origin: origin },
@@ -423,53 +422,7 @@ test("legacy comparison and merged catalog screens on the stand", async ({
         path: `${evidence}/stand-${label === c.documents ? "documents" : "import"}-light-comfort-1440.png`,
       });
     }
-    await context.route("http://127.0.0.1:13096/**", (route) =>
-      ["GET", "HEAD"].includes(route.request().method())
-        ? route.continue()
-        : route.abort(),
-    );
-    for (const [key, path] of [
-      ["quality", "/products/quality"],
-      ["data", `/products/${sku}/data`],
-      ["specs", "/products/specs"],
-      ["attributes", "/products/attributes"],
-      ["documents", "/products/documents"],
-      ["import", "/products/import"],
-    ]) {
-      try {
-        const response = await page.goto(`http://127.0.0.1:13096${path}`, {
-          timeout: 15_000,
-        });
-        await page.waitForTimeout(1000);
-        const password = await page.locator('input[type="password"]').count();
-        const authenticated =
-          !password &&
-          !/auth|login/.test(new URL(page.url()).pathname) &&
-          (await page.locator("main h1").count()) > 0;
-        comparisons.push({
-          key,
-          path,
-          status: response?.status(),
-          authenticated,
-        });
-        if (authenticated)
-          await page.screenshot({
-            path: `${evidence}/old-${key}-light-comfort-1440.png`,
-          });
-      } catch {
-        comparisons.push({
-          key,
-          path,
-          authenticated: false,
-          reason: "Audit legacy screen unavailable with the stand session",
-        });
-      }
-    }
   } finally {
-    writeFileSync(
-      `${evidence}/legacy-comparison.json`,
-      JSON.stringify(comparisons, null, 2),
-    );
     await context.request.put(`${origin}/api/v3/me/prefs`, {
       headers: { Origin: origin },
       data: original,

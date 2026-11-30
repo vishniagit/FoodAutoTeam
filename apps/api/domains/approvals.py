@@ -1,11 +1,10 @@
 from ..security import effective_roles
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
-from typing import Literal
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
-from ..models import Approval, ApprovalDecision, ApprovalTemplate, Notification, Rule, SKU, now
-from ..security import ROLES, db_session, permissions, require
+from ..models import Approval, ApprovalDecision, ApprovalTemplate, Notification, Rule, now
+from ..security import db_session, permissions, require
 from ..services.audit import log
 from ..services import approval_objects as objects
 from ..services import approval_gates as gates
@@ -25,59 +24,11 @@ def ensure_workspace(db,tenant_id):
     try:db.commit()
     except IntegrityError:db.rollback()
 
-class TemplateInput(BaseModel):
-    name:str=Field(min_length=3,max_length=150)
-    roles:list[str]=Field(min_length=1,max_length=8)
-    mode:Literal['sequential','parallel']='sequential'
-
-    @field_validator('name')
-    @classmethod
-    def clean_name(cls,value):
-        if len(value.strip())<3:raise ValueError('Введите название маршрута')
-        return value.strip()
-
-    @field_validator('roles')
-    @classmethod
-    def check_roles(cls,values):
-        if len(set(values))!=len(values) or any(v not in ROLES or v=='viewer' for v in values):
-            raise ValueError('Укажите разные согласующие роли, кроме наблюдателя')
-        return values
-
-class TemplateUpdate(TemplateInput):
-    version:int=Field(ge=1)
-
 def template_dict(t):
     return {'id':t.id,'name':t.name,'roles':t.roles,'mode':t.mode,'version':t.version}
 
-@router.get('/approval-templates')
 def templates(user=Depends(require('approvals.read')),db=Depends(db_session)):
     return [template_dict(t) for t in db.scalars(select(ApprovalTemplate).where(ApprovalTemplate.tenant_id==user['tenant_id']))]
-
-@router.post('/approval-templates',status_code=201)
-def create_template(body:TemplateInput,user=Depends(require('approvals.configure')),db=Depends(db_session)):
-    t=ApprovalTemplate(tenant_id=user['tenant_id'],**body.model_dump())
-    db.add(t)
-    try:db.flush()
-    except IntegrityError:
-        db.rollback();raise HTTPException(409,'Название маршрута уже используется')
-    log(db,user,'approval.route_created',{'id':t.id,'name':t.name,'roles':t.roles,'mode':t.mode})
-    db.commit()
-    return template_dict(t)
-
-@router.put('/approval-templates/{template_id}')
-def update_template(template_id:str,body:TemplateUpdate,user=Depends(require('approvals.configure')),db=Depends(db_session)):
-    t=db.scalar(select(ApprovalTemplate).where(ApprovalTemplate.id==template_id,ApprovalTemplate.tenant_id==user['tenant_id']).with_for_update())
-    if not t:raise HTTPException(404)
-    if t.version!=body.version:raise HTTPException(409,'Маршрут уже изменился')
-    claimed=db.execute(update(ApprovalTemplate).where(ApprovalTemplate.id==t.id,ApprovalTemplate.tenant_id==user['tenant_id'],ApprovalTemplate.version==body.version).values(version=ApprovalTemplate.version+1),execution_options={'synchronize_session':False})
-    if not claimed.rowcount:raise HTTPException(409,'Маршрут уже изменился')
-    db.refresh(t)
-    t.name,t.roles,t.mode=body.name,body.roles,body.mode
-    log(db,user,'approval.route_updated',{'id':t.id,'version':t.version,'roles':t.roles,'mode':t.mode})
-    try:db.commit()
-    except IntegrityError:
-        db.rollback();raise HTTPException(409,'Название маршрута уже используется')
-    return template_dict(t)
 
 def is_visible(approval,user,db=None):
     if approval.object_type=='expense_request':
@@ -102,7 +53,6 @@ def approval_dict(a,user,db):
     effective='executed' if execution else 'invalidated' if (not valid or not policy_current) and a.status in {'pending','approved'} else a.status
     return {**{k:getattr(a,k) for k in ('id','title','description','requester','route','mode','current_step','status','version','object_type','object_id','object_version','created_at')},'snapshot':snapshot,'object_current':valid,'policy_current':policy_current,'execution':{'action':execution.action,'actor':execution.actor,'created_at':execution.created_at} if execution else None,'effective_status':effective,'execution_policy':'sku_activation' if a.object_type=='sku' else 'separate_domain_action','current_role':waiting[0] if a.mode=='sequential' and waiting else None,'pending_roles':waiting,'can_decide':not (a.requester==user['id'] and decision_duties.forbidden(db,a.tenant_id,a.object_type)) and 'approvals.decide' in permissions(user) and valid and policy_current and bool(set(waiting)&effective_roles(user)),'decisions':[{k:getattr(d,k) for k in ('step','role','actor','decision','comment','created_at')} for d in decisions]}
 
-@router.get('/approvals')
 def approvals(user=Depends(require('approvals.read')),db=Depends(db_session)):
     records=db.scalars(select(Approval).where(Approval.tenant_id==user['tenant_id']).order_by(Approval.created_at.desc())).all()
     return [approval_dict(a,user,db) for a in records if is_visible(a,user,db)]
@@ -121,7 +71,6 @@ class NewApproval(BaseModel):
         if len(value.strip())<3:raise ValueError('Введите название')
         return value.strip()
 
-@router.post('/approvals',status_code=201)
 def create_approval(body:NewApproval,user=Depends(require('approvals.create')),db=Depends(db_session)):
     template=db.scalar(select(ApprovalTemplate).where(ApprovalTemplate.id==body.template_id,ApprovalTemplate.tenant_id==user['tenant_id']))
     if not template:raise HTTPException(404,'Маршрут не найден')
@@ -164,7 +113,6 @@ class DecisionInput(BaseModel):
     version:int=Field(ge=1)
     role:str|None=None
 
-@router.post('/approvals/{approval_id}/decision')
 def decide(approval_id:str,body:DecisionInput,user=Depends(require('approvals.decide')),db=Depends(db_session)):
     # Always lock SKU before approval, matching catalog invalidation lock order.
     initial=db.scalar(select(Approval).where(Approval.id==approval_id,Approval.tenant_id==user['tenant_id']))
@@ -221,13 +169,3 @@ def decide(approval_id:str,body:DecisionInput,user=Depends(require('approvals.de
     log(db,user,'approval.decision',{'id':a.id,'role':role,'mode':a.mode,'decision':body.decision,'comment':body.comment.strip(),'status':a.status})
     db.commit()
     return approval_dict(a,user,db)
-
-
-@router.get('/approval-objects/options')
-def approval_options(user=Depends(require('approvals.create')),db=Depends(db_session)):
-    result=[]
-    for kind,(model,domain,label,fields) in objects.SPECS.items():
-        if not objects.can_create(kind,user):continue
-        rows=db.scalars(select(model).where(model.tenant_id==user['tenant_id']).order_by(model.created_at.desc())).all()
-        result.append({'object_type':kind,'label':label,'objects':[{'id':row.id,'title':getattr(row,'title',getattr(row,'name',getattr(row,'note',''))) or row.id,'version':row.version,'status':row.status} for row in rows if row.status not in {'archived','cancelled','signed'}]})
-    return result

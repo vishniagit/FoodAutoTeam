@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 from apps.api.main import app
 
-AUTH_PATHS = {'/auth/local/login', '/auth/local/setup', '/auth/logout', '/auth/login', '/auth/callback', '/me',
+AUTH_PATHS = {'/auth/local/login', '/auth/logout',
               '/notifications/inbox', '/notifications/inbox/summary', '/notifications/inbox/read',
               '/assistant/status', '/assistant/ask', '/assistant/answers/{call_id}',
               '/assistant/conversations', '/assistant/conversations/{conversation_id}',

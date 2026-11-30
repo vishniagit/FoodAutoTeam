@@ -9,13 +9,14 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from apps.api.ai_models import AICall, AIMonthLedger
+from apps.api.ai_models import AIBudget, AICall, AIMonthLedger, AIRouteConfig
 from apps.api.assistant_models import AssistantConversation, AssistantMessage
 from apps.api.connectors import openai_responses
 from apps.api.connectors.http import RateLimitError, TransientError
 from apps.api.main import app
 from apps.api.models import now
 from apps.api.services import assistant as service
+from apps.api.services.ai_gateway import units, user_key
 from test_api import client, login
 
 
@@ -25,14 +26,14 @@ def ready(client, monkeypatch):
     monkeypatch.setenv('ASSISTANT_INPUT_RUB_PER_MTOK', '100')
     monkeypatch.setenv('ASSISTANT_OUTPUT_RUB_PER_MTOK', '400')
     login(client)
-    response = client.post('/knowledge', json={'code': 'guide-settings', 'title': 'Настройки', 'owner': 'Администратор',
+    response = client.post('/v3/team/knowledge', json={'code': 'guide-settings', 'title': 'Настройки', 'owner': 'Администратор',
         'source_ref': 'docs/knowledge/blocks/09-settings.md', 'effective_from': '2026-01-01', 'review_on': '2027-12-31',
         'access_roles': ['admin', 'head'], 'sections': [
             {'key': 'rules', 'title': 'Правила сигналов', 'text': 'Правило включают на экране /settings/rules: выберите режим и порог.'},
             {'key': 'roles', 'title': 'Роли и права', 'text': 'Роль сотруднику назначают в разделе Команда → Люди.'}]})
     assert response.status_code == 201, response.text
     login(client, 'admin')
-    assert client.put('/assistant/settings', json={'enabled': True, 'monthly_limit': '100', 'route_version': 0}).status_code == 200
+    configure_assistant()
     return client
 
 
@@ -64,6 +65,17 @@ def database():
     return Session(app.state.engine)
 
 
+def configure_assistant(limit=Decimal('100')):
+    with database() as db:
+        db.add(AIRouteConfig(tenant_id='demo', task_code=service.TASK, data_class=service.DATA_CLASS,
+                            provider=service.provider(), model=service.model(), region='foreign',
+                            timeout_seconds=service.ROUTE_TIMEOUT, enabled=True))
+        for scope, key in (('task', service.TASK), ('tenant', '*'), ('user', user_key('demo:admin'))):
+            db.add(AIBudget(tenant_id='demo', scope=scope, scope_key=key,
+                            monthly_limit=limit, monthly_limit_units=units(limit)))
+        db.commit()
+
+
 def test_head_and_administrator_use_the_assistant(client):
     assert client.get('/assistant/status').status_code == 401
     for role in ('buyer', 'finance', 'viewer'):
@@ -72,17 +84,15 @@ def test_head_and_administrator_use_the_assistant(client):
         assert ask(client).status_code == 403
     login(client, 'head')  # owner decision 17.11.2026
     assert client.get('/assistant/status').status_code == 200
-    assert client.put('/assistant/settings', json={}).status_code in (403, 422)
     login(client, 'admin')
     status = client.get('/assistant/status').json()
     assert status['available'] is False and status['retention_days'] == 30
 
 
-def test_cannot_enable_without_server_key_and_prices(client, monkeypatch):
+def test_existing_configuration_cannot_run_without_server_key_and_prices(client, monkeypatch):
     monkeypatch.delenv('OPENAI_API_KEY', raising=False)
     login(client, 'admin')
-    response = client.put('/assistant/settings', json={'enabled': True, 'monthly_limit': '100', 'route_version': 0})
-    assert response.status_code == 409
+    configure_assistant()
     assert ask(client).status_code == 409
 
 
@@ -206,8 +216,11 @@ def test_timeout_keeps_cost_uncertain(ready, monkeypatch):
 
 def test_budget_limits_questions(ready, monkeypatch):
     monkeypatch.setattr(openai_responses, 'create_response', Fake([message('Ответ.')]))
-    status = ready.get('/assistant/status').json()
-    assert ready.put('/assistant/settings', json={'enabled': True, 'monthly_limit': '0.01', 'route_version': status['route_version']}).status_code == 200
+    with database() as db:
+        budget = db.scalar(select(AIBudget).where(AIBudget.scope == 'task'))
+        budget.monthly_limit = Decimal('0.01')
+        budget.monthly_limit_units = units(budget.monthly_limit)
+        db.commit()
     response = ask(ready)
     assert response.status_code == 409 and 'бюджет' in response.json()['detail']
 
@@ -215,11 +228,10 @@ def test_budget_limits_questions(ready, monkeypatch):
 def test_disabled_assistant_does_not_call_the_model(ready, monkeypatch):
     fake = Fake()
     monkeypatch.setattr(openai_responses, 'create_response', fake)
-    status = ready.get('/assistant/status').json()
-    assert ready.put('/assistant/settings', json={'enabled': False, 'monthly_limit': '100', 'route_version': status['route_version']}).status_code == 200
+    with database() as db:
+        service.route_row(db, 'demo').enabled = False
+        db.commit()
     assert ask(ready).status_code == 409 and fake.requests == []
-    stale = ready.put('/assistant/settings', json={'enabled': True, 'monthly_limit': '100', 'route_version': status['route_version']})
-    assert stale.status_code == 409
 
 
 def test_transport_sends_stateless_request(monkeypatch):
@@ -249,14 +261,14 @@ def codex(client, monkeypatch, tmp_path):
     monkeypatch.setenv('ASSISTANT_CODEX_BIN', '/bin/true')
     monkeypatch.setenv('ASSISTANT_CODEX_TMPDIR', str(tmp_path / 'codex'))
     login(client)
-    assert client.post('/knowledge', json={'code': 'guide-settings', 'title': 'Настройки', 'owner': 'Администратор',
+    assert client.post('/v3/team/knowledge', json={'code': 'guide-settings', 'title': 'Настройки', 'owner': 'Администратор',
         'source_ref': 'docs/knowledge/blocks/09-settings.md', 'effective_from': '2026-01-01', 'review_on': '2027-12-31',
         'access_roles': ['admin'], 'sections': [{'key': 'rules', 'title': 'Правила сигналов',
             'text': 'Правило включают на экране /settings/rules: выберите режим и порог.'}]}).status_code == 201
     login(client, 'admin')
     status = client.get('/assistant/status').json()
     assert status['provider'] == 'codex' and status['configurable'] and not status['available']
-    assert client.put('/assistant/settings', json={'enabled': True, 'monthly_limit': '1', 'route_version': 0}).status_code == 200
+    configure_assistant(limit=Decimal('1'))
     return client
 
 

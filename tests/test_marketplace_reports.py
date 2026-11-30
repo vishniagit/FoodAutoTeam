@@ -148,39 +148,6 @@ def http_client(tmp_path,monkeypatch):
     with TestClient(app) as client:yield client,current
 
 
-def test_api_permissions_tenant_boundary_and_job_ownership(http_client):
-    client,current=http_client
-    query=f'?since={DAY}&until={DAY}'
-    assert client.get('/marketplace-reports'+query).status_code==200
-    current['roles']=['viewer']
-    assert client.get('/marketplace-reports'+query).status_code==403
-    current['roles']=['analyst']
-    assert client.post('/marketplace-reports/sync',json={'since':str(DAY),'until':str(DAY)}).status_code==403
-    current['roles']=['head'];current['tenant_id']='other'
-    assert client.get('/marketplace-reports'+query).status_code==403
-    current['tenant_id']='demo'
-    with patch.dict(reports.JOBS,{'foreign':{'tenant':'other'}},clear=True):
-        assert client.get('/marketplace-reports/jobs/foreign').status_code==404
-
-
-def test_csv_money_bom_and_formula_injection(http_client):
-    client,_=http_client
-    result=reports.build_report('wb',[wb(supplierArticle='=HYPERLINK("evil")')],DAY,DAY)
-    reports.save_report('demo','wb',DAY,DAY,result)
-    response=client.get(f'/marketplace-reports/csv?provider=wb&since={DAY}&until={DAY}')
-    assert response.status_code==200
-    assert response.content.startswith(b'\xef\xbb\xbf')
-    assert "'=HYPERLINK" in response.text
-    assert '100.25' in response.text
-    assert 'attachment' in response.headers['content-disposition']
-
-
-def test_period_rejects_reversed_future_and_large_range(http_client):
-    client,_=http_client
-    for since,until in [('2026-10-10','2026-10-09'),('2026-08-01','2026-10-10'),('2999-01-01','2999-01-02')]:
-        assert client.get(f'/marketplace-reports?since={since}&until={until}').status_code==422
-
-
 def test_long_rate_limit_is_preserved_and_not_retried():
     import httpx
     from apps.api.connectors.http import LocalLimiter, Method, RateLimitError, SafeHTTPClient
@@ -302,14 +269,3 @@ def test_latest_report_prefers_period_shared_by_both_sources(tmp_path, monkeypat
         reports.save_report('demo', provider, DAY, DAY, {'products': []})
     reports.save_report('demo', 'ozon', date(2026, 10, 4), DAY, {'products': []})
     assert reports.latest_report_period('demo') == {'since': str(DAY), 'until': str(DAY)}
-
-
-def test_latest_endpoint_requires_report_permission(http_client):
-    client, current = http_client
-    assert client.get('/marketplace-reports/latest').json() is None
-    reports.save_report('demo', 'wb', DAY, DAY, reports.build_report('wb', [wb()], DAY, DAY))
-    response = client.get('/marketplace-reports/latest')
-    assert response.status_code == 200
-    assert response.json()['since'] == str(DAY)
-    current['roles'] = ['viewer']
-    assert client.get('/marketplace-reports/latest').status_code == 403

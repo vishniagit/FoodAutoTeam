@@ -1,13 +1,10 @@
 """Authenticated, tenant-bound sales reports and CSV downloads."""
-import csv
-import io
 import os
 from collections import defaultdict
 from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import Response
 from pydantic import BaseModel
 
 from ..security import db_session, require
@@ -56,34 +53,12 @@ def linked(db, tenant, result):
     return {**result, 'sources': sources}
 
 
-@router.get('')
-def read(since: date, until: date, user=Depends(require('marketplace_reports.read')), db=Depends(db_session)):
-    account_tenant(user)
-    period(since, until)
-    result = linked(db, user['tenant_id'], work.read_reports(db, user['tenant_id'], since, until))
-    log(db, user, 'marketplace_report.read', {'since': str(since), 'until': str(until)})
-    db.commit()
-    return result
-
-
-@router.get('/latest')
-def latest(user=Depends(require('marketplace_reports.read')), db=Depends(db_session)):
-    account_tenant(user)
-    saved = work.latest_period(db, user['tenant_id'])
-    if saved is None:
-        return None
-    log(db, user, 'marketplace_report.read', saved)
-    db.commit()
-    return linked(db, user['tenant_id'], work.read_reports(db, user['tenant_id'], date.fromisoformat(saved['since']), date.fromisoformat(saved['until'])))
-
-
 class SyncRequest(BaseModel):
     since: date
     until: date
     provider: Literal['wb', 'ozon', 'ym', 'both', 'all'] = 'both'
 
 
-@router.post('/sync', status_code=202)
 def sync(body: SyncRequest, user=Depends(require('marketplace_reports.sync')), db=Depends(db_session)):
     account_tenant(user)
     period(body.since, body.until)
@@ -108,32 +83,9 @@ def sync(body: SyncRequest, user=Depends(require('marketplace_reports.sync')), d
     return work.grouped_job(db, user['tenant_id'], '~'.join(ids))
 
 
-@router.get('/jobs/{job_id}')
 def job_status(job_id: str, user=Depends(require('marketplace_reports.read')), db=Depends(db_session)):
     account_tenant(user)
     job = work.grouped_job(db, user['tenant_id'], job_id)
     if not job:
         raise HTTPException(404, 'Загрузка не найдена в вашей организации.')
     return job
-
-
-@router.get('/csv')
-def export(since: date, until: date, provider: Literal['wb', 'ozon', 'ym'], user=Depends(require('marketplace_reports.read')), db=Depends(db_session)):
-    account_tenant(user)
-    period(since, until)
-    report = next((source['report'] for source in work.read_reports(db, user['tenant_id'], since, until)['sources'] if source['provider'] == provider), None)
-    if report is None:
-        raise HTTPException(404, 'Сначала загрузите отчёт за выбранный период.')
-    output = io.StringIO()
-    writer = csv.writer(output, delimiter=';')
-    writer.writerow(['Площадка', 'SKU', 'Артикул', 'Товар', 'Продано, шт.', 'Возвращено, шт.', 'Продажи, руб.', 'Возвраты, руб.', 'За вычетом возвратов, руб.', 'Период с', 'Период по', 'Обновлено'])
-    for row in report['products']:
-        # External labels must not become spreadsheet formulas.
-        def safe(value):
-            text = str(value)
-            return "'" + text if text.lstrip().startswith(('=', '+', '-', '@')) else text
-        writer.writerow([provider.upper(), safe(row['sku']), safe(row['article']), safe(row['name']), row['sales_quantity'], row['returns_quantity'], row['sales_amount'], row['returns_amount'], row['net_amount'], str(since), str(until), report['updated_at']])
-    log(db, user, 'marketplace_report.exported', {'provider': provider, 'since': str(since), 'until': str(until)})
-    db.commit()
-    return Response(('\ufeff' + output.getvalue()).encode('utf-8'), media_type='text/csv; charset=utf-8', headers={
-        'Content-Disposition': f'attachment; filename="sales-{provider}-{since}-{until}.csv"'})

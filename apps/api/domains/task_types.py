@@ -1,13 +1,10 @@
 """Internal typed templates. Manual copies never inherit automatic lifecycle hooks."""
 from ..security import effective_roles
 from datetime import timedelta
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import select
 from ..models import Task, now
-from ..security import require, db_session
-from ..services.task_access import assignee, can_work
-from ..services.operations import owned, claim
+from ..services.task_access import assignee
 from ..services.audit import log
 from ..services.task_transitions import record_created
 
@@ -52,13 +49,6 @@ def visible(user, spec):
     return bool(effective_roles(user) & {'head','admin','viewer'}) or spec['role'] in effective_roles(user)
 
 
-@router.get('')
-def catalogue(response: Response, user=Depends(require('tasks.read'))):
-    response.headers['Cache-Control']='no-store'
-    return {'rows':[s for s in CATALOG.values() if visible(user,s)],'bpmn_available':False,
-            'sla_basis':'calendar_minutes_local_defaults','manual_copies_autoclose':False}
-
-
 class Create(BaseModel):
     title: str | None = Field(default=None,min_length=3,max_length=200)
     assignee_id: str | None = None
@@ -74,11 +64,6 @@ class Create(BaseModel):
     def clean(cls,value):
         if value is not None and len(value.strip())<3: raise ValueError('Введите название задачи')
         return value.strip() if value is not None else None
-
-
-@router.post('/{code}/create', status_code=201)
-def create(code: str, body: Create, user=Depends(require('tasks.write')),db=Depends(db_session)):
-    return create_from_spec(code, body, user, db)
 
 
 def create_from_spec(code, body, user, db, *, template_steps=None):
@@ -110,39 +95,6 @@ def create_from_spec(code, body, user, db, *, template_steps=None):
     from ..services.personal_notifications import assigned
     assigned(db,task)
     log(db,user,'task.created_from_template',{'id':task.id,'type_code':code,'role':task.role,'assignee_id':task.assignee_id})
-    db.commit()
-    from ..main import task_dict
-    return task_dict(task,db,user)
-
-
-class Checklist(BaseModel):
-    version: int = Field(ge=1)
-    done_keys: list[str] = Field(max_length=20)
-
-
-@router.get('/tasks')
-def template_tasks(user=Depends(require('tasks.read')),db=Depends(db_session)):
-    from ..main import visible_tasks, task_dict
-    return [task_dict(t,db,user) for t in visible_tasks(db,user) if t.type_code in CATALOG]
-
-
-@router.put('/tasks/{identity}/checklist')
-def checklist(identity: str,body: Checklist,user=Depends(require('tasks.write')),db=Depends(db_session)):
-    task=owned(db,Task,identity,user['tenant_id'])
-    if not can_work(db,task,user): raise HTTPException(403,'Задача назначена другому исполнителю')
-    if task.status in {'done','cancelled'}: raise HTTPException(422,'Чек-лист закрытой задачи изменять нельзя')
-    spec=CATALOG.get(task.type_code)
-    if not spec: raise HTTPException(422,'У задачи нет типового чек-листа')
-    # Frozen task snapshot survives future catalogue label or order changes.
-    entries=task.checklist
-    if not isinstance(entries,list) or not entries or any(not isinstance(item,dict) or not isinstance(item.get('key'),str) or not isinstance(item.get('label'),str) for item in entries):
-        raise HTTPException(422,'Чек-лист задачи повреждён; нужна проверка администратора')
-    keys={item['key'] for item in entries}
-    if len(set(body.done_keys))!=len(body.done_keys) or not set(body.done_keys)<=keys:
-        raise HTTPException(422,'Передайте только уникальные пункты типового чек-листа')
-    claim(db,task,body.version)
-    task.checklist=[{'key':entry['key'],'label':entry['label'],'done':entry['key'] in body.done_keys} for entry in entries]
-    log(db,user,'task.checklist_changed',{'id':task.id,'done_keys':body.done_keys})
     db.commit()
     from ..main import task_dict
     return task_dict(task,db,user)

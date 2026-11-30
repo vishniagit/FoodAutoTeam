@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from ..approval_policy_models import ApprovalPolicy
 from ..security import ROLES, db_session, permissions, require
 from ..services import approval_objects as objects
-from ..services.approval_gates import KINDS, policy_dict, requirements
+from ..services.approval_gates import KINDS, policy_dict
 from ..services.audit import log
 
 router = APIRouter(prefix='/approval-policies', tags=['approval-policies'])
@@ -40,7 +40,6 @@ def check_kind(kind):
         raise HTTPException(404, 'Политика не найдена')
 
 
-@router.get('')
 def list_policies(response: Response, user=Depends(require('approvals.read')), db=Depends(db_session)):
     response.headers['Cache-Control'] = 'no-store'
     saved = {p.object_type: p for p in db.scalars(select(ApprovalPolicy).where(ApprovalPolicy.tenant_id == user['tenant_id']))}
@@ -57,7 +56,6 @@ def list_policies(response: Response, user=Depends(require('approvals.read')), d
     return result
 
 
-@router.put('/{kind}')
 def save_policy(kind: str, body: PolicyInput, response: Response,
                 user=Depends(require('approvals.configure')), db=Depends(db_session)):
     check_kind(kind)
@@ -91,21 +89,3 @@ def save_policy(kind: str, body: PolicyInput, response: Response,
     db.refresh(row)
     response.headers['Cache-Control'] = 'no-store'
     return policy_dict(row)
-
-
-@router.get('/{kind}/objects/{identity}')
-def object_requirements(kind: str, identity: str, response: Response,
-                        user=Depends(require('approvals.read')), db=Depends(db_session)):
-    check_kind(kind)
-    if not objects.can_read(kind, user): raise HTTPException(403)
-    row = objects.object_row(db, kind, identity, user['tenant_id'])
-    if not row: raise HTTPException(404)
-    if kind=='expense_request' and row.is_payroll:
-        from ..services.cash_ledger import payroll_required
-        payroll_required(db,user)
-    value = requirements(db, user['tenant_id'], kind, row)
-    if 'approvals.configure' not in permissions(user) and not permissions(user) & {'finance.read', 'procurement.order.write'}:
-        value.pop('amount', None)
-        value.pop('amount_threshold', None)
-    response.headers['Cache-Control'] = 'no-store'
-    return {**value, 'object_version': objects.object_version(kind,row)}

@@ -272,16 +272,6 @@ def test_existing_request_cannot_change_closed_allocations(api,action):
     assert 'закрыт' in result.json()['detail']
 
 
-def test_closed_original_cannot_be_split_into_an_open_month(api):
-    from apps.api.domains import cash_ledger as ledger
-    api.app.include_router(ledger.router)
-    row=api.post('/v3/expenses',json=expense()).json();closed(api)
-    body={'version':1,'request_key':str(uuid4()),'reason':'Разнесение по статьям','parts':[
-        {'amount':amount,'kind':'opex','category_code':'rent','period':'2026-10-01'} for amount in ['100.00','23.45']]}
-    result=api.post('/v2/finance/cash-ledger/operations/'+row['id']+'/split',json=body)
-    assert result.status_code==409,result.text
-
-
 def test_import_can_carry_unchanged_receipts_of_a_closed_month(api):
     with Session(api.app.state.engine) as db:
         db.add(OpexEntry(tenant_id='p14',day=date(2026,11,2),period=date(2026,11,1),amount=Decimal('1.00'),
@@ -385,16 +375,3 @@ def test_unit_economics_explains_unlinked_revenue_in_provider_bucket(api):
     unlinked=result.json()['sources']['unlinked']
     assert unlinked['count']==1 and unlinked['revenue']=='100.01'
     assert unlinked['by_provider']['wb']['revenue']=='100.01' and unlinked['by_provider']['ym']['revenue'] is None
-
-
-def test_split_expense_refund_keeps_negative_accrual(api):
-    from apps.api.domains import cash_ledger as ledger
-    api.app.include_router(ledger.router)
-    row=api.post('/v3/expenses',json=expense(amount='100.00',direction='in')).json()
-    result=api.post('/v2/finance/cash-ledger/operations/'+row['id']+'/split',json={'version':1,'request_key':str(uuid4()),'reason':'Разнесение возврата','parts':[
-        {'amount':'60.00','kind':'opex','category_code':'rent','period':'2026-11-01'},
-        {'amount':'40.00','kind':'opex','category_code':'services','period':'2026-11-01'}]})
-    assert result.status_code==200,result.text
-    with Session(api.app.state.engine) as db:
-        result=business_accrual.projection(db,'p14',date(2026,11,1),date(2026,11,30))
-        assert result['by_pnl']['company_opex']==Decimal('-87.66')

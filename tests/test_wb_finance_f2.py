@@ -27,15 +27,15 @@ def test_sql_filters_and_pagination_match_core_rows(client):
     try:
         for category in GROUPS:
             expected=[r['key'] for r in rows if Decimal(r['components'].get(category,'0'))]
-            result=request(client,'/v2/finance/wb/operations',category=category,limit=1).json()
+            result=request(client,'/v3/finance/advanced/wb/operations',category=category,limit=1).json()
             assert result['total']==len(expected),category
             assert [r['key'] for r in result['items']]==expected[:1],category
             if len(expected)>1:
-                next_page=request(client,'/v2/finance/wb/operations',category=category,offset=1,limit=1).json()
+                next_page=request(client,'/v3/finance/advanced/wb/operations',category=category,offset=1,limit=1).json()
                 assert [r['key'] for r in next_page['items']]==expected[1:2]
         for query in ['Общая операция','Программа лояльности','101','Возврат']:
             expected=[r['key'] for r in rows if query.casefold() in ' '.join(str(r.get(k) or '') for k in ('id','report_id','name','code','operation','external_sku')).casefold()]
-            result=request(client,'/v2/finance/wb/operations',q=query).json()
+            result=request(client,'/v3/finance/advanced/wb/operations',q=query).json()
             assert [r['key'] for r in result['items']]==expected,query
         assert any('marketplace_facts' in query and 'LIMIT' in query and 'LEFT OUTER JOIN' in query for query in statements)
     finally:event.remove(app.state.engine,'before_cursor_execute',capture)

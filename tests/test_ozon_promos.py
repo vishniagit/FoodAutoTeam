@@ -36,19 +36,3 @@ def test_calendar_access_failure_does_not_pretend_a_subscription_is_required():
 
 def test_calendar_rejects_invalid_schema():
     with pytest.raises(ResponseError):asyncio.run(fetch(DAY,DAY,{},Source({'result':{}})))
-
-
-def test_promos_repeat_without_duplicates_and_preserve_tenant_stock_unknown(client,monkeypatch):
-    accounts=setup(client,monkeypatch)
-    with Session(app.state.engine) as db:
-        db.add(Fact(tenant_id='other',account_id=accounts['ozon']['id'],kind='promos',source_id='7',external_sku='',day=DAY,
-                    category='promo',raw={'name':'Foreign'},payload_hash='0'*64,job_id='foreign'));db.commit()
-    finish(capture(client,accounts['ozon'],'promos'),[promo(),promo()])
-    finish(capture(client,accounts['ozon'],'promos'),[promo()])
-    with Session(app.state.engine) as db:
-        assert len(list(db.scalars(select(Fact).where(Fact.tenant_id=='demo',Fact.kind=='promos'))))==1
-        assert db.scalar(select(Fact).where(Fact.tenant_id=='other',Fact.kind=='promos')) is not None
-    data=client.get('/v2/sales/promos').json();item=next(row for row in data['items'] if row['channel']=='Ozon')
-    assert item['in_total']==4 and item['out_total']==10 and item['out_label']=='Доступно для акции'
-    assert item['in_stock'] is None and item['out_stock'] is None and item['participation'] is None
-    assert all(row['name']!='Foreign' for row in data['items'])

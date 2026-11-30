@@ -172,7 +172,7 @@ class CaseView(Contract):
     research_ref: str | None
     research_at: datetime | None
     research_reason: str | None
-    research_preview: ResearchPreview | None = None
+    research_preview: "ResearchPreview | None" = None
     market_review: ReviewView | None
     finance_review: ReviewView | None
     can_manage: bool

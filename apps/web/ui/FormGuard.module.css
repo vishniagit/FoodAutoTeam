@@ -1,6 +1,0 @@
-.fields{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
-.fields:disabled{cursor:progress}
-.status{margin:0;color:var(--ds-muted);font-size:12px}
-.review{border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-surface-soft);padding:12px;display:grid;gap:10px}
-.review p{margin:0;font-size:13px;line-height:1.5}
-.review a{justify-self:start}

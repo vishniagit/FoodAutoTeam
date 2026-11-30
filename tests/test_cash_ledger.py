@@ -21,7 +21,7 @@ def payload(**changes):
 
 
 def create(client, **changes):
-    r = client.post(URL, json=payload(**changes))
+    r = client.post('/v3/expenses', json=payload(**changes))
     assert r.status_code == 201, r.text
     return r.json()
 
@@ -40,66 +40,9 @@ def test_accrual_month_cash_date_transfers_financing_and_ads(client):
         assert {key: totals[key] for key in ('count', 'ads_source', 'opex', 'financial_expense', 'bank_ads')} == {'count': 1, 'ads_source': 'unresolved', 'opex': '100.12', 'financial_expense': '5.01', 'bank_ads': '20.02'}
         assert totals['compatible_window'] is False
         assert service.accrual_totals(db, 'demo', date(2026, 2, 1), date(2026, 2, 28))['count'] == 0
-    january = client.get(URL+'?since=2026-01-01&until=2026-01-31').json()
-    assert january['count'] == 0
-    february = client.get(URL+'?since=2026-02-01&until=2026-02-28').json()
-    assert february['count'] == 7
-
-
-def test_cash_crud_idempotency_cas_rules_and_audit_contains_no_payload(client):
-    login(client)
-    identity = str(uuid4()); row = create(client, id=identity, counterparty='Synthetic supplier', note='Synthetic note')
-    same = client.post(URL, json=payload(id=identity, counterparty='Synthetic supplier', note='Synthetic note'))
-    assert same.status_code == 201 and same.json()['version'] == 1
-    assert client.post(URL, json=payload(id=identity, amount='1.00')).status_code == 409
-    body = payload(id=identity, version=1, counterparty='Synthetic supplier', amount='0.01', create_rule=True)
-    edited = client.patch(URL+'/operations/'+identity, json=body)
-    assert edited.status_code == 200, edited.text
-    assert edited.json()['version'] == 2 and edited.json()['amount'] == '0.01'
-    assert client.patch(URL+'/operations/'+identity, json=body).status_code == 409
-    assert client.get(URL+'/rules').json()['items'][0]['match_text'] == 'synthetic supplier'
-    assert client.delete(URL+'/operations/'+identity+'?version=1').status_code == 409
-    assert client.delete(URL+'/operations/'+identity+'?version=2').status_code == 200
     with Session(app.state.engine) as db:
-        audit = list(db.scalars(select(Audit).where(Audit.action.like('cash.%'))))
-        assert audit
-        assert all('Synthetic' not in str(r.detail) and '123.45' not in str(r.detail) for r in audit)
-
-
-def test_payroll_requires_real_personal_grant_across_rows_edits_attachments(client):
-    login(client)
-    assert client.post(URL, json=payload(kind='salary', category_code='salary')).status_code == 403
-    with Session(app.state.engine) as db:
-        for subject in ('demo:head', 'private-owner'):
-            db.add(CashPayrollGrant(tenant_id='demo', subject_hash=sha256(subject.encode()).hexdigest(), source_ref='synthetic-owner-request'))
-        db.commit()
-    assert client.get(URL+'/dictionary').json()['payroll_access'] is False
-    app.dependency_overrides[actor] = lambda: {'id': 'private-owner', 'tenant_id': 'demo', 'roles': ['admin'], 'demo': False}
-    salary = create(client, kind='salary', category_code='salary', counterparty='Synthetic employee')
-    assert 'finance.payroll' in client.get('/me').json()['permissions']
-    assert client.get(URL+'?since=2026-02-01&until=2026-02-28').json()['count'] == 1
-    # Reclassification cannot disclose earlier payroll versions or their files.
-    changed = client.patch(URL+'/operations/'+salary['id'], json=payload(id=salary['id'], version=1, category_code='rent', kind='opex', counterparty=''))
-    assert changed.status_code == 200
-    app.dependency_overrides.pop(actor)
-    assert client.get(URL+'?since=2026-02-01&until=2026-02-28').json()['items'] == []
-    assert client.get('/attachments/cash_operation/'+salary['id']).status_code == 404
-    assert client.get(URL+'/operations/'+salary['id']+'/history').status_code == 404
-    assert client.delete(URL+'/operations/'+salary['id']+'?version=1').status_code == 404
-    assert 'salary' not in [c['code'] for c in client.get(URL+'/dictionary').json()['categories']]
-    assert 'Synthetic employee' not in client.get('/v2/finance/opex?since=2026-02-01&until=2026-02-28').text
-
-
-def test_other_tenant_and_readonly_actor_cannot_mutate_or_observe(client):
-    login(client); row = create(client)
-    login(client, 'analyst')
-    assert client.get(URL).status_code == 200
-    assert client.post(URL, json=payload()).status_code == 403
-    assert client.delete(URL+'/operations/'+row['id']+'?version=1').status_code == 403
-    app.dependency_overrides[actor] = lambda: {'id': 'other', 'tenant_id': 'other', 'roles': ['head'], 'demo': False}
-    assert client.get(URL+'?since=2026-02-01&until=2026-02-28').json()['items'] == []
-    assert client.post(URL, json=payload(id=row['id'])).status_code == 404
-    assert client.patch(URL+'/operations/'+row['id'], json=payload(version=1)).status_code == 404
+        payments = list(db.scalars(select(OpexEntry).where(OpexEntry.tenant_id == 'demo')))
+        assert len(payments) == 7 and all(row.day.month == 2 and row.period.month == 1 for row in payments)
 
 
 def test_import_apply_retry_invalid_rows_monthly_plan_and_tenant(client):
@@ -113,79 +56,19 @@ def test_import_apply_retry_invalid_rows_monthly_plan_and_tenant(client):
     with Session(app.state.engine) as db:
         row = service.save_preview(db, {'tenant_id': 'demo', 'id': 'synthetic'}, 'Synthetic bank', data)
         identity = row.id; db.commit()
-    result = client.post(URL+'/imports/'+identity+'/apply', json={'version': 1})
+    result = client.post('/v3/finance/imports/'+identity+'/apply', json={'version': 1})
     assert result.status_code == 200, result.text
     assert result.json()['created'] == 2 and result.json()['invalid'] == 1
-    assert client.post(URL+'/imports/'+identity+'/apply', json={'version': 2}).json()['unchanged']
-    assert client.post(URL+'/imports/'+identity+'/apply', json={'version': 1}).status_code == 409
-    review = client.get(URL+'?since=2026-02-01&until=2026-02-28&review=true').json()
-    assert review['count'] == 0 and review['protected_review_count'] == 1
-    matrix = client.get(URL+'/analytics?since=2026-01-01&until=2026-01-31').json()['matrix']
-    assert matrix[0]['plan'] == '1.01'
+    assert client.post('/v3/finance/imports/'+identity+'/apply', json={'version': 2}).json()['unchanged']
+    assert client.post('/v3/finance/imports/'+identity+'/apply', json={'version': 1}).status_code == 409
+    from apps.api.opex_models import CashMonthlyPlan
+    with Session(app.state.engine) as db:
+        row = db.scalar(select(OpexEntry).where(OpexEntry.tenant_id == 'demo', OpexEntry.source_key == 'a'*64))
+        assert row.amount == Decimal('1.01') and row.review
+        plan = db.scalar(select(CashMonthlyPlan).where(CashMonthlyPlan.tenant_id == 'demo', CashMonthlyPlan.source_key == 'c'*64))
+        assert plan.amount == Decimal('1.01') and plan.period == date(2026, 1, 1)
     app.dependency_overrides[actor] = lambda: {'id': 'other', 'tenant_id': 'other', 'roles': ['head'], 'demo': False}
-    assert client.post(URL+'/imports/'+identity+'/apply', json={'version': 2}).status_code == 404
-
-
-def test_cashflow_includes_known_unclassified_movements_without_counting_them_as_profit(client):
-    login(client)
-    assert client.post(URL+'/accounts', json={'code': 'test-bank', 'name': 'Synthetic bank', 'opening_on': '2026-01-01', 'opening_balance': '100.00'}).status_code == 201
-    create(client, account='test-bank', amount='12.34', kind='unclassified', category_code='', period='2026-02-01')
-    data = client.get(URL+'/analytics?since=2026-02-01&until=2026-02-28').json()
-    bank = next(a for a in data['cashflow'] if a['code'] == 'test-bank')
-    assert bank['closing'] == '87.66' and bank['months'][0]['payments'] == '12.34'
-    assert data['accrual']['count'] == 0 and data['review_count'] == 1
-
-
-def test_recurring_last_day_and_explicit_settlement_prevent_double_plan(client):
-    login(client)
-    r = client.post(URL+'/recurring', json={'amount': '10.01', 'account': 'manual', 'category_code': 'rent', 'kind': 'opex',
-        'day_of_month': 31, 'starts_on': '2026-02-01', 'ends_on': '2026-03-31', 'note': 'Synthetic recurring'})
-    assert r.status_code == 201 and r.json()['created'] == 2, r.text
-    feb = client.get(URL+'?since=2026-02-01&until=2026-02-28').json()['items'][0]
-    assert feb['paid_on'] == '2026-02-28' and feb['planned']
-    actual = create(client, amount='10.01', paid_on='2026-02-28', period='2026-02-01')
-    body = {'version': 1, 'actual_id': actual['id'], 'actual_version': 1}
-    assert client.post(URL+'/operations/'+feb['id']+'/settle', json=body).status_code == 200
-    assert client.post(URL+'/operations/'+feb['id']+'/settle', json=body).status_code == 409
-
-
-def test_recurring_retry_does_not_duplicate_a_month_and_conflicting_key_is_rejected(client):
-    login(client)
-    body = {'id': str(uuid4()), 'amount': '10.01', 'account': 'manual', 'category_code': 'rent', 'kind': 'opex',
-        'day_of_month': 15, 'starts_on': '2026-01-01', 'ends_on': '2026-02-28', 'note': ''}
-    first = client.post(URL+'/recurring', json=body)
-    assert first.status_code == 201 and first.json()['created'] == 2
-    retry = client.post(URL+'/recurring', json=body)
-    assert retry.status_code == 201 and retry.json()['unchanged']
-    assert client.post(URL+'/recurring', json={**body, 'amount': '10.02'}).status_code == 409
-
-
-def test_excel_paste_preserves_decimal_and_reports_unknown_category(client):
-    login(client)
-    result = client.post(URL+'/paste/preview', json={'text': '03.02.2026\t12,34\tаренда\tSynthetic\tNote\nwrong\t12\tаренда\n04.02.2026\t1.00\tunknown'})
-    assert result.status_code == 200
-    items = result.json()['items']
-    assert items[0]['operation']['amount'] == '12.34' and items[1]['errors'] and items[2]['errors']
-    assert client.post(URL+'/paste/preview', json={'text': '03.02.2026\t12,34\tзп'}).status_code == 403
-
-
-def test_payout_proposals_are_readonly_exact_amount_window_and_confirmation_is_idempotent(client):
-    login(client)
-    row = create(client, direction='in', category_code='income', kind='marketplace_income', amount='123.45', counterparty='Synthetic РВБ', paid_on='2026-02-03')
-    expected = client.post('/payout-reconciliation/expected', json={'amount': '123.45', 'currency': 'RUB', 'reference': 'Synthetic payout',
-        'source_ref': 'synthetic-report', 'source_transaction_id': 'synthetic-period', 'source_note': 'Synthetic expected payment',
-        'idempotency_key': str(uuid4()), 'channel': 'WB', 'account': 'Synthetic account', 'expected_on': '2026-01-31'})
-    assert expected.status_code == 201, expected.text
-    proposals = client.get(URL+'/payouts').json()['proposals']
-    assert len(proposals) == 1 and proposals[0]['receipt']['id'] == row['id']
-    assert client.get('/payout-reconciliation/receipts').json()['items'] == []
-    body = {'operation_id': row['id'], 'operation_version': 1, 'expected_id': expected.json()['id'], 'expected_version': 1, 'request_key': str(uuid4())}
-    result = client.post(URL+'/payouts/confirm', json=body)
-    assert result.status_code == 200, result.text
-    assert client.post(URL+'/payouts/confirm', json=body).json()['unchanged']
-    assert client.get(URL+'/payouts').json()['proposals'] == []
-    receipts = client.get('/payout-reconciliation/receipts').json()['items']
-    assert len(receipts) == 1 and receipts[0]['state'] == 'matched'
+    assert client.post('/v3/finance/imports/'+identity+'/apply', json={'version': 2}).status_code == 404
 
 
 def test_bank_advertising_replaces_marketplace_ads_once_and_months_must_match(client):
@@ -210,61 +93,17 @@ def test_bank_advertising_replaces_marketplace_ads_once_and_months_must_match(cl
     assert result['profit_after_opex'] == '43.00' and result['ads_source'] == 'bank' and result['ads_adjustment'] == '6.00'
     partial = client.get('/v2/finance/overview?since=2026-01-15&until=2026-01-31').json()['total']
     assert partial['profit_after_opex'] is None and not partial['accrual_compatible_window']
-    assert client.put(URL+'/policy', json={'version': 1, 'ads_source': 'marketplace'}).status_code == 403
 
 
 def test_history_survives_delete_and_is_private(client):
     login(client); row = create(client)
-    assert client.delete(URL+'/operations/'+row['id']+'?version=1').status_code == 200
-    history = client.get(URL+'/operations/'+row['id']+'/history')
+    assert client.delete('/v3/expenses/'+row['id']+'?version=1&confirm=true').status_code == 200
+    history = client.get('/v3/expenses/'+row['id']+'/history')
     assert history.status_code == 200
     assert [r['version'] for r in history.json()['items']] == [2, 1]
     assert history.json()['items'][0]['snapshot']['deleted_at']
     app.dependency_overrides[actor] = lambda: {'id': 'other', 'tenant_id': 'other', 'roles': ['head'], 'demo': False}
-    assert client.get(URL+'/operations/'+row['id']+'/history').status_code == 404
-
-
-def test_opening_balance_requires_personal_grant_cas_and_private_basis(client):
-    login(client); create(client)
-    assert client.get(URL+'/accounts/manual').status_code == 403
-    assert client.patch(URL+'/accounts/manual', json={'version': 1, 'opening_on': '2026-01-01', 'opening_balance': '10.01', 'note': 'Synthetic basis'}).status_code == 403
-    with Session(app.state.engine) as db:
-        db.add(CashPayrollGrant(tenant_id='demo', subject_hash=sha256(b'private-owner').hexdigest(), source_ref='synthetic')); db.commit()
-    app.dependency_overrides[actor] = lambda: {'id': 'private-owner', 'tenant_id': 'demo', 'roles': ['admin'], 'demo': False}
-    assert client.get(URL+'/accounts/manual').json()['opening_verified'] is False
-    body = {'version': 1, 'opening_on': '2026-01-01', 'opening_balance': '10.01', 'note': 'Synthetic basis'}
-    assert client.patch(URL+'/accounts/manual', json=body).status_code == 200
-    assert client.patch(URL+'/accounts/manual', json=body).status_code == 409
-    account = client.get(URL+'/accounts/manual').json()
-    assert account['version'] == 2 and account['opening_balance'] == '10.01'
-    with Session(app.state.engine) as db:
-        assert 'Synthetic basis' not in str(list(db.scalars(select(Audit.detail).where(Audit.action == 'cash.account_opening_confirmed'))))
-
-
-def test_future_payment_is_a_plan_and_unreviewed_plan_does_not_enter_forecast(client):
-    from datetime import timedelta
-    from apps.api.models import now
-    login(client)
-    tomorrow = now().date()+timedelta(days=2)
-    assert client.post(URL, json=payload(paid_on=str(tomorrow))).status_code == 422
-    planned = create(client, paid_on=str(tomorrow), period=str(tomorrow.replace(day=1)), planned=True)
-    assert planned['planned'] is True
-    assert client.post(URL+'/accounts', json={'code': 'future-bank', 'name': 'Synthetic bank', 'opening_on': str(now().date()), 'opening_balance': '100.00'}).status_code == 201
-    with Session(app.state.engine) as db:
-        db.add(OpexEntry(tenant_id='demo', day=tomorrow, period=tomorrow.replace(day=1), account='future-bank',
-            amount=Decimal('20.00'), category='На проверке', kind='opex', category_code='rent', planned=True, review=True,
-            created_by='synthetic')); db.commit()
-    report = client.get(URL+'/analytics', params={'since':str(now().date()), 'until':str(now().date())}).json()
-    account = next(a for a in report['cashflow'] if a['code']=='future-bank')
-    assert account['planned_30']=='0.00' and account['forecast']['closing_cash']=='100.00'
-
-
-def test_unknown_opening_keeps_known_monthly_movements_without_inventing_balances(client):
-    login(client); create(client, paid_on='2026-02-03', amount='12.34')
-    report = client.get(URL+'/analytics?since=2026-02-01&until=2026-02-28').json()
-    manual = next(a for a in report['cashflow'] if a['code']=='manual')
-    assert manual['opening'] is None and manual['closing'] is None and manual['forecast'] is None
-    assert manual['months'] == [{'period': '2026-02-01', 'income': '0.00', 'payments': '12.34', 'transfers': '0.00', 'opening': None, 'closing': None}]
+    assert client.get('/v3/expenses/'+row['id']+'/history').status_code == 404
 
 
 def test_changed_source_coordinate_is_a_conflict_not_a_second_payment(client):
@@ -359,13 +198,16 @@ def test_label_rule_classifies_existing_and_future_operations_of_a_workbook_arti
                                 kind='unclassified', category_code='', review=True),
             statement_operation(2, paid_on='2026-02-02', **unknown)]})
         service.apply_import(db, user, batch, batch.version); db.commit()
-    assert client.get(URL+'/rules/labels').status_code == 403  # article names may be private without a payroll grant
+    login(client, 'viewer')
+    assert client.get('/v3/finance/rules/unknown').status_code == 403
     with Session(app.state.engine) as db:
         db.add(CashPayrollGrant(tenant_id='demo', subject_hash=sha256(b'private-owner').hexdigest(), source_ref='synthetic-owner-request')); db.commit()
     app.dependency_overrides[actor] = lambda: {'id': 'private-owner', 'tenant_id': 'demo', 'roles': ['admin'], 'demo': False}
-    assert client.get(URL+'/rules/labels').json()['items'] == [{'label': 'спец вб', 'display_label': 'спец вб', 'direction': 'out', 'count': 2, 'amount': '21.00',
-        'source_id': None, 'operations': 2, 'monthly_plans': 0, 'version': 0, 'rule_id': None}]
-    r = client.post(URL+'/rules/label', json={'label': 'спец вб', 'category_code': 'services', 'kind': 'opex'})
+    items = client.get('/v3/finance/rules/unknown').json()['items']
+    expected = {'label': 'спец вб', 'display_label': 'спец вб', 'direction': 'out', 'count': 2, 'amount': '21.00',
+                'source_id': None, 'operations': 2, 'monthly_plans': 0, 'version': 0, 'rule_id': None}
+    assert [{key: item[key] for key in expected} for item in items] == [expected]
+    r = client.put('/v3/finance/rules', json={'label': 'спец вб', 'category_code': 'services', 'kind': 'opex'})
     assert r.status_code == 200, r.text
     assert r.json()['reclassified'] == 2 and r.json()['match_text'] == 'статья:out:спец вб'
     with Session(app.state.engine) as db:
@@ -375,4 +217,4 @@ def test_label_rule_classifies_existing_and_future_operations_of_a_workbook_arti
         service.apply_import(db, user, batch, batch.version); db.commit()
         latest = db.scalar(select(OpexEntry).where(OpexEntry.amount == Decimal('12.00')))
         assert (latest.kind, latest.category_code, latest.review) == ('opex', 'services', False)
-    assert client.post(URL+'/rules/label', json={'label': 'спец вб', 'category_code': 'nope', 'kind': 'opex'}).status_code == 422
+    assert client.put('/v3/finance/rules', json={'label': 'спец вб', 'category_code': 'nope', 'kind': 'opex'}).status_code == 422

@@ -33,7 +33,7 @@ def test_open_month_coverage_is_expected_partial_and_overdue_gap_is_separate(cli
     monkeypatch.setattr(pnl, 'today', lambda: date(2026, 11, 9))
     seed([], date(2026, 11, 1), date(2026, 11, 8), wb_finance=True)
     login(client)
-    response = client.get('/pnl/2026-11')
+    response = client.get('/v3/finance/advanced/budget/2026-11')
     assert response.status_code == 200, response.text
     checks = response.json()['readiness']
     assert checks['period'] == {'state': 'open', 'as_of': '2026-11-09', 'expected_through': '2026-11-08'}
@@ -44,7 +44,7 @@ def test_open_month_coverage_is_expected_partial_and_overdue_gap_is_separate(cli
         for job in db.scalars(select(MarketplaceJob).where(MarketplaceJob.account_id == ozon.id)):
             job.until = date(2026, 11, 4)
         db.commit()
-    checks = client.get('/pnl/2026-11').json()['readiness']
+    checks = client.get('/v3/finance/advanced/budget/2026-11').json()['readiness']
     assert checks['sources']['state'] == 'delayed'
     assert next(item for item in checks['sources']['items'] if item['provider'] == 'ozon')['state'] == 'delayed'
 
@@ -58,7 +58,7 @@ def test_weekly_wb_finance_is_not_a_daily_source_failure(client, monkeypatch):
             job.until = date(2026, 11, 2)
         db.commit()
     login(client)
-    checks = client.get('/pnl/2026-11').json()['readiness']
+    checks = client.get('/v3/finance/advanced/budget/2026-11').json()['readiness']
     wb = next(item for item in checks['sources']['items'] if item['provider'] == 'wb')
     assert wb['state'] == 'current_partial'
     assert wb['finance_due_through'] == '2026-11-02'
@@ -75,7 +75,7 @@ def test_reimporting_an_old_statement_does_not_make_its_business_dates_fresh(cli
                                      {'paid_on': '2026-11-30', 'planned': True, 'source': {}, 'direction': 'in'}]}))
         db.commit()
     login(client)
-    cutoff = client.get('/pnl/2026-10').json()['readiness']['bank']
+    cutoff = client.get('/v3/finance/advanced/budget/2026-10').json()['readiness']['bank']
     assert cutoff['last_imported_at'].startswith('2026-11-08')
     assert cutoff['statement_last_operation_on'] == '2026-10-22'
     assert cutoff['verified_through'] is None
@@ -89,14 +89,15 @@ def test_manual_decisions_and_closed_snapshot_keep_external_reconciliation_pendi
     assert report['readiness']['closure']['state'] == 'ready'
     closed = transition(client, 'close', report)
     assert closed.status_code == 200, closed.text
-    checks = closed.json()['readiness']
+    frozen = get(client)
+    checks = frozen['readiness']
     assert checks['closure']['state'] == 'closed'
     assert checks['reconciliation']['state'] == 'pending_external'
     monkeypatch.setattr(marketplace_normalization, 'status', lambda *args: (_ for _ in ()).throw(AssertionError('frozen facts must not replay')))
     monkeypatch.setattr(pnl, 'today', lambda: date(2026, 11, 9))
-    again = client.get('/pnl/2026-09').json()
+    again = client.get('/v3/finance/advanced/budget/2026-09').json()
     assert again['readiness'] == checks
-    assert again['totals'] == closed.json()['totals']
+    assert again['totals'] == frozen['totals']
 
 
 def test_stale_normalization_blocks_close_even_when_internal_saved_sums_agree(client, monkeypatch):

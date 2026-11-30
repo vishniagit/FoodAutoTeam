@@ -1,4 +1,4 @@
-"""The module split must preserve the established public finance contract."""
+"""The retained finance compatibility API keeps its original contract."""
 
 from collections import Counter
 import json

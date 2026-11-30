@@ -41,35 +41,6 @@ def test_delivery_after_new_order_lead_does_not_hide_intermediate_stockout():
     assert not result['enough'], result
 
 
-def test_unconfirmed_offer_factor_cannot_establish_confirmed_profit(client,commercial):
-    _,offers=commercial
-    with Session(app.state.engine) as db:
-        db.get(Offer,offers[0]).confirmed_by=None
-        db.commit()
-    row=next(i for i in observed(client) if i['offer_id']==offers[0])
-    assert not row['financial']['complete'] and row['financial']['profit'] is None, row
-
-
-def test_bank_advertising_without_offer_allocation_cannot_establish_offer_profit(client,commercial):
-    with Session(app.state.engine) as db:
-        db.scalar(select(CashPolicy).where(CashPolicy.tenant_id=='demo')).ads_source='bank'
-        db.commit()
-    for row in observed(client):
-        assert not row['financial']['complete'] and row['financial']['profit'] is None, row
-
-
-def test_completing_generic_task_does_not_finish_the_business_decision(client,commercial):
-    action,request=create_action(client)
-    with Session(app.state.engine) as db:
-        db.get(Task,action['task_id']).status='done'
-        db.commit()
-    # A task may be completed via its generic UI; the decision is still proposed.
-    assert client.get(ROOT+'/actions/'+action['id']).json()['status']=='proposed'
-    fresh=next(i for i in observed(client) if i['offer_id']==action['offer_id'])
-    response=client.post(ROOT+'/actions',json=create_body(fresh))
-    assert response.status_code==409,response.text
-
-
 def test_different_accounts_on_same_marketplace_cannot_cover_each_others_deficit(client,commercial):
     sku,offers=commercial;day=today()
     with Session(app.state.engine) as db:

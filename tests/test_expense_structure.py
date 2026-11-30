@@ -37,10 +37,12 @@ def setup(client, *, ledger=True, source='marketplace', estimate=False, missing=
     return sku
 
 
-def get(client, suffix=''):
-    response = client.get(URL+suffix)
-    assert response.status_code == 200, response.text
-    return response.json()
+def get(client):
+    from apps.api.services import expense_structure
+    user = app.dependency_overrides.get(actor, lambda: {'id': 'demo:head', 'tenant_id': 'demo',
+                                                        'roles': ['head'], 'demo': True})()
+    with Session(client.app.state.engine) as db:
+        return expense_structure.report(db, user, START, END)
 
 
 def test_complete_structure_balances_to_kopeck_and_omits_cash_movements(client):
@@ -121,20 +123,6 @@ def test_empty_journal_unknown_and_foreign_rows_are_never_counted(client):
     assert foreign['total']['revenue'] == '0.00' and not any(r['amount'] not in (None, '0.00') for r in foreign['rows'])
 
 
-def test_partial_month_matrix_missing_cost_and_wb_estimate(client):
-    setup(client, estimate=True, missing=True)
-    data = get(client, '&months=6')
-    assert len(data['months']) == 6
-    rows = {r['key']: r for r in data['rows']}
-    assert rows['commission']['amount'] == '0.00' and rows['wb_estimate']['amount'] == '350.00'
-    assert rows['wb_estimate']['estimate'] and not rows['wb_estimate']['complete']
-    assert not rows['cogs']['complete'] and data['total']['profit_net'] is None
-    assert Decimal(data['total']['profit_net_known']) == Decimal('494.49')
-    partial = client.get('/v2/finance/structure?since=2026-01-01&until=2026-01-21&months=6').json()
-    assert partial['partial'] and partial['months'][-1]['partial']
-    assert 'partial_accrual' in {q['key'] for q in partial['quality']}
-
-
 def test_known_profit_after_opex_keeps_missing_product_and_partial_month_unknown(client):
     setup(client, estimate=True, missing=True)
     data = client.get(f'/v2/finance/overview?since={START}&until={END}').json()['total']
@@ -144,43 +132,6 @@ def test_known_profit_after_opex_keeps_missing_product_and_partial_month_unknown
     data = client.get('/v2/finance/overview?since=2026-01-01&until=2026-01-21').json()['total']
     assert data['profit_after_opex_known'] is None and data['accrual_compatible_window'] is False
     assert data['opex_prorated'] == '67.99'
-
-
-def test_unclassified_review_union_is_not_counted_twice_and_plans_ignored(client):
-    setup(client)
-    create(client, paid_on=str(END), period=str(START), kind='unclassified', category_code='', amount='12.34')
-    create(client, paid_on=str(END), period=str(START), amount='987.65', planned=True)
-    data = get(client)
-    row = next(r for r in data['rows'] if r['key'] == 'unclassified')
-    assert row['amount'] == '12.34' and row['count'] == row['review_count'] == 1
-    assert data['total']['profit_net'] is None
-    assert data['total']['profit_net_known']=='494.49'  # Unknown cash is a gap, never a made-up expense.
-    assert row['included'] is False
-    gap = next(q for q in data['quality'] if q['key'] == 'unclassified')
-    assert gap['count'] == 1 and 'tab=review' in gap['href']
-    login(client, 'buyer')
-    assert client.get(URL).status_code == 403
-    login(client)
-    assert client.get(URL+'&months=13').status_code == 422
-    assert client.get('/v2/finance/structure?since=0001-01-01&until=0001-01-02').status_code == 422
-
-
-def test_structure_xlsx_contains_literal_table_matrix_and_no_hidden_payroll(client):
-    from io import BytesIO
-    from zipfile import ZipFile
-    from xml.etree import ElementTree as ET
-    setup(client)
-    response=client.get('/v2/finance/structure.xlsx?since=2026-01-01&until=2026-01-31&months=6')
-    assert response.status_code==200 and response.headers['cache-control']=='no-store'
-    with ZipFile(BytesIO(response.content)) as book:
-        text=' '.join(book.read(name).decode() for name in book.namelist() if name.endswith('.xml'))
-        assert 'Месяцы' in text and 'Команда и прочие операционные' in text and '80.23' in text
-        assert 'Зарплата' not in text and 'salary' not in text
-        for name in book.namelist():
-            if name.endswith('.xml'):
-                assert not ET.fromstring(book.read(name)).findall('.//{*}f')
-    login(client,'buyer')
-    assert client.get('/v2/finance/structure.xlsx').status_code==403
 
 
 def test_group_shares_with_net_add_to_one_hundred_and_provider_comparison_exists(client):

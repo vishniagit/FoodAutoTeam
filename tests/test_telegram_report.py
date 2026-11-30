@@ -305,34 +305,3 @@ def codex(monkeypatch):
         return json.dumps({'comment': state['comment']}, ensure_ascii=False), {'input_tokens': 10, 'output_tokens': 5}
     monkeypatch.setattr(codex_cli, 'complete', complete)
     return state
-
-
-def turn_on_comment(client):
-    from test_api import login
-    login(client, 'admin')
-    assert client.put('/v2/ai/tasks/weekly_comment', json={'enabled': True, 'version': 0}).status_code == 200
-
-
-def test_ai_comment_only_when_turned_on_and_asked_once_per_week(client, monkeypatch, codex):
-    seed()
-    bot = Bot()
-    assert run(monkeypatch, bot, 'send') == 0 and '🤖' not in bot.calls[0][1]['text'] and codex['prompts'] == []
-    turn_on_comment(client)
-    assert run(monkeypatch, bot, 'send', '--force') == 0
-    assert '🤖 <i>Продажи на обеих площадках' in bot.calls[-1][1]['text'] and bot.calls[-2][1]['text'] == bot.calls[-1][1]['text']
-    assert len(codex['prompts']) == 1 and 'Итого' in codex['prompts'][0]
-    assert run(monkeypatch, bot, 'send', '--force') == 0 and len(codex['prompts']) == 1  # the retry reuses the comment
-    with Session(app.state.engine) as db:
-        details = list(db.scalars(select(Audit.detail).where(Audit.action == worker.ACTION)))
-    assert [d['ai_comment'] for d in details] == [False, False, True, True, True, True]
-
-
-def test_a_comment_with_an_invented_figure_is_dropped_and_the_report_still_goes(client, monkeypatch, codex):
-    seed()
-    turn_on_comment(client)
-    codex['comment'] = 'Продажи выросли на 37 % благодаря новой рекламе на обеих площадках за неделю.'
-    bot = Bot()
-    assert run(monkeypatch, bot, 'send') == 0 and len(bot.calls) == 2
-    # One corrective retry (R21b) names the invented figure; the second answer repeats it, so the comment is dropped.
-    assert all('🤖' not in call['text'] for _, call in bot.calls) and len(codex['prompts']) == 2
-    assert 'которых нет в фактах: 37' in codex['prompts'][1]

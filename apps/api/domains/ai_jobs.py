@@ -1,7 +1,6 @@
 """AI drafts through the queue: settings per task, requests, status and decisions."""
 from ..security import effective_roles
 from datetime import timedelta
-from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select, update
@@ -21,7 +20,6 @@ def owner(user=Depends(require('team.write'))):
     return user
 
 
-@router.get('/status')
 def status(response: Response, user=Depends(actor), db=Depends(db_session)):
     response.headers['Cache-Control'] = 'no-store'
     allowed = permissions(user)
@@ -37,19 +35,12 @@ def status(response: Response, user=Depends(actor), db=Depends(db_session)):
             'used_today': used, 'configurable': 'admin' in effective_roles(user) and 'team.write' in allowed, 'tasks': tasks}
 
 
-@router.get('/journal')
-def journal(response: Response, user=Depends(owner), db=Depends(db_session)):
-    response.headers['Cache-Control'] = 'no-store'
-    return service.journal(db, user['tenant_id'])
-
-
 class TaskSettings(BaseModel):
     model_config = ConfigDict(extra='forbid')
     enabled: bool = Field(strict=True)
     version: int = Field(ge=0, strict=True)
 
 
-@router.put('/tasks/{task_code}')
 def configure(task_code: str, body: TaskSettings, user=Depends(owner), db=Depends(db_session)):
     task = service.spec(task_code)
     if task.code == 'card_images':
@@ -69,50 +60,3 @@ def configure(task_code: str, body: TaskSettings, user=Depends(owner), db=Depend
     log(db, user, 'ai.task_configured', {'task_code': task.code, 'enabled': body.enabled})
     db.commit()
     return {'code': task.code, 'enabled': body.enabled}
-
-
-class JobRequest(BaseModel):
-    model_config = ConfigDict(extra='forbid')
-    task_code: str = Field(pattern=r'^[a-z][a-z0-9_]{1,59}$')
-    subject_id: str = Field(min_length=1, max_length=200)
-    idempotency_key: str = Field(min_length=8, max_length=120)
-
-
-@router.post('/jobs', status_code=202)
-def request_job(body: JobRequest, user=Depends(actor), db=Depends(db_session)):
-    job = service.enqueue(db, user, body.task_code, body.subject_id, body.idempotency_key)
-    log(db, user, 'ai.job_requested', {'job_id': job.id, 'task_code': job.task_code, 'subject_id': job.subject_id})
-    db.commit()
-    return service.present(job)
-
-
-@router.get('/jobs/latest')
-def latest(task_code: str, subject_id: str, response: Response, user=Depends(actor), db=Depends(db_session)):
-    response.headers['Cache-Control'] = 'no-store'
-    task = service.spec(task_code)
-    if not service.authorized(task, user): raise HTTPException(403, 'Недостаточно прав')
-    job = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.task_code == task_code, AIJob.subject_id == subject_id,
-                                        *([AIJob.requested_by == user['id']] if task.personal else []))
-                    .order_by(AIJob.created_at.desc()).limit(1))
-    return {'job': service.present(service.visible(db, user, job.id)) if job else None}
-
-
-@router.get('/jobs/{job_id}')
-def job_status(job_id: str, response: Response, user=Depends(actor), db=Depends(db_session)):
-    response.headers['Cache-Control'] = 'no-store'
-    return service.present(service.visible(db, user, job_id))
-
-
-class Decision(BaseModel):
-    model_config = ConfigDict(extra='forbid')
-    decision: Literal['accepted', 'rejected']
-    rating: int | None = Field(default=None, ge=-1, le=1, strict=True)
-
-
-@router.post('/jobs/{job_id}/decision')
-def decide(job_id: str, body: Decision, user=Depends(actor), db=Depends(db_session)):
-    job = service.visible(db, user, job_id)
-    service.decide(db, user, job, body.decision, body.rating)
-    log(db, user, 'ai.job_decided', {'job_id': job.id, 'task_code': job.task_code, 'decision': body.decision, 'rating': body.rating})
-    db.commit()
-    return {'id': job.id, 'decision': body.decision}

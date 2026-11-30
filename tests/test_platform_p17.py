@@ -56,7 +56,10 @@ def workbook(response):
 @pytest.mark.parametrize('month,end', [(9, 30), (10, 31)])
 @pytest.mark.parametrize('breakdown', ['sku', 'category', 'day'])
 def test_marketplaces_matches_legacy_to_cent(client, sales_history, month, end, breakdown):
-    old = client.get('/marketplace-reports', params={'since':f'2026-{month:02d}-01', 'until':f'2026-{month:02d}-{end}'}).json()
+    from apps.api.services.marketplace_work_reports import read_reports
+
+    with Session(client.app.state.engine) as db:
+        old = read_reports(db, 'pa1', date(2026, month, 1), date(2026, month, end))
     new = client.get('/v3/sales/marketplaces', params={'period':f'2026-{month:02d}', 'breakdown':breakdown})
     assert new.status_code == 200, new.text
     for provider in ('wb', 'ozon'):

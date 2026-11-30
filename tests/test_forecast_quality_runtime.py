@@ -163,17 +163,6 @@ def test_source_row_cap_rejects_no_partial_evidence(engine):
     with pytest.raises(HTTPException) as error:runtime.preview(engine,HEAD,'onesku',body(scope={'channel':'WB'}))
     assert error.value.status_code==413 and counts(engine)[0]==0
 
-def test_http_bounded_history_exact_scope_cursor_and_tenant(engine):
-    preview=configured(engine)
-    first=runtime.record(engine,HEAD,'onesku',record_body(preview));http=client(engine,LOG)
-    page=http.get('/forecast-quality/onesku/history',params={'channel':'WB','manual_account_label':'manual','limit':1})
-    assert page.status_code==200 and len(page.json()['items'])==1 and page.json()['next_cursor'] is None
-    assert http.get('/forecast-quality/onesku/history').json()['items']==[]
-    assert http.get('/forecast-quality/evidence/'+first['id']).json()['immutable']
-    assert http.get('/forecast-quality/evidence/'+first['id']+'/replay').json()['matches']
-    assert client(engine,{**HEAD,'tenant_id':'two'}).get('/forecast-quality/evidence/'+first['id']).status_code==404
-    assert client(engine,{**HEAD,'roles':['viewer']}).get('/forecast-quality/evidence/'+first['id']).status_code==403
-
 @pytest.mark.parametrize('changes',[{'threshold_pct':30.0},{'threshold_pct':True},{'version':True},{'min_samples':True},{'enabled':1},{'source_note':'  '},{'scope':{'manual_account_label':'manual'}}])
 def test_strict_policy_input(changes):
     from pydantic import ValidationError
@@ -203,12 +192,6 @@ def test_saved_backtest_cannot_contain_actual_targets_after_capture(engine):
     configured(engine)
     with pytest.raises(HTTPException) as error:runtime.preview(engine,HEAD,'onesku',body(basis='rolling_backtest'))
     assert error.value.status_code==422
-
-def test_query_manual_account_requires_channel_http422(engine):
-    http=client(engine,HEAD)
-    assert http.get('/forecast-quality/onesku/policy?manual_account_label=manual').status_code==422
-    assert http.get('/forecast-quality/onesku/history?manual_account_label=manual').status_code==422
-
 
 def test_disabled_policy_records_descriptive_manual_report_without_scheduling(engine):
     runtime.set_policy(engine,HEAD,'onesku',policy(enabled=False))

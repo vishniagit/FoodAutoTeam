@@ -1,4 +1,0 @@
-'use client';
-import {useEffect,useState} from 'react';
-export function attemptLabel(value:string,at:number){const target=Date.parse(value);if(!Number.isFinite(target))return 'Время попытки уточняется';const minutes=Math.ceil(Math.max(0,target-at)/60000);return minutes>0?`через ${minutes} мин`:'время попытки наступило';}
-export function NextAttempt({value}:{value:string}){const [at,setAt]=useState<number|null>(null);useEffect(()=>{const first=window.setTimeout(()=>setAt(Date.now()),0);const timer=window.setInterval(()=>setAt(Date.now()),30000);return ()=>{window.clearTimeout(first);window.clearInterval(timer);};},[]);const target=new Date(value);if(!Number.isFinite(target.getTime()))return <span>Время попытки уточняется</span>;return <span><time dateTime={value}>{target.toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} МСК</time>{at!==null&&` · ${attemptLabel(value,at)}`}</span>;}

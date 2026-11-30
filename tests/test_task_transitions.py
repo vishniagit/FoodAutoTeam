@@ -10,7 +10,7 @@ from apps.api import security
 from apps.api.models import Base,Task
 from apps.api.task_transition_models import TaskFactBase,TaskTransitionFact as Fact
 from apps.api.services import task_transitions as service
-from apps.api.domains import task_transitions as domain,paged_lists
+from apps.api.domains import paged_lists
 
 AT=datetime(2026,10,6,12,tzinfo=timezone.utc)
 
@@ -29,21 +29,6 @@ def engine():
     Base.metadata.create_all(engine);TaskFactBase.metadata.create_all(engine)
     yield engine
     engine.dispose()
-
-
-@pytest.fixture
-def app(engine,monkeypatch):
-    monkeypatch.setattr(service,'now',lambda:AT);monkeypatch.setattr(paged_lists,'now',lambda:AT)
-    user={'id':'actor','tenant_id':'tenant','roles':['buyer'],'demo':True}
-    app=FastAPI();app.state.engine=engine;app.include_router(domain.router);app.dependency_overrides[security.actor]=lambda:user
-    with Session(engine) as db:
-        for index in range(30):
-            row=task(db,f'task{index:02}')
-            service.change_status(db,row,1,'done',mode='domain_condition',source_kind='order.received',at=AT-timedelta(days=1))
-        row=task(db,'foreign',tenant='other');service.change_status(db,row,1,'done',mode='rule',source_kind='rule.stock',at=AT-timedelta(hours=1))
-        row=task(db,'designer',role='designer');service.change_status(db,row,1,'done',mode='manual',source_kind='task.manual',at=AT-timedelta(hours=1))
-        db.commit()
-    with TestClient(app) as client:yield client,user
 
 
 def test_independent_metadata_does_not_change_current_schema():
@@ -140,63 +125,6 @@ def test_orm_immutable_and_noop_status_rejected(engine):
         with pytest.raises(ValueError):db.flush()
         db.rollback();fact=db.scalar(select(Fact));db.delete(fact)
         with pytest.raises(ValueError):db.flush()
-
-
-def test_page_bounded_tenant_current_role_cursor_no_writes(app,engine):
-    client,user=app;sql=[]
-    def observe(_c,_cu,s,_p,_ctx,_m):sql.append(s)
-    event.listen(engine,'before_cursor_execute',observe)
-    try:
-        first=client.get('/task-transitions').json();second=client.get('/task-transitions',params={'cursor':first['next_cursor']}).json()
-        summary=client.get('/task-transitions/summary').json()
-    finally:event.remove(engine,'before_cursor_execute',observe)
-    assert len(first['items'])==25 and len(second['items'])==25
-    assert len({item['id'] for item in first['items']+second['items']})==50
-    assert all(item['task_id'] not in {'foreign','designer'} for item in first['items'])
-    assert summary['observed_done_events']==30 and summary['done_duration']['average_seconds']=='86400.000000'
-    assert summary['domain_condition_status_events']==30 and summary['manual_status_events']==0 and summary['saved_hours'] is None
-    assert not any(s.lstrip().upper().startswith(('INSERT','UPDATE','DELETE')) for s in sql)
-    assert len(sql)<=5 and 'actor_hash' not in str(first)
-    user['roles']=['designer'];assert client.get('/task-transitions',params={'cursor':first['next_cursor']}).status_code==422
-    assert client.get('/task-transitions/summary').json()['observed_done_events']==1
-
-
-@pytest.mark.parametrize('role',['head','admin','buyer','designer','viewer','logistician','finance','marketplace_manager','product_manager','analyst'])
-def test_roles_and_exact_current_visibility(app,role):
-    client,user=app;user['roles']=[role]
-    allowed='tasks.read' in security.permissions(user)
-    assert client.get('/task-transitions').status_code==(200 if allowed else 403)
-    if allowed:
-        sees=role in {'head','admin','viewer','buyer'}
-        assert client.get('/task-transitions/tasks/task00').status_code==(200 if sees else 404)
-        assert client.get('/task-transitions/tasks/foreign').status_code==404
-        facts=client.get('/task-transitions').json()['items']
-        if facts:assert client.get('/task-transitions/'+facts[0]['id']).json()['immutable'] is True
-
-
-def test_inclusive_start_exclusive_end_null_not_zero_and_bounds(app):
-    client,_=app
-    params={'since':(AT-timedelta(days=1)).isoformat(),'until':AT.isoformat(),'task_id':'task00'}
-    summary=client.get('/task-transitions/summary',params=params).json();assert summary['observed_done_events']==1
-    params['until']=(AT-timedelta(days=1)).isoformat();params['since']=(AT-timedelta(days=2)).isoformat()
-    summary=client.get('/task-transitions/summary',params=params).json();assert summary['observed_done_events']==0 and summary['done_duration']['average_seconds'] is None
-    for params in ({'since':'2026-10-01T00:00:00'},{'since':'2024-01-01T00:00:00Z'},{'until':'2027-01-01T00:00:00Z'},{'mode':'automatic'},{'limit':101}):
-        assert client.get('/task-transitions',params=params).status_code==422
-
-
-def test_task_selector_no_private_payload_and_literal_search(app):
-    client,_=app;data=client.get('/task-transitions/tasks',params={'q':'100%_'}).json()
-    assert len(data['items'])==25 and set(data['items'][0])=={'id','title','role','status','version'}
-    assert client.get('/task-transitions/tasks',params={'q':'100__'}).json()['items']==[]
-    assert client.get('/task-transitions/tasks/task00').json()['tracking']['legacy_audit_history_included'] is False
-
-
-def test_tamper_exact_rejected_and_assignment_revocation(app,engine):
-    client,_=app;identity=client.get('/task-transitions').json()['items'][0]['id']
-    with engine.begin() as conn:conn.execute(update(Fact).where(Fact.id==identity).values(source_kind='tampered'))
-    assert client.get('/task-transitions/'+identity).status_code==409
-    with engine.begin() as conn:conn.execute(update(Task).where(Task.id=='task00').values(role='designer'))
-    assert client.get('/task-transitions/tasks/task00').status_code==404
 
 
 def test_long_unknown_duration_and_summary_cap(engine,monkeypatch):

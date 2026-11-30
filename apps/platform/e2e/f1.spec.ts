@@ -142,8 +142,12 @@ test("5 реальных артикулов → снимок → план → з
   await expect(
     page.getByRole("status").filter({ hasText: t.done }),
   ).toBeVisible();
-  const pushed = await context.request.post("/api/v2/supply/warehouse/rows", {
-    headers,
+  const issued = await context.request.post("/api/v3/settings/onec-stock/key", { headers });
+  expect(issued.ok()).toBe(true);
+  const { key } = await issued.json();
+  const pushHeaders = { ...headers, "X-Integration-Key": key };
+  const pushed = await context.request.post("/api/integrations/onec/stock", {
+    headers: pushHeaders,
     data: { as_of: moscowToday(), rows: fixture.rows },
   });
   expect(pushed.status()).toBe(200);
@@ -243,8 +247,8 @@ test("5 реальных артикулов → снимок → план → з
   );
   expect(
     (
-      await context.request.post("/api/v2/supply/warehouse/rows", {
-        headers,
+      await context.request.post("/api/integrations/onec/stock", {
+        headers: pushHeaders,
         data: { as_of: moscowToday(), rows: next },
       })
     ).status(),

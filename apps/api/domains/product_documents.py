@@ -1,7 +1,7 @@
 """Quality document editing and immutable files in the existing database store."""
 from datetime import date
 from uuid import uuid4
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
@@ -100,17 +100,6 @@ def save(db, user, body, identity=None):
     return {'id': row.id, 'revision': revision(row)}
 
 
-@router.post('', status_code=201)
-def create(body: DocumentInput, user=Depends(require('compliance.write')), db=Depends(db_session)):
-    return save(db, user, body)
-
-
-@router.put('/{identity}')
-def update_document(identity: str, body: DocumentInput, user=Depends(require('compliance.write')), db=Depends(db_session)):
-    return save(db, user, body, identity)
-
-
-@router.get('/{identity}/history')
 def history(identity: str, user=Depends(require('compliance.read')), db=Depends(db_session)):
     owned(db, QualityDocument, identity, user['tenant_id'])
     rows = db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'], Audit.action == 'quality.document_saved', Audit.detail['id'].as_string() == identity).order_by(Audit.created_at.desc()).limit(100))

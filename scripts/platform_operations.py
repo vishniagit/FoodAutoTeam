@@ -21,7 +21,6 @@ from apps.api.services.backup_receipts import LOCAL_BACKUP, OFFSITE_BACKUP, rece
 
 UNITS = ('slimteam-worker', 'slimteam-ai', 'slimteam-finance-sources',
          'slimteam-platform-api', 'slimteam-platform-snapshots')
-KNOWN_DIRTY = {'deploy/slimteam-demo/README.md'}
 MIGRATIONS = 'apps/api/migrations/versions/'
 PROD_ORIGIN = 'https://platform.slimteam.ru'
 STAND_ORIGIN = 'http://127.0.0.1:13110'
@@ -276,11 +275,18 @@ def build(layout, tree, destination, sha, *, output=None):
     # A dedicated build tree may have no or stale node_modules: install from the local cache first.
     run(['pnpm', 'install', '--offline', '--frozen-lockfile'], cwd=tree, env=layout.env, timeout=900,
         label='Установка зависимостей', output=output)
+    build_env = dict(layout.env, P2_DIST_DIR=str(partial))
+    installed = layout.dev / '.tools/photocraft'
+    released = layout.dist / 'current/vendor/photocraft'
+    for source in (installed, released):
+        if source.is_dir():
+            build_env.setdefault('PHOTOCRAFT_SRC', str(source))
+            break
     partial.mkdir()
     try:
         run(['systemd-run', '--user', '--scope', '-q', '-p', 'MemoryMax=6G',
              'pnpm', '--dir', 'apps/platform', '-s', 'build'], cwd=tree,
-            env=dict(layout.env, P2_DIST_DIR=str(partial)), timeout=1800, label='Сборка платформы', output=output)
+            env=build_env, timeout=1800, label='Сборка платформы', output=output)
         if not (partial / 'index.html').is_file():
             raise OperationsError('Сборка не создала index.html.')
         if git(tree, 'rev-parse', 'HEAD') != sha:
@@ -438,9 +444,7 @@ def release(layout, args):
     require_ancestor(layout.dev, old, new)
     for tree in layout.merge:
         require_ancestor(tree, git(tree, 'rev-parse', 'HEAD'), new)
-        allowed = tracked_changes(tree, new, KNOWN_DIRTY if tree == layout.dev else ())
-        if allowed:
-            print(f'{tree.name}: сохраняем рабочие изменения {", ".join(allowed)}.')
+        tracked_changes(tree, new)
     tracked_changes(layout.prod, new)
     resources(layout.dev, layout.prod, layout.dist)
     link = layout.dist / 'current'
