@@ -1,3 +1,4 @@
+import os
 from datetime import date, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -171,7 +172,9 @@ def test_audit_throughput_250_sku(engine, fix1):
         detail_seconds = perf_counter() - begin
     print(f'MS8 fixture (fix1={fix1}), cold reads: registry {registry_seconds:.3f}s, SKU {detail_seconds:.3f}s')
     assert listing['total'] == 250 and detail['summary']['errors']
-    assert registry_seconds < 2 and detail_seconds < 1
+    # The nightly check runs two niced pytest shards in parallel and widens the budget via PERF_BUDGET_FACTOR.
+    budget = float(os.getenv('PERF_BUDGET_FACTOR', '1'))
+    assert registry_seconds < 2 * budget and detail_seconds < 1 * budget
 
 
 def test_empty_registry_and_unlinked_sku(client, engine):

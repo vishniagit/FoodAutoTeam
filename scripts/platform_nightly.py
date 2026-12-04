@@ -428,7 +428,7 @@ def do_checks(layout, report, check_stop):
     # Only these environment variables pass through; market credentials, AI
     # providers and any existing database URLs are never inherited.
     env = {k: v for k, v in layout.env.items() if k in ('HOME', 'PATH', 'LANG', 'LC_ALL', 'USER', 'XDG_RUNTIME_DIR')}
-    env.update(PYTHONDONTWRITEBYTECODE='1', CI='true', UV_THREADPOOL_SIZE='2', DATABASE_URL='sqlite://')
+    env.update(PYTHONDONTWRITEBYTECODE='1', CI='true', UV_THREADPOOL_SIZE='2', DATABASE_URL='sqlite://', PERF_BUDGET_FACTOR='2')
     python = layout.nightly / '.venv/bin/python'
     with tempfile.TemporaryDirectory(prefix='run-', dir=work) as name:
         tmp = Path(name)

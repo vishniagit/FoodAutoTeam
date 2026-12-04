@@ -69,6 +69,8 @@ elif cmd == 'systemd-run':
     (Path(os.environ['P2_DIST_DIR'])/'index.html').write_text('build')
 elif cmd == 'pnpm':
     print('install output')
+elif cmd == 'node' and args[:1] == ['tools/blocks/frontend.mjs']:
+    sys.exit(int(failure == 'blocks'))
 elif cmd == 'node':
     link = (base/'stand/dist-current').resolve()
     assert os.environ['CENSUS_LOGIN'] == 'stand-head'
@@ -145,6 +147,10 @@ def server(tmp_path):
 def invoke(server, script, sha, *flags, **env):
     return subprocess.run([ROOT/'scripts'/script, sha, *flags], env=server | env,
                           capture_output=True, text=True, timeout=20, check=False)
+
+
+def is_census(row):
+    return row[0] == 'node' and 'tools/blocks/frontend.mjs' not in row
 
 
 def calls(tmp_path):
@@ -244,7 +250,7 @@ def test_successful_release_warms_after_smoke(server, tmp_path):
     result = invoke(server, 'release.sh', SHA1)
     assert result.returncode == 0, result.stderr
     actions = calls(tmp_path)
-    scans = [i for i, row in enumerate(actions) if row[0] == 'node']
+    scans = [i for i, row in enumerate(actions) if is_census(row)]
     assert len(scans) == 2
     assert next(i for i, row in enumerate(actions) if row[0] == 'systemd-run') < scans[0]
     assert scans[1] < next(i for i, row in enumerate(actions) if row[:3] == ['git', 'prod', 'checkout'])
@@ -265,7 +271,7 @@ def test_census_stops_release_and_restores_stand(server, tmp_path, failure):
     result = invoke(server, 'release.sh', SHA1, MOCK_FAILURE=failure)
     assert result.returncode == 1
     actions = calls(tmp_path)
-    assert sum(row[0] == 'node' for row in actions) == 2
+    assert sum(is_census(row) for row in actions) == 2
     assert not any(row[:2] == ['git', 'prod'] and 'checkout' in row for row in actions)
     assert not any(row[0] == 'systemctl' and 'restart' in row for row in actions)
     assert (tmp_path/'stand/dist-current').resolve() == tmp_path/'stand/dist-releases/old'
@@ -283,7 +289,7 @@ def test_api_change_requires_successful_stand_update(server, tmp_path):
     result = invoke(server, 'release.sh', SHA1, MOCK_API_CHANGE='yes')
     assert result.returncode == 1
     assert f'scripts/stand-update.sh {SHA1} --api-only' in result.stdout
-    assert not any(row[0] == 'node' for row in calls(tmp_path))
+    assert not any(is_census(row) for row in calls(tmp_path))
     failed_update = invoke(server, 'stand-update.sh', SHA1, '--api-only', MOCK_FAILURE='restart')
     assert failed_update.returncode == 1
     assert (tmp_path/'stand/api-sha.txt').read_text().strip() == 'pending'
@@ -307,7 +313,7 @@ def test_census_skip_is_logged_before_production_switch(server, tmp_path):
     reason = 'Стенд на обслуживании'
     result = invoke(server, 'release.sh', SHA1, '--skip-ui-census', reason, MOCK_API_CHANGE='yes')
     assert result.returncode == 0, result.stderr
-    assert not any(row[0] == 'node' for row in calls(tmp_path))
+    assert not any(is_census(row) for row in calls(tmp_path))
     directory = tmp_path/'dev/artifacts/releases'
     skipped, switching, *_ = [json.loads(line) for line in (directory/'releases.jsonl').read_text().splitlines()]
     assert skipped['result'] == 'ui_census_skipped'
@@ -346,6 +352,17 @@ def test_census_comparison_rules(tmp_path):
     assert subprocess.run(command, capture_output=True, check=False).returncode == 0
     after.write_text('{"routes": {"/half": {"rows": 0}}}')
     assert subprocess.run(command, capture_output=True, check=False).returncode == 2
+
+
+def test_block_boundary_check_stops_release_before_build(server, tmp_path):
+    result = invoke(server, 'release.sh', SHA1, MOCK_FAILURE='blocks')
+    assert result.returncode == 1
+    actions = calls(tmp_path)
+    assert any(row[:2] == ['node', 'BUILD'] and 'tools/blocks/frontend.mjs' in row for row in actions)
+    assert not any(row[0] == 'systemd-run' or is_census(row) for row in actions)
+    assert (tmp_path/'dist/current').resolve() == tmp_path/'dist/old'
+    row = json.loads((tmp_path/'dev/artifacts/releases/releases.jsonl').read_text().splitlines()[-1])
+    assert row['result'] == 'failed' and row['step'] == 'Сборка'
 
 
 def test_failed_release_prints_last_twenty_lines_of_failed_command(server, tmp_path):

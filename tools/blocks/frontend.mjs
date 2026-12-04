@@ -105,7 +105,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--emit')) {
     console.log(JSON.stringify(current));
   } else {
-    const baseline = JSON.parse(read('tools/blocks/baseline.json')).typescript.map(row => JSON.stringify(row));
+    const saved = JSON.parse(read('tools/blocks/baseline.json')).typescript;
+    if (!Array.isArray(saved)) {
+      throw new Error('tools/blocks/baseline.json has no "typescript" list; regenerate it with: node tools/blocks/frontend.mjs --emit');
+    }
+    const baseline = saved.map(row => JSON.stringify(row));
     const expected = new Set(baseline);
     const observed = new Set(current.map(row => JSON.stringify(row)));
     const added = [...observed].filter(row => !expected.has(row));

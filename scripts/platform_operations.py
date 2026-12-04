@@ -263,6 +263,14 @@ def verified_offsite(layout, log):
     raise OperationsError('В журнале нет подтверждения offsite для нового бэкапа.')
 
 
+def check_blocks(layout, tree, *, output=None):
+    # Cheap ratchet on block boundaries: a lost or stale baseline fails here, not in the next nightly run.
+    run([layout.dev / '.venv/bin/python', 'tools/blocks/check.py', 'python'], cwd=tree, env=layout.env,
+        timeout=300, label='Границы блоков (Python)', output=output)
+    run(['node', 'tools/blocks/frontend.mjs'], cwd=tree, env=layout.env, timeout=300,
+        label='Границы блоков (TypeScript)', output=output)
+
+
 def build(layout, tree, destination, sha, *, output=None):
     if git(tree, 'rev-parse', 'HEAD') != sha:
         raise OperationsError(f'{tree.name}: HEAD изменился до начала сборки.')
@@ -275,6 +283,7 @@ def build(layout, tree, destination, sha, *, output=None):
     # A dedicated build tree may have no or stale node_modules: install from the local cache first.
     run(['pnpm', 'install', '--offline', '--frozen-lockfile'], cwd=tree, env=layout.env, timeout=900,
         label='Установка зависимостей', output=output)
+    check_blocks(layout, tree, output=output)
     build_env = dict(layout.env, P2_DIST_DIR=str(partial))
     installed = layout.dev / '.tools/photocraft'
     released = layout.dist / 'current/vendor/photocraft'
