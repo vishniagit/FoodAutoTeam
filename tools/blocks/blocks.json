@@ -1440,6 +1440,7 @@
         "tests/test_platform_login_limits.py",
         "tests/test_platform_postgres.py",
         "tests/test_platform_roles_e13.py",
+        "tests/test_platform_route_order.py",
         "tests/test_platform_snapshots_postgres.py",
         "tests/test_platform_stability_x1.py",
         "tests/test_platform_system_health.py",

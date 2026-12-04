@@ -209,9 +209,20 @@ export async function frameBounds(page: Page, target?: Locator): Promise<Box> {
       target: toBox(element),
       frame: toBox(container ?? element),
       inDialog: !!element.closest('dialog, [role="dialog"]:not(.popover)'),
+      inSidebar: !!element.closest("aside.sidebar"),
     };
   });
   const padding = 24;
+  if (bounds.inSidebar) {
+    const x = Math.max(0, Math.floor(bounds.target.x - padding));
+    const y = Math.max(0, Math.floor(bounds.target.y - padding));
+    return {
+      x,
+      y,
+      width: Math.min(viewport.width, Math.ceil(bounds.target.x + bounds.target.width + padding)) - x,
+      height: Math.min(viewport.height, Math.ceil(bounds.target.y + bounds.target.height + padding)) - y,
+    };
+  }
   const left = bounds.inDialog ? 0 : Math.max(0, Math.ceil(main.x));
   const right = Math.min(
     viewport.width,

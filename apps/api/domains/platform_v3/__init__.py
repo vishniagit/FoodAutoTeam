@@ -89,7 +89,6 @@ router.include_router(settings_router)
 router.include_router(calculations_router)
 router.include_router(search_router)
 router.include_router(factory_router)
-router.include_router(new_products_router)
 router.include_router(supplier_research_router)
 router.include_router(supplier_offers_router)
 router.include_router(supplier_selection_router)
@@ -109,6 +108,8 @@ from .jobs import router as jobs_router
 router.include_router(jobs_router)
 from .files_research import router as files_research_router
 router.include_router(files_research_router)
+# The fixed radar and discovery paths must precede /new-products/{kind}/{identity}.
+router.include_router(new_products_router)
 from .charts import router as charts_router
 router.include_router(charts_router)
 from .onec import router as onec_router

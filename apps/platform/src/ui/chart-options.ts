@@ -11,6 +11,7 @@ import {
 import palette from "./palette.tokens.json" with { type: "json" };
 import { charts as t } from "../i18n/charts";
 import { responsiveChartHeight, waterfallLayout } from "./chart-layout";
+import { barLabelLayout } from "./chart-labels";
 
 export function chartColorToken(id: string) {
   const base = marketplace(id);
@@ -90,6 +91,7 @@ export function chartOptions(
     hideCompactValueLabels?: boolean;
     metric?: string;
     pointAttention?: (point: ChartPoint) => import("../explain/model").Attention | null | undefined;
+    containsPlotPoint?: (point: number[]) => boolean;
   } = {},
 ): EChartsCoreOption {
   const css = getComputedStyle(document.documentElement),
@@ -225,7 +227,9 @@ export function chartOptions(
                 : [],
             }
           : undefined,
-      labelLayout: { hideOverlap: true, moveOverlap: "shiftY" },
+      labelLayout: !line && !stacked && options.containsPlotPoint
+        ? barLabelLayout(options.containsPlotPoint)
+        : { hideOverlap: true, moveOverlap: "shiftY" },
       // Numbers are deliberately selective; every point remains in the table.
       label:
         !line && !stacked

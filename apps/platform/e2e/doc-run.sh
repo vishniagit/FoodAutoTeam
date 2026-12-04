@@ -4,6 +4,7 @@ caller=$PWD
 cd "$(dirname "$0")/../../.."
 repo=$PWD
 mode=${1:-check}
+# Unfiltered shots use the profile's scenarios: shop/site in shop, the rest in docs.
 case "$mode" in shots|check|sweep|census) ;; *) echo "Использование: $0 shots [фильтр id] | check | sweep [адреса через запятую] | census <сборка> <сборка> [...]" >&2; exit 2 ;; esac
 if [[ "$mode" == census ]]; then
   if (( $# < 3 )) || [[ -z "${DOC_CENSUS_OUT:-}" ]]; then

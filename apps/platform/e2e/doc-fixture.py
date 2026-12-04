@@ -100,6 +100,7 @@ from apps.api.services.product_policy_defaults import initialize
 from apps.api.services.site_api import SiteError
 from apps.api.services.site_credentials import PublicSiteState
 from apps.api.site_models import ApiClient, ApiClientUsage, ProductTag, ProductTagAssignment, SiteCategory, SiteHiddenReview, SiteProduct, SiteProductCategory, SiteProfile
+from apps.api.system_health_models import SystemHealthCheck
 from apps.api.warehouse_stock_models import OnecStockSettings, WarehouseStockRow, WarehouseStockSnapshot
 from apps.api.workspace_models import BrandPreset, BundleComponent, ContentCard, DesignAsset, DesignProject, Employee, Idea, ImportBatch, OutboxEvent, PurchaseOrder, QualityDocument, Receipt, SalesDay, Supplier
 from apps.api.workspace_v2_models import WorkspaceProcess, WorkspaceProductDetail, WorkspaceReplyTemplate
@@ -1170,6 +1171,18 @@ def run():
         seed_content(db, products, photos)
         seed_site(db)
         seed_reports(db)
+        checked_at = now()
+        for code, status, detail in (
+            ("local_backup", "ok", "Последняя локальная копия проверена."),
+            ("offsite_backup", "ok", "Внешняя копия проверена."),
+            ("disk", "critical", "Занято 96 % диска."),
+            ("onec", "ok", "Снимок обновлён сегодня."),
+            ("marketplaces", "warning", "Поток заказов WB не обновился в срок."),
+            ("nightly", "ok", "Ночная проверка завершилась без ошибок."),
+            ("queue", "ok", "Нет просроченных задач в очереди."),
+        ):
+            db.add(row(SystemHealthCheck, code=code, status=status, detail=detail,
+                       since=checked_at - timedelta(hours=2), checked_at=checked_at))
         if shop_profile:
             seed_shop(db)
         db.commit()

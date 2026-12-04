@@ -245,6 +245,7 @@ export function useChartView(props: ChartProps) {
               hideCompactValueLabels: props.hideCompactValueLabels,
               pointAttention: props.pointAttention,
               metric: props.metricId,
+              containsPlotPoint: (point) => chart.containPixel({ gridIndex: 0 }, point),
             },
           ),
         ),

@@ -11,6 +11,7 @@ import { articleText, helpAddress } from "../src/help/article";
 import { articles } from "../src/help/articles";
 import { guideSteps } from "../src/sections/settings/guide-content";
 import type { ShotSize } from "../src/help/shot-manifest";
+import type { components } from "../src/api/schema";
 import { issueShopKey, prepareStep, shopRowAction } from "./doc-flows";
 import {
   capture,
@@ -319,11 +320,15 @@ test("учебные иллюстрации и обход справки", async
     );
   } else {
     const filter = process.env.DOC_FILTER?.split(",").filter(Boolean);
-    const matches = (id: string) =>
-      !filter?.length ||
-      filter.some((token) =>
+    const matches = (id: string) => {
+      if (filter?.length) return filter.some((token) =>
         token.endsWith("*") ? id.startsWith(token.slice(0, -1)) : id === token,
       );
+      const shopShot = /^(shop|site)-/.test(id);
+      if (process.env.DOC_PROFILE === "shop") return shopShot;
+      if (process.env.DOC_PROFILE === "docs") return !shopShot;
+      return true;
+    };
     const pending = shots.filter(
       ({ shot, overview }) =>
         (overview && filter?.includes("overviews")) ||
@@ -682,6 +687,36 @@ if (process.env.DOC_MODE === "check") {
       .first();
     await expect(forecast).toBeVisible();
     await expect(forecast).not.toContainText("Выручка месяца нет данных");
+  });
+  test("подпись максимума столбцов «Мой день» не перекрывает ось", async ({ page, context }) => {
+    await signIn(context);
+    await page.route(origin + "/api/v3/myday", async (route) => {
+      const response = await route.fetch({ maxRedirects: 0 });
+      const day: components["schemas"]["MyDay"] = await response.json();
+      for (const [index, point] of (day.revenue_60d_total ?? []).entries()) {
+        point.metrics.revenue.value = String(index === 0 ? 382_060 : 188_000 - index * 1_000);
+      }
+      await route.fulfill({ response, json: day });
+    });
+    await page.route(origin + "/api/v3/charts/preferences/home.trend", (route) =>
+      route.fulfill({ json: { view: "bar", grain: "day", zero: true } }),
+    );
+    await openPage(page, "/home");
+    const trend = screen(page).locator('[data-chart-id="home.trend"]');
+    for (const viewport of [desktop, mobile]) {
+      await page.setViewportSize(viewport);
+      const peak = trend.locator("svg").getByText("382,06", { exact: true });
+      const tick = trend.locator("svg").getByText("400", { exact: true });
+      await expect(peak).toBeVisible();
+      await expect(tick).toBeVisible();
+      await expect.poll(async () => {
+        const [a, b] = await Promise.all([peak.boundingBox(), tick.boundingBox()]);
+        return !!a && !!b && (
+          a.x + a.width <= b.x || b.x + b.width <= a.x ||
+          a.y + a.height <= b.y || b.y + b.height <= a.y
+        );
+      }).toBe(true);
+    }
   });
   test("состояния загрузок учебной компании", async ({ context }) => {
     await signIn(context);

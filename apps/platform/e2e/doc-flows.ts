@@ -633,9 +633,10 @@ const stepFlows: Record<string, Flow> = {
     return check(main(page).getByRole("table").first());
   },
   "supply-orders-receipt-result": async (page) => {
-    await filter(page, "Статус заказов", "Все статусы");
-    await click(button(row(page, "doc-order-3"), /^Сладости/));
-    return check(text(dialog(page), "Приёмки и партии"));
+    await filter(page, "Статус заказов", "Все");
+    await click(button(row(page, "Сухой фрукт"), /TO-124/));
+    await check(dialog(page).getByRole("heading", { name: "Приёмки и партии" }));
+    return check(text(dialog(page), "ТО-301"));
   },
   "supply-suppliers-profile": async (page) => {
     await click(button(main(page), /^Северные зёрна/));
@@ -643,7 +644,11 @@ const stepFlows: Record<string, Flow> = {
   },
   "supply-shipments-detail": async (page) => {
     await click(button(main(page), "Открыть план"));
-    return check(text(dialog(page), /^Четыре короба/));
+    const target = dialog(page);
+    await click(button(target, "Отправлено"));
+    await check(text(target, "История"));
+    await check(text(target, /^План создан/));
+    return check(field(target, "Комментарий к документу"));
   },
   "editor-packaging-project": (page) =>
     check(main(page).locator("#n11-brief")),
@@ -1130,6 +1135,17 @@ const stepFlows: Record<string, Flow> = {
     await check(picker.locator("input").first());
     return check(picker);
   },
+  "sales-trends-trends-season": async (page) => {
+    const chart = main(page).locator('[data-chart-id="sales.trends.weekly"] .chart');
+    await check(chart.locator("svg"));
+    return chart;
+  },
+  "sales-funnel-funnel": async (page) => {
+    const chart = main(page).locator('[data-chart-id="sales.funnel.wb"] .chart');
+    await check(chart.locator("svg"));
+    await check(main(page).getByRole("columnheader", { name: "Выбранный период" }).first());
+    return chart;
+  },
   "sales-funnel-funnel-wb-days": async (page) => {
     await cardAction(page, "Воронка продаж · WB", "По дням");
     return check(
@@ -1402,6 +1418,16 @@ const stepFlows: Record<string, Flow> = {
     return check(
       page.locator(".sidebar-profile").filter({ hasText: "Руководитель" }),
     );
+  },
+  "settings-platform-health-result": async (page) => {
+    const list = main(page).locator(".platform-health-list");
+    const disk = list.getByRole("listitem").filter({ hasText: "Место на диске" });
+    const marketplaces = list.getByRole("listitem").filter({ hasText: "Потоки площадок" });
+    await expect(disk).toContainText("Критично");
+    await expect(marketplaces.getByRole("link", { name: "Открыть синхронизации" }))
+      .toHaveAttribute("href", "/settings?tab=synchronizations");
+    await expect(marketplaces).toContainText("Внимание");
+    return mobileScreen(page) ? disk : list;
   },
   "settings-guide-read-result": async (page) => {
     await click(
