@@ -38,6 +38,15 @@ export const terms = {
 
 export type TermId = keyof typeof terms;
 
+/** One wording for any AI feature that is switched off: what is off, who can switch it on and where. */
+export function aiDisabled(feature: string) {
+  return {
+    title: `${feature} выключена.`,
+    action: "Включить её может администратор в разделе «Настройки → ИИ».",
+    href: "/settings?tab=ai",
+  };
+}
+
 export const forbiddenCopy = {
   "снимок": /(?<![а-яё])сним(?:ок|к[а-яё]+)(?![а-яё])/giu,
   "окно": /(?<![а-яё])(?:окно|окна|окне|окон|окнами|окном)(?![а-яё])/giu,

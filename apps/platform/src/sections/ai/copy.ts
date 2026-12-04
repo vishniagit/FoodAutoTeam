@@ -1,13 +1,17 @@
+import { aiDisabled } from "../../i18n/terms";
+
+const summaryOff = aiDisabled("Сводка дня");
+
 export const ai = {
   ask: "Спросить ИИ",
   answer: "Ответ ИИ",
   answerHint: "Объяснение блока. Сверьте выводы с данными экрана.",
   answerPending: "ИИ ещё готовит ответ…",
   answerFailed: "ИИ не смог подготовить ответ",
-  summaryDisabled: "Сводка дня выключена.",
+  summaryDisabled: summaryOff.title,
   summaryDisabledImpact: "Новая сводка с выводами и первым шагом не формируется.",
   summaryHelp: "Как включить сводку дня",
-  askAdmin: "Включить её может администратор в разделе «Настройки → ИИ».",
+  askAdmin: summaryOff.action,
   summary: "Сводка дня",
   refresh: "Обновить",
   empty: "нет данных: сводка ещё не подготовлена. Нажмите «Обновить».",
