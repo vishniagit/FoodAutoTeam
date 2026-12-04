@@ -1,5 +1,6 @@
 export const x14 = {
   title: "Загрузка из Excel/CSV",
+  sameWizard: "Тот же мастер есть в разделе",
   templates: "Шаблоны",
   dictionaries: "Справочники",
   steps: [

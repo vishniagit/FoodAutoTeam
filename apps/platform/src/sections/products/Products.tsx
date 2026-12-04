@@ -100,13 +100,14 @@ export default function Products({
       ) : mode === "documents" ? (
         <CatalogDocuments me={me} />
       ) : mode === "import" ? (
-        new URLSearchParams(location.search).get("advanced") === "1" ? <CatalogImport me={me} /> : me.sections.includes("settings") &&
-          me.permissions.some((permission) => ["catalog.write", "finance.write", "procurement.write", "tables.write"].includes(permission)) ? (
-          <DrillLink href="/settings?tab=import&target=products" title={x14.title} />
-        ) : (
+        new URLSearchParams(location.search).get("advanced") === "1" ? <CatalogImport me={me} /> : (
+          // The same wizard as «Настройки → Загрузка из Excel/CSV», opened here with the products target.
           <Wizard me={me} initialTarget="products" fileNote={
             <p className="muted">
               {c.importHint} <DrillLink href="/products?tab=matrix" title={matrix.upload} />.
+              {me.sections.includes("settings") && (
+                <> {x14.sameWizard} <DrillLink href="/settings?tab=import&target=products" title={x14.title} />.</>
+              )}
             </p>
           } />
         )
