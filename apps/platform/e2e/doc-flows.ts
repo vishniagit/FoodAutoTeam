@@ -559,25 +559,26 @@ const stepFlows: Record<string, Flow> = {
     return check(row(page, "TO-152"));
   },
   "finance-reconciliation-reconciliation": async (page) => {
-    const entry = main(page).locator("details").filter({ hasText: /Поступление по банку/ }).first();
-    await click(entry.locator("summary"));
+    await click(button(main(page), "Отметить поступление из банка").first());
+    const entry = main(page).getByRole("region", { name: "Отметить поступление из банка" });
     await field(entry, "Платёжное поручение").fill("Поручение №114");
     await field(entry, "Сумма, ₽").fill("25800");
     return check(entry);
   },
   "finance-requests-requests": async (page) => {
-    await click(button(main(page), "Создать"));
+    await click(button(main(page), "Создать заявку на расход"));
     const title = field(main(page), "Название расхода");
     await title.fill("Образцы упаковки");
     await field(main(page), "Сумма, ₽").fill("12000");
     return check(title.locator("xpath=ancestor::form"));
   },
   "finance-supplier-supplier": async (page) => {
-    await click(button(main(page), /^Ягодный берег/));
+    await click(button(main(page), /Ягодный берег/));
     return check(text(main(page), "График оплаты заказа"));
   },
   "finance-supplier-supplier-register": async (page) => {
     await stepFlows["finance-supplier-supplier"](page);
+    await click(text(main(page), "Отметить оплату поставщику"));
     const form = main(page).locator("form").filter({ has: page.getByRole("button", { name: "Зарегистрировать оплату" }) });
     await filter(page, "Этап", "Аванс 30 %");
     await field(main(page), "Документ-основание").fill("Поручение №119");
@@ -589,15 +590,15 @@ const stepFlows: Record<string, Flow> = {
     const form = main(page).locator("form").first();
     for (const [label, value] of [
       ["Цена продавца, ₽", "540"],
-      ["Удержания, %", "17"],
+      ["Удержания площадки, % от цены", "17"],
       ["Реклама, %", "6"],
       ["Целевая маржа, %", "20"],
       ["Логистика / ед., ₽", "35"],
       ["Фулфилмент / ед., ₽", "17"],
       ["Другие прямые / ед., ₽", "6"],
       ["Продажи, ед.", "240"],
-      ["Общие расходы, ₽", "4500"],
-      ["Источник параметров", "Расчёт фасовки №87"],
+      ["Общие расходы за месяц, ₽", "4500"],
+      ["Откуда взяты цифры (договор, отчёт или таблица)", "Расчёт фасовки №87"],
     ]) await field(form, label).fill(value);
     await click(button(form, "Рассчитать"));
     return check(form.locator(".p21-results"));
@@ -957,7 +958,18 @@ const stepFlows: Record<string, Flow> = {
     );
   },
   "reports-saved-duplicate-result": async (page) => {
-    await click(button(main(page), "Дублировать"));
+    const report = main(page).locator("[data-interaction-row]").filter({ hasText: "Продажи по площадкам" });
+    const actions = report.getByRole("button", { name: /Действия с отчётом/ });
+    await click(actions);
+    await expect(actions).toHaveAttribute("aria-expanded", "true");
+    const menu = page.getByRole("menu").and(page.locator(".p24-context"));
+    await click(menu.getByRole("menuitem", { name: "Удалить", exact: true }));
+    const confirmation = page.getByRole("dialog", { name: "Подтверждение действия" });
+    await expect(confirmation).toContainText("Продажи по площадкам");
+    await confirmation.press("Escape");
+    await expect(confirmation).toBeHidden();
+    await click(actions);
+    await click(menu.getByRole("menuitem", { name: "Дублировать", exact: true }));
     await expect(page).toHaveURL(/\/reports\/[^/?]+/);
     const name = main(page)
       .getByRole("textbox", { name: /Название/ })
@@ -1003,7 +1015,8 @@ const stepFlows: Record<string, Flow> = {
     return check(text(main(page), "Продажи перекусов по товарам"));
   },
   "reports-saved-share": async (page) => {
-    await click(button(main(page), /^Продажи по площадкам/));
+    const report = main(page).locator("[data-interaction-row]").filter({ hasText: "Продажи по площадкам" });
+    await click(button(report, "Открыть отчёт"));
     await click(text(main(page), /^Доступ ·/));
     return filter(page, "Доступ", "Для команды");
   },

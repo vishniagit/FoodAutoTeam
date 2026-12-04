@@ -12,9 +12,20 @@ import { Badge, Button, Card, EmptyState, Select } from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { TableRows } from "../../ui/TableRows";
 import Chart from "../sales/Chart";
-import { adSearchCopy as c } from "../ads-search/copy";
+import { adSearchCopy } from "../ads-search/copy";
 import { showMoney, showNumber, showPercent } from "../ads-search/model";
 import "../ads-search/ads-search.css";
+
+const c = {
+  ...adSearchCopy,
+  cluster: "Поисковые запросы",
+  sku: "Артикул на WB",
+  ctr: "Кликабельность (CTR), %",
+  cpc: "Цена клика (CPC), ₽",
+  cpm: "Цена 1 000 показов (CPM), ₽",
+  position: "Средняя позиция в поиске",
+  subject: "Категория WB (предмет)",
+};
 
 type Cluster = components["schemas"]["SearchCluster"];
 const PAGE_SIZE = 25;

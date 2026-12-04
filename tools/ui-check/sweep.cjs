@@ -233,7 +233,15 @@ function detect() {
   const cells = [...document.querySelectorAll('td,[role="gridcell"],[role="cell"]')].filter(visible).slice(0, 3000);
   // Codes (articles, SKU, 1C ids) are identifiers, not quantities: a bare digit run of 6+ without
   // grouping, or a cell under an Артикул/Код/SKU/ID header, is left-aligned text by design.
-  const header = c => { const t = c.closest('table'); const i = c.cellIndex; const h = t && i >= 0 ? t.querySelectorAll('thead th')[i] : null; return h ? h.textContent : ''; };
+  const header = cell => {
+    const table = cell.closest('table');
+    if (!table?.tHead) return '';
+    const column = cell.dataset.column;
+    const headers = Array.from(table.tHead.rows).at(-1)?.cells;
+    if (!headers) return '';
+    const named = column && Array.from(headers).find(item => item.dataset.column === column);
+    return (named || headers[cell.cellIndex])?.textContent ?? '';
+  };
   const code = c => /^\d{6,}$/.test(c.textContent.trim()) || /артикул|код|sku|id\b|штрихкод|barcode/i.test(header(c));
   const leftNum = cells.filter(c => num.test(c.textContent.trim()) && c.textContent.trim().length > 1 && !code(c) && !['right', 'end'].includes(getComputedStyle(c).textAlign) && getComputedStyle(c).justifyContent !== 'flex-end');
   if (leftNum.length >= 3) out.push({type: 'numeric-not-right', text: leftNum.slice(0, 3).map(c => c.textContent.trim()).join(' | '), rect: rectOf(leftNum[0]), detail: `${leftNum.length} cells`, path: cssPath(leftNum[0])});

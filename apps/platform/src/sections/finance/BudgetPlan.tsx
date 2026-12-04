@@ -4,17 +4,28 @@ import { attentionOf, monthPeriod, type ExplainRequest } from "../../explain/mod
 import { effectiveRoles } from "../../shell/model";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { FieldHelp } from "../../help/FieldHelp";
 import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { Button, Input, Badge, Select } from "../../ui/primitives";
+import { Button, Badge, Select } from "../../ui/primitives";
 import type { Me } from "../../shell/model";
-import { response, list, record, text, number, type Data } from "./model";
+import { response, list, record, text, number, exactAmount, monthLabel, type Data } from "./model";
 import { State, Value, Failure, useWrite, Table } from "./shared";
 import { f2 } from "./f2Copy";
 import { a } from "./advanced-copy";
 import { key, Note, writeAllowed } from "./advanced-shared";
+const planFormat = new Intl.NumberFormat("ru-RU");
+function planAmount(input: string) {
+  const clean = exactAmount(input.trim().replace(/₽$/, "").replace("−", "-"));
+  if (clean === null) return null;
+  const [whole, fraction = ""] = clean.split(".");
+  return {
+    value: `${whole}.${fraction.padEnd(2, "0")}`,
+    label: `${whole.startsWith("-") ? "−" : ""}${planFormat.format(BigInt(whole.replace("-", "")))},${fraction.padEnd(2, "0")}\u00a0₽`,
+  };
+}
 function budgetRequest(month: string, metric: string, measure: string): ExplainRequest {
   return { source: "budget", metric, period: monthPeriod(month), filters: { measure }, compare: "previous_period" };
 }
@@ -37,7 +48,7 @@ export default function BudgetPlan({ month, me }: { month: string; me: Me }) {
       <h2>{a.tabs.budget}</h2>
       <p className="muted">{a.planHint}</p>
       <Select
-        label={a.plan}
+        label="Шаг плана"
         value={mode}
         onChange={(v) => setMode(v as typeof mode)}
         options={[...f2.modes]}
@@ -113,7 +124,17 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
         Object.entries(record(budget.lines)).map(([k, v]) => [k, text(v, "")]),
       ),
     ),
-    [reason, setReason] = useState("");
+    [reason, setReason] = useState(""),
+    [editing, setEditing] = useState<string>();
+  const original = record(budget.lines);
+  const invalid = Object.values(values).some((amount) => amount.trim() && planAmount(amount) === null);
+  const dirty = Object.entries(values).some(([code, value]) => {
+    const saved = text(original[code], "");
+    return value.trim() !== "" && saved !== ""
+      ? planAmount(value)?.value !== planAmount(saved)?.value : value.trim() !== saved;
+  });
+  const approveReason = !budget.version || dirty ? "Сначала сохраните план."
+    : reason.trim().length < 3 ? "Укажите причину утверждения плана." : undefined;
   const save = useWrite((kind: "save" | "approve") =>
     kind === "save"
       ? response(
@@ -125,7 +146,7 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
                 .filter(([, v]) => v.trim() !== "")
                 .map(([code, amount]) => ({
                   code,
-                  amount: amount.replace(",", "."),
+                  amount: planAmount(amount)!.value,
                 })),
             },
           }),
@@ -139,19 +160,16 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
   );
   return (
     <>
-      <p>
-        {a.version}: {text(budget.version)}{" "}
-        {!!approved.version && (
-          <Badge tone="success">
-            {a.approved} · {text(approved.version)}
-          </Badge>
-        )}
+      <p>{approved.version ? <Badge tone="success">{a.approved} · {text(approved.version)}</Badge> : "План не утверждён"}</p>
+      <p className="field-label-with-help">
+        Отклонение = факт − план.
+        <FieldHelp title={a.variance} text="Зелёный — лучше плана: доход выше или расход ниже. Красный — хуже плана: доход ниже или расход выше." />
       </p>
       <form
         className="stack"
         onSubmit={(e) => {
           e.preventDefault();
-          save.mutate("save");
+          if (!invalid) save.mutate("save");
         }}
       >
         <FormSection>
@@ -167,18 +185,24 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
               a.status,
             ]}
           >
-            {visible.map((r) => (
-              <tr className="p21-budget" key={text(r.code)}>
+            {visible.map((r) => {
+              const code = text(r.code);
+              const value = values[code] ?? "";
+              const parsed = planAmount(value);
+              const signal = attentionOf(r.attention);
+              return <tr className="p21-budget" key={code}>
                 <th scope="row">{text(r.label)}</th>
                 <td>
                   {writeAllowed(me) ? (
-                    <Input
-                      label={`${a.plan}: ${text(r.label)}`}
-                      value={values[text(r.code)] ?? ""}
+                    <input className="input" aria-label={`${a.plan}: ${text(r.label)}`}
+                      aria-invalid={Boolean(value.trim() && parsed === null)}
+                      title="Введите сумму в рублях, например 2 380 400,00."
                       inputMode="decimal"
-                      onChange={(e) =>
-                        setValues({ ...values, [text(r.code)]: e.target.value })
-                      }
+                      placeholder="Введите сумму"
+                      value={code !== editing && parsed !== null ? parsed.label : value}
+                      onFocus={() => setEditing(code)}
+                      onBlur={() => setEditing(undefined)}
+                      onChange={(event) => setValues({ ...values, [code]: event.target.value })}
                     />
                   ) : (
                     <ExplainValue request={budgetRequest(month, text(r.code), "plan")} attention={undefined} label={text(r.label)}><Value value={r.plan} /></ExplainValue>
@@ -198,18 +222,18 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
                 >
                   <ExplainValue request={budgetRequest(month, text(r.code), "difference")} attention={undefined} label={text(r.label)}><Value value={r.plan_difference} /></ExplainValue>
                 </td>
-                <td>
+                <td data-tone={r.favorable == null ? undefined : r.favorable ? "success" : "danger"}>
                   <Value value={r.plan_difference_pct} percent />
                 </td>
                 <td>
-                  {r.complete ? (
+                  {signal ? <span className="small">Факт отличается от плана. Порог: {Number(signal.threshold).toLocaleString("ru-RU")} %</span> : r.complete ? (
                     <Badge tone="success">{a.current}</Badge>
                   ) : (
                     <Badge tone="warning">{a.preliminary}</Badge>
                   )}
                 </td>
-              </tr>
-            ))}
+              </tr>;
+            })}
           </Table>
           )}</AttentionTable>
           <Table tableId="finance.budget-plan.3"
@@ -262,7 +286,7 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
             </p>
           </section>
           {writeAllowed(me) && (
-            <Button type="submit" disabled={save.isPending}>
+            <Button type="submit" disabled={save.isPending || invalid} title={invalid ? "Проверьте суммы в плане." : undefined}>
               {a.save}
             </Button>
           )}
@@ -273,16 +297,13 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
           <>
             <Note value={reason} onChange={setReason} />
             <Button
-              disabled={
-                reason.length < 3 ||
-                !budget.version ||
-                save.isPending ||
-                JSON.stringify(values) !== JSON.stringify(record(budget.lines))
-              }
+              disabled={Boolean(approveReason) || save.isPending}
+              title={approveReason}
               onClick={() => save.mutate("approve")}
             >
-              {a.approvePlan}
+              Утвердить план · {monthLabel(month)}
             </Button>
+            {approveReason && <p className="muted small">{approveReason}</p>}
           </>
         )}
       <Failure error={save.error} />

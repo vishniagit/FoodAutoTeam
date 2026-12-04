@@ -31,7 +31,8 @@ export default function ExpenseSummary({
     <>
       <State query={query} />
       {query.data && (
-        <Card title={t.total}>
+        <Card title={`${t.total} · ${monthLabel(month)}`}>
+          <p className="muted small">{t.totalBasis}</p>
           <div className="row-between x7-wrap">
             <div>
               <ExplainValue request={request("expense_total")}>
@@ -52,7 +53,7 @@ export default function ExpenseSummary({
               </p>
             </div>
             <div className="row">
-              <Button onClick={review}>{t.unresolved}</Button>
+              <Button onClick={review}>{t.reviewExpenses}</Button>
               <ExplainValue request={request("unresolved")} attention={attentionOf(query.data.attention)}>
                 {String(query.data.unresolved)}
               </ExplainValue>

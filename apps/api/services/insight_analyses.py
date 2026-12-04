@@ -384,9 +384,14 @@ def compute(db, user, since, until, provider='all', threshold=90):
     if {'sales.read', 'procurement.read', 'catalog.read'} <= rights:
         data = forecast(db, user, window, provider)
         amount = dec(data['revenue']) if data['revenue'] is not None else None
-        answer = (f'Выручка месяца {fmt(amount, "₽")} (темп 28 дней); ' if money else '')+f'Закончатся за {data["ending_days"]} дней: {data["ending"] if data["ending"] is not None else "нет данных"} товаров'
+        months = ('январь', 'февраль', 'март', 'апрель', 'май', 'июнь',
+                  'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь')
+        label = f"{months[window.until.month - 1]} {window.until.year}"
+        projection = f'Прогноз выручки за {label} по темпу последних 28 дней: {fmt(amount, "₽")}. ' if money else ''
+        ending = f'За {data["ending_days"]} дней закончатся товары: {data["ending"]}.' if data['ending'] is not None else 'Для прогноза остатков нужны 28 дней истории продаж и актуальные остатки.'
+        answer = projection + ending
         add('forecast', 'Прогноз выручки и остатков' if money else 'Прогноз остатков', 'Когда закончится товар', answer, '/supply?tab=replenishment&ending=1',
-            [number(f"Закончатся за {data['ending_days']} дней", data['ending'])], available=data['ending'] is not None or amount is not None, partial=True, reason='Прогноз по темпу; текущий снимок остатков. Формула и ограничения — в полном анализе.')
+            [number(f"Закончатся за {data['ending_days']} дней", data['ending'])], available=data['ending'] is not None or amount is not None, partial=True, reason='Для прогноза нужны продажи с начала месяца, последние 28 дней продаж и актуальные остатки. Проверьте загрузку продаж и остатков.')
     if 'sales.read' in rights and money:
         data = elasticity(db, user, window, provider)
         known = [r for r in data['items'] if r['elasticity'] is not None]
@@ -397,7 +402,7 @@ def compute(db, user, since, until, provider='all', threshold=90):
         data = [r for r in margins(db, user, window, provider) if r['margin'] is not None]
         best = max(data, key=lambda r: dec(r['margin'])) if data else None
         add('margin', 'Маржинальность по каналам', 'Где реально зарабатываем', f'Самая маржинальная — {PROVIDERS[best["id"]]} ({fmt(dec(best["margin"]), "%")})' if best else '', '/finance?tab=unit&group=provider',
-            [number('Маржа', dec(best['margin']) if best else None, '%')], available=bool(best), partial=len(data) < (3 if provider == 'all' else 1), reason='Маржинальная прибыль до рекламы = прибыль фактов + реклама; / выручка начислений. Неполные каналы исключены.')
+            [number('Маржа', dec(best['margin']) if best else None, '%')], available=bool(best), partial=len(data) < (3 if provider == 'all' else 1), reason='Маржа до рекламы, % = прибыль до расходов на рекламу ÷ выручка по начислениям × 100. Проверьте загрузку начислений, себестоимости и расходов на рекламу.')
     if 'sales.read' in rights and money and provider in ('ozon', 'ym'):
         # U22: Ozon/ЯМ campaign statistics are not loaded; ad spend comes from finance charges per SKU.
         from .platform_sales_ui import finance_ads

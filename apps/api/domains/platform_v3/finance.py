@@ -191,3 +191,13 @@ def reopen(month: str, body: PnlTransition, user=Depends(require('finance.write'
     if 'head' not in effective_roles(user):
         raise HTTPException(403,'Корректировку открывает руководитель')
     return persist(db,lambda: view.closing(pnl.transition(db,user,month,body,'reopen')))
+
+
+@router.post('/pnl/{month}/recalculate-sales', response_model=s.CloseScreen)
+def recalculate_sales(month: str, user=Depends(require('finance.write')), db=Depends(db_session)):
+    """Recalculate from stored realization reports."""
+    from ...services import pnl_sources
+
+    if 'head' not in effective_roles(user):
+        raise HTTPException(403, 'Пересчитать закрытие может руководитель')
+    return persist(db, lambda: view.closing(pnl_sources.recalculate_sales(db, user, month)))

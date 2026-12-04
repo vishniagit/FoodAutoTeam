@@ -28,7 +28,7 @@ def test_future_exception_task_and_created_fact_are_atomic_and_replay_even_close
         task=service.prepare_exception_task(db,actor(),identity,'exception');db.commit();task_id=task.id
         fact=db.scalar(select(TaskTransitionFact));assert fact.kind=='created' and fact.task_role=='finance'
         assert fact.actor_hash and fact.duration_us is None
-        assert task.title=='Проверить ручное исключение сверки ожидаемой выплаты'
+        assert task.title == 'Проверить выплату площадки, по которой внесли расхождение'
         assert service.prepare_exception_task(db,actor(),identity,'exception').id==task_id
         assert service.prepare_exception_task(db,actor(),identity,'allocate') is None
         task.status='done';db.commit()

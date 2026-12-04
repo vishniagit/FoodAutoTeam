@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { fixedPeriod, type ExplainRequest, type Period } from "../../explain/model";
@@ -241,7 +242,7 @@ export function Buyouts({ filters }: { filters: Filters }) {
       )}
     </Card>);
 }
-export function ChannelMargins({ month }: { month: string }) {
+export function ChannelMargins({ month, footer }: { month: string; footer: ReactNode }) {
   const params = new URLSearchParams(location.search);
   const incoming = params.get("period");
   const period =
@@ -260,7 +261,7 @@ export function ChannelMargins({ month }: { month: string }) {
   const request = (metric: string, provider: string): ExplainRequest | undefined => query.data ? ({
     source: "marketplace_finance", metric, period: fixedPeriod(query.data.period), filters: { provider },
   }) : undefined;
-  return (<Card title={a7.channels}>
+  return (<Card title={a7.channels} footer={footer}>
       <p className="muted">{a7.channelBasis}</p>
       <QueryState query={query} />
       {query.data && (
@@ -276,7 +277,7 @@ export function ChannelMargins({ month }: { month: string }) {
             },
             {
               accessorKey: "revenue",
-              header: t.revenue,
+              header: "Выручка без возвратов, ₽",
               meta: { numeric: true },
               cell: ({ row }) => <ExplainValue request={request("revenue", row.original.id)}>{amount(row.original.revenue, "₽")}</ExplainValue>,
             },
@@ -284,13 +285,13 @@ export function ChannelMargins({ month }: { month: string }) {
               accessorKey: "profit",
               header: a7.contribution,
               meta: { numeric: true },
-              cell: ({ row }) => <ExplainValue request={request("profit", row.original.id)}>{amount(row.original.profit, "₽")}</ExplainValue>,
+              cell: ({ row }) => <ExplainValue request={request("profit", row.original.id)}><span title={row.original.profit == null ? "Не хватает начислений или расходов на рекламу для расчёта" : undefined}>{amount(row.original.profit, "₽")}</span></ExplainValue>,
             },
             {
               accessorKey: "margin",
-              header: t.profit,
+              header: "Маржа до рекламы, %",
               meta: { numeric: true },
-              cell: ({ row }) => <ExplainValue request={request("margin", row.original.id)}>{amount(row.original.margin, "%")}</ExplainValue>,
+              cell: ({ row }) => <ExplainValue request={request("margin", row.original.id)}><span title={row.original.margin == null ? "Не хватает данных о прибыли или выручке" : undefined}>{amount(row.original.margin, "%")}</span></ExplainValue>,
             },
           ]}
         />

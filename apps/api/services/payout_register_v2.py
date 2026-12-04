@@ -49,7 +49,7 @@ def key(provider, since):
 
 
 def open_amount(item):
-    if item['state'] not in ('waiting', 'partial', 'mismatch'):
+    if item['state'] not in ('waiting', 'partial'):
         return Decimal(0)
     return max(Decimal(0), Decimal(item['amount']) - Decimal(item['received']))
 
@@ -89,7 +89,7 @@ def _listing(db, user):
         suggestions.sort(key=lambda item:(Decimal(item['difference'])!=0,abs(Decimal(item['difference'])),item['received_on'],item['id']))
         items.append({'suggestions':suggestions,'key': k, 'provider': p['provider'], 'channel': CHANNELS[p['provider']], 'since': p['since'], 'until': p['until'],
                       'amount': str(amount if not e else Decimal(service.money(e.amount_minor))), 'report_amount': p['amount'], 'complete': p['complete'],
-                      'without': p['without'], 'received': str(received), 'difference': str(received-(Decimal(service.money(e.amount_minor)) if e else amount)),
+                      'without': p['without'], 'received': str(received), 'difference': str(received-(Decimal(service.money(e.amount_minor)) if e else amount)) if got else None,
                       'state': state, 'state_name': STATE[state], 'task': bool(e and any(t.startswith('payout') for t in tasks)),
                       'receipts': [{'on': r.received_on.isoformat(), 'amount': service.money(r.amount_minor), 'bank_account': r.bank_account_label, 'document': 'Запись журнала' if r.source_ref.startswith('cash-ledger:') else r.source_ref} for r in got]})
     return {'items': items, 'summary': {'waiting': sum(i['state'] == 'waiting' for i in items), 'mismatch': sum(i['state'] == 'mismatch' for i in items),

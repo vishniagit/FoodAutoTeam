@@ -214,6 +214,7 @@ class Catalog(Strict):
 
 
 class Document(Strict):
+    updated_at: datetime | None = None
     id: str
     name: str
     owner: str

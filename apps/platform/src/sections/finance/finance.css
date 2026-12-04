@@ -172,3 +172,27 @@
     overflow: visible;
   }
 }
+
+.p6-finance-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.p6-finance-selects {
+  display: grid;
+  gap: var(--s2);
+  min-inline-size: 0;
+}
+.p6-date-basis {
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+
+@media (max-width: 700px) {
+  .live-shell .p6-expense-structure .data-card dl > div.col-fit > dd,
+  .p6-expense-structure .data-card .p23-drill a {
+    min-inline-size: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

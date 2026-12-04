@@ -20,6 +20,7 @@ import {
   Badge,
 } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
+import { useAddressTab } from "../../experience/Navigation";
 import { Tabs } from "../../ui/ContentTabs";
 import { t } from "./copy";
 import { tableKey, type Table } from "./model";
@@ -28,6 +29,7 @@ import "./tables.css";
 import TablesIntro from "./TablesIntro";
 import TemplateGallery from "./TemplateGallery";
 import { t24 } from "../../i18n/t24";
+const scopes = ["all", "own", "shared", "system"] as const;
 const TableScreen = lazy(() => import("./TableScreen"));
 export default function Tables({
   me,
@@ -45,10 +47,8 @@ export default function Tables({
     queryFn: () => response(api.GET("/v3/tables")),
     staleTime: 30_000,
   });
-  const [scope, setScope] = useState(
-      () => new URLSearchParams(location.search).get("tab") || "all",
-    ),
-    [creating, setCreating] = useState(false),
+  const [scope, setScope] = useAddressTab(scopes, "all");
+  const [creating, setCreating] = useState(false),
     [name, setName] = useState("");
   const [template, setTemplate] = useState("blank");
   const action = useAction(tableKey);
@@ -72,18 +72,15 @@ export default function Tables({
   );
   return (
     <BlockMenu kind="table"><div className="stack p89-tables" data-testid="tables-list">
-      <TablesIntro go={go} empty={firstTime} />
-      {me.permissions.includes("tables.write") && <TemplateGallery open={open} />}
       <Toolbar>
         <Tabs
           value={scope}
-          onChange={setScope}
-          items={[
-            { value: "all", label: t.all },
-            { value: "own", label: t.own },
-            { value: "shared", label: t.shared },
-            { value: "system", label: t.system },
-          ]}
+          label={t.scope}
+          onChange={(value) => {
+            const next = scopes.find((tab) => tab === value);
+            if (next) setScope(next);
+          }}
+          items={scopes.map((value) => ({ value, label: t[value] }))}
         />
         <span className="grow" />
         {me.permissions.includes("tables.write") && (
@@ -95,9 +92,10 @@ export default function Tables({
           </>
         )}
       </Toolbar>
+      {scope === "all" && <TablesIntro go={go} empty={firstTime} />}
       <State query={query} />
       {action.error && <p role="alert">{action.error}</p>}
-      {rows?.length === 0 && <EmptyState title={t.noTables} reason={t.empty} />}
+      {rows?.length === 0 && <EmptyState title={t.noTables} reason={t.scopeEmpty[scope]} />}
       <ul className="p89-table-list">
         {rows?.map((table) => (
           <li key={table.id}>
@@ -151,6 +149,7 @@ export default function Tables({
           </li>
         ))}
       </ul>
+      {scope === "all" && me.permissions.includes("tables.write") && <TemplateGallery open={open} />}
       <Dialog
         open={creating}
         onOpenChange={setCreating}

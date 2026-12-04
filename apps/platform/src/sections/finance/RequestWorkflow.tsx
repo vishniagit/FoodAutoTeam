@@ -72,7 +72,7 @@ export default function RequestWorkflow({
             setOffset(0);
           }}
           options={[
-            { value: "", label: a.all },
+            { value: "", label: "Все статусы" },
             ...[
               "draft",
               "submitted",
@@ -121,7 +121,7 @@ export default function RequestWorkflow({
             <Badge>{stateName(r.status)}</Badge>
           </div>
           <p>
-            {text(r.counterparty)} · <Value value={r.amount} /> ·{" "}
+            Поставщик: {text(r.counterparty)} · Сумма <Value value={r.amount} /> ·{" "}
                 {a.remaining}: <Value value={r.remaining} />
           </p>
         </article>
@@ -259,7 +259,7 @@ function RequestForm({
                 { value: "", label: a.choose },
                 ...list(record(orders.data).items).map((o) => ({
                   value: text(o.order_id),
-                  label: `${text(o.supplier)} · ${text(o.sku_name)} · ${text(o.order_id)}`,
+                  label: `${text(o.supplier)} · ${text(o.sku_name)}`,
                 })),
               ]}
             />
@@ -698,7 +698,7 @@ function RequestDetail({
                   value={stage}
                   onChange={setStage}
                   options={[
-                    { value: "", label: a.all },
+                    { value: "", label: "Все статусы" },
                     ...list(row.payment_schedule).map((c) => ({
                       value: text(c.id),
                       label: text(c.label),

@@ -171,7 +171,7 @@ def closing(data):
             state = 'pending'
         steps.append({'code': code, 'label': label, 'state': state, 'issues': issues, 'sources': [
             {'key': b['key'], 'title': b['title'],
-             'article': b['key'] if b['key'] in articles else None}
+             'article': b['key'] if b['key'] in articles else None, 'provider': b.get('source_provider')}
             for b in blockers]})
     return {k: data[k] for k in ('month', 'status', 'version', 'source_hash')} | {
         'steps': steps, 'can_close': bool(data['can_close'] and data['version'] and data['status'] == 'draft' and data['can_transition'])}
@@ -273,7 +273,7 @@ def payouts(db, user):
         result['items'].append({'key': ':'.join(('ym', account, number, day)), 'provider': 'ym', 'channel': 'Яндекс Маркет',
             'basis': 'bank_order', 'bank_order': number, 'since': day, 'until': day,
             'amount': None if conflict else pnl.money(amount), 'report_amount': pnl.money(amount), 'complete': not conflict,
-            'received': None if conflict else pnl.money(received), 'difference': None if conflict else pnl.money(received - amount),
+            'received': None if conflict else pnl.money(received), 'difference': None if conflict or not received else pnl.money(received - amount),
             'state': state, 'state_name': {'conflict': 'Противоречивые поручения', 'matched': 'Сошлось', 'partial': 'Пришло частично', 'waiting': 'Ждём деньги'}[state],
             'open_amount': pnl.money(amount - received) if not conflict and state in ('waiting', 'partial') else '0.00',
             'receipt_ids': item['receipt_ids'], 'reason': 'Суммы строк одного поручения не совпадают' if conflict else None})

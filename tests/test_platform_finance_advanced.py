@@ -232,7 +232,10 @@ def test_payout_received_reconciled_event_audit_and_readback(api,monkeypatch):
     from apps.api.services import payouts_v2,payout_register_v2
     monkeypatch.setattr(payouts_v2,'overview',lambda *args:{'items':[{'provider':'wb','since':'2026-10-05','until':'2026-10-11','closed':True,'amount':'100.01','complete':True,'without':[]}]})
     monkeypatch.setattr(payout_register_v2,'moscow_today',lambda:date(2026,11,15))
-    assert api.get(ROOT+'/payouts').json()['items'][0]['state']=='waiting'
+    waiting = api.get(ROOT+'/payouts').json()
+    assert waiting['items'][0]['state'] == 'waiting'
+    assert waiting['items'][0]['difference'] is None
+    assert Decimal(waiting['summary']['expected_open']) == Decimal('100.01')
     body={'amount':'100.01','received_on':'2026-10-12','bank_account':'Расчётный счёт','document':'Поручение P21','note':'Документ банка проверен','decision':'accept','idempotency_key':str(uuid4())}
     result=api.post(ROOT+'/payouts/wb/2026-10-05/received',json=body)
     assert result.status_code==200,result.text
@@ -246,6 +249,28 @@ def test_payout_received_reconciled_event_audit_and_readback(api,monkeypatch):
     assert detail['integrity']=='verified'
     with Session(api.app.state.engine) as db:
         assert 'finance.payout_reconciled' in db.scalars(select(Audit.action)).all()
+
+
+def test_payout_discrepancy_does_not_inflate_expected_cash(api, monkeypatch):
+    from apps.api.services import payouts_v2, payout_register_v2
+    monkeypatch.setattr(payouts_v2, 'overview', lambda *args: {'items': [
+        {'provider': 'wb', 'since': '2026-10-05', 'until': '2026-10-11',
+         'closed': True, 'amount': '500.00', 'complete': True, 'without': []},
+        {'provider': 'ozon', 'since': '2026-10-01', 'until': '2026-10-15',
+         'closed': True, 'amount': '200.00', 'complete': True, 'without': []},
+    ]})
+    monkeypatch.setattr(payout_register_v2, 'moscow_today', lambda: date(2026, 11, 15))
+    result = api.post(ROOT+'/payouts/wb/2026-10-05/received', json={
+        'amount': '375.00', 'received_on': '2026-10-12', 'bank_account': 'Расчётный счёт',
+        'document': 'Выписка № 16', 'note': 'Нужна сверка', 'decision': 'mismatch',
+        'idempotency_key': str(uuid4()),
+    })
+    assert result.status_code == 200, result.text
+    data = api.get(ROOT+'/payouts').json()
+    received, waiting = data['items']
+    assert received['state'] == 'mismatch' and Decimal(received['difference']) == Decimal('-125.00')
+    assert waiting['difference'] is None and waiting['state'] == 'waiting'
+    assert Decimal(data['summary']['expected_open']) == Decimal('200.00')
 
 
 def test_supplier_order_terms_confirm_payment_and_history(api):

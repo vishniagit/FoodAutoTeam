@@ -564,7 +564,8 @@
         "apps/api/services/pnl.py",
         "apps/api/services/pnl_sources.py",
         "apps/api/services/product_economics.py",
-        "apps/platform/src/sections/finance/Finance.tsx"
+        "apps/platform/src/sections/finance/Finance.tsx",
+        "apps/platform/src/sections/finance/FinanceFreshness.tsx"
       ],
       "depends_on": [
         "core",
@@ -1626,8 +1627,11 @@
         "apps/platform/src/ui/DataWarning.tsx",
         "apps/platform/src/lib/format.ts",
         "apps/platform/src/lib/preferences.ts",
+        "apps/platform/src/explain/SourceFreshness.tsx",
         "apps/platform/src/ui/Chart.tsx",
+        "apps/platform/src/ui/ContentTabs.tsx",
         "apps/platform/src/ui/data.tsx",
+        "apps/platform/src/ui/usePhoneLayout.ts",
         "apps/platform/src/ui/primitives.tsx",
         "tests/postgres_urls.py",
         "tests/test_api.py"

@@ -480,6 +480,10 @@ def dashboard(provider, items, universe, drivers, replenishment, top, prior, p):
                stop_buy=sum(r['buy_decision'] in ('STOP BUY', 'STOP_BUY') for r in population),
                manual=sum(r['buy_decision'] in ('CHECK MANUAL', 'CHECK_MANUAL', 'CHECK MANUALLY') for r in population),
                sku_count=len(population))
+    if kpi['revenue_7d'] is None:
+        for key in ('urgent', 'soon', 'overstock', 'dormant', 'stop_buy'):
+            if kpi[key] == 0:
+                kpi[key] = None
     previous = dict(revenue_7d=total(a.get('revenue_prev_7d') for a in sales_items),
                     sales_7d=total(a.get('sales_prev_7d') for a in (items if ozon else sales_items)),
                     revenue_30d=total(r['revenue_prev'] for r in drivers_for_sales), sales_30d=total(r['units_prev'] for r in drivers_for_sales),

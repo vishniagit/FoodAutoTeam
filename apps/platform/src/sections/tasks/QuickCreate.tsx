@@ -1,3 +1,4 @@
+import { FieldHelp } from "../../help/FieldHelp";
 import { RepeatFields, type Repeat } from "./RepeatFields";
 import { effectiveRoles } from "../../shell/model";
 import { announceTaskCreated } from "./created";
@@ -138,7 +139,7 @@ export function QuickCreate({
           list="p31-people"
           autoComplete="off"
         />
-        <kbd>N</kbd>
+        <FieldHelp title={t.quickHelp} text={t.quickHint} />
       </div>
       <div className="k10-quick-fields">
         <Select
@@ -221,7 +222,6 @@ export function QuickCreate({
           </option>
         ))}
       </datalist>
-      {!value && <small className="muted">{t.quickHint}</small>}
       {value && (
         <div className="p31-preview" aria-live="polite">
           {parsed.tokens.map((token) => (
@@ -229,7 +229,7 @@ export function QuickCreate({
               {token.label}
             </span>
           ))}
-          <small className="muted">{t.quickHint}</small>
+
         </div>
       )}
       {error && <p role="alert">{error}</p>}

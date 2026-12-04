@@ -240,6 +240,7 @@ function Scenario({
                 <Input
                   key={name}
                   label={a.fields[name as keyof typeof a.fields]}
+                  placeholder={name.endsWith("_pct") || name.endsWith("_percent") ? "Например, 25" : "Например, 1 500"}
                   value={values[name] || ""}
                   onChange={(e) =>
                     setValues({ ...values, [name]: e.target.value })

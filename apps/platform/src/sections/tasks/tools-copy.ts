@@ -61,7 +61,7 @@ export const tt = {
   status: "Статус",
   pendingRoles: "Ожидаемые роли",
   statuses: {
-    pending: "Ожидает решения",
+    pending: "На согласовании",
     approved: "Согласовано",
     rejected: "Отклонено",
     returned: "Возвращено на доработку",

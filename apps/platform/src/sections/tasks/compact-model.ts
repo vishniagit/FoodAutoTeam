@@ -183,6 +183,7 @@ export function sourceLabel(task: Task) {
   if (/pnl/.test(task.source)) return t1.sourcePnl;
   if (["v2.s6", "v2.s7", "v2.s15"].includes(task.source))
     return t1.sourceReview;
+  if (task.source_name === "Шаг процесса") return "Из процесса";
   return readable(task.source_name || task.source);
 }
 export function ruleGroups(tasks: Task[]) {

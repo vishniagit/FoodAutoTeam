@@ -21,6 +21,8 @@ import {
   writeAllowed,
   stateName,
 } from "./advanced-shared";
+import { DrillLink, useScreenParams } from "../../experience/Navigation";
+import { f } from "./copy";
 import { date } from "../../lib/format";
 export default function PayoutReconciliation({ me }: { me: Me }) {
   const query = useQuery({
@@ -36,14 +38,18 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
         }),
       ),
   });
-  const rows = list(record(query.data).items);
+  const provider = useScreenParams().get("provider");
+  const rows = list(record(query.data).items).filter((row) => !provider || row.provider === provider);
+  const [receipt, setReceipt] = useState<string>();
   return (
     <ScreenLayout page="finance:reconciliation">
       <>
       <h2>{a.tabs.reconciliation}</h2>
-      <p className="muted">{a.bankHint}</p>
+      <p className="muted">{a.bankHint} {f.payoutDifferenceHelp}</p>
+      <DrillLink href={`/finance?tab=payouts${provider ? `&provider=${provider}` : ""}`} title={f.payoutBack} />
+      {provider === "ym" && <p className="muted">Поручения Яндекс Маркета и их статус доступны во вкладке «Выплаты площадок».</p>}
       <State query={query} />
-      {query.data && !rows.length && <NoData />}
+      {query.data && !rows.length && provider !== "ym" && <NoData reason="Нет начислений для сверки. Проверьте, загружены ли отчёты во вкладке «Выплаты площадок»." />}
       {rows.map((row) => (
         <article
           className="p21-card stack"
@@ -61,15 +67,17 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
           </div>
           <Grid>
             {[
-              [a.expected, row.amount],
-              [a.received, row.received],
-              [a.payoutDifference, row.difference],
+              [f.expected, row.amount],
+              [f.received, row.state === "waiting" ? null : row.received],
+              [f.difference, row.state === "waiting" ? null : row.difference],
+              ...(row.state === "waiting" ? [[f.waiting, row.amount]] : []),
             ].map(([label, value]) => (
               <p key={text(label)}>
-                {text(label)}: <Value value={value} />
+                {text(label)}: <Value value={value} reason={row.state === "waiting" ? f.payoutMissing : undefined} />
               </p>
             ))}
           </Grid>
+          {row.state === "mismatch" && <p className="muted">{f.payoutCheckHelp}</p>}
           {!row.complete && (
             <p className="muted">
               {a.preliminary}{" "}
@@ -104,10 +112,15 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
             )}
           {writeAllowed(me) &&
             !["matched", "accepted"].includes(text(row.state)) && (
-              <details>
-                <summary>{a.receipt}</summary>
-                <Receipt row={row} />
-              </details>
+              <div className="stack">
+                <Button aria-expanded={receipt === row.key}
+                  onClick={() => setReceipt(receipt === row.key ? undefined : text(row.key))}>
+                  {f.payoutRegister}
+                </Button>
+                {receipt === row.key && <section aria-label={f.payoutRegister}>
+                  <Receipt row={row} onSaved={() => setReceipt(undefined)} />
+                </section>}
+              </div>
             )}
         </article>
       ))}
@@ -120,7 +133,7 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
           >
             <Table tableId="finance.payout-reconciliation.2"
           caption={a.history}
-          headings={[a.headings.day, a.decision, a.amount, a.headings.id]}
+          headings={[a.headings.day, a.decision, a.amount]}
         >
           {list(record(events.data).items).map((e, i) => (
             <tr key={i}>
@@ -129,7 +142,6 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
               <td>
                 <Value value={e.allocation} />
               </td>
-              <td>{text(e.id)}</td>
             </tr>
           ))}
         </Table>
@@ -139,7 +151,7 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
     </ScreenLayout>
   );
 }
-function Receipt({ row }: { row: Data }) {
+function Receipt({ row, onSaved }: { row: Data; onSaved: () => void }) {
   const [amount, setAmount] = useState(""),
     [on, setOn] = useState(today()),
     [bank, setBank] = useState(""),
@@ -166,7 +178,7 @@ function Receipt({ row }: { row: Data }) {
         body: { ...body, idempotency_key: attempt(body) },
       }),
     );
-  });
+  }, onSaved);
   return (
     <form
       className="p6-editor"

@@ -2,7 +2,7 @@ import { ParameterLink } from "../settings/ParameterLink";
 import { useState } from "react";
 import type { Me } from "../../shell/model";
 import { Button, Checkbox } from "../../ui/primitives";
-import { NavIcon } from "../../ui/NavIcon";
+import { ChevronRight } from "lucide-react";
 import { QueryState } from "../../shell/Screens";
 import { date } from "../../lib/format";
 import { useCandidates } from "./status-api";
@@ -38,7 +38,7 @@ export function SwitchOffCandidates({ me }: { me: Me }) {
       />
       <details>
         <summary>
-          <NavIcon id="products" />
+          <ChevronRight size={16} aria-hidden="true" />
           <span>
             {s.candidates}: {query.data ? idle.length : s.noData}
           </span>
@@ -90,7 +90,7 @@ export function SwitchOffCandidates({ me }: { me: Me }) {
       </details>
       <details>
         <summary>
-          <NavIcon id="tasks" />
+          <ChevronRight size={16} aria-hidden="true" />
           <span>
             {s.due}: {query.data ? due.length : s.noData}
           </span>

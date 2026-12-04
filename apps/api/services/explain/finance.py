@@ -213,12 +213,13 @@ def pnl_adapter(db, user, body, settings):
 def expense_summary(db, user, body, settings):
     period = month(body)
     selected = take_path(body.path, ['category', 'counterparty'])
-    records = list(db.scalars(expense_suggestions.period_query(db, user, period)))
     summary = expense_suggestions.summary(db, user, period)
     metric = body.metric
     count = metric == 'unresolved'
     if metric not in ('expense_total', 'unresolved', 'expense_category'):
         bad()
+    query = expense_suggestions.period_query(db, user, period)
+    records = list(db.scalars(query.where(expense_suggestions.needs_review()) if count else query))
     category = body.filters.get('category')
     if category is not None and not isinstance(category, str):
         bad()
@@ -227,8 +228,6 @@ def expense_summary(db, user, body, settings):
         records = [r for r in records if (r.category_code or 'unclassified') not in top]
     elif category is not None:
         records = [r for r in records if (r.category_code or 'unclassified') == category]
-    if count:
-        records = [r for r in records if r.review or r.kind == 'unclassified']
     labels = {r['category_code']: r['label'] for r in summary['items']}
     groups = defaultdict(list)
     for row in records:

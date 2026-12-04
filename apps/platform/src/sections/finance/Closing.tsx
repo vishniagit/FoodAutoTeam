@@ -31,6 +31,10 @@ export default function Closing({ month, me }: { month: string; me: Me }) {
     const frame = requestAnimationFrame(() => focusTarget.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, [active, focus, query.isSuccess]);
+  const isHead = effectiveRoles(me).includes("head");
+  const recalculate = useWrite(() => response(api.POST("/v3/pnl/{month}/recalculate-sales", {
+    params: { path: { month } },
+  })));
   const [confirm, setConfirm] = useState(false);
   const [reason, setReason] = useState("");
   const mutation = useWrite(
@@ -74,7 +78,10 @@ export default function Closing({ month, me }: { month: string; me: Me }) {
                 </Badge>
               }
             >
-              <p className="muted">{f.closeHint}</p>
+              <p className="muted">
+                {f.closeHint} {f.closeProgress(query.data.steps.filter((step) => step.state !== "blocked").length, query.data.steps.length)}
+              </p>
+              <Failure error={recalculate.error} />
               <ol className="p6-checklist">
                 {query.data.steps.map((step) => {
                   const summary = closingSource(month, step.code);
@@ -95,12 +102,10 @@ export default function Closing({ month, me }: { month: string; me: Me }) {
                           {f.steps[step.state]}
                         </Badge>
                         {!step.sources?.length && (
-                          <DrillLink href={summary.href} title={f.goSource} />
+                          <DrillLink href={summary.href} title={summary.title} />
                         )}
                       </div>
-                      {!step.sources?.length && (
-                        <p className="muted">{summary.hint}</p>
-                      )}
+                      {step.state === "blocked" && !step.sources?.length && <p className="muted">{summary.hint}</p>}
                       {step.issues.length > 0 && (
                         <ul>
                           {step.sources?.length
@@ -115,8 +120,13 @@ export default function Closing({ month, me }: { month: string; me: Me }) {
                                     {source.title}{" "}
                                     <DrillLink
                                       href={destination.href}
-                                      title={f.goSource}
+                                      title={destination.title}
                                     />
+                                    {source.key === "normalization" && isHead && me.permissions.includes("finance.write") && (
+                                      <Button disabled={recalculate.isPending} onClick={() => recalculate.mutate()}>
+                                        {f.recalculate(monthLabel(month))}
+                                      </Button>
+                                    )}
                                     {destination.hint && (
                                       <p className="muted">
                                         {destination.hint}
@@ -142,6 +152,7 @@ export default function Closing({ month, me }: { month: string; me: Me }) {
                       ? !effectiveRoles(me).includes("head")
                       : !canClose(me, query.data)
                   }
+                  title={!isHead ? f.closeRole : !query.data.can_close && query.data.status !== "closed" ? f.closeHint : undefined}
                   onClick={() => setConfirm(true)}
                 >
                   {query.data.status === "closed" ? f2.reopen : f.close}

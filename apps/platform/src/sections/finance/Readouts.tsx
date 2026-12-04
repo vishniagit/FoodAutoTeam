@@ -8,12 +8,13 @@ import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { ChannelMargins } from "../sales/A7Analytics";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
-import { DrillLink, useDrillDown } from "../../experience/Navigation";
+import { DrillLink, useDrillDown, useScreenParams } from "../../experience/Navigation";
 import { Suspense, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import {
   Badge,
+  Button,
   Card,
   Input,
   Kpi,
@@ -50,7 +51,7 @@ export function Structure({ months }: { months: string[] }) {
   });
   const latest = queries.at(-1)?.data;
   return (
-    <ScreenLayout page="finance:structure">
+    <ScreenLayout page="finance:structure" className="p6-expense-structure">
       <>
       <Toolbar>
         <ExportButton body={{ kind: "structure", months: months.join(",") }} />
@@ -72,6 +73,7 @@ export function Structure({ months }: { months: string[] }) {
               </Badge>
             }
           >
+            <p>{f.expenseTotal(monthLabel(months.at(-1)!))} <Value value={number(latest.total.revenue) === null || number(latest.total.profit_net) === null ? null : Number(latest.total.revenue) - Number(latest.total.profit_net)} /></p>
             {latest.rows.length ? (
               <>
                 <Suspense fallback={<Skeleton rows={4} />}>
@@ -89,7 +91,7 @@ export function Structure({ months }: { months: string[] }) {
                     label={f.tabs.structure}
                     unit={f.rubles}
                     values={latest.rows.map((r) => number(r.amount))}
-                    labels={latest.rows.map((r) => text(r.label))}
+                    labels={latest.rows.map((row) => text(row.key).endsWith("compensation") ? f.expenseCompensation : text(row.label))}
                   />
                 </Suspense>
                 <Table
@@ -108,7 +110,7 @@ export function Structure({ months }: { months: string[] }) {
                       <th scope="row">
                         <DrillLink
                           href={`/finance?tab=source&month=${months.at(-1)}&structure=${encodeURIComponent(text(row.key))}`}
-                          title={text(row.label)}
+                          title={text(row.key).endsWith("compensation") ? f.expenseCompensation : text(row.label)}
                         />
                       </th>
                       {queries.map((q, j) => {
@@ -154,7 +156,8 @@ export function Structure({ months }: { months: string[] }) {
               <ul>
                 {latest.quality.map((q, i) => (
                   <li key={i}>
-                    {text(q.title, text(q.label, text(q.reason)))}
+                    {text(q.title, text(q.label, text(q.reason)))}{" "}
+                    <DrillLink href="/settings?tab=synchronizations" title="Проверить загрузку данных" />
                   </li>
                 ))}
               </ul>
@@ -199,7 +202,13 @@ export function Unit({ month }: { month: string }) {
   return (
     <ScreenLayout page="finance:unit">
       <>
-      <ScreenBlock id="channels" title={a7.channels}><ChannelMargins month={month} /></ScreenBlock>
+      <ScreenBlock id="channels" title={a7.channels}>
+        <ChannelMargins month={month} footer={
+          <p className="muted small">{f.channelRevenueBasis}{" "}
+            <DrillLink href={`/finance?tab=source&month=${month}`} title={f.profitBreakdown} />
+          </p>
+        } />
+      </ScreenBlock>
         {query.data && list(query.data.scenarios.items).length > 0 && (
           <SavedUnitScenarios month={month} scenarios={list(query.data.scenarios.items)} />
         )}
@@ -444,14 +453,17 @@ export function Payouts() {
     queryKey: [...financeKey, "payouts"],
     queryFn: () => response(api.GET("/v3/finance/payouts")),
   });
-  const [provider, setProvider] = useState(() => new URLSearchParams(location.search).get("provider") ?? "all");
-  const rows = query.data?.items.filter(
-    (r) => provider === "all" || r.provider === provider,
-  );
-  const request = (metric: string) => query.data ? ({
-    source: "marketplace_finance" as const, metric,
-    period: { since: query.data.today, until: query.data.today }, filters: { view: "payouts" },
-  }) : undefined;
+  const params = useScreenParams();
+  const [provider, setProvider] = useState(params.get("provider") ?? "all");
+  const [waitingOnly, setWaitingOnly] = useState(false);
+  const scope = query.data?.items.filter((row) => provider === "all" || row.provider === provider);
+  const awaiting = scope?.filter((row) => Number(row.open_amount) > 0) ?? [];
+  const rows = waitingOnly ? awaiting : scope;
+  const mismatches = scope?.filter((row) => row.state === "mismatch" || row.state === "conflict") ?? [];
+  const start = awaiting.map((row) => text(row.since, "")).sort()[0];
+  const end = awaiting.map((row) => text(row.until, "")).sort().at(-1);
+  const sum = (items: typeof awaiting, field: "open_amount" | "difference") =>
+    items.reduce((total, row) => total + Math.round((number(row[field]) ?? 0) * 100), 0) / 100;
   return (
     <ScreenLayout page="finance:payouts">
       <>
@@ -476,32 +488,14 @@ export function Payouts() {
               <div className="kpi-grid">
             <Kpi
               label={f.waiting}
-              explain={request("expected_open")}
-              value={
-                <Value
-                  value={
-                    query.data.items.length
-                      ? query.data.summary.expected_open
-                      : null
-                  }
-                  reason={query.data.reason || f.emptyReason}
-                />
-              }
-              hint={`${f.expected} · ${f.allProviders}`}
+              value={<Value value={scope?.length ? sum(awaiting, "open_amount") : null} reason={query.data.reason ?? f.emptyReason} />}
+              hint={start && end ? `Отчёты с ${date(start)} по ${date(end)} · выплат: ${awaiting.length}` : "Открытых ожиданий нет."}
             />
             <Kpi
-              label={f.difference}
-              explain={request("mismatch")}
-              value={
-                query.data.items.length ? (
-                  text(query.data.summary.mismatch)
-                ) : (
-                  <span title={query.data.reason || f.emptyReason}>
-                    {f.unknown}
-                  </span>
-                )
-              }
-              hint={`${f.needsReview} · ${f.allProviders}`}
+              label={f.payoutIssues}
+              value={scope?.length ? mismatches.length : f.unknown}
+              hint={mismatches.some((row) => row.difference != null)
+                ? <>{f.difference}: <Value value={sum(mismatches, "difference")} /></> : undefined}
             />
           </div>
             </ScreenBlock>
@@ -510,13 +504,20 @@ export function Payouts() {
               title={blockTitle(f.tabs.payouts, layoutCopy.details)}
             >
               <Card title={f.tabs.payouts}>
+            <div className="row-between">
+              <DrillLink href={`/finance?tab=reconciliation${provider === "all" ? "" : `&provider=${provider}`}`} title={f.payoutCheck} />
+              <Button variant="ghost" aria-pressed={waitingOnly} onClick={() => setWaitingOnly(!waitingOnly)}>
+                {waitingOnly ? f.payoutAll : f.payoutWaitingOnly}
+              </Button>
+            </div>
+            <p className="muted small">{f.payoutDifferenceHelp}</p>
             {rows?.length ? (
               <Table
                 tableId="finance.readouts.4"
                 caption={f.tabs.payouts}
                 headings={[
                   f.provider,
-                  f.period,
+                  f.payoutPeriod,
                   f.payoutBasis,
                   f.expected,
                   f.received,
@@ -544,14 +545,14 @@ export function Payouts() {
                     </td>
                     <td>
                       <Value
-                        value={r.received}
-                        reason={text(r.reason, f.missingReason)}
+                        value={r.state === "waiting" ? null : r.received}
+                        reason={text(r.reason, f.payoutMissing)}
                       />
                     </td>
                     <td>
                       <Value
-                        value={r.difference}
-                        reason={text(r.reason, f.missingReason)}
+                        value={r.state === "waiting" ? null : r.difference}
+                        reason={text(r.reason, f.payoutMissing)}
                       />
                     </td>
                     <td>
@@ -566,12 +567,13 @@ export function Payouts() {
                       >
                         {text(r.state_name)}
                       </Badge>
+                      {Number(r.open_amount) > 0 && <div className="small">{f.waiting} <Value value={r.open_amount} /></div>}
                     </td>
                   </tr>
                 ))}
               </Table>
             ) : (
-              <NoData reason={query.data.reason || f.emptyReason} />
+              <NoData reason={waitingOnly ? "По выбранным площадкам нет выплат, которые ещё ждём." : query.data.reason || "По выбранной площадке нет выплат. Выберите другую площадку или проверьте загрузку отчётов."} />
             )}
           </Card>
             </ScreenBlock>

@@ -8,7 +8,7 @@ import { Badge, Button, Card } from "../../ui/primitives";
 import { Inspector } from "../../ui/overlays";
 import { p23 as t } from "../../i18n/p23";
 import { f } from "./copy";
-import { list, record, response, text, monthLabel, type Data } from "./model";
+import { list, record, response, text, monthLabel, number, totalValue, type Data } from "./model";
 import { State, NoData, Table, Value, financeKey } from "./shared";
 import { expenseCategory, sourceDestination } from "./source-model";
 
@@ -17,7 +17,7 @@ export default function SourceDrill({ month }: { month: string }) {
   const params = useScreenParams(),
     code = params.get("source") ?? "",
     structure = params.get("structure"),
-    group = params.get("group");
+    group = params.get("group") ?? (!code && !structure ? "result" : "");
   const [selected, select] = useState<Data | null>(null);
   const pnl = useQuery({
     queryKey: [...financeKey, "source", month],
@@ -53,12 +53,23 @@ export default function SourceDrill({ month }: { month: string }) {
     marketplaces: ["marketplace", "promotion"],
     company: ["company", "depreciation", "financing"],
   };
+  const stages = (monthData?.totals ?? []).filter(({ key }) =>
+    ["net_revenue", "gross_profit", "contribution", "before_tax"].includes(key),
+  );
   const groupRows = monthData?.rows.filter(
     (item) =>
       beforeTax?.row_codes.includes(item.code) &&
       item.contributing &&
       (group === "result" || kinds[group ?? ""]?.includes(item.group)),
   );
+  const seen = new Set<string>();
+  const breakdown = group === "result"
+    ? stages.map((total) => {
+        const rows = groupRows?.filter((item) => total.row_codes.includes(item.code) && !seen.has(item.code)) ?? [];
+        rows.forEach(({ code }) => seen.add(code));
+        return { total, rows };
+      })
+    : [{ total: undefined, rows: groupRows ?? [] }];
   const source = record(record(row).auto);
   const parts = structure
     ? Object.entries(record(record(row).by_provider)).map(
@@ -92,29 +103,40 @@ export default function SourceDrill({ month }: { month: string }) {
         <ScreenBlock
           id="details"
           title={blockTitle(
-            `${waterfall.label} · ${monthLabel(month)}`,
+            `${group === "result" ? f.profitBreakdown : waterfall.label} · ${monthLabel(month)}`,
             layoutCopy.details,
           )}
         >
-          <Card title={`${waterfall.label} · ${monthLabel(month)}`}>
+          <Card title={`${group === "result" ? f.profitBreakdown : waterfall.label} · ${monthLabel(month)}`}>
           <Value value={waterfall.amount} />
           <Table tableId="finance.source-drill.1"
             caption={t.sourceDetails}
-            headings={[t.sourceArticle, t.sourceAmount]}
+            headings={[t.sourceArticle, f.breakdownResult]}
           >
-            {groupRows?.map((item) => (
-              <tr key={item.code}>
-                <th scope="row">
-                  <DrillLink
-                    href={`/finance?tab=source&month=${month}&source=${encodeURIComponent(item.code)}`}
-                    title={item.label}
-                  />
-                </th>
-                <td className="numeric">
-                  <Value value={item.amount} />
-                </td>
-              </tr>
-            ))}
+            {breakdown.flatMap(({ rows, total }) => [
+              ...rows.map((item) => {
+                const amount = number(item.amount);
+                const effect = amount === null ? null : amount * item.sign;
+                const label = f.breakdownLabels[item.code as keyof typeof f.breakdownLabels] ?? item.label;
+                return (
+                  <tr key={item.code}>
+                    <th scope="row">
+                      <DrillLink href={`/finance?tab=source&month=${month}&source=${encodeURIComponent(item.code)}`} title={label} />
+                    </th>
+                    <td className="numeric">
+                      {effect === null ? null : effect < 0 || effect === 0 && item.sign < 0 ? "− " : "+ "}
+                      <Value value={effect === null ? null : Math.abs(effect)} reason={item.issues[0]?.title} />
+                    </td>
+                  </tr>
+                );
+              }),
+              ...(total ? [(
+                <tr key={total.key}>
+                  <th scope="row">= {total.key === "before_tax" ? f.breakdownBeforeTax : total.label}</th>
+                  <td className="numeric"><strong><Value value={totalValue(total)} /></strong>{!total.complete && <small className="p6-cell-status">{f.preliminary}</small>}</td>
+                </tr>
+              )] : []),
+            ])}
           </Table>
           {!groupRows?.length && <NoData reason={t.noBreakdown} />}
         </Card>

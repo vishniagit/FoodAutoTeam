@@ -1,4 +1,5 @@
 """Read source checkpoints for the DD1 summaries."""
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Literal
 
@@ -21,6 +22,7 @@ class StaleSource(BaseModel):
     reason: Literal['failed', 'outdated']
     age_days: Decimal | None
     limit_days: Decimal
+    last_success_at: datetime | None = None
 
 
 def sources(db, user, instant=None):
@@ -47,7 +49,9 @@ def sources(db, user, instant=None):
         if rule:
             warnings.append(StaleSource(source=kind, provider=provider, reason='failed' if failed else 'outdated',
                                         age_days=age.quantize(Decimal('.01')) if age is not None else None,
-                                        limit_days=rule.threshold))
+                                        limit_days=rule.threshold,
+                                        last_success_at=utc(timestamp) if timestamp is not None else
+                                        instant - timedelta(seconds=float(seconds)) if seconds is not None else None))
 
     kinds = set()
     if grants & {'sales.read', 'reports.read'}:

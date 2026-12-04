@@ -5,7 +5,7 @@ from typing import Literal
 from uuid import UUID
 from fastapi import APIRouter, Depends, Query, HTTPException
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import select, or_
+from sqlalchemy import select
 from ...security import require, db_session
 from ...domains import cash_ledger as ledger
 from ...opex_models import OpexEntry as Entry
@@ -193,7 +193,7 @@ def suggestions(period: str | None = None, ids: str = Query('', max_length=6500)
         # Unknown/private IDs are never echoed back or classified.
         query = cash.visible_query(db, user).where(Entry.id.in_(keys))
     elif period:
-        query = service.period_query(db, user, period).where(or_(Entry.review.is_(True), Entry.kind == 'unclassified'))
+        query = service.period_query(db, user, period).where(service.needs_review())
     else: raise HTTPException(422, 'Нужен период или список расходов')
     from sqlalchemy import func
     count = db.scalar(select(func.count()).select_from(query.subquery()))
@@ -207,7 +207,7 @@ def summary(period: str, user=Depends(require('finance.read')), db=Depends(db_se
     from sqlalchemy import func
     from ...services import attention_rules, calculation_center
     data = service.summary(db, user, period)
-    oldest = db.scalar(service.period_query(db, user, period).where(or_(Entry.review.is_(True), Entry.kind == 'unclassified'))
+    oldest = db.scalar(service.period_query(db, user, period).where(service.needs_review())
                        .with_only_columns(func.min(Entry.day)))
     rule = attention_rules.evaluate(attention_rules.read(db, user), 'expense_review',
         (calculation_center.business_today(db, user['tenant_id']) - oldest).days) if oldest else None

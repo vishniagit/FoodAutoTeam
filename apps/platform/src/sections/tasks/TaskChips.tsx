@@ -54,7 +54,7 @@ export function TaskChips({
             ` · ${task.approval_current}/${task.approval_total}`}
         </span>
       )}
-      <span className="t1-source" title={task.source_name}>
+      <span className="t1-source" title={sourceLabel(task)}>
         {sourceLabel(task)}
       </span>
       {task.product && (
@@ -84,7 +84,7 @@ export function TaskChips({
                 : "later"
           }
           dateTime={task.due_at!}
-          title={dueLabel(task.due_at)}
+          title={`${!closed && day < today ? t.overdue : t.groups.due} · ${dueLabel(task.due_at)}`}
         >
           {day === today ? t.today : dueLabel(task.due_at)}
         </time>
@@ -103,11 +103,9 @@ export function TaskChips({
             .map((n) => n[0])
             .join("")}
         </span>
-      ) : (
-        <button className="t1-assign" onClick={assign} disabled={!assign}>
-          {t1.assign}
-        </button>
-      )}
+      ) : assign ? (
+        <button className="t1-assign" onClick={assign}>{t1.assign}</button>
+      ) : <span className="muted small">{t.unassigned}</span>}
     </span>
   );
 }

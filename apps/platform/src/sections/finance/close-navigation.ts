@@ -35,11 +35,11 @@ const sections: Record<string, [tab: string, hint: string, article?: string]> =
 const special: Record<string, [tab: string, hint: string, article?: string]> = {
   normalization: [
     "marketplace",
-    "Проверьте нормализацию сохранённых начислений по кабинетам.",
+    "Проверьте загрузку отчёта Яндекс Маркета и пересчитайте месяц.",
   ],
   reconciliation: [
     "marketplace",
-    "Сверьте контрольную сумму чистой выручки по кабинетам.",
+    "Сверьте чистую выручку в отчётах площадок с контрольным расчётом.",
   ],
   delivery_policy: [
     "source",
@@ -66,14 +66,37 @@ export function closingSource(
   issue?: {
     key: string;
     article?: string | null;
+    provider?: string | null;
   },
 ) {
+  if (issue?.provider) {
+    if (issue.provider === "ym" && issue.article) {
+      const params = new URLSearchParams({ tab: "source", month, closeStep: step, source: issue.article });
+      return { href: `/finance?${params}`, hint: "Проверьте загрузку отчёта Яндекс Маркета в настройках синхронизации.", title: "Открыть начисления Яндекс Маркета" };
+    }
+    const provider = { wb: "WB", ozon: "Ozon", ym: "Яндекс Маркет" }[issue.provider] ?? "площадки";
+    const params = new URLSearchParams({ tab: "marketplace", month, closeStep: step, provider: issue.provider });
+    return { href: `/finance?${params}`, hint: "", title: `Открыть отчёт ${provider}` };
+  }
   const [tab, hint, article] = issue?.article
     ? ["source", "", issue.article]
     : (issue && special[issue.key]) || sections[step] || sections.close;
   const params = new URLSearchParams({ tab, month, closeStep: step });
   if (article) params.set(tab === "expenses" ? "pnl" : "source", article);
-  return { href: `/finance?${params}`, hint };
+  const destinations: Record<string, string> = {
+    sales: "Проверить выручку", returns: "Проверить возвраты", other_income: "Проверить прочие доходы",
+    cogs: "Проверить себестоимость", advertising: "Проверить расходы на рекламу",
+    marketplace_costs: "Проверить удержания площадок", compensation: "Проверить компенсации площадок",
+    company_opex: "Проверить расходы команды и офиса", fulfillment: "Проверить фулфилмент",
+    delivery: "Проверить доставку", writeoffs: "Проверить списания",
+    depreciation: "Проверить амортизацию", interest: "Проверить проценты",
+    taxes: "Проверить налоги", vat_adjustment: "Проверить НДС",
+  };
+  const labels: Record<string, string> = {
+    source: "Открыть состав статьи прибыли", marketplace: "Открыть отчёты площадок",
+    pnl: "Открыть прибыль по месяцам", expenses: "Открыть журнал расходов",
+  };
+  return { href: `/finance?${params}`, hint, title: destinations[issue?.key ?? article ?? ""] ?? labels[tab] };
 }
 
 export function closingReturn(month: string, step: string) {

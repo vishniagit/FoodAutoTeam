@@ -21,3 +21,9 @@ it("rejects malformed, unknown and obsolete navigation values",()=>{
     expect(state.tab).toBe("pnl");expect(state.months).toHaveLength(2);expect(state.months[0]).toMatch(/^\d{4}-\d{2}$/);
   }
 });
+
+
+it("orders the comparison months even on an older manually shared address", () => {
+  const params = new URLSearchParams("tab=pnl&months=2026-10,2026-09");
+  expect(restoreFinanceNavigation(null, params, tabs).months).toEqual(["2026-09", "2026-10"]);
+});

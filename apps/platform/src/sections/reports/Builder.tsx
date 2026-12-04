@@ -666,6 +666,7 @@ function Editor({
                 </div>
               </details>
             )}
+            {writable && (!document || dirty) && <p className="small muted">{u.saveFirst}</p>}
             {dirty && <p className="small muted">{r.unsaved}</p>}
             {conflict ? (
               <div role="alert">

@@ -3,6 +3,8 @@ import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { starterReports } from "./starters";
+import { date } from "../../lib/format";
+import { periodSummary } from "./period-model";
 import { Toolbar } from "../../ui/primitives";
 import { useScreenState, useScreenParams } from "../../experience/Navigation";
 import { Suspense } from "react";
@@ -147,83 +149,69 @@ export default function Reports({
                 />
               )}
               <ScreenBlock id="registry" title={layoutCopy.registry}>
-                <div className="p89-report-list">
-                {reports.data?.items.map((doc) => (
-                  <ContextMenu
-                    key={doc.id}
-                    label={doc.name}
-                    actions={objectActions({
-                      open: () => open(doc),
-                      tab: () => open(doc),
-                      preview: () => open(doc),
-                      edit: canEdit(doc, me) ? () => open(doc) : undefined,
-                      href: `/reports/${encodeURIComponent(doc.id)}`,
-                      code: doc.id,
-                    })}
-                  >
-                    <div data-interaction-row>
+                <ul className="p89-report-list">
+                  {reports.data?.items.map((doc) => (
+                    <li key={doc.id}>
                       <Card>
-                        <ContextMenuButton />
-                        <button
-                          className="p89-report-open"
-                          onClick={() => open(doc)}
+                        <ContextMenu
+                          label={doc.name}
+                          actions={[
+                            ...objectActions({
+                              open: () => open(doc),
+                              tab: () => open(doc),
+                              preview: () => open(doc),
+                              edit: canEdit(doc, me) ? () => open(doc) : undefined,
+                              href: `/reports/${encodeURIComponent(doc.id)}`,
+                              code: doc.id,
+                            }),
+                            ...(me.permissions.includes("reports.write") && doc.query ? [{
+                              id: "duplicate",
+                              label: r.duplicate,
+                              disabled: action.busy,
+                              run: () => action.run(
+                                () => response(api.POST("/v3/reports", {
+                                  body: {
+                                    name: `${doc.name} · ${r.copy}`,
+                                    query: doc.query!,
+                                    kind: doc.kind as keyof typeof r.kinds,
+                                    acl: { read: [], write: [] },
+                                  },
+                                })),
+                                open,
+                              ),
+                            }] : []),
+                            ...(canEdit(doc, me) ? [{
+                              id: "remove",
+                              label: r.remove,
+                              disabled: action.busy,
+                              danger: true,
+                              confirm: true,
+                              run: () => action.run(() => response(api.DELETE("/v3/reports/{identity}", {
+                                params: { path: { identity: doc.id } },
+                                body: { version: doc.version },
+                              }))),
+                            }] : []),
+                          ]}
                         >
-                          <strong>{doc.name}</strong>
-                          <span className="small muted">
-                            {r.kinds[doc.kind as keyof typeof r.kinds] ??
-                              doc.kind}
-                          </span>
-                        </button>
-                        <Toolbar>
-                          {me.permissions.includes("reports.write") && (
-                            <Button
-                              disabled={action.busy || !doc.query}
-                              onClick={() =>
-                                void action.run(
-                                  () =>
-                                    response(
-                                      api.POST("/v3/reports", {
-                                        body: {
-                                          name: `${doc.name} · ${r.copy}`,
-                                          query: doc.query!,
-                                          kind: doc.kind as keyof typeof r.kinds,
-                                          acl: { read: [], write: [] },
-                                        },
-                                      }),
-                                    ),
-                                  open,
-                                )
-                              }
-                            >
-                              {r.duplicate}
-                            </Button>
-                          )}
-                          {canEdit(doc, me) && (
-                            <Button
-                              variant="danger"
-                              disabled={action.busy}
-                              onClick={() => {
-                                if (window.confirm(r.confirm))
-                                  void action.run(() =>
-                                    response(
-                                      api.DELETE("/v3/reports/{identity}", {
-                                        params: { path: { identity: doc.id },
-                                          },
-                                        body: { version: doc.version },
-                                      }),
-                                    ),
-                                  );
-                              }}
-                            >
-                              {r.remove}
-                            </Button>
-                          )}
-                        </Toolbar>
+                          <div data-interaction-row>
+                            <div className="p89-report-open">
+                              <strong>{doc.name}</strong>
+                              <span className="small muted">
+                                {r.kinds[doc.kind as keyof typeof r.kinds] ?? r.kinds.table}
+                                {doc.query && ` · ${periodSummary(doc.query.period)}`}
+                                {doc.updated_at && ` · ${r.modified(date(doc.updated_at))}`}
+                              </span>
+                            </div>
+                            <Toolbar>
+                              <Button variant="primary" onClick={() => open(doc)}>{r.open}</Button>
+                              <ContextMenuButton label={`${r.actions} · ${doc.name}`} />
+                            </Toolbar>
+                          </div>
+                        </ContextMenu>
                       </Card>
-                    </div>
-                  </ContextMenu>
-                ))}
-              </div>
+                    </li>
+                  ))}
+                </ul>
               </ScreenBlock>
             </>
           )}

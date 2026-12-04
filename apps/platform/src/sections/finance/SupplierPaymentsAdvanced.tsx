@@ -71,12 +71,12 @@ export default function SupplierPaymentsAdvanced({ me }: { me: Me }) {
                 setOrder(order === r.order_id ? "" : text(r.order_id))
               }
             >
-              {text(r.supplier)} · {text(r.sku_name)}
+              Поставщик: {text(r.supplier)} · {text(r.sku_name)}
             </Button>
             <Badge>{stateName(r.state)}</Badge>
           </div>
           <p>
-            {a.order}: {text(r.order_id)} · <Value value={r.total} />
+            Сумма заказа: <Value value={r.total} />
           </p>
           <p>
             {a.paid}: <Value value={r.paid} /> · {a.remaining}:{" "}
@@ -403,7 +403,7 @@ function OrderPlan({ order, me, row }: { order: string; me: Me; row: Data }) {
             </div>
           )}
           {data.may_confirm === true && plan.status === "ready" && (
-            <form
+            <details><summary>{a.bankPaymentAction}</summary><form
               className="stack"
               onSubmit={(e) => {
                 e.preventDefault();
@@ -455,7 +455,7 @@ function OrderPlan({ order, me, row }: { order: string; me: Me; row: Data }) {
                   {a.pay}
                 </Button>
               </FormSection>
-            </form>
+            </form></details>
           )}
           <details>
             <summary>{a.history}</summary>

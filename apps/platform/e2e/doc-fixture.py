@@ -268,9 +268,24 @@ def seed_catalog(db):
 
 
 def add_fact(db, provider, kind, key, external, day, category, **fields):
+    raw = fields.pop("raw", {})
+    payload_hash = "doc-seed"
+    if provider == "ym" and kind == "sales":
+        from apps.api.services.marketplace_work import digest
+        from apps.api.services.yandex_market import SALES_NORMALIZER_VERSION, sales_records
+        returned = category == "return"
+        raw.update({"_sheet": "returned" if returned else "delivered",
+                    "_campaign_id": "doc-ym", "orderId": key, "yourSku": external,
+                    ("returnWarehouseOrScAcceptDate" if returned else "deliveryDate"): str(day),
+                    ("returnedCount" if returned else "deliveredCount"): fields["quantity"],
+                    ("returnPriceSumWithVatAndDiscounts" if returned else "deliveredPriceSumWithVatAndDiscounts"): fields["amount"]})
+        key, record, _ = next(sales_records([raw], day, day))
+        sign = -1 if returned else 1
+        fields.update(amount=record["amount"] * sign, quantity=record["quantity"] * sign,
+                      normalizer_version=SALES_NORMALIZER_VERSION)
+        payload_hash = digest(raw)
     db.add(row(MarketplaceFact, account_id=provider, kind=kind, source_id=key, day=day, external_sku=external,
-               category=category, payload_hash="doc-seed", job_id=f"{provider}-{kind}",
-               raw=fields.pop("raw", {}), **fields))
+               category=category, payload_hash=payload_hash, job_id=f"{provider}-{kind}", raw=raw, **fields))
 
 
 def seed_trade(db, products):
@@ -349,6 +364,12 @@ def seed_trade(db, products):
                 if offset <= 14 and (number % 3 == 0 or product.id == "no-ads") and (p, external, day) not in stocks:
                     db.add(row(MarketplaceStockDay, account_id=p, provider=p, sku_id=product.id, offer_key=external,
                                day=day, stock_end=0 if out else product.stock, in_stock=not out and product.stock > 0))
+            if p == "ym" and offset > 45:
+                key = f"doc-{external}-{day}"
+                if units:
+                    add_fact(db, p, "sales", key, external, day, "sale", quantity=units, amount=price*units)
+                if returns:
+                    add_fact(db, p, "sales", key+"-return", external, day, "return", quantity=returns, amount=price*returns)
             if offset >= 3 and units and p in ("wb", "ozon"):
                 turnover = units * price
                 commission = turnover * 13 // 100
@@ -366,6 +387,20 @@ def seed_trade(db, products):
                     }]}}
                 add_fact(db, p, "finance", f"doc-accrual-{external}-{day}", external, day, "sale",
                          amount=turnover, quantity=units, raw=raw)
+                if returns:
+                    refund = price * returns
+                    restored_commission = refund * 13 // 100
+                    if p == "wb":
+                        returned = {"nmId": int(external), "docTypeName": "Возврат", "sellerOperName": "Возврат",
+                                    "quantity": returns, "retailPriceWithDisc": price, "forPay": refund-restored_commission}
+                    else:
+                        returned = {"total_amount": {"amount": -refund+restored_commission}, "posting": {"products": [{
+                            "sku": int(external), "quantity": returns,
+                            "commission": {"sale_amount": {"amount": -refund},
+                                           "sale_commission": {"amount": restored_commission}},
+                        }]}}
+                    add_fact(db, p, "finance", f"doc-accrual-return-{external}-{day}", external, day, "return",
+                             amount=-refund, quantity=-returns, raw=returned)
         available = (0 if product.id in ("issues", "bulk-13", "no-ads") else
                      4 + number % 14 if product.id in LOW_STOCK else
                      min(420, product.stock + number % 35))
@@ -707,14 +742,27 @@ def seed_money(db):
     db.add(row(CashRule, match_text="Форма пакета", category_code="services", kind="opex"))
     periods = [item for item in payouts_v2.overview(db, actor)["items"]
                if item["closed"] and Decimal(item["amount"]) > 3000]
-    for i, item in enumerate(periods[:2]):
-        amount = Decimal(item["amount"]) - (Decimal("1475.50") if i else Decimal(0))
+    settled = periods[:2] + [
+        item for item in periods[2:] if date.fromisoformat(item["until"]) < month_before(1)
+    ]
+    for i, item in enumerate(settled):
+        amount = Decimal(item["amount"]) - (Decimal("1475.50") if i == 1 else Decimal(0))
+        received_on = min(date.fromisoformat(item["until"])+timedelta(days=1), TODAY)
         payout_register_v2.receive(db, actor, item["provider"], item["since"], payout_register_v2.Received(
-            amount=amount, received_on=min(date.fromisoformat(item["until"])+timedelta(days=1), TODAY),
+            amount=amount, received_on=received_on,
             bank_account="Расчётный счёт «Тихий овёс»", document=f"Учебная выписка №{36+i}",
-            note="Суммы сверены по реестру" if not i else "Удержание в выписке выше ожидаемого",
+            note="Удержание в выписке выше ожидаемого" if i == 1 else "Суммы сверены по реестру",
             idempotency_key=str(uuid5(NAMESPACE_URL, f"doc-payout-{i}")),
         ))
+        from apps.api.payout_reconciliation_models import BankReceipt
+        receipt = db.scalar(select(BankReceipt).where(BankReceipt.tenant_id == TENANT,
+            BankReceipt.idempotency_key == str(uuid5(NAMESPACE_URL, f"doc-payout-{i}"))))
+        db.add(row(OpexEntry, day=received_on, period=received_on.replace(day=1),
+                   account="main", direction="in", kind="marketplace_income",
+                   category="Поступления", category_code="income", counterparty=item["name"],
+                   amount=amount, note="Выплата площадки по учебной выписке",
+                   links={"receipt_id": receipt.id, "marketplace_account_id": item["account_id"]},
+                   created_by=HEAD, source_key=f"doc-bank-payout-{i}"))
     for month in (month_before(0), month_before(1), month_before(2)):
         for index, identity in enumerate(("issues", "clean", "ozon-only", "ym-only")):
             db.add(row(FFNorm, sku_id=identity, month=month, actual=15+index*2, normative=16+index*2,
@@ -726,11 +774,11 @@ def seed_money(db):
         month = month_before(offset)
         for index, (category, code, counterparty, amount) in enumerate((
             ("Аренда", "rent", "Склад «Сосна»", 57000), ("Услуги", "services", "Форма пакета", 26800),
-            ("Реклама", "ads", "Городские завтраки", 42000), ("Сырьё", "supplier", "Северные зёрна", 119000),
+            ("Реклама", "ads", "Городские завтраки", 42000), ("Сырьё", "production", "Северные зёрна", 119000),
         )):
             db.add(row(OpexEntry, day=min(month+timedelta(days=index*3), TODAY), period=month,
                        category=category, category_code=code, counterparty=counterparty, amount=amount+offset*2150,
-                       account="main", kind="supplier_payment" if index == 3 else "opex",
+                       account="main", kind="cogs_payment" if index == 3 else "opex",
                        note="Плановая закупка" if index == 3 else "По счёту поставщика",
                        created_by=HEAD, source_key=f"doc-money-{offset}-{index}"))
             db.add(row(CashMonthlyPlan, period=month, amount=amount+5000, category_code=code, category=category,
@@ -777,6 +825,8 @@ def seed_money(db):
                    "delivery": 21300, "writeoffs": 2600, "depreciation": 7500, "interest": 5700, "taxes": 82000}
         for item in original["rows"]:
             code = item["code"]
+            if code in ("sales", "returns") and item["auto"].get("amount") is not None:
+                amounts[code] = Decimal(item["auto"]["amount"])
             if offset or code in ("sales", "returns", "cogs", "company_opex", "advertising"):
                 db.add(row(PnlManualLine, month_id=book.id, code=code, mode="replace",
                            amount=amounts.get(code, 0), source_note="Сводка за месяц · учебный учёт",
@@ -1200,6 +1250,7 @@ def run():
         sku_changes = insights_v3.parameters(db, user, sku_id="bulk-3")
         closed_changes = [insights_v3.parameters(db, user, relative=month_before(1).strftime("%Y-%m"), sku_id=sku_id)
                           for sku_id in (None, "bulk-3")]
+        closed_changes.append(insights_v3.parameters(db, user, relative=month_before(2).strftime("%Y-%m")))
     platform_snapshots.enqueue(engine, user, "insights", sku_changes)
     for params in closed_changes:
         platform_snapshots.enqueue(engine, user, "insights", params)

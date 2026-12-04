@@ -49,7 +49,7 @@ export const u = {
   examples: "Начните с готового примера",
   exampleHint: "Один выбор заполнит запрос. Затем настройте его за три шага.",
   starters: "Начать с шаблона",
-  widgets: "Виджетов",
+  widgets: "Блоков",
   author: "Автор",
   you: "Вы",
   backDashboards: "К дашбордам",

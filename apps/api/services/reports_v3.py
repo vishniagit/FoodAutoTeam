@@ -390,6 +390,7 @@ def document(db,user,model,identity,write=False,check_widgets=True):
 def present(obj):
     fields='id name owner acl version '+('query kind' if isinstance(obj,SavedReport) else 'widgets')
     result={k:getattr(obj,k) for k in fields.split()}
+    if isinstance(obj, SavedReport): result['updated_at'] = obj.updated_at
     if not isinstance(obj,SavedReport): result['period']=(getattr(obj,'settings',None) or {}).get('period')
     return result
 

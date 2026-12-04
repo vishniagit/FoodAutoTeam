@@ -13,7 +13,7 @@ import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
 import { useChartGuidance } from "../../ui/use-chart-guidance";
-import RevenueBasis from "../../ui/RevenueBasis";
+import { formatPct } from "../../lib/format";
 import PnlArticles from "./PnlArticles";
 import { pnlRows } from "./n8-model";
 import { n8 } from "./n8-copy";
@@ -39,6 +39,7 @@ import { charts as chartCopy } from "../../i18n/charts";
 import {
   canEditMonth,
   exactAmount,
+  comparisonMonth,
   monthLabel,
   number,
   record,
@@ -115,6 +116,13 @@ export default function Pnl({
       : undefined,
     "before_tax",
   );
+  const comparison = (code: string) => {
+    const delta = data?.deviations.find((item) => item.month === latest?.month && item.code === code);
+    const value = number(delta?.percent);
+    return delta && value !== null
+      ? `${value > 0 ? "+" : ""}${formatPct(value)} к ${comparisonMonth(delta.previous_month)}${delta.previous_month.slice(0, 4) === delta.month.slice(0, 4) ? "" : ` ${delta.previous_month.slice(0, 4)}`}`
+      : undefined;
+  };
   const net = latest?.totals.find((t) => t.key === "net_revenue");
   const cogs = latest?.rows.find((r) => r.code === "cogs");
   const waterfall = latest?.waterfall_groups ?? [];
@@ -147,10 +155,16 @@ export default function Pnl({
             )}
             <div className="row-between">
               <Badge tone={latest.status === "closed" ? "success" : "warning"}>
-                {latest.status === "closed" ? f.closed : f.onReview}
+                {latest.status === "closed" ? `${monthLabel(latest.month)} · закрыт` : f.onReview}
               </Badge>
-              <Button onClick={close}>{f.close}</Button>
+              {latest.status !== "closed" && <Button onClick={close}>{f.close}</Button>}
             </div>
+            {latest.status === "closed" && (
+              <p className="muted small">
+                Правки закрытого месяца заблокированы. Руководитель может открыть его заново.
+                {" "}<DrillLink href={`/finance?tab=close&month=${latest.month}`} title={f.tabs.close} />
+              </p>
+            )}
             <PnlArticles
               month={latest}
               writable={writable && latest.can_write}
@@ -159,22 +173,13 @@ export default function Pnl({
               <div className="kpi-grid">
                 {net && (
                   <Kpi
-                    label={net.label}
+                    label={f.netRevenue}
                     evidence={responseEvidence(net)}
                     explain={explainPnl(latest.month, net.key, data.months.length > 1)}
                     attention={net.attention ? { level: net.attention.level, label: explainCopy[net.attention.level], title: attentionTitle(net.attention) } : undefined}
                     value={<Value value={totalValue(net)} />}
                     hintTitle={totalHint(net)}
-                    hint={
-                      <span title={totalHint(net)}>
-                        <RevenueBasis basis="accrual" /> {totalHint(net)}
-                      </span>
-                    }
-                    change={number(
-                      data.deviations.find(
-                        (d) => d.month === latest.month && d.code === net.key,
-                      )?.percent,
-                    )}
+                    hint={<>{totalHint(net)}{comparison(net.key) && <><br />{comparison(net.key)}</>}</>}
                   />
                 )}
                 {cogs && (
@@ -203,29 +208,20 @@ export default function Pnl({
                     explain={explainPnl(latest.month, t.key, data.months.length > 1)}
                     attention={t.attention ? { level: t.attention.level, label: explainCopy[t.attention.level], title: attentionTitle(t.attention) } : undefined}
                         value={<Value value={totalValue(t)} />}
-                        hint={totalHint(t)}
-                        change={number(
-                          data.deviations.find(
-                            (d) => d.month === latest.month && d.code === key,
-                          )?.percent,
-                        )}
+                        hint={
+                          <>
+                            {totalHint(t)}{comparison(t.key) && <><br />{comparison(t.key)}</>}
+                            {" "}<FieldHelp title={t.label} text={f.profitFormulas[key as keyof typeof f.profitFormulas]} />
+                          </>
+                        }
                       />
                     )
                   );
                 })}
-                <Kpi
-                  label={f.confirmedRows}
-                  value={`${latest.rows.filter((r) => r.complete).length} / ${latest.rows.length}`}
-                  hint={
-                    <Button variant="ghost" onClick={close}>
-                      {f.filled(
-                        latest.rows.filter((r) => r.complete).length,
-                        latest.rows.length,
-                      )}
-                    </Button>
-                  }
-                />
               </div>
+              <p className="small muted">
+                {f.checkedArticles(latest.rows.filter((row) => row.complete).length, latest.rows.length)}
+              </p>
             </ScreenBlock>
             <ScreenBlock id="trend" title={motionCopy.blockTitles.trend}>
               <Card

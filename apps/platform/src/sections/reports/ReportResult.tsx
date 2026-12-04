@@ -99,7 +99,7 @@ export default function ReportResult({
   const aggregation = meta?.formula.startsWith("SUM(")
     ? ("sum" as const)
     : ("none" as const);
-  const name = (key: string) =>
+  const name = (key: string) => key === "drr" ? r.drr :
     catalog.metrics.find((m) => m.key === key)?.name ??
     catalog.dimensions.find((m) => m.key === key)?.name ??
     key;

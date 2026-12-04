@@ -1,3 +1,4 @@
+import { useAddressTab } from "../../experience/Navigation";
 import { ExplainValue } from "../../explain/ExplainValue";
 import type { ExplainRequest } from "../../explain/model";
 import { layoutCopy } from "../../experience/layout-copy";
@@ -7,7 +8,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { Button, Input, Toolbar, Badge, Kpi } from "../../ui/primitives";
-import { response, list, record, text } from "./model";
+import { monthLabel, response, list, record, text } from "./model";
 import { State, NoData, Value } from "./shared";
 import { a } from "./advanced-copy";
 import WbReportImport from "./WbReportImport";
@@ -19,8 +20,8 @@ export default function MarketplaceFinance({
   month: string;
   me: { permissions: string[] };
 }) {
-  const [provider, setProvider] = useState<"wb" | "ozon">("wb"),
-    [kind, setKind] = useState<"fees" | "products" | "reports" | "operations">(
+  const [provider, setProvider] = useAddressTab(["wb", "ozon"], "wb", "provider");
+  const [kind, setKind] = useState<"fees" | "products" | "reports" | "operations">(
       "fees",
     ),
     [q, setQ] = useState(""),
@@ -228,7 +229,8 @@ export default function MarketplaceFinance({
                   {/* F21 (V20 №15): shared KPI tiles; amounts that do not fit go one per line. */}
                   <div className="kpi-grid" data-count={3}>
                 {[
-                  [a.total, data.total, "total"],
+                  [category ? a.total : a.marketplaceTotal, data.total, "total"],
+                  ["Удержания площадки без рекламы и компенсаций", data.marketplace_costs, "marketplace_costs"],
                   [a.pnl, data.pnl_channel_amount, "pnl_channel_amount"],
                   [a.difference, data.difference, "difference"],
                 ].map(([label, value, metric]) => (
@@ -236,7 +238,7 @@ export default function MarketplaceFinance({
                     key={text(label)}
                     label={text(label)}
                     explain={request(text(metric))}
-                    value={<Value value={value} />}
+                    value={<Value value={value} reason={`Нет подтверждённых удержаний P&L за ${monthLabel(month)}. Проверьте отчёт площадки и P&L.`} />}
                   />
                 ))}
               </div>

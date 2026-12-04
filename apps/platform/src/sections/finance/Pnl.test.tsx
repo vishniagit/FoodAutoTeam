@@ -9,6 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { f } from "./copy";
+import { FinanceFreshness } from "./FinanceFreshness";
 import Pnl from "./Pnl";
 import type { PnlMonth } from "./model";
 vi.mock("../../api/client", () => ({ api: { GET: vi.fn(), PUT: vi.fn() } }));
@@ -109,6 +110,30 @@ function show(data: PnlMonth) {
     </QueryClientProvider>,
   );
 }
+it("names the affected source, dates its last upload and links to the recovery action", async () => {
+  (api.GET as unknown as import("vitest").Mock).mockResolvedValue({
+    data: {
+      stale_sources: [
+        { source: "finance", provider: "wb", last_success_at: "2026-10-25T22:30:00Z" },
+        { source: "finance", provider: "ozon", last_success_at: null },
+      ],
+    },
+    response: new Response(),
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <FinanceFreshness kinds={["finance"]} scope="unit" providers={["wb"]} />
+    </QueryClientProvider>,
+  );
+  const warning = await screen.findByRole("status");
+  expect(warning.textContent).toContain("Финансовые отчёты · WB. Последнее обновление 26.10.2026.");
+  expect(warning.textContent).toContain("Себестоимость, прибыль или маржа могут быть неполными.");
+  expect(warning.textContent).not.toContain("Ozon");
+  expect(screen.getByRole("link", { name: "Проверить синхронизацию" }).getAttribute("href"))
+    .toBe("/settings?tab=synchronizations");
+});
+
 describe("P&L cells", () => {
   it("does not render the zero draft of an entirely unknown total as real money", async () => {
     const { container } = show(month(false));
@@ -116,7 +141,7 @@ describe("P&L cells", () => {
     const total = container.querySelector('[data-total="2026-10:before_tax"]')!;
     expect(total.textContent).toContain(f.unknown);
     expect(total.textContent).not.toContain("0,00");
-    expect(total.textContent).toContain("Заполнено 0 из 1");
+    expect(total.textContent).toContain("суммы есть по 0 из 1 статей");
   });
   it("requires a comment and sends a decimal string with the version and source proof", async () => {
     const current = month();

@@ -113,3 +113,35 @@ def test_stale_normalization_blocks_close_even_when_internal_saved_sums_agree(cl
     assert not next(row for row in report['rows'] if row['code']=='sales')['complete']
     assert next(total for total in report['totals'] if total['key']=='net_revenue')['amount'] is None
     assert not report['can_close']
+
+
+def test_recalculate_sales_requires_head_and_returns_checklist_without_reports(client):
+    path = '/v3/pnl/2026-09/recalculate-sales'
+    assert client.post(path).status_code == 401
+    login(client, 'designer')
+    assert client.post(path).status_code == 403
+    login(client, 'head')
+    response = client.post(path)
+    assert response.status_code == 200, response.text
+    assert len(response.json()['steps']) == 9
+    assert not response.json()['can_close']
+
+
+def test_recalculate_sales_replays_only_saved_realization_and_audits(client):
+    from apps.api.marketplace_work_models import MarketplaceFact
+    from apps.api.models import Audit
+    from test_financial_verification import fixture_fact
+
+    login(client, 'head')
+    with Session(app.state.engine) as db:
+        fact = fixture_fact(db)
+        identity = fact.id
+        db.commit()
+    path = '/v3/pnl/2026-09/recalculate-sales'
+    response = client.post(path)
+    assert response.status_code == 200, response.text
+    assert all(item['key'] != 'normalization' for step in response.json()['steps'] for item in step['sources'])
+    assert client.post(path).status_code == 200
+    with Session(app.state.engine) as db:
+        assert db.get(MarketplaceFact, identity).amount == 130
+        assert db.scalar(select(func.count()).select_from(Audit).where(Audit.action == 'finance.sales_recalculated')) == 1
