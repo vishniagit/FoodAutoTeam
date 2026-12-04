@@ -22,7 +22,7 @@ describe("финансовые границы отображения", () => {
   } as PnlTotal;
   it("показывает известный предварительный результат и полноту, но не выдаёт его за финальный", () => {
     expect(totalValue(total)).toBe("1143283.67");
-    expect(totalHint(total)).toBe("Предварительно · Заполнено 10 из 13");
+    expect(totalHint(total)).toBe("Предварительно · суммы есть по 10 из 13 статей");
     expect(
       totalValue({ ...total, known_count: 0, draft_amount: "0.00" }),
     ).toBeNull();

@@ -95,3 +95,14 @@ def test_report_requests_preserve_native_aggregation_and_report_allowlists(setti
     ad_client = Client([{'result':{'reportId':'a1'}}])
     asyncio.run(yandex_reports.fetch_report(ad_client,'ads',DAY,DAY,CONNECTION))
     assert ad_client.calls[0][1]['attributionType']=='CLICKS' and ad_client.calls[0][2]['sourceType']=='SELLER'
+
+
+def test_missing_weekly_revenue_does_not_report_zero_stock_decisions():
+    from apps.api.services.marketplace_analytics_rules import PARAMS, dashboard
+    incomplete = dashboard('wb', [{'revenue_7d': None}], [], [], [], [], {}, PARAMS['wb'])
+    assert incomplete['kpi']['revenue_7d'] is None
+    assert incomplete['kpi']['urgent'] is None
+    assert incomplete['kpi']['stop_buy'] is None
+    complete = dashboard('wb', [{'revenue_7d': 0}], [], [], [], [], {}, PARAMS['wb'])
+    assert complete['kpi']['urgent'] == 0
+    assert complete['kpi']['stop_buy'] == 0

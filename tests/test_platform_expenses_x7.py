@@ -170,14 +170,15 @@ def test_accept_suggestions_preview_sum_atomic_stale_closed_and_audit(client):
     with Session(client.app.state.engine) as db:
         db.add(CashRule(tenant_id='p14', match_text='проверка', category_code='rent', kind='opex'));db.commit()
     suggestions = client.get('/v3/expenses/suggestions?period=2026-11').json()
-    assert len(suggestions['items']) == 5
+    assert len(suggestions['items']) == 6
+    assert next(item for item in suggestions['items'] if item['expense']['id'] == 'legacy')['suggestion'] is None
     body = {'items':[{'id':r['id'],'version':r['version']} for r in rows]}
     preview = client.post('/v3/expenses/suggestions/preview',json=body)
     assert preview.status_code == 200, preview.text
     assert preview.json()['count'] == 5 and preview.json()['amount'] == '617.25'
     accepted = client.post('/v3/expenses/suggestions/accept',json={**body,'preview_hash':preview.json()['preview_hash']})
     assert accepted.status_code == 200, accepted.text
-    assert client.get('/v3/expenses/suggestions?period=2026-11').json()['items'] == []
+    assert [item['expense']['id'] for item in client.get('/v3/expenses/suggestions?period=2026-11').json()['items']] == ['legacy']
     assert client.post('/v3/expenses/suggestions/accept',json={**body,'preview_hash':preview.json()['preview_hash']}).status_code == 409
     with Session(client.app.state.engine) as db:
         assert len(list(db.scalars(select(Audit).where(Audit.action=='cash.updated')))) == 5
@@ -294,3 +295,17 @@ def test_recurring_migration_roundtrip(tmp_path):
         assert {c['name'] for c in inspect(connection).get_columns('cash_recurring')}=={'id','amount'}
         assert connection.execute(text('SELECT amount FROM cash_recurring')).scalar()==12.34
     engine.dispose()
+
+
+def test_summary_and_review_include_legacy_expense_without_article(client):
+    with Session(client.app.state.engine) as db:
+        db.add(OpexEntry(tenant_id='p14', day=date(2026, 10, 7), period=date(2026, 9, 1),
+                        account='manual', category='Не разнесено', category_code='', direction='out', kind='opex',
+                        amount=Decimal('120.00'), review=False, created_by='legacy'))
+        db.commit()
+    summary = client.get('/v3/expenses/summary?period=2026-09').json()
+    assert summary['unresolved'] == 1
+    assert Decimal(summary['items'][0]['amount']) == Decimal('120.00')
+    review = client.get('/v3/expenses/suggestions?period=2026-09').json()
+    assert review['count'] == summary['unresolved']
+    assert client.get('/v3/expenses/summary?period=2026-10').json()['unresolved'] == 0

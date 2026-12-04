@@ -145,6 +145,7 @@ class CustomArticlesInput(BaseModel):
 
 
 class CloseSource(BaseModel):
+    provider: str | None = None
     key: str
     title: str
     article: str | None = None

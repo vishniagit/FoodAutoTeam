@@ -32,7 +32,7 @@ export const t1 = {
   cancel: "Отмена",
   empty: "Шаблонов пока нет",
   round: "Круг",
-  sourceManual: "Вручную",
+  sourceManual: "Создал человек",
   sourceStock: "Правило · Склад",
   sourceReview: "Отзыв",
   sourcePnl: "P&L",
@@ -51,7 +51,7 @@ export const t1 = {
   },
   statuses: {
     waiting: "Ждёт очереди",
-    pending: "Ждёт решения",
+    pending: "На согласовании",
     approved: "Согласовано",
     rejected: "Возвращено",
     skipped: "Пропущено",

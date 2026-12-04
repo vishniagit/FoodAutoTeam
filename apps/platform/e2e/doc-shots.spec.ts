@@ -801,6 +801,65 @@ if (process.env.DOC_PROFILE === "ux4" && process.env.DOC_MODE === "check") {
     await expect(page).toHaveURL(/tab=close&month=2026-10&closeStep=/);
   });
 
+  test("UX4 · UXC2 — финансовые группы, старые ссылки и даты", async ({ page, context }) => {
+    await signIn(context);
+    const [year, month] = moscowMonth().split("-").map(Number);
+    const closed = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7);
+    await openPage(page, `/finance?tab=source&month=${closed}`);
+    const main = screen(page);
+    await expect(main.getByRole("tab", { name: "Из чего сложилась прибыль" })).toHaveAttribute("aria-selected", "true");
+    const breakdown = main.locator('[data-table-id="finance.source-drill.1"]');
+    await expect(breakdown.getByText("= Чистая выручка", { exact: true })).toBeVisible();
+    await expect(breakdown.getByText("= До налогов", { exact: true })).toHaveCount(1);
+    await main.getByRole("button", { name: "Деньги (ДДС)" }).click();
+    await expect(page).toHaveURL(/tab=calendar/);
+    await expect(main.getByText("Движение денежных средств (ДДС) · суммы по дате оплаты.")).toBeVisible();
+    await page.setViewportSize(mobile);
+    await expect(main.getByRole("combobox", { name: "Группа финансов" })).toBeVisible();
+    await expect(main.getByRole("combobox", { name: "Экран финансов" })).toBeVisible();
+  });
+
+  test("UX4 · UXC2 — ожидание денег, сверка и фильтры таблиц", async ({ page, context }) => {
+    await signIn(context);
+    await openPage(page, "/finance?tab=payouts");
+    const main = screen(page);
+    await main.getByRole("button", { name: "Показать выплаты, по которым ждём деньги" }).click();
+    await expect(main.getByRole("table", { name: "Выплаты площадок" }).getByText("Расхождение", { exact: true })).toHaveCount(1);
+    await main.getByRole("link", { name: "Проверить в сверке выплат" }).click();
+    await expect(main.getByRole("button", { name: "Отметить поступление из банка" }).first()).toBeVisible();
+    await expect(main.getByRole("link", { name: "Открыть выплаты площадок" })).toBeVisible();
+    await openPage(page, "/tables?tab=own");
+    await expect(main.getByRole("tab", { name: "Мои", exact: true })).toHaveAttribute("aria-selected", "true");
+    await main.getByRole("tab", { name: "Системные", exact: true }).click();
+    await expect(page).toHaveURL(/tab=system/);
+    await expect(main.getByRole("tab", { name: "Системные", exact: true })).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("UX4 · UXC2 — начисления, оперативная выручка и поступления учебной компании", async ({ context }) => {
+    await signIn(context);
+    const [year, month] = moscowMonth().split("-").map(Number);
+    const period = new Date(Date.UTC(year, month - 3, 1)).toISOString().slice(0, 7);
+    const api = async (path: string) => {
+      const result = await context.request.get(`${origin}/api/v3${path}`);
+      expect(result.status()).toBe(200);
+      return result.json();
+    };
+    const [pnl, channels, insights, payouts] = await Promise.all([
+      api(`/pnl?months=${period}`), api(`/finance/channels?period=${period}`),
+      api(`/insights?relative=${period}`), api("/finance/payouts"),
+    ]);
+    const net = pnl.months[0].totals.find((row: { key: string }) => row.key === "net_revenue");
+    const total = channels.items.reduce((sum: number, row: { revenue: string }) => sum + Number(row.revenue), 0);
+    expect(total).toBeGreaterThan(0);
+    expect(Number(net.amount)).toBe(total);
+    expect(Number(insights.totals.metrics.revenue_operational.current)).toBe(total);
+    const waiting = payouts.items.filter((row: { state: string }) => row.state === "waiting");
+    expect(waiting.length).toBeGreaterThan(0);
+    expect(waiting.every((row: { difference: string | null }) => row.difference === null)).toBe(true);
+    expect(waiting.reduce((sum: number, row: { open_amount: string }) => sum + Number(row.open_amount), 0))
+      .toBe(Number(payouts.summary.expected_open));
+  });
+
   test("UX4 — менеджер откладывает черновик и открывает задачу по подключению", async ({page, context}) => {
     await signIn(context, "manager");
     await openPage(page, "/autopilot?tab=queue&action=doc-decision-deferred");

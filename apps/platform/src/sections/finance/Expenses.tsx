@@ -70,7 +70,6 @@ export default function Expenses({ month, me }: { month: string; me: Me }) {
         <>
       <Tabs value={tab} onChange={(value) => setTab(value as typeof tab, { new_articles: null })}
         label={f.tabs.expenses} items={Object.entries(x7.tabs).map(([value, label]) => ({ value, label }))} />
-      {me.permissions.includes("finance.write") && <CategoryCreate />}
       <State query={dictionary} />
       {dictionary.data && (
         <>
@@ -118,7 +117,10 @@ export default function Expenses({ month, me }: { month: string; me: Me }) {
           <ScreenActive.Provider value={active && tab === "rules"}>
             <div className="stack x7-panel" hidden={tab !== "rules"}>
               {(tab === "rules" || visited.has("rules")) && (
-                <Rules me={me} dictionary={dictionary.data} />
+                <>
+                  {me.permissions.includes("finance.write") && <CategoryCreate />}
+                  <Rules me={me} dictionary={dictionary.data} />
+                </>
               )}
             </div>
           </ScreenActive.Provider>

@@ -1,3 +1,4 @@
+import { DrillLink } from "../../experience/Navigation";
 import { useExplain } from "../../explain/context";
 import Chart from "../sales/Chart";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
@@ -20,6 +21,7 @@ import { inputCopy as t } from "./inputCopy";
 import {
   exactAmount,
   list,
+  number,
   record,
   monthLabel,
   response,
@@ -111,16 +113,21 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
               <Card title={f2.cashflow}>
             <p className="muted">{f2.forecastHint}</p>
             <AttentionFilter {...marked.controls} />
-            {marked.rows.length === 0 && <NoData />}
+            {marked.rows.length === 0 && <NoData reason="Нет данных по счетам за период. Проверьте подключение банковской выписки в «Расходах → Импорт и источники»." />}
             {marked.rows.map((account) => {
-              const pending = list(record(account.forecast).daily);
+              const projection = record(account.forecast);
+              const pending = list(projection.daily);
+              const gapDate = (number(projection.opening_cash) ?? 0) < 0
+                ? range.until : text(pending.find((row) => (number(row.balance) ?? 0) < 0)?.day, "");
+              const noIncome = account.movement_coverage_complete === true && list(account.months).every((item) => number(item.income) === 0);
+
               const balances = new Map(pending.map((row) => [text(row.day), Number(row.balance)]));
               const days = [...balances.keys()];
               return <section key={text(account.code)}>
                 <h3>{text(account.name)}</h3>
                 <p>
-                  {f2.opening}: <ExplainValue request={cash("opening", account.code)}><Value value={account.opening} /></ExplainValue> ·{" "}
-                      {f2.closing}: <ExplainValue request={cash("closing", account.code)}><Value value={account.closing} /></ExplainValue>
+                  {f2.balanceOn(date(range.since))}: <ExplainValue request={cash("opening", account.code)}><Value value={account.opening} /></ExplainValue> ·{" "}
+                      {f2.balanceOn(date(range.until))}: <ExplainValue request={cash("closing", account.code)}><Value value={account.closing} /></ExplainValue>
                 </p>
                 {!account.movement_coverage_complete && (
                   <p className="muted">{f2.missingBalance}</p>
@@ -140,14 +147,20 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
                     </tr>
                   ))}
                 </Table>
+                {noIncome && <p className="muted small">{f2.noIncome}{" "}
+                  <DrillLink href="/finance?tab=payouts" title={f.payoutBack} />
+                </p>}
                 <p>
                   {f2.forecast}:{" "}
                   {account.forecast
-                    ? <ExplainValue request={forecast(account.code, "funding_gap")} attention={attentionOf(account.attention)} label={f2.forecast}>
+                    ? <>{gapDate && `${f2.gapOn(date(gapDate))} `}<ExplainValue request={forecast(account.code, "funding_gap")} attention={attentionOf(account.attention)} label={f2.forecast}>
                         <Value value={record(account.forecast).funding_gap} />
-                      </ExplainValue>
+                      </ExplainValue></>
                     : f2.missingBalance}
                 </p>
+                {gapDate && <p className="muted small">{f2.gapAction}{" "}
+                  <DrillLink href="/finance?tab=expenses" title="Открыть журнал расходов и поступлений" />
+                </p>}
                 {days.length > 0 && (
                   <Chart id={`finance.cash-forecast.${text(account.code)}`} label={f2.forecast}
                     labels={days.map(date)} pointIds={days} values={days.map((day) => balances.get(day) ?? null)} unit="₽"

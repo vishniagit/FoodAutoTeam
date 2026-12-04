@@ -184,7 +184,7 @@ def record(db,user,body):
         if result.rowcount!=1:raise HTTPException(409,'Источники изменились во время записи сверки')
         db.refresh(row)
     event_id=str(uuid4())
-    task=prepare_exception_task(db,user,event_id,body['action'])
+    task=prepare_exception_task(db,user,event_id,body['action'],expected)
     snapshot={'preview':frozen,'action':body['action'],'allocation':money(allocation),'source_note':body['source_note'],
         'accepted_shortfall':money(shortfall),'expected_after':{'version':next_expected,'allocated':money(expected.allocated_minor),'remaining':money(expected.amount_minor-expected.allocated_minor),'state':state(expected)},
         'receipt_after':{'version':next_receipt,'allocated':money(receipt.allocated_minor),'remaining':money(receipt.amount_minor-receipt.allocated_minor),'state':state(receipt)},

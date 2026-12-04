@@ -3213,6 +3213,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/pnl/{month}/recalculate-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recalculate Sales
+         * @description Recalculate from stored realization reports.
+         */
+        post: operations["recalculate_sales_v3_pnl__month__recalculate_sales_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+
     "/v3/finance/categories": {
         parameters: {
             query?: never;
@@ -14012,6 +14033,8 @@ export interface components {
             age_days: string | null;
             /** Limit Days */
             limit_days: string;
+            /** Last Success At */
+            last_success_at?: string | null;
         };
         /** Users */
         Users: {
@@ -15703,6 +15726,8 @@ export interface components {
         };
         /** Document */
         apps__api__report_schemas__Document: {
+            /** Updated At */
+            updated_at?: string | null;
             /** Id */
             id: string;
             /** Name */
@@ -19910,6 +19935,8 @@ export interface components {
         };
         /** CloseSource */
         CloseSource: {
+            /** Provider */
+            provider?: string | null;
             /** Key */
             key: string;
             /** Title */
@@ -41447,6 +41474,38 @@ export interface operations {
             };
         };
     };
+    recalculate_sales_v3_pnl__month__recalculate_sales_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseScreen"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+
     reopen_v3_pnl__month__reopen_post: {
         parameters: {
             query?: never;

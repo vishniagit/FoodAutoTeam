@@ -169,10 +169,10 @@ export function TaskRow({
         <span
           className="v6-task-priority"
           title={
-            task.priority === "high" ? v6.priorities.high : v6.priorities.normal
+            task.priority === "high" ? "Высокий приоритет" : "Обычный приоритет"
           }
           role="img"
-          aria-label={`${v6.priority}: ${task.priority === "high" ? v6.priorities.high : v6.priorities.normal}`}
+          aria-label={task.priority === "high" ? "Высокий приоритет" : "Обычный приоритет"}
         >
           {task.priority === "high" ? (
             <Flag size={14} />

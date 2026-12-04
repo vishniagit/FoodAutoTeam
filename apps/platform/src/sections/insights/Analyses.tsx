@@ -90,7 +90,12 @@ export function AnalysisCards({ items, single = false }: { items: Analysis[]; si
                     title={`${item.status === "partial" ? a7.partial : a7.unavailable}: ${item.reason}`}
                   >
                     {item.status === "partial" ? a7.partial : a7.unavailable}:{" "}
-                    {item.status === "partial" ? analysisCopy.partialPlain : item.id === "competition" ? analysisCopy.noCompetitors : analysisCopy.unavailablePlain}
+                    {item.id === "forecast" && item.status === "unavailable"
+                      ? "Для прогноза нужны продажи за последние 28 дней и актуальные остатки."
+                      : item.id === "margin"
+                        ? "Не хватает начислений, себестоимости или расходов на рекламу по части площадок."
+                        : item.status === "partial" ? analysisCopy.partialPlain
+                          : item.id === "competition" ? analysisCopy.noCompetitors : analysisCopy.unavailablePlain}
                   </small>
                 )}
                 <details className="analysis-how">

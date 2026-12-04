@@ -77,13 +77,6 @@
   cursor: pointer;
   border-radius: var(--r1);
 }
-.sku-candidates summary::after {
-  content: "+";
-  margin-inline-start: auto;
-}
-.sku-candidates details[open] summary::after {
-  content: "−";
-}
 .sku-candidate-content {
   padding: var(--s3);
   display: grid;
@@ -162,3 +155,5 @@
     align-items: flex-start;
   }
 }
+
+.sku-candidates details[open] > summary > svg { transform: rotate(90deg); }

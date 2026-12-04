@@ -2,7 +2,7 @@ import { displayFilters, useDisplaySettings } from "../settings/display-model";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { AttentionLabel } from "../../explain/AttentionLabel";
-import { SourceFreshness } from "../../explain/SourceFreshness";
+import { FinanceFreshness } from "../finance/FinanceFreshness";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { responseEvidence } from "../../ui/BlockMenu-model";
@@ -559,8 +559,8 @@ export default function Insights({
         className="stack insights-screen"
         data-testid="insights"
       >
-        <PageHeader title={tab === "seo" ? adSearchCopy.seo : t.title} subtitle={tab === "seo" ? "" : t.subtitle} />
-        {tab !== "analyses" && tab !== "seo" && <ScreenBlock id="signals" title={layoutCopy.signals}>
+        <PageHeader title={t.title} subtitle={tab === "seo" ? adSearchCopy.seo : t.subtitle} />
+        {tab === "changes" && <ScreenBlock id="signals" title={layoutCopy.signals}>
           <SwitchOffCandidates me={me} />
         </ScreenBlock>}
         <Tabs
@@ -578,7 +578,7 @@ export default function Insights({
             <Anomalies me={me} go={go} />
           </ScreenBlock>
         ) : tab === "analyses" ? (
-        <Analyses filters={filters} set={set} above={<SwitchOffCandidates me={me} />} />
+        <Analyses filters={filters} set={set} />
         ) : (
         <>
           <div className="insight-filters">
@@ -635,7 +635,7 @@ export default function Insights({
           )}
           {view && (
             <>
-              <SourceFreshness kinds={["sales", "prices"]} providers={filters.provider === "all" ? undefined : [filters.provider]} />
+              <FinanceFreshness scope="changes" kinds={["sales", "prices"]} providers={filters.provider === "all" ? undefined : [filters.provider]} />
               <AttentionFilter {...marked.controls} />
               {!view.monetary && <p className="muted">{t.noMoney}</p>}
                 <ScreenBlock id="summary" title={layoutCopy.summary}>
@@ -658,13 +658,18 @@ export default function Insights({
                           : Number(m.delta_pct)
                       }
                       hint={
-                        m.reason ||
+                        (m.reason ? <>{t.metricMissing(key)}{" "}
+                          <DrillLink href="/settings?tab=synchronizations" title={t.checkSync} />
+                        </> : undefined) ||
                         `${t.delta}: ${amount(m.delta, m.unit, true)}`
                       }
                     />
                   );
                 })}
               </div>
+                  {view.monetary && <Card><p className="muted small">{t.revenueBasis}{" "}
+                    <DrillLink href={`/finance?tab=source&month=${view.period.until.slice(0, 7)}`} title={t.compareProfit} />
+                  </p></Card>}
                 </ScreenBlock>
                 <p className="muted">
                 {view.monetary ? t.threshold : t.thresholdUnits}

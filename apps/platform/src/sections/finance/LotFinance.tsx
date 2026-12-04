@@ -45,7 +45,7 @@ export default function LotFinance({ me }: { me: Me }) {
     rows = list(costs.data);
   const [selected, setSelected] = useState("");
   return (
-    <ScreenLayout page="finance:lots">
+    <ScreenLayout page="finance:lots" className="p6-lots">
       <ScreenBlock id="content" title={layoutCopy.content}>
         <>
       <h2>{a.tabs.lots}</h2>
@@ -81,7 +81,12 @@ export default function LotFinance({ me }: { me: Me }) {
                   : <Value value={cost?.unit_cost} />
             </p>
             {cost?.basis_current === false && (
-              <Badge tone="warning">{a.changed}</Badge>
+              <div className="row-between">
+                <Badge tone="warning">{a.repriceLot}</Badge>
+                {writeAllowed(me) && selected !== b.receipt_id && (
+                  <Button onClick={() => setSelected(text(b.receipt_id))}>Пересчитать партию</Button>
+                )}
+              </div>
             )}
             {cost?.status === "finalized" && writeAllowed(me) && (
               <ApplyCost cost={cost} basis={b} />
@@ -253,7 +258,7 @@ function LotEditor({
         <FormSection>
           <fieldset disabled={!editable || save.isPending}>
             <Grid>
-              <Note label={a.baseSource} value={source} onChange={setSource} />
+              <Input label={a.baseSource} required minLength={3} maxLength={1000} placeholder="Счёт № 123 от 01.10.2026" value={source} onChange={(event) => setSource(event.target.value)} />
               <PeriodPicker
                 mode="date"
                 label={a.effective}
@@ -451,7 +456,7 @@ function Allocation({ bases, write }: { bases: Data[]; write: boolean }) {
               max={today()}
               required
             />
-            <Note label={a.baseSource} value={source} onChange={setSource} />
+            <Input label={a.baseSource} required minLength={3} maxLength={1000} placeholder="Счёт № 123 от 01.10.2026" value={source} onChange={(event) => setSource(event.target.value)} />
             <Input
               label={a.note}
               value={note}

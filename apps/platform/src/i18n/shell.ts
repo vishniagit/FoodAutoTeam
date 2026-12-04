@@ -53,7 +53,7 @@ export const shell = {
     insights: "Подсказки",
     feedback: "Отзывы и вопросы",
     supply: "Закупки и склад",
-    finance: "Финансы / P&L",
+    finance: "Финансы",
     settings: "Настройки",
     "new-products": "Новые продукты",
     team: "Команда",

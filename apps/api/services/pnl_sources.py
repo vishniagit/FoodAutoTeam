@@ -81,7 +81,13 @@ def automatic(db,user,since,until,settings,*,as_of=None):
         channel_values['compensation'][account.id]=money(lines.get('compensation',ZERO))
         channel_values['advertising'][account.id]=money(-lines.get('ads',ZERO))
     # Two representations of the same loaded revenue must reconcile exactly.
-    reconciled=gross-returns==Decimal(finance['total']['revenue'])
+    source_revenue = gross - returns
+    control_revenue = Decimal(finance['total']['revenue'])
+    reconciled = source_revenue == control_revenue
+    reconciliation_amounts = {
+        'reports': money(source_revenue), 'control': money(control_revenue),
+        'difference': money(source_revenue - control_revenue),
+    }
     revenue_complete=bool(by_account) and all(p['complete'] and not (a.provider=='wb' and p['estimate']) for a,p in by_account) and reconciled
     revenue_known=bool(count) or revenue_complete
     fee_complete=bool(by_account)
@@ -211,7 +217,7 @@ def automatic(db,user,since,until,settings,*,as_of=None):
             'description':f"Устаревших строк: {normalization['stale_rows']}. Пересчёт исходников требует проверки.",'href':'/finance/pnl/readiness?month='+since.strftime('%Y-%m')+'#pnl-normalization'})
     exclusions=draft_exclusions(db,user,since,until,business)
     return {**exclusions,'rows':rows,'quality':quality,'channels':{'accounts':channel_accounts,'values':channel_values},'providers':finance['providers'],'payroll_access':payroll,'bank_tax_payments':accrual['tax_payments'] if any(r.kind=='tax' for r in all_ledger) else None,
-            'revenue_reconciled':reconciled,'source_coverage':source_coverage,'normalization':normalization,
+            'revenue_reconciled':reconciled,'reconciliation_amounts':reconciliation_amounts,'source_coverage':source_coverage,'normalization':normalization,
             'account_count':len(accounts),'cost_missing_count':finance['total']['cost_missing_count']}
 
 
@@ -322,3 +328,24 @@ def draft_exclusions(db,user,since,until,business=None):
     visible_ids={r.id for r in db.scalars(cash_ledger.visible_query(db,user))}
     hidden=sum((r.review or r.kind=='unclassified') and getattr(r,'parent_id',r.id) not in visible_ids for r in all_ledger)
     return {'excluded':excluded,'hidden_unresolved_count':hidden}
+
+
+def recalculate_sales(db, user, month):
+    from fastapi import HTTPException
+    from . import marketplace_normalization, pnl, pnl_period_lock, platform_finance_input
+    from .audit import log
+
+    since, until = pnl.month_dates(month)
+    pnl_period_lock.assert_month_open(db, user['tenant_id'], since)
+    preview = marketplace_normalization.preview(db, user['tenant_id'], since, until)
+    if preview['summary']['errors']:
+        raise HTTPException(422, 'Часть отчёта Яндекс Маркета не читается. Проверьте загрузку отчёта за этот месяц в настройках синхронизации.')
+    if preview['changes']:
+        result = marketplace_normalization.apply(db, user, since, until, preview['preview_hash'])
+        if not result['replayed']:
+            log(db, user, 'finance.sales_recalculated', {
+                'month': month, 'run_id': result['id'], 'rows': len(preview['changes']),
+            })
+            platform_finance_input.invalidate(db, user)
+            db.expire_all()
+    return pnl.report(db, user, month)

@@ -84,6 +84,15 @@ def period_query(db, user, period):
         func.coalesce(Entry.period, Entry.day) <= end, Entry.direction == 'out', Entry.planned.is_(False))
 
 
+def needs_review():
+    from ..opex_models import CashCategory
+    custom = select(CashCategory.code).where(
+        CashCategory.tenant_id == Entry.tenant_id, CashCategory.code == Entry.category_code,
+    ).exists()
+    unknown = ~func.coalesce(Entry.category_code, '').in_(cash_categories.CATEGORIES) & ~custom
+    return or_(Entry.review.is_(True), Entry.kind == 'unclassified', unknown)
+
+
 def selected(db, user, items):
     rows = [cash.owned(db, user, item.id) for item in items]
     if any(row.version != item.version for row, item in zip(rows, items)):
@@ -136,14 +145,14 @@ def summary(db, user, period):
         return result
     current, before = totals(period), totals(previous)
     codes = sorted(current, key=lambda code: (-current[code], code))
-    categories = {c['code']: c for c in cash_categories.dictionary(db, user)}
-    items = [{'category_code': code, 'label': categories.get(code, {}).get('name', 'Без статьи'),
+    categories = {code: cash_categories.spec(db, user['tenant_id'], code) or {} for code in codes[:8]}
+    items = [{'category_code': code, 'label': categories.get(code, {}).get('name', 'Без статьи' if code == 'unclassified' else 'Неизвестная статья'),
         'amount': format(current[code], '.2f'), 'previous_amount': format(before[code], '.2f')} for code in codes[:8]]
     if len(codes) > 8:
         items.append({'category_code': '', 'label': 'Остальные',
             'amount': format(sum((current[c] for c in codes[8:]), Decimal(0)), '.2f'),
             'previous_amount': format(sum((before[c] for c in codes[8:]), Decimal(0)), '.2f')})
-    unresolved = sum(1 for row in db.scalars(period_query(db, user, period)) if row.review or row.kind == 'unclassified')
+    unresolved = db.scalar(period_query(db, user, period).where(needs_review()).with_only_columns(func.count(Entry.id)))
     return {'items': items, 'amount': format(sum(current.values(), Decimal(0)), '.2f'),
         'previous_amount': format(sum(before.values(), Decimal(0)), '.2f'), 'previous_period': previous,
         'has_data': bool(current), 'has_previous_data': bool(before), 'unresolved': unresolved}

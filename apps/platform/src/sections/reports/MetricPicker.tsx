@@ -14,7 +14,8 @@ export default function MetricPicker({
   onChange: (value: string[]) => void;
 }) {
   const [search, setSearch] = useState("");
-  const matches = catalog.metrics.filter((m) =>
+  const metrics = catalog.metrics.map((metric) => metric.key === "drr" ? { ...metric, name: r.drr } : metric);
+  const matches = metrics.filter((m) =>
     `${m.name} ${m.description}`
       .toLocaleLowerCase("ru")
       .includes(search.toLocaleLowerCase("ru")),
@@ -24,7 +25,7 @@ export default function MetricPicker({
       <summary>
         {r.metrics} · {value.length}
         <span className="small muted">
-          {catalog.metrics
+          {metrics
             .filter((m) => value.includes(m.key))
             .map((m) => m.name)
             .join(", ") || u.chooseMetrics}

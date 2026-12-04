@@ -3562,6 +3562,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.finance.close"
   },
+  "POST /v3/pnl/{month}/recalculate-sales": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.recalculate_sales"
+  },
   "POST /v3/pnl/{month}/reopen": {
     "actor": true,
     "permissions": [

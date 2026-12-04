@@ -55,3 +55,14 @@
 .p21-budget input {
   width: 144px;
 }
+
+.p6-lots .row-between {
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.p6-lots .row-between > button, .p6-lots .badge {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

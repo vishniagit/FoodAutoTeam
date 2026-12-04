@@ -10,7 +10,6 @@ import { TaskRow } from "./TaskRow";
 import { RuleGroup } from "./RuleGroup";
 import { t1 } from "./t1-copy";
 import { taskDrag } from "../../ui/DragDrop";
-import { TaskChips } from "./TaskChips";
 import { k10 } from "../automation/copy";
 import { useTasksScreen } from "./useTasksScreen";
 
@@ -195,7 +194,7 @@ export function renderTaskViews({
                           focused={focused === task.id}
                           onFocus={() => setFocused(task.id)}
                         />
-                        <TaskChips task={task} />
+
                       </div>
                     ) : (
                       <TaskRow

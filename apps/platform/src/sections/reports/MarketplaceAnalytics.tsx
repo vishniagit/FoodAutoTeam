@@ -446,7 +446,8 @@ function MarketplaceTable({
     .map((spec) => ({
       id: spec.key,
       accessorFn: (row) => row[spec.key] ?? undefined,
-      header: spec.label,
+      header: spec.key === "offer_id" ? "Код товара на площадке" : spec.label,
+      meta: { numeric: !["text", "date"].includes(spec.kind) },
       size: spec.key === "name" ? 310 : spec.kind === "text" ? 165 : 142,
       enableHiding: spec.key !== "name",
       sortUndefined: "last",
@@ -628,20 +629,27 @@ function MetricGroups({ data, view }: { data: Snapshot; view: View }) {
       .find((group) => group.key === "dynamics")
       ?.items.map((item) => [item.key, item.value] as const) ?? [],
   );
-  const kpiGroup = data.metric_groups.some((group) => group.key === "kpi");
+  const kpi = data.metric_groups.find((group) => group.key === "kpi");
+  const kpiGroup = Boolean(kpi);
+  const recentRevenueMissing = kpi?.items.find((item) => item.key === "revenue_7d")?.value == null;
+  const stockDecisions = ["urgent", "soon", "overstock", "dormant", "stop_buy"];
   const tile = (group: string, item: Metric) => {
-    const base = item.delta ?? (group === "kpi" ? dynamics.get(item.key) : null);
+    const unknownDecision = recentRevenueMissing && item.value === 0 && stockDecisions.includes(item.key);
+    const value = unknownDecision ? null : item.value;
+    const base = value == null ? null : item.delta ?? (group === "kpi" ? dynamics.get(item.key) : null);
     const delta = typeof base === "number" ? base : null;
     const percent = item.delta_unit !== "points";
     return (
       <Kpi
         key={item.key}
         label={item.label}
-        value={item.value == null ? "—" : displayCell(item.value, item.kind, data.labels)}
+        value={value == null ? "—" : displayCell(value, item.kind, data.labels)}
         change={percent && delta !== null ? delta * 100 : undefined}
         hint={
-          item.value == null
-            ? missingReason(data, group, item.key)
+          value == null
+            ? group === "kpi" && (item.key === "revenue_7d" || stockDecisions.includes(item.key))
+              ? t.missingSales(data.snapshot_date)
+              : missingReason(data, group, item.key)
             : !percent && delta !== null
               ? `${t.change}: ${deltaText(delta, "points")}`
               : undefined

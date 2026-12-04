@@ -1,3 +1,5 @@
+import { FieldHelp } from "../../help/FieldHelp";
+import { fieldHelp } from "../../help/field-copy";
 import { effectiveRoles } from "../../shell/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -68,6 +70,10 @@ export default function Costs({ me }: { me: Me }) {
             title={blockTitle(f.cost, layoutCopy.details)}
           >
             <Card title={f.cost}>
+            <div className="field-label-with-help">
+              <span>{f.unitCost}</span>
+              <FieldHelp title={f.unitCost} text={fieldHelp.cost} />
+            </div>
           {rows?.length ? (
             <Table tableId="finance.costs.1"
               caption={f.cost}
@@ -113,7 +119,7 @@ export default function Costs({ me }: { me: Me }) {
               ))}
             </Table>
           ) : (
-            <NoData />
+            <NoData reason="По запросу нет товаров. Сбросьте поиск или добавьте товар в реестре." />
           )}
         </Card>
           </ScreenBlock>

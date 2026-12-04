@@ -50,6 +50,19 @@ export function renderTaskToolbar({
 >) {
   return (
     <div className="v6-task-toolbar">
+      <div className="v6-task-layout">
+        <span className="muted small">{c.layout}</span>
+        <Tabs
+          label={c.layout}
+          value={filters.view}
+          onChange={(value) => set({ view: value as Filters["view"] })}
+          items={[
+            { value: "list", label: t.list },
+            { value: "kanban", label: t1.board },
+            { value: "calendar", label: t.calendar },
+          ]}
+        />
+      </div>
       <div className="v6-task-views" role="group" aria-label={t1.savedView}>
         {(
           [
@@ -81,7 +94,7 @@ export function renderTaskToolbar({
         ))}
       </div>
       <div className="v6-task-actions">
-        <SavedViews
+        {viewOptions && <SavedViews
           me={me}
           registry="tasks"
           tableIds={["tasks.registry"]}
@@ -121,7 +134,7 @@ export function renderTaskToolbar({
               ],
             } as Partial<Prefs>);
           }}
-        />
+        />}
         <CustomFieldFilters
           fields={customFields.data?.items ?? []}
           filters={customPrefs.state.customFilters ?? []}
@@ -154,7 +167,7 @@ export function renderTaskToolbar({
           aria-expanded={viewOptions}
           onClick={() => setViewOptions(!viewOptions)}
         >
-          {v6.view}
+          {c.layoutOptions}
         </Button>
         {me.permissions.includes("tasks.write") && (
           <Button variant="primary" onClick={create}>
@@ -197,23 +210,12 @@ export function renderTaskViewOptions({
   setGrouping,
   selectedType,
   stageBoard,
-  set,
 }: Pick<ReturnType<typeof useTasksScreen>,
-  "me" | "update" | "customFields" | "viewOptions" | "sort" | "fields" | "filters" | "grouping" | "setGrouping" | "selectedType" | "stageBoard" | "set"
+  "me" | "update" | "customFields" | "viewOptions" | "sort" | "fields" | "filters" | "grouping" | "setGrouping" | "selectedType" | "stageBoard"
 >) {
   return (
     viewOptions && (
       <div className="v6-task-view-options">
-        <Tabs
-          label={t1.layout}
-          value={filters.view}
-          onChange={(view) => set({ view: view as Filters["view"] })}
-          items={[
-            { value: "list", label: t.list },
-            { value: "kanban", label: t1.board },
-            { value: "calendar", label: t.calendar },
-          ]}
-        />
         <Select
           label={c.group}
           value={grouping === "stage" && !stageBoard ? "status" : grouping}

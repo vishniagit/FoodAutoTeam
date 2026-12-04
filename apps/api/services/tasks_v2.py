@@ -121,7 +121,10 @@ def item(db, user, task, at, skus, refs, staff):
     steps = [step for step in (task.checklist or []) if isinstance(step, dict) and 'key' in step and 'label' in step]
     progress = {'total': len(steps), 'done': sum(bool(step.get('done')) for step in steps),
                 'next': next((step['label'] for step in steps if not step.get('done')), None)}
-    return {'id': task.id, 'title': task.title, 'status': task.status, 'status_name': STATUS.get(task.status, task.status),
+    title = ('Проверить выплату площадки, по которой внесли расхождение'
+             if task.source == 'finance_payout_mismatch'
+             and task.title == 'Проверить ручное исключение сверки ожидаемой выплаты' else task.title)
+    return {'id': task.id, 'title': title, 'status': task.status, 'status_name': STATUS.get(task.status, task.status),
             'priority': task.priority, 'role': task.role, 'role_name': ROLES.get(task.role, task.role),
             'source': task.source, 'source_name': 'Поставлена вручную' if task.source == 'manual' else source_name(task.source),
             'automatic': task.source not in ('manual', 'recurring', 'process'), 'due_at': due.isoformat() if due else None, 'created_at': utc(task.created_at).isoformat(),

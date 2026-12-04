@@ -316,7 +316,10 @@
   padding: 0;
 }
 .p31-board-card .p31-task > .p31-chips {
-  display: none;
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  min-inline-size: 0;
 }
 .p31-board-card > .p31-chips {
   padding-left: var(--s2);
@@ -782,4 +785,19 @@ main:has(.p23-route:not([hidden]) .p31-tasks) > .p23-help-trigger {
 .t1-calendar-meeting small {
   color: var(--text-muted);
   overflow-wrap: break-word;
+}
+
+.v6-task-layout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  gap: var(--s2);
+}
+.live-shell .p31-board .p31-board-card .p31-task .p31-due,
+.live-shell .p31-board .p31-board-card .p31-task .p31-avatar {
+  display: inline-flex;
+}
+.p31-task .t1-review {
+  white-space: normal;
 }

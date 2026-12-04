@@ -38,6 +38,19 @@ export function monthLabel(value: string) {
       }).format(new Date(`${year}-${month}-01T00:00:00Z`))
     : f.missing;
 }
+export function comparisonMonth(month: string) {
+  const dative = ["январю", "февралю", "марту", "апрелю", "маю", "июню", "июлю", "августу", "сентябрю", "октябрю", "ноябрю", "декабрю"];
+  return dative[Number(month.slice(5, 7)) - 1];
+}
+
+export function comparisonPeriod(months: string[]) {
+  const format = (month: string, comparative = false) => new Intl.DateTimeFormat("ru-RU", {
+    month: "long", year: "numeric", timeZone: "UTC", ...(comparative ? { day: "numeric" } : {}),
+  }).format(new Date(`${month}-01T00:00:00Z`)).replace(/^1 /, "").replace(/ г\.$/, "");
+  const title = format(months.at(-1)!);
+  const comparison = months.slice(0, -1).map((month) => format(month, true));
+  return title[0].toUpperCase() + title.slice(1) + (comparison.length ? ` · сравнение с ${comparison.join(", ")}` : "");
+}
 export function previousMonths(month: string, count: number) {
   const [y, m] = month.split("-").map(Number);
   return Array.from({ length: count }, (_, i) => {
@@ -83,7 +96,7 @@ export function totalValue(total: PnlTotal | undefined) {
     : (total.amount ?? total.draft_amount);
 }
 export function totalHint(total: PnlTotal) {
-  return `${total.complete ? f.confirmed : f.preliminary} · ${f.filled(total.known_count, total.row_codes.length)}`;
+  return total.complete ? f.sourcesChecked(total.row_codes.length) : f.sourcesAvailable(total.known_count, total.row_codes.length);
 }
 export function exactAmount(value: string): string | null {
   const clean = value.trim().replace(/\s/g, "").replace(",", ".");

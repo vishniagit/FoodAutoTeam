@@ -71,7 +71,7 @@ def report(db,user,month,*,live=False):
         return result
     settings=PnlSettings(**(book.settings if book else {}))
     auto=automatic(db,user,start,end,settings,as_of=today())
-    source_hash=digest({'month':month,'settings':settings.model_dump(),'sources':auto,'as_of':str(today())})
+    source_hash=digest({'month':month,'settings':settings.model_dump(),'sources':{key: value for key, value in auto.items() if key != 'reconciliation_amounts'},'as_of':str(today())})
     manual={row.code:row for row in db.scalars(select(Line).where(Line.tenant_id==user['tenant_id'],Line.month_id==book.id))} if book else {}
     rows=[];blockers=[]
     for code,label,group,sign in DEFINITIONS:
@@ -87,7 +87,34 @@ def report(db,user,month,*,live=False):
         issues=list(source.get('issues',[])) if mode!='replace' else []
         if stale:issues.append({'code':'manual_source_changed','title':'Источник изменился после ручного подтверждения. Сверьте суммы и повторно подтвердите отсутствие дублей','href':'/finance/pnl/manual'})
         if mode!='auto' and not line.verified:issues.append({'code':'manual_verification','title':'Ручная сумма внесена, но не подтверждена по указанному основанию','href':'/finance/pnl/manual'})
-        if not complete:blockers.append({'key':code,'title':label+': '+(issues[0]['title'] if issues else 'подтвердите данные или заполните итог вручную'),'href':'/finance/pnl/manual?month='+month+'#pnl-field-'+code})
+        if not complete:
+            resolved = issues[0] if issues else {}
+            title = resolved.get('title', 'подтвердите данные или заполните итог вручную')
+            issue_type, _, account_id = resolved.get('code', '').partition(':')
+            coverage = next((item for item in auto.get('source_coverage', []) if item['key'] == account_id), None)
+            if coverage and issue_type in ('finance', 'period'):
+                from .money_v2 import complete_days, PROVIDERS
+                provider = PROVIDERS[coverage['provider']]
+                account_label = coverage['label'].removeprefix(provider + ' · ').removeprefix(provider + ' · ')
+                kind = 'finance' if issue_type == 'finance' else coverage['sales_kind']
+                days = complete_days(db, user['tenant_id'], account_id, kind, start, end)
+                first, last = None, None
+                ranges = []
+                for day, loaded in days.items():
+                    if not loaded:
+                        first = first or day
+                        last = day
+                    elif first:
+                        ranges.append((first, last))
+                        first = last = None
+                if first:
+                    ranges.append((first, last))
+                if ranges:
+                    dates = ', '.join(f'{a:%d.%m.%Y}–{b:%d.%m.%Y}' if a != b else f'{a:%d.%m.%Y}' for a, b in ranges)
+                    title = f'{provider}, кабинет «{account_label}»: нет отчёта за {dates}. Сумма начислений может быть неполной.'
+            blockers.append({'key': code, 'title': label + ': ' + title,
+                'href': '/finance/pnl/manual?month=' + month + '#pnl-field-' + code,
+                'source_provider': coverage['provider'] if coverage else None})
         status='confirmed_zero' if complete and value==0 else 'complete' if complete else 'partial' if value is not None else 'missing'
         rows.append({'code':code,'label':label,'group':group,'sign':sign,'auto':source,'amount':money(value),'complete':complete,'status':status,'issues':issues,'allocation':line.allocation if line else None,
                      'manual_stale':stale,'manual':{'mode':mode,'amount':money(input_amount),'source_note':line.source_note if line else '',
@@ -112,9 +139,19 @@ def report(db,user,month,*,live=False):
     if settings.tax_effective_from and settings.tax_effective_from>end:blockers.append({'key':'tax_date','title':'Налоговые настройки начинают действовать после выбранного месяца'})
     if settings.delivery_treatment=='unconfirmed':blockers.append({'key':'delivery_policy','title':'Выберите учёт доставки до МП и фулфилмента: себестоимость или расходы месяца'})
     if settings.self_buyouts=='unconfirmed':blockers.append({'key':'self_buyouts','title':'Подтвердите учёт самовыкупов: как в источниках или ручная корректировка'})
-    if not auto['revenue_reconciled']:blockers.append({'key':'reconciliation','title':'Не сошлась контрольная сумма выручки из источников'})
-    if auto['normalization']['stale_rows'] or auto['normalization']['errors']:
-        blockers.append({'key':'normalization','title':'Сохранённые строки площадок требуют пересчёта по актуальным правилам','href':'/finance/pnl/readiness?month='+month+'#pnl-normalization'})
+    if not auto['revenue_reconciled']:
+        amounts = auto['reconciliation_amounts']
+        display = {key: f"{Decimal(value):,.2f}".replace(',', ' ').replace('.', ',') + ' ₽' for key, value in amounts.items()}
+        blockers.append({'key': 'reconciliation', 'title':
+            f"Чистая выручка по отчётам {display['reports']}, по контрольному расчёту {display['control']}. "
+            f"Разница {display['difference']} за {start:%d.%m.%Y}–{end:%d.%m.%Y}."})
+    normalization = auto['normalization']
+    if normalization['stale_rows'] or normalization['errors']:
+        blockers.append({'key': 'normalization', 'title':
+            f"Сохранённые продажи Яндекс Маркета за {start:%d.%m.%Y}–{end:%d.%m.%Y} требуют пересчёта. "
+            f"Строк с изменившейся суммой или количеством: {normalization['stale_rows']}. "
+            f"Строк, которые не удалось прочитать: {len(normalization['errors'])}. "
+            "Чистая выручка и прибыль могут измениться."})
     result={'id':book.id if book else None,'month':month,'since':str(start),'until':str(end),'as_of':str(today()),'version':book.version if book else 0,'status':book.status if book else 'draft',
             'excluded':auto['excluded'],'hidden_unresolved_count':auto['hidden_unresolved_count'],
             'settings':settings.model_dump(mode='json'),'source_hash':source_hash,'layout':pnl_articles.layout(rows,STAGES),'rows':rows,'totals':totals,'quality':auto['quality'],
