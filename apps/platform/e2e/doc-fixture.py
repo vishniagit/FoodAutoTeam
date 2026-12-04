@@ -1,5 +1,5 @@
 """Disposable teaching company, served by the actual platform API."""
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from hashlib import sha256
 import os
@@ -586,7 +586,7 @@ def seed_people(db):
                        "Цены по трём площадкам проверены.",
                        "Фото пастилы готовы к проверке. [Сверить поставку арахиса](/tasks/doc-task-0)",
                    )[index-1], request_key=f"doc-chat-{index}", request_hash=f"doc-chat-{index}"))
-    db.add(row(Audit, actor=HEAD, action="catalog.view", detail={"sku_id": "doc-bundle", "note": "Учебная проверка матрицы"}))
+    db.add(row(Audit, actor=HEAD, action="platform.prefs.updated", detail={"theme": "light"}))
     db.add(row(Audit, actor=HEAD, action="role.policy_changed",
                detail={"code": "marketplace_manager", "label": "Менеджер маркетплейсов",
                        "operation": "updated", "added": ["reports.read"], "removed": [],
@@ -619,16 +619,19 @@ def seed_supply(db, products):
                    expires_on=TODAY+timedelta(days=24+index*65), lot=f"ТО-{301+index}",
                    note="Упаковка проверена" if not index else "Образец на проверке",
                    quarantined=bool(index), quarantine_reason="Расхождение веса" if index else ""))
+    midnight = datetime.combine(TODAY, time.min, tzinfo=ZoneInfo("Europe/Moscow"))
+    stock_received = max(AT - timedelta(hours=4), midnight)
     for offset in (9, 2, 0):
         snapshot = f"doc-stock-{offset}"
         db.add(row(WarehouseStockSnapshot, id=snapshot, as_of=TODAY-timedelta(days=offset), source="integration",
-                   payload_hash=snapshot, row_count=2*len(products), total=sum(p.stock for p in products), author=HEAD))
+                   payload_hash=snapshot, row_count=2*len(products), total=sum(p.stock for p in products), author=HEAD,
+                   created_at=stock_received-timedelta(days=offset)))
         for product in products:
             reserve = product.stock // 4
             for warehouse, quantity in (("Основной", product.stock - reserve), ("Резерв", reserve)):
                 db.add(row(WarehouseStockRow, snapshot_id=snapshot, warehouse=warehouse,
                            code=product.code, name=product.name, quantity=quantity))
-    db.add(row(OnecStockSettings, last_received_at=AT-timedelta(hours=4), warning_hours=24, task_hours=48))
+    db.add(row(OnecStockSettings, last_received_at=stock_received, warning_hours=24, task_hours=48))
 
 
     from apps.api.cost_models import LotCost
@@ -1110,7 +1113,7 @@ def seed_shop(db):
     for kind in ("feed", "server"):
         key = site_credentials.new_key(kind)
         keys[kind] = key
-        db.add(row(ApiClient, name=f"Учебный магазин · {kind}", kind=kind,
+        db.add(row(ApiClient, name="Учебный магазин по API" if kind == "server" else "Учебная выгрузка магазина", kind=kind,
                    key_prefix=key[:12], key_hash=site_credentials.hash_key(key),
                    scopes=["nomenclature", "prices", "fulfillment"], origins=[], allowed_ips=["127.0.0.1"],
                    rate_per_minute=site_credentials.DEFAULT_RATES[kind], created_by=HEAD))

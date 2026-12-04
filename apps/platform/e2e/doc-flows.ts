@@ -39,7 +39,7 @@ const filter = async (page: Page, label: string, value: string | RegExp) => {
 type Flow = (page: Page) => Promise<Locator>;
 
 async function shopProfileStep(page: Page, mode: "feed" | "server", name?: string) {
-  await click(button(main(page), "Подключить магазин"));
+  await click(button(main(page), /^(?:Подключить магазин|Создать ещё один ключ для магазина)$/));
   if (name) await field(dialog(page), "Название ключа").fill(name);
   if (mode === "server") await filter(page, "Способ подключения", "Разработчик подключает API");
   await click(button(dialog(page), "Продолжить"));
@@ -264,7 +264,7 @@ export const legacyFlows: Record<string, Flow> = {
   "settings-synchronizations": async (page) => {
     await check(
       main(page)
-        .getByRole("heading", { name: /Синхронизац/ })
+        .getByRole("heading", { name: "Расписание загрузок" })
         .first(),
     );
     return check(main(page).locator("[data-p12-settings=synchronizations]"));
@@ -288,7 +288,8 @@ export const legacyFlows: Record<string, Flow> = {
       "true",
     );
     await page.emulateMedia({ media: "print" });
-    await expect(page.locator(".p12-tabs [role=tablist]").last()).toBeHidden();
+    await expect(main(page).getByRole("button", { name: "Печать", exact: true })).toBeHidden();
+    await expect(main(page).getByRole("button", { name: "ДРР", exact: true })).toBeVisible();
     await expect(
       main(page).getByText("Глоссарий", { exact: true }).last(),
     ).toBeVisible();
@@ -494,12 +495,12 @@ const stepFlows: Record<string, Flow> = {
   "shop-connect-api": (page) => shopConnectionShot(page, "server"),
   "shop-profile-sku": (page) => shopProfileStep(page, "server"),
   "shop-profile-edit": async (page) => {
-    const target = await shopRowAction(page, "Учебный магазин · feed", "Состав данных");
+    const target = await shopRowAction(page, "Учебная выгрузка магазина", "Состав данных");
     await filter(page, "Состав данных", "Каталог и остатки");
     await expect(target.getByText(/Поля · .*price/)).toBeVisible();
     return target;
   },
-  "shop-handover": (page) => shopRowAction(page, "Учебный магазин · server", "Инструкция для магазина"),
+  "shop-handover": (page) => shopRowAction(page, "Учебный магазин по API", "Инструкция для магазина"),
   "shop-reserve": async (page) => {
     await row(page, "TO-152").getByRole("checkbox", { name: "Выбрать TO-152", exact: true }).check();
     await click(button(main(page), "Задать резерв"));
@@ -707,8 +708,8 @@ const stepFlows: Record<string, Flow> = {
     return check(form);
   },
   "settings-audit-result": async (page) => {
-    await field(main(page), "Поиск по человеку или действию").fill("catalog.view");
-    return check(row(page, "catalog.view"));
+    await field(main(page), "Поиск по человеку или действию").fill("Изменены настройки отображения");
+    return check(row(page, "Изменены настройки отображения"));
   },
   "settings-calendar-result": (page) =>
     exercise(page, [">~Праздники и рабочие выходные", "~Инвентаризация склада"]),
@@ -722,7 +723,7 @@ const stepFlows: Record<string, Flow> = {
     return check(text(form, /^Расчётный срок/));
   },
   "settings-parameter-edit-result": async (page) => {
-    await field(main(page), "Окно упущенной выручки").fill("35");
+    await field(main(page), "За сколько дней считать упущенную выручку").fill("35");
     await click(button(main(page), /^Сохранить изменения/));
     return check(dialog(page));
   },
@@ -769,7 +770,6 @@ const stepFlows: Record<string, Flow> = {
   "settings-ai-route-result": (page) =>
     check(main(page).locator(".ai-function").first()),
   "settings-automation-rule-result": async (page) => {
-    await click(button(main(page), "Открыть в Автопилоте"));
     await click(main(page).getByRole("tab", { name: "Журнал", exact: true }));
     return check(row(page, "Проверка без публикации завершена"));
   },
@@ -815,7 +815,7 @@ const stepFlows: Record<string, Flow> = {
     return check(row(page, "Отложенные"));
   },
   "settings-integrations-request": async (page) => {
-    const target = row(page, "Реклама Ozon по дням");
+    const target = main(page).locator(".p18-stream-accounts").getByRole("row").filter({ hasText: "Реклама Ozon по дням" }).first();
     await click(button(target, "Попросить подключить"));
     await expect(target.getByRole("link", { name: "Открыть задачу" })).toBeVisible();
     return check(target);
@@ -1453,12 +1453,12 @@ const stepFlows: Record<string, Flow> = {
     return check(dialog(page));
   },
   "site-access-check": async (page) => {
-    await click(button(main(page), "Проверить"));
+    await click(button(main(page), "Проверить ключ"));
     await field(dialog(page), "Ключ для проверки").fill(fixtureSiteKey);
     await field(dialog(page), "Адрес витрины для проверки").fill(
       "https://quiet-oats.example",
     );
-    await click(button(dialog(page), "Проверить"));
+    await click(button(dialog(page), "Проверить ключ"));
     await check(
       dialog(page)
         .getByRole("status")

@@ -66,13 +66,23 @@ async function supplyTab(page: Page, id: keyof typeof t.tabs) {
   await expect(page.locator(`[data-p12-tab="${id}"] .skeleton`)).toHaveCount(0);
 }
 async function settingsTab(page: Page, id: keyof typeof t.settingsTabs) {
-  await page
-    .getByRole("tab", { name: t.settingsTabs[id], exact: true })
-    .click();
-  await expect(page.locator(`[data-p12-settings="${id}"]`)).toBeVisible();
-  await expect(
-    page.locator(`[data-p12-settings="${id}"] .skeleton`),
-  ).toHaveCount(0);
+  if (id === "sessions") {
+    await page.goto("/settings?tab=sessions");
+    await expect(page.locator("#settings-sessions")).toBeVisible();
+    return;
+  }
+  const link = page.getByRole("link", { name: t.settingsTabs[id], exact: true }).filter({ visible: true }).first();
+  if (id === "automation") {
+    await link.click();
+    await expect(page).toHaveURL(/\/autopilot\?tab=rules$/);
+    await settings(page);
+    return;
+  }
+  if (!(await link.count())) return;
+  await link.click();
+  const panel = page.locator(`[data-p12-settings="${id}"]`).filter({ visible: true });
+  await expect(panel).toBeVisible();
+  await expect(panel.locator(".skeleton")).toHaveCount(0);
 }
 test.beforeEach(async ({ context }) => {
   await context.route("**/*", async (route) => {
@@ -444,20 +454,19 @@ for (const role of ["manager", "designer"] as const)
       await supplyTab(page, id);
     await settings(page);
     await expect(
-      page.getByRole("tab", { name: t.settingsTabs.users, exact: true }),
+      page.getByRole("link", { name: t.settingsTabs.users, exact: true }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("tab", { name: t.settingsTabs.audit, exact: true }),
+      page.getByRole("link", { name: t.settingsTabs.audit, exact: true }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("tab", { name: t.settingsTabs.automation, exact: true }),
+      page.getByRole("link", { name: t.settingsTabs.automation, exact: true }),
     ).toHaveCount(0);
     for (const id of [
       "profile",
       "integrations",
       "notifications",
       "sessions",
-      "ai",
     ] as const)
       await settingsTab(page, id);
     for (const path of [

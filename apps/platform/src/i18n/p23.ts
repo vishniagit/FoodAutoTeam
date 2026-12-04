@@ -45,6 +45,7 @@ export const p23 = {
   help: "Справка",
   how: "Как работать",
   sectionHelp: "Справка по разделу",
+  platformGuide: "Инструкция по платформе",
   searchHelp: "Поиск по справке",
   roles: "Для кого",
   allRoles: "Все роли",

@@ -1,5 +1,5 @@
 export const e13 = {
-  title: "Роли",
+  title: "Права ролей",
   editor: "Права роли",
   history: "История",
   builtin: "Встроенные роли",

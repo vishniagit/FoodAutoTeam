@@ -3,12 +3,13 @@ import { expect, it } from "vitest";
 import { ProvisionalDays } from "../sales/ProvisionalDays";
 import { Freshness, StreamState } from "./Freshness";
 
-it("shows a normal quota pause and marks stale data separately", () => {
+it("uses one status for a quota pause and highlights it if data is stale", () => {
   const { rerender } = render(<StreamState state="rate_limit" />);
-  expect(screen.getByText("Ждёт лимита площадки").classList.contains("neutral")).toBe(true);
+  expect(screen.getByText("Площадка ограничила запросы").classList.contains("neutral")).toBe(true);
   expect(screen.queryByText("Данные устарели")).toBeNull();
   rerender(<StreamState state="rate_limit" stale />);
-  expect(screen.getByText("Данные устарели").classList.contains("warning")).toBe(true);
+  expect(screen.getByText("Площадка ограничила запросы").classList.contains("warning")).toBe(true);
+  expect(screen.queryByText("Данные устарели")).toBeNull();
 });
 
 it("uses Moscow time and gives the financial coverage date separately", () => {

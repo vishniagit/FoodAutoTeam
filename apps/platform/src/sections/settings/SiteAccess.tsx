@@ -98,7 +98,7 @@ export function SiteAccess({
         className="site-key-table"
         aside={
           <div className="site-actions">
-            <Button onClick={() => setCheck(true)}>Проверить</Button>
+            <Button onClick={() => setCheck(true)}>Проверить ключ</Button>
             {writable && (
               <Button variant="primary" onClick={() => setEditor("new")}>
                 Создать ключ
@@ -120,18 +120,19 @@ export function SiteAccess({
         )}
         {!!query.data?.length && (
           <Table
+            wide
             label="Ключи доступа"
-            numericHeadings={["Лимит в минуту"]}
+            numericHeadings={["Лимит запросов в минуту"]}
             headings={[
               "Название и тип",
               "Назначение",
               "Состав данных",
               "Разделы",
               "Разрешённые адреса витрин или IP",
-              "Лимит в минуту",
+              "Лимит запросов в минуту",
               "Даты",
               "За 7 дней",
-              "Действия",
+              "Управление ключом",
             ]}
           >
             {query.data.map((row) => (
@@ -139,7 +140,7 @@ export function SiteAccess({
                 <th scope="row">
                   {row.name}
                   <div className="muted">
-                    {keyTypes[row.kind]} · {row.key_prefix}…
+                    {{ browser: "Витрина в браузере", server: "Сервер магазина", feed: "Выгрузка по ссылке" }[row.kind]}
                   </div>
                   {showUnusedKeyNotice(row) && (
                     <div className="muted">
@@ -157,7 +158,7 @@ export function SiteAccess({
                   )}
                 </th>
                 <td>{purposes[row.purpose]}</td>
-                <td>{row.profile_label ?? "По разделам"}</td>
+                <td>{row.profile_label ?? "Все поля выбранных разделов"}</td>
                 <td>
                   {row.scopes.map((scope) => options.scopes[scope]).join(", ")}
                 </td>
@@ -250,7 +251,7 @@ export function SiteAccess({
       </Card>
       <Card title="Документация и подключение">
         <ol className="site-steps">
-          <li>Для подключения по API или ссылке откройте «Остатки и выгрузка» → «Подключить магазин».</li>
+          <li>Для подключения по API или ссылке откройте «Остатки и выгрузка» и запустите мастер подключения.</li>
           <li>Если витрина берёт описания и фото с платформы, опубликуйте товары в разделе «Карточки товаров».</li>
           <li>Создайте ключ для сервера магазина или для запросов напрямую из браузера. Для браузерного ключа укажите адрес витрины.</li>
         </ol>
@@ -601,7 +602,7 @@ function CheckKey({ close }: { close: () => void }) {
           />
         )}
         <Button variant="primary" type="submit" busy={check.isPending}>
-          Проверить
+          Проверить ключ
         </Button>
         {check.error && <Failure error={check.error} />}
         {check.data && (

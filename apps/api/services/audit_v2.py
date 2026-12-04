@@ -15,6 +15,7 @@ PREFIX = [('task', 'tasks'), ('approval', 'tasks'), ('process', 'team'), ('emplo
           ('review', 'sales'), ('sales', 'sales'), ('price', 'sales'), ('marketplace_report', 'sales'), ('ads', 'sales'), ('promo', 'sales'),
           ('catalog', 'products'), ('assortment', 'products'), ('product', 'products'), ('design', 'products'), ('content', 'products'), ('quality', 'products'), ('idea', 'products')]
 WORDS = {
+    'platform.prefs.updated': 'Изменены настройки отображения',
     'modules.visibility_updated': 'Изменил видимость модулей',
     'wb_finance.report_imported': 'Загрузил полный отчёт WB из файла',
     'calculation.import_created': 'Загрузил документ в расчётный центр',
@@ -43,7 +44,7 @@ WORDS = {
     'catalog.restored': 'Восстановил товар',
     'approval.gate_consumed': 'Использовал согласование', 'catalog.created': 'Добавил товар'}
 NOISE = ('workspace.signals_evaluated', 'sla.alerts_created', 'marketplace_report.read')
-SHOWN = ('title', 'name', 'number', 'reference', 'status', 'action', 'quantity', 'reason', 'note', 'sku_id', 'id')
+SHOWN = ('title', 'name', 'number', 'reference', 'status', 'quantity', 'reason', 'note')
 
 
 def area(action):
@@ -54,6 +55,7 @@ def who(actor, people):
     if actor in people: return people[actor], True
     if actor.startswith('demo:'): return ROLES.get(actor[5:], actor[5:])+' (демо)', True
     if actor.startswith('system:') or actor.startswith('local-'): return 'Система', False
+    if actor.startswith('local:'): return 'Сотрудник', True
     return actor, True
 
 
@@ -83,7 +85,7 @@ def listing(db, user, people_only=True, area_key=None, days=30, q=None, before=N
         a = area(row.action)
         if area_key and a != area_key: continue
         name, person = who(row.actor, people)
-        text = WORDS.get(row.action, row.action)
+        text = WORDS.get(row.action, 'Служебное изменение')
         detail = row.detail
         if row.action in ('catalog.archived', 'catalog.paused', 'catalog.restored') and isinstance(detail, dict):
             reason = detail.get('reason')

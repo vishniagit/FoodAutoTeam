@@ -77,6 +77,7 @@ class Me(BaseModel):
     effective_roles: list[str] = Field(default_factory=list)
     permissions: list[str]
     can_read_chats: bool = False
+    live_writes: bool = False
     sections: list[Section]
     domain_roles: dict[str, list[str]]
     available_roles: dict[str, str]

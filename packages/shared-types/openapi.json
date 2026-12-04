@@ -76048,6 +76048,11 @@
             "title": "Can Read Chats",
             "default": false
           },
+          "live_writes": {
+            "type": "boolean",
+            "title": "Live Writes",
+            "default": false
+          },
           "sections": {
             "items": {
               "type": "string",

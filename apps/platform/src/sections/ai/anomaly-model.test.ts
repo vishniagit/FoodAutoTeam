@@ -32,7 +32,8 @@ describe("U22 anomaly rows say what happened and what to do", () => {
       href: "/sales?sku=g&provider=ozon",
     }, false);
     expect(row.title).toContain("Продажи Ozon упали до 3 шт.");
-    expect(row.title).toContain("обычных 20,5 шт.");
+    expect(row.title).toContain("обычно 20,5 шт.");
+    expect(row.basis).toBe("Обычно — среднее за 28 дней до этой даты");
     expect(row.severity).toBe("сильное отклонение");
   });
 });

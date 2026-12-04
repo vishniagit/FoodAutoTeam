@@ -146,7 +146,7 @@ def validate(profile, scopes):
 
 def label(profile, scopes):
     if profile is None:
-        return 'Всё по разделам'
+        return 'Все поля выбранных разделов'
     if tuple(profile.groups) == PRESETS['sku_stock'][1]:
         return PRESETS['sku_stock'][0]
     for name in ('catalog_stock', 'all'):

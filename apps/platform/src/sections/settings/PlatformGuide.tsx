@@ -1,3 +1,5 @@
+import { terms, type TermId } from "../../i18n/terms";
+import { Term } from "../../help/Term";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { Button, Card } from "../../ui/primitives";
 import { effectiveRoles, type Me } from "../../shell/model";
@@ -11,9 +13,10 @@ import { useScreenAddress, useScreenActive } from "../../experience/address";
 import { HelpPicture } from "../../help/HelpPicture";
 import type { Shot } from "../../help/article";
 import { InstructionLink, RichText } from "../../help/RichText";
+import { platformGuideAddress } from "../../experience/section-routing";
 import "./platform-guide.css";
 
-/** «Настройки → Инструкция»: пошаговая инструкция по платформе для любой роли. */
+/** Пошаговая инструкция по платформе для любой роли. */
 export default function PlatformGuide({
   me,
 }: {
@@ -37,7 +40,7 @@ export default function PlatformGuide({
     target?.scrollIntoView({ block: "start" });
   }, [anchor, active]);
   return (
-    <div className="platform-guide" ref={root} lang="ru">
+    <div className="platform-guide" data-p12-settings="guide" ref={root} lang="ru">
       <Card
         title={g.title}
         subtitle={g.updated}
@@ -52,7 +55,7 @@ export default function PlatformGuide({
             {steps.map((step) => (
               <li key={step.id}>
                 <InstructionLink
-                  href={`/settings?tab=guide#guide-${step.id}`}
+                  href={`${platformGuideAddress}#guide-${step.id}`}
                   className="text-link"
                 >
                   {step.title}
@@ -84,7 +87,7 @@ export default function PlatformGuide({
               <div className="platform-guide-body">
                 {step.blocks.map((block, index) => (
                   <Fragment key={index}>
-                    {renderBlock(block, pictures.blocks[index])}
+                    {renderBlock(block, pictures.blocks[index], step.id === "glossary")}
                   </Fragment>
                 ))}
                 {pictures.after.map((shot) => (
@@ -103,7 +106,7 @@ export function rich(text: string): ReactNode {
   return <RichText text={text} />;
 }
 
-function renderBlock(block: GuideBlock, pictures: Shot[][]): ReactNode {
+function renderBlock(block: GuideBlock, pictures: Shot[][], glossary: boolean): ReactNode {
   if (block.kind === "p") return <p>{rich(block.text)}</p>;
   if (block.kind === "h") return <h3>{block.text}</h3>;
   if (block.kind === "table")
@@ -117,9 +120,11 @@ function renderBlock(block: GuideBlock, pictures: Shot[][]): ReactNode {
             </tr>
           </thead>
           <tbody>
-            {block.rows.map(([name, value], index) => (
+            {block.rows.map(([name, value], index) => {
+              const term = glossary ? (Object.keys(terms) as TermId[]).find((id) => terms[id].label === name) : undefined;
+              return (
               <tr key={name}>
-                <td className="platform-guide-name">{rich(name)}</td>
+                <td className="platform-guide-name">{term ? <Term id={term} /> : rich(name)}</td>
                 <td>
                   {rich(value)}
                   {pictures[index].map((shot) => (
@@ -127,7 +132,8 @@ function renderBlock(block: GuideBlock, pictures: Shot[][]): ReactNode {
                   ))}
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

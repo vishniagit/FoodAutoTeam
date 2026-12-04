@@ -178,6 +178,10 @@ elif [[ "$mode" == sweep ]]; then
     export MAX_TABS=0 MATRIX=1 SWEEP_ENTRY_ROUTE=/settings
     export ROUTES='/finance?tab=close,/products?tab=import,/products?tab=matrix,/autopilot?tab=queue,/settings?tab=integrations'
   fi
+  if [[ "${DOC_SWEEP_ROLES:-}" == head,manager ]]; then
+    export ROLES=head,manager MANAGER_LOGIN=doc-manager MANAGER_PASSWORD=doc-local-fixture-only
+    export MAX_TABS=0 MATRIX=1
+  fi
   ROUTES=${2:-$ROUTES}
   setsid setpriv --pdeathsig TERM bash tools/ui-check/sweep.sh &
 else
@@ -189,6 +193,7 @@ else
   if [[ "$profile" == ux4 && "$mode" == check ]]; then
     args=(--grep 'UX4')
   fi
+  if [[ -n "${DOC_BROWSER_GREP:-}" ]]; then args=(--grep "$DOC_BROWSER_GREP"); fi
   (cd apps/platform && exec setsid setpriv --pdeathsig TERM node_modules/.bin/playwright test \
     --config e2e/doc-playwright.config.ts --reporter=line "${args[@]}") &
 fi

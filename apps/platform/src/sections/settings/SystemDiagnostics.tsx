@@ -1,3 +1,4 @@
+import { FieldHelp } from "../../help/FieldHelp";
 import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -75,6 +76,7 @@ export default function SystemDiagnostics({ me }: { me: Me }) {
                 <Kpi
                   key={key}
                   label={t[key]}
+                  hint={key === "dead" && Number(outbox.dead) > 0 ? t.deadHint : undefined}
                   value={<Value value={outbox[key]} />}
                 />
               ))}
@@ -88,10 +90,12 @@ export default function SystemDiagnostics({ me }: { me: Me }) {
                 <tr key={text(v.stage)}>
                   <th scope="row">{text(v.label)}</th>
                   <td>
-                    <Status value={v.status} />
+                    {v.status === "unknown" ? t.notRun : v.status === "warning" ? (
+                      <span className="field-label-with-help"><Status value={v.status} /><FieldHelp title={t.checkStage} text={t.checkStageHint} /></span>
+                    ) : <Status value={v.status} />}
                   </td>
                   <td>
-                    <DateValue value={v.finished_at} time />
+                    <DateValue value={v.finished_at} time zone="Europe/Moscow" />
                   </td>
                   <td>{text(v.error_code, "—")}</td>
                 </tr>
@@ -105,10 +109,12 @@ export default function SystemDiagnostics({ me }: { me: Me }) {
               {rows(worker.cycles).map((v) => (
                 <tr key={text(v.id)}>
                   <th scope="row">
-                    <DateValue value={v.started_at} time />
+                    <DateValue value={v.started_at} time zone="Europe/Moscow" />
                   </th>
                   <td>
-                    <Status value={v.status} />
+                    {v.status === "unknown" ? t.notRun : v.status === "warning" ? (
+                      <span className="field-label-with-help"><Status value={v.status} /><FieldHelp title={t.checkStage} text={t.checkStageHint} /></span>
+                    ) : <Status value={v.status} />}
                   </td>
                   <td>{text(v.error_code, "—")}</td>
                 </tr>

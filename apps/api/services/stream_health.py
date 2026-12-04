@@ -50,7 +50,7 @@ def limit_text(provider, kind):
     if provider == 'wb' and basic_wb_token() and kind in WB_LIMITS:
         return WB_LIMITS[kind]
     seconds = work.request_interval(provider, kind)
-    return f'Запросы этого потока идут с интервалом не менее {seconds} с.'
+    return f'Пауза между запросами — не менее {seconds} с.'
 
 
 def reason(provider, kind):
@@ -131,7 +131,10 @@ def project(db, tenant, accounts, streams, *, at=None):
             state, detail = 'ok', limit_text(provider, kind)
             safe_error = None
         elif quota:
-            state, detail = 'rate_limit', limit_text(provider, kind)
+            state, detail = 'rate_limit', (
+                f'{PROVIDERS[provider]} временно ограничивает запросы. Автоматический повтор — '
+                f'{local_retry(next_at, at)} МСК. Если после повтора данные не обновятся, обратитесь к ответственному за подключение.'
+            )
             safe_error = None
         elif not configured or not stream.enabled and (last or safe_error or kind in ('funnel_days', 'search_queries')):
             state, detail = 'off', reason(provider, kind)
@@ -142,7 +145,8 @@ def project(db, tenant, accounts, streams, *, at=None):
         else:
             state = 'ok'
         if stale and state in ('ok', 'rate_limit', 'unchecked'):
-            detail = 'Данные не обновлялись дольше порога свежести. ' + (detail or reason(provider, kind))
+            limit = f'{hours:g} ч' if hours else f'{2 * stream.interval_minutes} мин'
+            detail = f'Новых данных нет дольше {limit}. ' + (detail or reason(provider, kind))
         need = connection_need(provider, kind, configured, supported, error,
                                (job.result or {}).get('failure_kind') if job else None)
         results[stream.id] = dict(state=state, stale=stale and state in ('error', 'ok', 'rate_limit', 'unchecked'),

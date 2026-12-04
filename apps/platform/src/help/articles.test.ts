@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { sectionTabs } from "../experience/section-routing";
+import { canonicalSectionAddress, sectionTabs } from "../experience/section-routing";
 import {
   guideCopy,
   guideSteps,
@@ -76,12 +76,12 @@ describe("справка GD", () => {
     for (const [section, tabs] of Object.entries(sectionTabs)) {
       const article = articles[section as keyof typeof sectionTabs];
       const topics = article.topics ?? [];
-      expect(new Set(topics.map((item) => item.id)), section).toEqual(
-        new Set(tabs),
-      );
-      expect(topics).toHaveLength(tabs.length);
+      const expected = section === "settings" ? [...tabs, "sessions", "automation", "guide"] : tabs;
+      expect(new Set(topics.map((item) => item.id)), section).toEqual(new Set(expected));
+      expect(topics).toHaveLength(expected.length);
       for (const topic of topics) {
-        expect(topic.href).toBe(`/${section}?tab=${topic.id}`);
+        const original = `/${section}?tab=${topic.id}`;
+        expect(topic.href).toBe(canonicalSectionAddress(original) ?? original);
         expect(topic.scenarios.length).toBeGreaterThan(0);
       }
     }
@@ -105,7 +105,6 @@ describe("справка GD", () => {
 
   it("находит все отмеченные подписи в исходном коде интерфейса", () => {
     const labels = new Set([
-      guideCopy.tab,
       guideCopy.print,
       ...Object.values(instructionCopy),
       ...parameterEntries.values(),
@@ -135,7 +134,7 @@ describe("справка GD", () => {
     ).toEqual(groups);
     for (const [id, content] of guideAndHelp) {
       for (const [, group] of content.matchAll(
-        /\[Настройки → Параметры → ([^\]]+)\]/g,
+        /\[Настройки → Параметры расчётов → ([^\]]+)\]/g,
       )) {
         expect(Object.values(groups), id).toContain(group);
       }
@@ -274,7 +273,7 @@ describe("справка DOCA", () => {
     expect(situations?.length).toBeGreaterThanOrEqual(30);
     expect(situations?.map(([symptom]) => symptom)).toEqual(
       expect.arrayContaining([
-        "«Ждёт лимита площадки»",
+        "«Площадка ограничила запросы»",
         "«Выключен — нужна подписка или доступ»",
         "«Не проверялся»",
         "У последних дат «Данные дополняются»",

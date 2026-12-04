@@ -25,8 +25,8 @@ import {
   text,
   type Row,
 } from "../../ui/Operations";
-import { FreshnessBadge } from "./OnecStatus";
-import { copyPrivateText, freshnessLabel } from "./onec-model";
+import { WarehouseReceipt } from "./OnecStatus";
+import { copyPrivateText } from "./onec-model";
 import { moscowToday } from "../supply/f1-copy";
 import "./p18.css";
 
@@ -77,12 +77,10 @@ export default function OnecStock({
   const limits = record(freshness.settings);
   const hours = Number(limits.warning_hours ?? 24);
   const active = Boolean(data?.key_active ?? data?.key);
-  const stale =
-    freshness.status === "warning" || freshness.status === "overdue";
   return (
     <div className="stack dashboard-gap p27-onec">
       <Card
-        title={warehouse ? t.origin : t.title}
+        title={warehouse ? t.origin : t.settingsTitle}
         aside={
           query.isEnabled && (
             <Button onClick={() => void query.refetch()}>{t.refresh}</Button>
@@ -108,7 +106,10 @@ export default function OnecStock({
           {query.isEnabled && <State query={query} />}
           {data && (
             <>
+              <h3>{t.warehouseReceipt}</h3>
+              <WarehouseReceipt value={data.warehouse_freshness} />
               <h3>{t.connection}</h3>
+              {!active && <p className="muted">{canWrite ? t.setupStockKey : t.askStockKey}</p>}
               <div className="p27-receipt">
                 <Badge tone={active ? "success" : "neutral"}>
                   {active ? t.issued : t.noKey}
@@ -116,7 +117,7 @@ export default function OnecStock({
                 {Boolean(key.prefix) && <code>{text(key.prefix)}…</code>}
                 {Boolean(key.created_at) && (
                   <span>
-                    {t.created}: <DateValue value={key.created_at} time />
+                    {t.created}: <DateValue value={key.created_at} time zone="Europe/Moscow" />
                   </span>
                 )}
                 {active && (
@@ -124,7 +125,7 @@ export default function OnecStock({
                     {t.request}:{" "}
                     <DateValue
                       value={freshness.last_request_at ?? key.last_used_at}
-                      time
+                      time zone="Europe/Moscow"
                     />
                   </span>
                 )}
@@ -183,18 +184,13 @@ export default function OnecStock({
               )}
               <Failure error={change.error} />
               <h3>{t.lastReceipt}</h3>
-              <FreshnessBadge
-                value={freshness}
-                label={freshnessLabel(freshness)}
-              />
-              {stale && <p role="status">{t.staleHint}</p>}
               {data.last_load ? (
                 <div className="p27-receipt">
                   <span>
                     {t.loaded}:{" "}
                     <DateValue
                       value={freshness.last_received_at ?? receipt.loaded_at}
-                      time
+                      time zone="Europe/Moscow"
                     />
                   </span>
                   <span>
@@ -216,7 +212,7 @@ export default function OnecStock({
         </div>
       </Card>
       {data && <Attempts values={rows(data.attempts)} />}
-      <Instructions hours={hours} />
+      <section id="onec-instructions"><Instructions hours={hours} /></section>
       {!warehouse && data && (
         <>
           <Card title={t.freshness}>
@@ -256,7 +252,7 @@ export default function OnecStock({
                         <Value value={row.rows} />
                       </td>
                       <td>
-                        <DateValue value={row.loaded_at} time />
+                        <DateValue value={row.loaded_at} time zone="Europe/Moscow" />
                       </td>
                     </tr>
                   ))}
@@ -380,7 +376,7 @@ function Attempts({ values }: { values: Row[] }) {
                 <strong>{text(row.reason)}</strong>
               </div>
               <div className="p27-receipt muted">
-                <DateValue value={row.created_at} time />
+                <DateValue value={row.created_at} time zone="Europe/Moscow" />
                 <code aria-label={t.resultCode}>{text(row.code)}</code>
                 {row.key_prefix != null && <code>{text(row.key_prefix)}…</code>}
                 {row.as_of != null && (

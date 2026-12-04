@@ -1,3 +1,4 @@
+import { x14 } from "../../i18n/x14";
 import { TagAssignment } from "../settings/ProductTags";
 import { AttentionFilter } from "../../explain/AttentionFilter";
 import { SourceFreshness } from "../../explain/SourceFreshness";
@@ -99,7 +100,10 @@ export default function Products({
       ) : mode === "documents" ? (
         <CatalogDocuments me={me} />
       ) : mode === "import" ? (
-        new URLSearchParams(location.search).get("advanced") === "1" ? <CatalogImport me={me} /> : (
+        new URLSearchParams(location.search).get("advanced") === "1" ? <CatalogImport me={me} /> : me.sections.includes("settings") &&
+          me.permissions.some((permission) => ["catalog.write", "finance.write", "procurement.write", "tables.write"].includes(permission)) ? (
+          <DrillLink href="/settings?tab=import&target=products" title={x14.title} />
+        ) : (
           <Wizard me={me} initialTarget="products" fileNote={
             <p className="muted">
               {c.importHint} <DrillLink href="/products?tab=matrix" title={matrix.upload} />.

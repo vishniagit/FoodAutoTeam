@@ -2,16 +2,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import PlatformGuide, { rich } from "./PlatformGuide";
 import { guideSteps, visibleSteps } from "./guide-content";
-import { availableTabs } from "./model";
-import { canonicalSectionAddress, sectionTabs } from "../../experience/section-routing";
+import { canonicalSectionAddress } from "../../experience/section-routing";
 
 afterEach(cleanup);
 const all: import("../../shell/model").Me["sections"] = ["home", "tasks", "products", "sales", "feedback", "supply", "finance", "settings", "new-products", "team", "autopilot"];
 
-describe("Настройки → Инструкция", () => {
-  it("вкладка доступна любой роли", () => {
-    expect(availableTabs({ roles: ["viewer"], permissions: [] })).toContain("guide");
-    expect(availableTabs({ roles: ["head"], permissions: ["team.write"] })).toContain("guide");
+describe("Инструкция по платформе", () => {
+  it("базовые главы доступны любой роли", () => {
+    expect(visibleSteps([], ["viewer"]).map(({ id }) => id)).toEqual(expect.arrayContaining(["start", "glossary"]));
   });
   it("руководитель видит все шаги, дизайнер — только свои разделы и без настроек руководителя", () => {
     expect(visibleSteps(all, ["head"]).map((s) => s.id)).toEqual(guideSteps.map((s) => s.id));
@@ -35,10 +33,9 @@ describe("Настройки → Инструкция", () => {
     expect(screen.getByRole("link", { name: "Открыть раздел: Товары" }).getAttribute("href")).toBe("/products");
     expect(screen.getAllByRole("table").length).toBeGreaterThan(3);
   });
-  it("адрес /settings?tab=guide не переписывается на другую вкладку", () => {
-    expect(sectionTabs.settings).toContain("guide");
-    const fixed = canonicalSectionAddress("/settings?tab=guide");
-    expect(fixed === null || fixed.includes("tab=guide")).toBe(true);
+  it("переадресует старую ссылку на инструкцию с сохранением главы", () => {
+    expect(canonicalSectionAddress("/settings?tab=guide#guide-manager"))
+      .toBe("/help?section=platform-guide#guide-manager");
   });
   it("выделяет жирным только отмеченное", () => {
     const { container } = render(<p>{rich("**Товары → Реестр.** Поиск")}</p>);

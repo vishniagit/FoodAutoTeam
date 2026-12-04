@@ -26,6 +26,7 @@ vi.mock("../../api/client", () => ({ api: mocks }));
 const me = {
   id: "person",
   roles: ["head"],
+  sections: ["settings"],
   permissions: ["reports.read", "finance.read", "catalog.write", "tasks.write"],
 } as Me;
 const ok = (data: unknown) => ({
@@ -161,27 +162,19 @@ it("refreshes the day summary and shows its three facts", async () => {
 });
 
 it.each([
-  "нет данных: ИИ-функция выключена в настройках ИИ",
-  "нет данных: месячный бюджет ИИ исчерпан",
-])(
-  "explains day-summary unavailability before requesting a model: %s",
-  async (reason) => {
-    mocks.GET.mockImplementation(async (path) =>
-      ok(
-        path.endsWith("/availability")
-          ? { enabled: false, available: false, reason }
-          : { job: null },
-      ),
-    );
-    mount(<DaySummary me={me} />);
-    await screen.findByText(reason);
-    expect(
-      (screen.getByRole("button", { name: ai.refresh }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
-    expect(mocks.POST).not.toHaveBeenCalled();
-  },
-);
+  { enabled: false, reason: "нет данных: ИИ-функция выключена в настройках ИИ" },
+  { enabled: true, reason: "нет данных: месячный бюджет ИИ исчерпан" },
+])("explains day-summary unavailability before requesting a model", async ({ enabled, reason }) => {
+  mocks.GET.mockImplementation(async (path) =>
+    ok(path.endsWith("/availability") ? { enabled, available: false, reason } : { job: null }),
+  );
+  mount(<DaySummary me={me} />);
+  await screen.findByText(enabled ? reason : ai.summaryDisabled);
+  const refresh = screen.queryByRole<HTMLButtonElement>("button", { name: ai.refresh });
+  expect(refresh?.disabled ?? !enabled).toBe(true);
+  if (!enabled) expect(refresh).toBeNull();
+  expect(mocks.POST).not.toHaveBeenCalled();
+});
 
 it("opens anomalies and asks for an explanation without changing business data", async () => {
   mocks.GET.mockResolvedValue(
@@ -241,7 +234,7 @@ it("F21: keeps the product name apart from the platform and metric of an anomaly
   expect(name.className).toContain("ai-anomaly-name");
   // U22: the second line says what happened against the usual level.
   // V25: a drop is marked with the shared attention look (icon + text) inside that line.
-  const what = screen.getByText("Продажи Ozon упали до 0 шт. за день при обычных 1 шт.");
+  const what = screen.getByText("Продажи Ozon упали до 0 шт. за день (обычно 1 шт.)");
   expect(what.closest(".ai-anomaly-what")).not.toBeNull();
   expect(what.closest(".attention-mark")?.getAttribute("data-attention")).toBeTruthy();
 });

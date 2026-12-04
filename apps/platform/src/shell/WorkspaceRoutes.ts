@@ -21,6 +21,7 @@ export const Feedback = lazy(() => import("../sections/feedback/Feedback"));
 export const Supply = lazy(() => import("../sections/supply/Supply"));
 
 export const SettingsScreen = lazy(() => import("../sections/settings/Settings"));
+export const PlatformGuide = lazy(() => import("../sections/settings/PlatformGuide"));
 
 export const Sales = lazy(() => import("../sections/sales/Sales"));
 

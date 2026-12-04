@@ -1,4 +1,6 @@
 /** Section addresses are normalised before any screen can request its data. */
+export const platformGuideAddress = "/help?section=platform-guide";
+
 export const sectionTabs = {
   products: ["registry", "audit", "matching", "matrix", "documents", "import"],
   tasks: ["list", "kanban", "calendar"],
@@ -56,10 +58,10 @@ export const sectionTabs = {
   team: ["people", "workload", "processes", "knowledge", "chats"],
   "new-products": ["funnel", "research", "packaging", "samples", "launch", "committee"],
   settings: [
+    "profile",
     "import",
     "dictionaries",
     "roles",
-    "profile",
     "site",
     "fields",
     "task-types",
@@ -69,15 +71,12 @@ export const sectionTabs = {
     "onec",
     "notifications",
     "audit",
-    "sessions",
     "ai",
-    "automation",
     "calendar",
     "system",
     "attention",
     "calculations",
     "assortment-committee",
-    "guide",
   ],
   autopilot: ["rules", "queue", "journal", "task-rules", "automations"],
   feedback: ["feed", "insights", "templates"],
@@ -112,6 +111,7 @@ const aliases: Record<
   "finance/calculations/sources": { tab: "calculations" },
   "finance/calculations/costs": { tab: "costs" },
   "settings/access": { tab: "users" },
+  "settings/automation": { section: "autopilot", tab: "rules" },
 };
 
 export function canonicalSectionAddress(href: string): string | null {
@@ -120,6 +120,20 @@ export function canonicalSectionAddress(href: string): string | null {
     url.pathname = "/editor";
     url.searchParams.delete("tab");
     url.searchParams.set("mode", "images");
+    return url.pathname + url.search + url.hash;
+  }
+  const legacySettings = url.pathname.match(/^\/settings\/(guide|sessions)\/?$/)?.[1]
+    ?? (/^\/settings\/?$/.test(url.pathname) ? url.searchParams.get("tab") : null);
+  if (legacySettings === "guide") {
+    url.pathname = "/help";
+    url.searchParams.delete("tab");
+    url.searchParams.set("section", "platform-guide");
+    return url.pathname + url.search + url.hash;
+  }
+  if (legacySettings === "sessions") {
+    url.pathname = "/settings";
+    url.searchParams.set("tab", "profile");
+    url.hash = "settings-sessions";
     return url.pathname + url.search + url.hash;
   }
   const path = url.pathname.replace(/^\/|\/$/g, "");

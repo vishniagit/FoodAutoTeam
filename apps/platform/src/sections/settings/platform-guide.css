@@ -109,7 +109,7 @@
     color: black;
   }
 
-  body:has(.p23-route:not([hidden]) .platform-guide) :is(.live-shell, .main-shell, main#content, .p23-screen-cache, .p23-route:not([hidden]), .p12-settings, .p12-tabs, [data-p12-settings="guide"]) {
+  body:has(.p23-route:not([hidden]) .platform-guide) :is(.live-shell, .main-shell, main#content, .p23-screen-cache, .p23-route:not([hidden]), [data-p12-settings="guide"]) {
     display: block;
     position: static;
     width: auto;
@@ -125,8 +125,7 @@
     .live-shell > :not(:has(.platform-guide)),
     .main-shell > :not(:has(.platform-guide)),
     main#content > :not(:has(.platform-guide)),
-    .p12-tabs [role="tablist"],
-    .platform-guide button:not(.p23-help-picture-trigger),
+    .platform-guide button:not(.p23-help-picture-trigger, .field-help-term),
     .platform-guide-contents,
     .p23-route[hidden]
   ) {
@@ -141,6 +140,10 @@
     color: black;
     border: 0;
     box-shadow: none;
+  }
+
+  .platform-guide .field-help-term {
+    text-decoration: none;
   }
 
   .platform-guide :is(h2, h3, thead) {

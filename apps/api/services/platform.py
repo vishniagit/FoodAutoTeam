@@ -20,6 +20,7 @@ SECTION_PERMISSIONS = {
 def me(db, user):
     from ..domains.platform_v3.schemas import readable_prefs
     from . import display_settings
+    from .mp_actions import live_writes_enabled
     from .calculation_center import has_whole_workspace
     grants = permissions(user)
     from .role_policies import stored
@@ -28,6 +29,7 @@ def me(db, user):
     row = db.get(PlatformUserPrefs, (user['tenant_id'], user['id']))
     return {'id': user['id'], 'tenant_id': user['tenant_id'], 'name': employee.name if employee else None,
             'roles': user['roles'], 'effective_roles': sorted(effective_roles(user)), 'permissions': sorted(grants),
+            'live_writes': live_writes_enabled(),
             'can_read_chats': bool(employee and employee.active and {'team.read', 'tasks.read'} <= grants
                                    and has_whole_workspace(user)),
             'sections': [section for section, permission in SECTION_PERMISSIONS.items()

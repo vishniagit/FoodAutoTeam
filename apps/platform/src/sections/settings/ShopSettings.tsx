@@ -1,3 +1,4 @@
+import { DataWarning } from "../../ui/DataWarning";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -25,6 +26,12 @@ const fields: Record<EditField, string> = {
 };
 const queryKey = [...keys, "shop"];
 const number = new Intl.NumberFormat("ru-RU").format;
+const plural = new Intl.PluralRules("ru-RU");
+function unlinked(count: number) {
+  const agreement = { one: "артикул не связан", few: "артикула не связаны", many: "артикулов не связаны", other: "артикула не связаны", zero: "артикулов не связаны", two: "артикула не связаны" };
+  return `${number(count)} ${agreement[plural.select(count)]} с товаром`;
+}
+
 const warehouseHref = "/supply?tab=warehouse";
 
 export function ShopSettings({
@@ -44,6 +51,13 @@ export function ShopSettings({
     queryKey,
     queryFn: () => result(api.GET("/v3/settings/site/shop")),
   });
+  const clients = useQuery({
+    queryKey: [...keys, "clients"],
+    queryFn: () => result(api.GET("/v3/settings/site/clients")),
+    enabled: writable,
+  });
+  const connected = Array.isArray(clients.data) && clients.data.some((key) => key.purpose === "shop" &&
+    !key.revoked_at && (!key.expires_at || Date.parse(key.expires_at) > Date.now()));
   const save = useMutation({
     mutationFn: (body: ShopBatch) =>
       result(api.PUT("/v3/settings/site/shop/products", { body })),
@@ -75,7 +89,7 @@ export function ShopSettings({
         aside={
           writable && (
             <Button variant="primary" onClick={() => setWizard(true)}>
-              Подключить магазин
+              {connected ? "Создать ещё один ключ для магазина" : "Подключить магазин"}
             </Button>
           )
         }
@@ -89,38 +103,40 @@ export function ShopSettings({
         {data && (
           <dl className="site-controls shop-summary">
             <div>
-              <dt>Товаров в стандартном фиде</dt>
+              <dt>Товаров в выгрузке для магазина</dt>
               <dd>{number(data.exported_count)}</dd>
             </div>
             <div>
               <dt>
-                <a href={warehouseHref}>Снимок 1С</a>
+                <a href={warehouseHref}>Остатки 1С</a>
               </dt>
               <dd>
                 {data.snapshot ? (
                   <>
                     <DateValue value={data.snapshot.as_of} /> ·{" "}
-                    {data.snapshot.stale ? "Устарел" : "Свежий"}
+                    {data.snapshot.stale ? "устарели" : "актуальны"}
                   </>
                 ) : (
-                  "Нет данных. Снимок ещё не загружен."
+                  "Нет данных: склад ещё не передал остатки."
                 )}
               </dd>
               {data.snapshot && (
                 <dd className="muted">
-                  Получен <DateValue value={data.snapshot.received_at} time />
+                  Получены <DateValue value={data.snapshot.received_at} time zone="Europe/Moscow" />
                 </dd>
               )}
             </div>
             <div>
               <dt>
-                <a href={warehouseHref}>Не связано с товарами</a>
+                <a href={warehouseHref}>Связь артикулов с товарами</a>
               </dt>
               <dd>
                 {data.snapshot ? (
-                  `${number(data.snapshot.articles_unmatched)} арт.`
+                  data.snapshot.articles_unmatched > 0
+                    ? <><span>{unlinked(data.snapshot.articles_unmatched)}</span>{" · "}<a href={warehouseHref}>Связать</a></>
+                    : "Все артикулы связаны"
                 ) : (
-                  <Missing reason="Нет снимка 1С" />
+                  <Missing reason="Склад ещё не передал остатки" />
                 )}
               </dd>
             </div>
@@ -134,6 +150,11 @@ export function ShopSettings({
             </div>
           </dl>
         )}
+        {data && (!data.snapshot || data.snapshot.stale) && <DataWarning
+          title={data.snapshot ? "Остатки 1С устарели" : "Нет данных об остатках 1С"}
+          impact="Без свежих остатков наличие товаров в выгрузке магазина может отличаться от наличия на складе."
+          action={<a href={warehouseHref}>Проверить остатки фулфилмента</a>}
+        />}
       </Card>
       {data && (
         <Card title="Товары для магазина">
@@ -273,14 +294,14 @@ export function ShopSettings({
                       {item.fulfillment ? (
                         number(item.fulfillment.on_hand)
                       ) : (
-                        <Missing reason="Нет снимка 1С" />
+                        <Missing reason="Склад ещё не передал остатки" />
                       )}
                     </td>
                     <td>
                       {item.fulfillment ? (
                         <QuantityExplanation item={item} />
                       ) : (
-                        <Missing reason="Нет снимка 1С" />
+                        <Missing reason="Склад ещё не передал остатки" />
                       )}
                     </td>
                     <td className="numeric">
@@ -289,7 +310,7 @@ export function ShopSettings({
                       ) : item.fulfillment ? (
                         <strong>{number(item.fulfillment.quantity)}</strong>
                       ) : (
-                        <Missing reason="Нет снимка 1С" />
+                        <Missing reason="Склад ещё не передал остатки" />
                       )}
                     </td>
                     <td className="numeric">
@@ -374,7 +395,7 @@ function QuantityExplanation({ item }: { item: ShopProduct }) {
         Почему столько
       </summary>
       <ul>
-        <li>Снимок 1С: {number(stock.on_hand)} шт.</li>
+        <li>Остатки 1С: {number(stock.on_hand)} шт.</li>
         {stock.deductions.map(({ reason, label, quantity }) => (
           <li key={reason}>
             {label}: −{number(quantity)} шт.

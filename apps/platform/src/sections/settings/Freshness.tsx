@@ -1,3 +1,5 @@
+import { DataWarning } from "../../ui/DataWarning";
+import { FieldHelp } from "../../help/FieldHelp";
 import { DrillLink } from "../../experience/Navigation";
 import { connections } from "./connections-copy";
 import type { components } from "../../api/schema";
@@ -8,7 +10,7 @@ import { t } from "./p18-copy";
 
 const states = {
   ok: "Работает",
-  rate_limit: "Ждёт лимита площадки",
+  rate_limit: "Площадка ограничила запросы",
   error: "Ошибка",
   off: "Выключен — нужна подписка или доступ",
   unchecked: "Не проверялся",
@@ -20,10 +22,10 @@ const states = {
 export function StreamState({ state, stale }: { state: unknown; stale?: unknown }) {
   const status = text(state) as keyof typeof states;
   return <span className="p18-stream-state">
-    <Badge tone={status === "stale" ? "warning" : status === "error" ? "danger" : status === "ok" && !stale ? "success" : "neutral"}>
+    <Badge tone={status === "stale" || (status === "rate_limit" && !!stale) ? "warning" : status === "error" ? "danger" : status === "ok" && !stale ? "success" : "neutral"}>
       {states[status] ?? states.no_data}
     </Badge>
-    {!!stale && status !== "stale" && <> <Badge tone="warning">Данные устарели</Badge></>}
+    {!!stale && status !== "stale" && status !== "rate_limit" && <> <Badge tone="warning">Данные устарели</Badge></>}
   </span>;
 }
 
@@ -47,15 +49,24 @@ export function Freshness({ data }: { data: Integrations }) {
               {row.connection_need && row.id && (
                 <DrillLink href={`/settings?tab=integrations&stream=${encodeURIComponent(row.id)}`} title={connections.stream} />
               )}
-              {kind === "finance" && <div>Данные за дни до <DateValue value={row.data_through} /></div>}
-              {(row.state === "rate_limit" || row.state === "ok") && !!row.reason && <div className="muted">{row.reason}</div>}
-            </> : <div>Поток ещё не настроен</div>}
+              {kind === "finance" && <div className="field-label-with-help">
+                <span>Отчёт по <DateValue value={row.data_through} /> включительно</span>
+                <FieldHelp title="Период финансового отчёта" text="Площадка публикует финансовые отчёты с задержкой. Дата последнего обновления показывает время загрузки, а не последний день в отчёте." />
+              </div>}
+              {row.state === "rate_limit" || row.stale || row.state === "error" ? (
+                <DataWarning
+                  title={row.reason || "Последняя загрузка не обновила данные"}
+                  impact={`Сводки и отчёты по разделу «${t.kinds[kind]}» могут быть неполными.`}
+                  action={<DrillLink href={row.id ? `/settings?tab=integrations&stream=${encodeURIComponent(row.id)}` : "/settings?tab=synchronizations"} title="Проверить загрузку и ответственного" />}
+                />
+              ) : row.reason && <div className="muted">{row.reason}</div>}
+            </> : <div>Загрузка ещё не настроена</div>}
           </td>;
         })}
       </tr>)}
     </Table>
     {!!data.sources?.length && <Table label="Свежесть данных склада и таблиц"
-      headings={["Источник", "Состояние", "Обновлено", "Следующее обновление", "Снимок"]}>
+      headings={["Источник", "Состояние", "Обновлено", "Следующее обновление", "Данные на дату"]}>
       {data.sources.map((row, i) => <tr key={i}>
         <th scope="row">{text(row.name)}</th>
         <td><StreamState state={row.state} stale={row.stale} />{!!row.reason && <div>{text(row.reason)}</div>}</td>

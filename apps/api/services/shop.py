@@ -188,7 +188,7 @@ class Availability:
             sent, shipment_changed = shipped.get(sku.id, (0, None))
             deductions = []
             for reason, qty, label in (
-                ('shipped_after_snapshot', sent, 'Отправлено на площадки после снимка 1С'),
+                ('shipped_after_snapshot', sent, 'Отгрузки на площадки, ещё не учтённые в остатках 1С'),
                 ('quarantine', quarantine[sku.id], 'Остаток подтверждённых партий в карантине'),
                 ('reserve', reserve, 'Резерв для площадок'),
             ):

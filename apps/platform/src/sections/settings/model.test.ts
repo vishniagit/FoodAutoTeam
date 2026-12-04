@@ -14,11 +14,18 @@ describe("Настройки: права и формы", () => {
       permissions: ["team.read", "integrations.read", "notifications.read", "system_health.read"],
     });
     expect(tabs).toContain("profile");
-    expect(tabs).toContain("sessions");
-    expect(tabs).toContain("system");
+    expect(tabs).toContain("notifications");
+    expect(tabs).not.toContain("system");
+    expect(tabs).not.toContain("ai");
     expect(tabs).not.toContain("users");
     expect(tabs).not.toContain("audit");
     expect(tabs).not.toContain("automation");
+  });
+  it("показывает служебные вкладки администратору с нужными правами", () => {
+    const permissions = ["notifications.read", "system_health.read"];
+    expect(availableTabs({ roles: ["admin"], permissions })).toEqual(expect.arrayContaining(["system", "ai"]));
+    expect(availableTabs({ roles: ["head"], permissions })).not.toEqual(expect.arrayContaining(["system", "ai"]));
+    expect(availableTabs({ roles: ["head"], permissions }, true)).toEqual(expect.arrayContaining(["system", "ai"]));
   });
   it("не открывает пользователей по одному permission без управляющей роли", () =>
     expect(

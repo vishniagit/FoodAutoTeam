@@ -1,7 +1,7 @@
 import { c } from "../i18n/real";
 import { data, photoUrl } from "../lab/model";
 import { msg } from "../i18n/ru";
-import { type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { AnimatedNumber } from "./AnimatedNumber";
 import * as Tips from "@radix-ui/react-tooltip";
 import { ArrowUpRight, ArrowDownRight, Package, CircleCheck, TriangleAlert, OctagonAlert, Info } from "lucide-react";
@@ -12,14 +12,31 @@ import { type Tone, badgeVariants } from "./primitives";
 export function Tooltip({
   text,
   children,
+  tapLabel,
 }: {
   text: string;
-  children: ReactNode;
+  children?: ReactNode;
+  tapLabel?: ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
+  const openBeforePress = useRef(false);
   return (
     <Tips.Provider delayDuration={150}>
-      <Tips.Root>
-        <Tips.Trigger asChild>{children}</Tips.Trigger>
+      <Tips.Root open={tapLabel === undefined ? undefined : open} onOpenChange={setOpen}>
+        <Tips.Trigger asChild>
+          {tapLabel === undefined ? children : (
+            <button type="button" className="field-help-term"
+              onPointerDownCapture={() => { openBeforePress.current = open; }}
+              onPointerDown={(event) => {
+                if (event.pointerType === "touch") event.preventDefault();
+              }}
+              onClick={(event) => {
+                event.preventDefault();
+                setOpen(event.detail ? !openBeforePress.current : !open);
+              }}
+            >{tapLabel}</button>
+          )}
+        </Tips.Trigger>
         <Tips.Portal>
           <Tips.Content className="tooltip" sideOffset={8}>
             {text}

@@ -198,6 +198,7 @@ export function SiteProducts({
       )}
       {!!filtered.length && (
         <Table
+          wide
           label="Карточки товаров"
           headings={[
             ...(writable ? ["Выбор"] : []),

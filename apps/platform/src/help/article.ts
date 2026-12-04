@@ -1,3 +1,5 @@
+import { parameterGroups } from "./articles/parameter-groups";
+import { canonicalSectionAddress, platformGuideAddress } from "../experience/section-routing";
 import { instructionShot } from "./shots";
 import { shotManifest, type ShotSize } from "./shot-manifest";
 
@@ -107,7 +109,7 @@ export function article(
     lead,
     topics: topics.map((item) => ({
       ...item,
-      href: item.href || `/${section}?tab=${item.id}`,
+      href: item.href || (section === "settings" ? canonicalSectionAddress(`/settings?tab=${item.id}`) : null) || `/${section}?tab=${item.id}`,
       overview: item.overview ?? {
         id: `${section}-${item.id}-overview`,
         target: item.title,
@@ -155,13 +157,17 @@ export function faqText(value: Topic["faq"]) {
 }
 
 export const sync =
-  "[Настройки → Синхронизации](/settings?tab=synchronizations)";
-export const glossary = "[Глоссарий](/settings?tab=guide#guide-glossary)";
+  "[Настройки → Расписание загрузок](/settings?tab=synchronizations)";
+export const glossary = `[Глоссарий](${platformGuideAddress}#guide-glossary)`;
+const parameterGroupNames: Record<string, string> = {
+  "ABC/XYZ": parameterGroups.abc[0],
+  "Реклама и биддер": parameterGroups.ads[0],
+};
 export const parameters = (group: string, key?: string) =>
-  `[Настройки → Параметры → ${group}](/settings?tab=calculations${key ? `&parameter=${key}` : ""})`;
+  `[Настройки → Параметры расчётов → ${parameterGroupNames[group] ?? group}](/settings?tab=calculations${key ? `&parameter=${key}` : ""})`;
 export const attention =
   "[Настройки → Пороги внимания](/settings?tab=attention)";
-export const calendar = "[Настройки → Календарь](/settings?tab=calendar)";
+export const calendar = "[Настройки → Рабочий календарь](/settings?tab=calendar)";
 export const readOnly =
   "Руководитель, менеджер маркетплейсов и дизайнер видят доступные записи в пределах своих товаров и прав.";
 export const salesRights =

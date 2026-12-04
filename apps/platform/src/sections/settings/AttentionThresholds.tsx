@@ -36,6 +36,7 @@ export default function AttentionThresholds() {
   return (
     <Card>
       <PageHeader level={2} subtitle="" title={t.settings} />
+      <p className="muted">{t.thresholdHint}</p>
       <QueryState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
       {query.data && <ThresholdForm key={query.data.version} data={query.data} />}
     </Card>
@@ -69,9 +70,14 @@ function ThresholdForm({ data }: { data: View }) {
     <form className="explain-thresholds" onSubmit={(event) => { event.preventDefault(); mutation.mutate(); }}>
       {keys.map((rule) => (
         <div className="explain-threshold-row" key={rule}>
-          <strong id={`attention-rule-${rule}`}>{t.labels[rule]}</strong>
+          <div className="field-label-with-help">
+            <strong id={`attention-rule-${rule}`}>{t.labels[rule]}</strong>
+            {rule === "profit" && <FieldHelp title={t.labels[rule]} text={t.profitThresholdHint} />}
+          </div>
           {(["serious", "critical"] as const).map((field) => (
-            <Input key={field} type="number" step="any" min={rule === "ad_cluster_waste" ? 0 : -100000} max={100000} label={t[field]}
+            <Input key={field} type="number" step="any" min={rule === "ad_cluster_waste" ? 0 : -100000} max={100000} label={rule === "profit" ? field === "serious" ? t.profitSerious : t.profitCritical : t[field]}
+              placeholder={field === "critical" ? t.noCritical : undefined}
+              hint={field === "critical" && rules[rule]?.critical == null ? t.noCritical : undefined}
               id={`attention-${rule}-${field}`}
               aria-labelledby={`attention-rule-${rule} attention-${rule}-${field}-label`}
               disabled={!data.can_write} value={rules[rule]?.[field] ?? ""}

@@ -23,6 +23,7 @@ const me: Me = {
   effective_roles: ["head"],
   permissions: ["team.read", "tasks.read"],
   can_read_chats: false,
+  live_writes: false,
   sections: ["team"],
   domain_roles: {},
   available_roles: {},

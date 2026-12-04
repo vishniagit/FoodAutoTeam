@@ -1,3 +1,4 @@
+import { p12 } from "../../i18n/p12";
 import { FormSection } from "../../ui/primitives";
 import { f3 } from "../autopilot/f3-copy";
 import { ToolSelect as Select } from "../tasks/ToolSelect";
@@ -12,12 +13,15 @@ import PeriodPicker from "../../ui/PeriodPicker";
 import { tt as t } from "../tasks/tools-copy";
 import "../tasks/task-tools.css";
 const key = ["platform", "business-calendar"];
+const clock = (n: number) =>
+  `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+const minute = (s: string) => s.split(":").reduce((total, value) => total * 60 + Number(value), 0);
 const load = () => result(api.GET("/v3/settings/calendar"));
 type Calendar = Awaited<ReturnType<typeof load>>;
 export default function BusinessCalendar() {
   const query = useQuery({ queryKey: key, queryFn: load });
   return (
-    <Card title={t.calendar}>
+    <Card title={p12.settingsTabs.calendar}>
       <State query={query} />
       {query.data?.version === 0 && <p role="status">{f3.calendar}</p>}
       {query.data && <Form key={query.data.version} initial={query.data} />}
@@ -32,13 +36,15 @@ function Form({ initial }: { initial: Calendar }) {
   });
   const { can_edit: canEdit, ...values } = initial;
   const [body, setBody] = useState(values),
+    [startTime, setStartTime] = useState(clock(values.start_minute ?? 540)),
+    [endTime, setEndTime] = useState(clock(values.end_minute ?? 1080)),
     [day, setDay] = useState(""),
     [working, setWorking] = useState(false),
     [reason, setReason] = useState(""),
     [start, setStart] = useState(""),
     [minutes, setMinutes] = useState(480);
   const save = useMutation({
-    mutationFn: () => result(api.PUT("/v3/settings/calendar", { body })),
+    mutationFn: () => result(api.PUT("/v3/settings/calendar", { body: { ...body, start_minute: minute(startTime), end_minute: minute(endTime) } })),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: key });
     },
@@ -51,22 +57,18 @@ function Form({ initial }: { initial: Calendar }) {
         }),
       ),
   });
-  const clock = (n: number) =>
-    `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
-  const minute = (s: string) =>
-    s.split(":").reduce((a, v) => a * 60 + Number(v), 0);
   return (
     <div className="stack p16-form">
       <p className="muted">{t.calendarHint}</p>
       {canEdit && preset.data && (
-        <Button
-          type="button"
-          onClick={() => {
-            if (preset.data) setBody({ ...preset.data, version: body.version });
-          }}
-        >
-          {f3.calendarPreset}
-        </Button>
+        <div className="stack">
+          <Button className="calendar-preset-button" type="button" onClick={() => {
+            const overrides = new Map((preset.data?.overrides ?? []).map((item) => [item.date, item]));
+            for (const item of body.overrides ?? []) overrides.set(item.date, item);
+            setBody({ ...body, overrides: [...overrides.values()].sort((a, b) => a.date.localeCompare(b.date)) });
+          }}>{f3.calendarPreset}</Button>
+          <p className="muted">{f3.calendarPresetHint}</p>
+        </div>
       )}
       <form
         className="stack"
@@ -111,27 +113,31 @@ function Form({ initial }: { initial: Calendar }) {
                 })
               }
               options={[
-                { value: "Europe/Moscow", label: "Europe/Moscow" },
-                { value: "UTC", label: "UTC" },
+                { value: "Europe/Moscow", label: f3.moscow },
+                { value: "UTC", label: f3.utc },
               ]}
             />
             <Input
               label={t.startTime}
-              type="time"
+              type="text"
+              inputMode="text"
+              pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"
+              placeholder="09:00"
+              hint={f3.calendarTimeHint}
               required
-              value={clock(body.start_minute ?? 540)}
-              onChange={(e) =>
-                setBody({ ...body, start_minute: minute(e.target.value) })
-              }
+              value={startTime}
+              onChange={(e) => setStartTime(e.target.value)}
             />
             <Input
               label={t.endTime}
-              type="time"
+              type="text"
+              inputMode="text"
+              pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"
+              placeholder="09:00"
+              hint={f3.calendarTimeHint}
               required
-              value={clock(body.end_minute ?? 1080)}
-              onChange={(e) =>
-                setBody({ ...body, end_minute: minute(e.target.value) })
-              }
+              value={endTime}
+              onChange={(e) => setEndTime(e.target.value)}
             />
             <details>
               <summary>

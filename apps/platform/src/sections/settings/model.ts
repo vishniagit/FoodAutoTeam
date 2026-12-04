@@ -1,4 +1,4 @@
-import { effectiveRoles } from "../../shell/model";
+import { availableSettingsGroups, type SettingsTab } from "./groups";
 import type { components } from "../../api/schema";
 import type { Me } from "../../shell/model";
 import { numeric, record } from "../../ui/Operations";
@@ -6,61 +6,8 @@ export type User = components["schemas"]["User"];
 export type Invitation = components["schemas"]["Invitation"];
 export type NotificationPrefs =
   components["schemas"]["apps__api__domains__notification_settings__Settings"];
-export type SettingsTab =
-  | "assortment-committee"
-  | "import"
-  | "dictionaries"
-  | "roles"
-  | "fields"
-  | "profile"
-  | "guide"
-  | "site"
-  | "users"
-  | "integrations"
-  | "synchronizations"
-  | "onec"
-  | "notifications"
-  | "audit"
-  | "sessions"
-  | "ai"
-  | "automation"
-  | "calendar"
-  | "task-types"
-  | "system"
-  | "calculations"
-  | "attention";
-export function availableTabs(
-  me: Pick<Me, "permissions" | "roles"> & Partial<Pick<Me, "effective_roles">>,
-): SettingsTab[] {
-  return [
-    "profile",
-    "guide",
-    ...(me.permissions.includes("site.read") ? ["site"] : []),
-    ...(me.permissions.some(permission => ["committee.manage", "settings.write"].includes(permission)) ? ["assortment-committee"] : []),
-    ...(["catalog.write", "finance.write", "procurement.write", "tables.write"].some((p) => me.permissions.includes(p)) ? ["import"] : []),
-    ...(["catalog.read", "finance.read"].some((p) => me.permissions.includes(p)) ? ["dictionaries"] : []),
-    "fields",
-    ...(me.permissions.includes("team.read") && (me.effective_roles ?? me.roles).some((r) => ["head", "admin"].includes(r)) ? ["roles"] : []),
-    ...(effectiveRoles(me).some((r) => ["head", "admin"].includes(r)) &&
-    me.permissions.includes("team.write")
-      ? ["users"]
-      : []),
-    ...(me.permissions.includes("integrations.read")
-      ? ["integrations", "synchronizations", "onec"]
-      : []),
-    ...(me.permissions.includes("notifications.read")
-      ? ["notifications", "ai"]
-      : []),
-    ...(me.permissions.includes("audit.read") ? ["audit"] : []),
-    ...(me.permissions.some((p) => p === "system_health.read" || p === "audit.read") ? ["system"] : []),
-    "sessions",
-    "attention",
-    "calculations",
-    ...(me.permissions.includes("tasks.read")
-      ? ["calendar", "task-types"]
-      : []),
-    ...(me.permissions.includes("automation.write") ? ["automation"] : []),
-  ] as SettingsTab[];
+export function availableTabs(me: Pick<Me, "permissions" | "roles" | "effective_roles">, includeHidden = false): SettingsTab[] {
+  return availableSettingsGroups(me, includeHidden).flatMap(({ tabs }) => tabs.map(([value]) => value));
 }
 export function minute(value: string) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;

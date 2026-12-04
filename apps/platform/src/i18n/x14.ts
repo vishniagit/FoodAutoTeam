@@ -1,5 +1,5 @@
 export const x14 = {
-  title: "Импорт данных",
+  title: "Загрузка из Excel/CSV",
   templates: "Шаблоны",
   dictionaries: "Справочники",
   steps: [
@@ -11,7 +11,7 @@ export const x14 = {
   ],
   file: "Файл XLSX или CSV",
   fileHint:
-    "До 10 МБ. CSV: UTF-8 или Windows-1251. Применение выполняет выбранный раздел с его ограничениями.",
+    "До 10 МБ. CSV: UTF-8 или Windows-1251. Что можно загрузить, зависит от раздела, который вы выберете на шаге 2.",
   sheet: "Лист",
   header: "Строка заголовков",
   next: "Далее",
@@ -85,14 +85,14 @@ export const x14 = {
   mergeConfirm: "Подтвердить объединение",
   destination: "Оставить запись",
   affected: "Затронуто строк",
-  references: "Ссылок",
+  references: "Используется, записей",
   builtin: "Встроенная",
   save: "Сохранить",
   cancel: "Отмена",
   failed: "Не удалось выполнить действие",
   noAccess: "Нет доступных целей импорта",
   dictionaryNames: {
-    cash: "Статьи ДДС",
+    cash: "Статьи движения денег (ДДС)",
     brands: "Бренды",
     categories: "Категории товаров",
   },

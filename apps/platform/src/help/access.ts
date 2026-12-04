@@ -1,7 +1,6 @@
 import { sectionTabs } from "../experience/section-routing";
 import {
   availableTabs as settingsTabs,
-  type SettingsTab,
 } from "../sections/settings/model";
 import {
   availableTabs as supplyTabs,
@@ -14,7 +13,7 @@ import type { Topic } from "./article";
 export function canOpenTopic(section: string, topic: Topic, me: Me) {
   const has = (permission: string) => me.permissions.includes(permission);
   if (section === "settings")
-    return settingsTabs(me).includes(topic.id as SettingsTab);
+    return ["guide", "sessions"].includes(topic.id) || settingsTabs(me).some((tab) => tab === topic.id);
   if (section === "supply")
     return (
       supplyTabs(me).includes(topic.id as SupplyTab) ||

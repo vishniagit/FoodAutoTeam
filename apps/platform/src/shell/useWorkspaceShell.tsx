@@ -3,7 +3,6 @@ import { v6 } from "../i18n/v6";
 import { navPins, type NavPin } from "./nav-prefs";
 import { safeAccents, displayAccent } from "../ui/safe-accents";
 import { p23 } from "../i18n/p23";
-import { p12 } from "../i18n/p12";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
@@ -83,7 +82,6 @@ export function useWorkspaceShell({
   const section = (sectionName || "home") as Section;
   const activeTab = new URL(address, "https://platform.invalid").searchParams.get("tab");
   const seoSelected = section === "insights" && activeTab === "seo";
-  const shopSelected = section === "settings" && activeTab === "site" && me.permissions.includes("site.read");
   const permitted = sectionName === "help" || sections.includes(section);
   const objectKind = (
     Object.keys(objectSection) as (keyof typeof objectSection)[]
@@ -108,7 +106,7 @@ export function useWorkspaceShell({
     me.prefs.open_tabs.find(
       (t) => t.id === activeObject?.id && t.kind === activeObject?.kind,
     )?.title ||
-    (shopSelected ? p12.settingsTabs.site : sectionName === "help" ? p23.help : s.sections[section]) ||
+    (sectionName === "help" ? p23.help : s.sections[section]) ||
     s.unavailable;
   const tabPath = useCallback(
     (item: Parameters<typeof objectPath>[0]) =>

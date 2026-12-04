@@ -1,3 +1,4 @@
+import { FieldHelp } from "../../help/FieldHelp";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -65,6 +66,9 @@ export default function Anomalies({
           </ul>
         </details>
       )}
+      {query.data?.items.some((item) => item.kind === "sales") && me.sections.includes("settings") && (
+        <DrillLink href="/settings?tab=calculations&parameter=insights.anomaly_z" title={anomalyCopy.openThreshold} />
+      )}
       {query.data?.reason && <p className="muted">{query.data.reason}</p>}
       <ul className="block-list ai-anomalies">
         {query.data?.items.slice(0, compact ? 5 : 20).map((item, i) => {
@@ -79,7 +83,10 @@ export default function Anomalies({
                 <span className="ai-anomaly-what">
                   {story.attention ? <AttentionMark level={story.attention}>{story.event}</AttentionMark> : story.event}
                 </span>
-                <small title={story.basis}>{meta}</small>
+                <div className="field-label-with-help">
+                  <small>{meta}</small>
+                  <FieldHelp title={story.severity} text={item.kind === "sales" ? `${story.basis}. ${anomalyCopy.threshold}` : story.basis} />
+                </div>
               </div>
               <RowActions>
                 <Button

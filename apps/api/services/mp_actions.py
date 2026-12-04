@@ -1,5 +1,6 @@
 """Tenant-scoped, human-confirmed immutable drafts. Mutations include audit."""
 from ..security import effective_roles
+import os
 from uuid import uuid4
 from fastapi import HTTPException
 from sqlalchemy import and_, or_, select, update, case, func
@@ -14,6 +15,10 @@ from . import published_media
 from . import ads_bid, mp_action_safety as safety, decision_duties
 
 MANUAL_PROMO_EXIT = 'Выход требует ручной обработки в кабинете'
+
+
+def live_writes_enabled():
+    return os.getenv('AUTOPILOT_LIVE_WRITES', '').lower() == 'true'
 
 
 def access(user, *, kind=None, confirm=False):

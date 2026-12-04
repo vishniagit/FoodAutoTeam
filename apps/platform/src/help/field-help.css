@@ -16,3 +16,16 @@
   margin-block: var(--s2);
   white-space: normal;
 }
+
+.field-help-term {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: .2em;
+  cursor: help;
+}

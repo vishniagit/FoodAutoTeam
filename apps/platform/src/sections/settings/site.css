@@ -127,6 +127,10 @@
   margin-block-start: var(--s1);
 }
 
+.shop-summary dd > a {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
 .shop-summary dt {
   font-weight: 600;
 }

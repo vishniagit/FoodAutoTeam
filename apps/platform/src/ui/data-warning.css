@@ -1,0 +1,16 @@
+.data-warning {
+  display: grid;
+  gap: var(--s1);
+  border-inline-start: 3px solid var(--warning);
+  padding: var(--s2) var(--s3);
+  white-space: normal;
+}
+
+.data-warning p {
+  margin: 0;
+}
+
+.data-warning a {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}

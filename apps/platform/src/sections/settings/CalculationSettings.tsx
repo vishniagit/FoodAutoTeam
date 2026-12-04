@@ -14,6 +14,7 @@ import {
   batch, calcKey, formatValue, inputValue, matchesCalculation, parseValue, settingId, useCalculationSettings,
   type CalcDifference, type CalcParameter, type CalcScope, type CalcValue, type CalcView,
 } from "./calculation-model";
+import { terms } from "../../i18n/terms";
 import MatrixFormat from "./MatrixFormat";
 import "./calculation-settings.css";
 
@@ -22,18 +23,17 @@ type Draft = { key: string; scope: CalcScope; raw: string; reset?: boolean };
 type Review = { version: number; differences: CalcDifference[]; imported: boolean };
 const noGroup = "all";
 
-export default function CalculationSettings({ canSeeSync }: { canSeeSync: boolean }) {
+export default function CalculationSettings() {
   const query = useCalculationSettings();
   return <div className="calculation-settings">
     <QueryState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
-    {query.data && <CalculationForm view={query.data} reload={async () => (await query.refetch()).isSuccess} canSeeSync={canSeeSync} />}
+    {query.data && <CalculationForm view={query.data} reload={async () => (await query.refetch()).isSuccess} />}
   </div>;
 }
 
-function CalculationForm({ view, reload, canSeeSync }: {
+function CalculationForm({ view, reload }: {
   view: CalcView;
   reload: () => Promise<boolean>;
-  canSeeSync: boolean;
 }) {
   const client = useQueryClient();
   const focused = new URLSearchParams(location.search).get("parameter") ?? "";
@@ -155,10 +155,6 @@ function CalculationForm({ view, reload, canSeeSync }: {
   return <>
     <div className="calculation-toolbar">
       <h2>{t.title}</h2>
-      <div className="calculation-links">
-        <a href="/settings?tab=attention">{t.attention}</a>
-        {canSeeSync && <a href="/settings?tab=synchronizations">{t.sync}</a>}
-      </div>
       <Button onClick={() => void download()}>{t.export}</Button>
       {view.can_write && <>
         <Button disabled={locked || !!Object.keys(draft).length} onClick={() => upload.current?.click()}>{t.import}</Button>
@@ -190,10 +186,12 @@ function CalculationForm({ view, reload, canSeeSync }: {
       </div>
       <div className="calculation-layout">
         <nav className="calculation-groups" aria-label={t.groups}>
-          {view.sections.map(section => <Button key={section.key} aria-pressed={group === section.key && !search.trim()}
-            onClick={() => { setGroup(section.key); setSearch(""); }}>
-            <span>{section.label}</span><Badge>{section.parameters.filter(hasChanged).length}</Badge>
-          </Button>)}
+          {view.sections.map(section => (
+            <Button className="calculation-group-select" key={section.key} aria-pressed={group === section.key && !search.trim()}
+              onClick={() => { setGroup(section.key); setSearch(""); }}>
+              <span>{section.label}</span><Badge>{t.changedCount(section.parameters.filter(hasChanged).length)}</Badge>
+            </Button>
+          ))}
         </nav>
         <div className="calculation-sections">
           {!sections.length && <p role="status">{t.noMatches}</p>}
@@ -208,6 +206,7 @@ function CalculationForm({ view, reload, canSeeSync }: {
                     .map(scope => resetParameter(p, scope as CalcScope)),
                 ]))}>{t.resetGroup}</Button>}
             </div>
+            {section.key === "abc" && <p className="muted small">{terms.classes.help}</p>}
             {section.parameters.map(parameter => <ParameterRow key={parameter.key} parameter={parameter}
               draft={draft} canWrite={view.can_write} locked={locked} change={change} reset={resetParameter} />)}
           </section>)}

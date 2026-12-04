@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { shell as s } from "../i18n/shell";
 import { Button, PageHeader, EmptyState } from "../ui/primitives";
 import { Registry, Details, SectionStub } from "./Screens";
-import { Team, Products, Finance, Feedback, Supply, SettingsScreen, Sales, Day, Tasks, TaskDetails, Tables, Insights, Reports, Factory, Packaging, NewProducts, Editor, Autopilot } from "./WorkspaceRoutes";
+import { Team, Products, Finance, Feedback, Supply, SettingsScreen, PlatformGuide, Sales, Day, Tasks, TaskDetails, Tables, Insights, Reports, Factory, Packaging, NewProducts, Editor, Autopilot } from "./WorkspaceRoutes";
 import { useWorkspaceShell } from "./useWorkspaceShell";
 
 export function renderSection({
@@ -34,7 +34,9 @@ export function renderSection({
         action={<Button onClick={() => go("/home")}>{s.sections.home}</Button>}
       />
     ) : sectionName === "help" ? (
-      <HelpCenter />
+      new URL(address, "https://platform.invalid").searchParams.get("section") === "platform-guide"
+        ? <Suspense fallback={<SlowRequest />}><PlatformGuide me={me} /></Suspense>
+        : <HelpCenter />
     ) : section === "tables" ? (
       <Suspense fallback={<SlowRequest />}>
         <Tables
@@ -182,7 +184,7 @@ export function renderSection({
           key={pathname}
           me={me}
           profile={pref}
-          openAutopilot={() => go("/autopilot")}
+          go={go}
         />
       </Suspense>
     ) : section === "autopilot" ? (

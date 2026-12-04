@@ -1,0 +1,67 @@
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s4);
+}
+
+.settings-nav {
+  display: grid;
+  gap: var(--s3);
+}
+
+.settings-nav h2 {
+  margin: 0 0 var(--s1);
+  color: var(--muted);
+  font-size: var(--type-body-size);
+}
+
+.settings-nav a {
+  display: block;
+  padding: var(--s1) var(--s2);
+  border-radius: var(--r2);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.settings-nav a:hover,
+.settings-nav a[aria-current="page"] {
+  background: var(--surface-hover);
+}
+
+.settings-nav a[aria-current="page"] {
+  font-weight: 600;
+}
+
+.settings-mobile {
+  display: none;
+}
+
+.calendar-preset-button {
+  align-self: start;
+  max-width: 100%;
+  height: auto;
+  text-align: start;
+  white-space: normal;
+}
+
+@media (max-width: 900px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-nav {
+    display: none;
+  }
+
+  .settings-mobile {
+    display: grid;
+    gap: var(--s1);
+  }
+
+  .settings-mobile select {
+    width: 100%;
+    min-height: 44px;
+    padding: var(--s2);
+  }
+}

@@ -1,3 +1,5 @@
+import { t as settingsCopy } from "./p18-copy";
+import { DataWarning } from "../../ui/DataWarning";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { countRequest } from "../../explain/operational";
 import { attentionOf } from "../../explain/model";
@@ -22,7 +24,7 @@ import {
 import { unitSync as t } from "../finance/unit-sync-copy";
 import { UnitSyncTime } from "../finance/unit-sync-time";
 import Streams from "./Streams";
-import { FreshnessBadge } from "./OnecStatus";
+import { WarehouseReceipt } from "./OnecStatus";
 import "../supply/fulfillment.css";
 import { date, money } from "../../lib/format";
 import { f } from "../finance/copy";
@@ -59,12 +61,12 @@ export default function Synchronizations({ me }: { me: Me }) {
   });
   return (
     <>
-      <Card title={t.sync}>
-        <p className="muted">{t.hint}</p>
+      <Card title={settingsCopy.schedule}>
+        <p className="muted">{settingsCopy.scheduleHint}</p>
         <State query={query} />
         <Failure error={sync.error} />
         {sync.isSuccess && <p role="status">{t.queued}</p>}
-        {query.data && !rows(query.data.items).length && <p>{t.empty}</p>}
+        {query.data && !rows(query.data.items).length && <DataWarning title={settingsCopy.noSources} impact={settingsCopy.noSourcesImpact} action={<>{settingsCopy.askSource} <a href="/help?section=settings#settings-synchronizations">{settingsCopy.sourceHelp}</a></>} />}
         <div className="ff-list">
           {rows(query.data?.items).map((row) => (
             <article className="ff-decision" key={text(row.id)}>
@@ -116,17 +118,10 @@ export default function Synchronizations({ me }: { me: Me }) {
           ))}
         </div>
       </Card>
-      <Card title={t.fulfillmentApi}>
+      <Card title={settingsCopy.warehouseReceipt}>
         <State query={warehouse} />
-        <FreshnessBadge value={warehouse.data?.warehouse_freshness} />
-        <p>
-          {t.success}:{" "}
-          <UnitSyncTime
-            value={record(warehouse.data?.warehouse_freshness).loaded_at}
-          />
-        </p>
-        <p>{t.pushSource}</p>
-        <a href="/settings/onec">{t.history}</a>
+        {warehouse.data && <WarehouseReceipt value={warehouse.data.warehouse_freshness} settingsLink />}
+        <p>{settingsCopy.pushSource}</p>
       </Card>
       <Streams me={me} />
       <Dialog

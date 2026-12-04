@@ -123,17 +123,14 @@ export default function Streams({ me, integrations }: {
         </details>}
         {query.data &&
           (rows(query.data.accounts).length ? (
-            rows(query.data.accounts).map((account) => (
+            rows(query.data.accounts).map((account) => {
+              const provider = t.providers[text(account.provider) as keyof typeof t.providers];
+              const name = text(account.label, "").replace(new RegExp(`^${provider}\\s*[·:]\\s*`, "i"), "");
+              return (
               <section className="p18-stream-account" key={text(account.id)}>
-                <h3>
-                  {
-                    t.providers[
-                      text(account.provider) as keyof typeof t.providers
-                    ]
-                  }{" "}
-                  · {text(account.label)}
-                </h3>
+                <h3>{[provider, name].filter(Boolean).join(" · ")}</h3>
                 <Table
+                  wide
                   label={`${t.streams} ${text(account.label)}`}
                   headings={[
                     t.name,
@@ -227,7 +224,7 @@ export default function Streams({ me, integrations }: {
                   })}
                 </Table>
               </section>
-            ))
+            ); })
           ) : (
             <EmptyState title={t.empty} reason={t.noRows} />
           ))}

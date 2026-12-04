@@ -17,6 +17,7 @@ class ExecutionError(Exception):
 
 def enabled(provider, kind, tenant):
     from ..services.marketplace_work import configured_tenant
+    from ..services.mp_actions import live_writes_enabled
     wave = {'card_create', 'card_update', 'card_media', 'price', 'promo_join', 'promo_leave', 'review_reply', 'question_answer'}
     supported = {'wb': (wave - {'promo_leave'}) | {'ads', 'reply', 'content', 'ads_minus', 'ads_cluster_bid', 'ads_campaign_pause'},
                  'ozon': wave | {'ads', 'reply'}, 'ym': wave}
@@ -25,7 +26,7 @@ def enabled(provider, kind, tenant):
         os.getenv('YANDEX_API_TOKEN') and os.getenv('YANDEX_BUSINESS_ID')) if provider == 'ym' else bool(
         os.getenv('OZON_CLIENT_ID') and os.getenv('OZON_API_KEY'))
     return (kind in supported.get(provider, set()) and credentials
-            and os.getenv('AUTOPILOT_LIVE_WRITES', '').lower() == 'true'
+            and live_writes_enabled()
             and tenant == configured_tenant()
             and kind in {value.strip() for value in os.getenv('AUTOPILOT_LIVE_KINDS', '').split(',')})
 

@@ -34,7 +34,7 @@ if (process.argv.includes("--coverage") || process.argv.includes("--sweep-routes
       .sort((a, b) => b.pictures - a.pictures)
       .slice(0, 3)
       .map(({ href }) => href);
-    console.log(["/help", ...topArticles, "/settings?tab=guide"].join(","));
+    console.log(["/help", ...topArticles, "/help?section=platform-guide"].join(","));
     process.exit(0);
   }
   console.log("Темы без обзора:", coverage.missingOverviews.length);
@@ -189,7 +189,7 @@ for (const [id, article] of Object.entries(articles)) {
 }
 const document = lines
   .join("\n")
-  .replace(/\]\(\/settings\?tab=guide#(guide-[a-z-]+)\)/g, "](#$1)")
+  .replace(/\]\(\/help\?section=platform-guide#(guide-[a-z-]+)\)/g, "](#$1)")
   .replace(
     /\]\(\/help\?section=([a-z-]+)(?:#([a-z-]+))?\)/g,
     (_, section, anchor) => `](#${anchor ?? "help-" + section})`,

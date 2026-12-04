@@ -4,7 +4,8 @@ import { CircleHelp } from "lucide-react";
 import { useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button, Card, IconButton, Input, Select } from "../ui/primitives";
-import { Dialog } from "../ui/overlays";
+import { Dialog, Menu } from "../ui/overlays";
+import { platformGuideAddress } from "../experience/section-routing";
 import { p23 as t } from "../i18n/p23";
 import { useExperience } from "../experience/context";
 import {
@@ -162,6 +163,7 @@ export function HelpCenter() {
             />
           </div>
           <ul className="p23-article-list">
+            {!query.trim() && <li><InstructionLink href={platformGuideAddress}>{t.platformGuide}</InstructionLink></li>}
             {results.map((guide) => {
               const match = matchingTopic(guide.article, helpQuery(query));
               return (
@@ -498,9 +500,8 @@ export function SectionHelp({
   return (
     <>
       <div className="p23-help-trigger">
-        <IconButton
-          label={`${t.sectionHelp}: ${(siteGuide ?? guide).title}`}
-          onClick={() => {
+        <Menu trigger={<IconButton label={`${t.sectionHelp}: ${(siteGuide ?? guide).title}`}><CircleHelp size={18} /></IconButton>}
+          items={[{ label: `${t.sectionHelp}: ${(siteGuide ?? guide).title}`, action: () => {
             const screen = document.querySelector(".p23-route:not([hidden])");
             const selected = activeHelpTopic(
               section,
@@ -509,10 +510,8 @@ export function SectionHelp({
               screen,
             );
             context.go(helpAddress(selected.section, selected.tab));
-          }}
-        >
-          <CircleHelp size={18} />
-        </IconButton>
+          } }, { label: t.platformGuide, action: () => context.go(platformGuideAddress) }]}
+        />
       </div>
       <Dialog
         open={!!tour}

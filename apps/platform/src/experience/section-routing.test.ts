@@ -42,6 +42,11 @@ it.each([
   ["/sales/reviews/questions", "/feedback?tab=feed&kind=question"],
   ["/sales/prices/index", "/sales?tab=prices"],
   ["/finance/calculations/costs", "/finance?tab=costs"],
+  ["/settings?tab=guide#guide-manager", "/help?section=platform-guide#guide-manager"],
+  ["/settings/guide", "/help?section=platform-guide"],
+  ["/settings?tab=sessions", "/settings?tab=profile#settings-sessions"],
+  ["/settings/sessions", "/settings?tab=profile#settings-sessions"],
+  ["/settings?tab=automation", "/autopilot?tab=rules"],
   ["/settings/access", "/settings?tab=users"],
 ])("normalises legacy link %s", (from, to) => {
   expect(canonicalSectionAddress(from)).toBe(to);

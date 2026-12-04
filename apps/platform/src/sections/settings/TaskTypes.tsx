@@ -71,10 +71,9 @@ export default function TaskTypes({ me }: { me: Me }) {
           </div>
           <div className="k10-meta">
             <span>
-              {query.data.roles.find((r) => r.id === type.role)?.label ??
-                type.role}
+              {t.executor}: {query.data.roles.find((r) => r.id === type.role)?.label ?? t.executorRoleUnavailable}
             </span>
-            <span>{t.priorities[type.priority]}</span>
+            <span>{t.priority}: {t.priorities[type.priority].toLocaleLowerCase("ru-RU")}</span>
             <span>
               {t.dueDays}: {type.due_days ?? t.noDue}
             </span>
@@ -89,7 +88,7 @@ export default function TaskTypes({ me }: { me: Me }) {
           <strong>{type.title}</strong>
           <small className="muted">{t.builtin}</small>
           <div className="k10-meta">
-            <span>{type.role_name}</span>
+            <span>{t.executor}: {type.role_name}</span>
           </div>
           {!!type.steps.length && (
             <ol>

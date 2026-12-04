@@ -8,7 +8,6 @@
 
 .calculation-toolbar,
 .calculation-actions,
-.calculation-links,
 .calculation-default,
 .calculation-value {
   display: flex;
@@ -23,10 +22,6 @@
 
 .calculation-toolbar .field {
   flex: 1 1 14rem;
-}
-
-.calculation-links a {
-  text-decoration: underline;
 }
 
 .calculation-settings > details {
@@ -125,8 +120,11 @@
   min-width: 0;
 }
 
-.calculation-groups button {
+.calculation-groups .calculation-group-select {
+  min-width: 0;
+  flex-wrap: wrap;
   white-space: normal;
+  overflow-wrap: anywhere;
   text-align: left;
   justify-content: space-between;
   height: auto;

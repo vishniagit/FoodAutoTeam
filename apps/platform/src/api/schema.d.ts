@@ -13595,6 +13595,12 @@ export interface components {
              */
             can_read_chats: boolean;
             /** Sections */
+            /**
+             * Live Writes
+             * @default false
+             */
+            live_writes: boolean;
+            /** Sections */
             sections: ("home" | "tasks" | "products" | "sales" | "feedback" | "supply" | "finance" | "settings" | "new-products" | "team" | "autopilot")[];
             /** Domain Roles */
             domain_roles: {

@@ -1,3 +1,6 @@
+import { DataWarning } from "../../ui/DataWarning";
+import { p12 } from "../../i18n/p12";
+import { effectiveRoles } from "../../shell/model";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Me } from "../../shell/model";
@@ -41,12 +44,13 @@ export default function DaySummary({ me }: { me: Me }) {
   const data = job.data ?? latest.data?.job;
   // A run started elsewhere (another tab, the morning schedule) is shown too.
   const pendingLatest = !job.busy && !job.data && ["queued", "running"].includes(latest.data?.job?.status ?? "");
+  const disabled = availability.data?.enabled === false;
   const value = data?.status === "done" ? data.result : null;
   return (
     <Card
       title={ai.summary}
       aside={
-        <Button
+        !disabled && <Button
           busy={job.busy || pendingLatest}
           disabled={job.busy || pendingLatest || availability.data?.available === false}
           onClick={() => void job.request("day_summary", day)}
@@ -67,6 +71,11 @@ export default function DaySummary({ me }: { me: Me }) {
           expected={u22.ai.typical}
         />
       )}
+      {disabled && <DataWarning title={ai.summaryDisabled} impact={ai.summaryDisabledImpact} action={
+        effectiveRoles(me).includes("admin") && me.permissions.includes("notifications.read")
+          ? <a href="/settings?tab=ai">{p12.settings} → {p12.settingsTabs.ai}</a>
+          : <>{ai.askAdmin} <a href="/help?section=home#home-overview">{ai.summaryHelp}</a></>
+      } />}
       {value ? (
         <div className="stack">
           <p>{text(value.headline)}</p>
@@ -78,7 +87,7 @@ export default function DaySummary({ me }: { me: Me }) {
           <p>{text(value.first_step)}</p>
         </div>
       ) : (
-        !job.busy && !pendingLatest && (
+        !disabled && !job.busy && !pendingLatest && (
           <p className="muted">
             {availability.data?.reason || data?.error || ai.empty}
           </p>

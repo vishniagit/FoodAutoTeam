@@ -1,24 +1,21 @@
 import AttentionThresholds from "./AttentionThresholds";
 import CalculationSettings from "./CalculationSettings";
 import DisplayPreferences from "./DisplayPreferences";
-import { calculations } from "./calculation-copy";
-import { explainCopy } from "../../explain/copy";
 import TaskTelegram from "./TaskTelegram";
 import { breakIdentifiers } from "../../lib/format";
 import { useAddressTab } from "../../experience/Navigation";
+import { useScreenActive, useScreenAddress } from "../../experience/address";
+import { availableSettingsGroups, type SettingsTab } from "./groups";
+import "./settings-navigation.css";
 import { ImportSettings, Dictionaries } from "../imports/Settings";
-import { x14 } from "../../i18n/x14";
 import Roles from "./Roles";
-import { e13 } from "../../i18n/e13";
 import { FormSection } from "../../ui/primitives";
 import CustomFieldSettings from "./CustomFieldSettings";
-import { q9 } from "../../i18n/q9";
 import TaskTypes from "./TaskTypes";
-import { k10 } from "../automation/copy";
 import BusinessCalendar from "./BusinessCalendar";
 import Synchronizations from "./Synchronizations";
 import OnecStock from "./OnecStock";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -30,7 +27,6 @@ import { api } from "../../api/client";
 import type { Me } from "../../shell/model";
 import { result } from "../../shell/model";
 import { p12 as t } from "../../i18n/p12";
-import { t as autopilotCopy } from "../autopilot/copy";
 import {
   Badge,
   Button,
@@ -42,9 +38,9 @@ import {
   Select,
   Switch,
   Toolbar,
+  Tooltip,
 } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
-import { Tabs } from "../../ui/ContentTabs";
 import {
   DateValue,
   Failure,
@@ -63,7 +59,6 @@ import {
   quietValid,
   type Invitation,
   type NotificationPrefs,
-  type SettingsTab,
   type User,
 } from "./model";
 import NotificationDigest from "./NotificationDigest";
@@ -75,87 +70,107 @@ import SystemDiagnostics from "./SystemDiagnostics";
 import { PlatformHealth } from "./PlatformHealth";
 import AIAdmin from "./AIAdmin";
 import SiteSettings from "./SiteSettings";
-import PlatformGuide from "./PlatformGuide";
-import { guideCopy } from "./guide-content";
 import { isAdmin } from "./p18-model";
 import { t as p18 } from "./p18-copy";
 import "../supply/supply.css";
 import CommitteeSettings from "./CommitteeSettings";
-import { ak12 } from "../../i18n/ak12";
 
 const key = ["platform", "settings"] as const;
 export default function Settings({
   me,
   profile,
-  openAutopilot,
+  go,
 }: {
   me: Me;
   profile: ReactNode;
-  openAutopilot: () => void;
+  go: (path: string) => void;
 }) {
-  const tabs = availableTabs(me);
-  const legacy = location.pathname.split("/")[2] as SettingsTab;
-  const [tab, setTab] = useAddressTab(tabs, tabs.includes(legacy) ? legacy : "profile");
+  const groups = availableSettingsGroups(me);
+  const [tab] = useAddressTab(availableTabs(me, true), "profile");
+  const visible = groups.some(({ tabs }) => tabs.some(([value]) => value === tab));
+  const content = {
+    profile: <Profile overview={profile} />,
+    notifications: <Notifications me={me} />,
+    users: <Users me={me} />,
+    roles: <Roles />,
+    audit: <Audit />,
+    integrations: <Integrations me={me} />,
+    synchronizations: <Synchronizations me={me} />,
+    onec: <OnecStock me={me} />,
+    site: <SiteSettings me={me} />,
+    import: <ImportSettings me={me} />,
+    calculations: <CalculationSettings />,
+    attention: <AttentionThresholds />,
+    dictionaries: <Dictionaries me={me} />,
+    fields: <CustomFieldSettings me={me} />,
+    calendar: <BusinessCalendar />,
+    "task-types": <TaskTypes me={me} />,
+    "assortment-committee": <CommitteeSettings />,
+    automation: null,
+    ai: <AI me={me} />,
+    system: <>
+      {me.permissions.includes("system_health.read") && <PlatformHealth />}
+      {me.permissions.includes("audit.read") && <SystemDiagnostics me={me} />}
+    </>,
+  } satisfies Record<SettingsTab, ReactNode>;
+  const select = (value: SettingsTab) => {
+    if (value === "automation") go("/autopilot?tab=rules");
+    else go(`/settings?tab=${value}`);
+  };
   return (
-    <div className="p12-settings stack dashboard-gap">
-      <div className="p12-tabs">
-        <Tabs
-          label={t.settings}
-          value={tab}
-          onChange={(v) => setTab(v as SettingsTab)}
-          items={tabs.map((value) => ({
-            value,
-            label:
-              value === "guide" ? guideCopy.tab : value === "calculations" ? calculations.title : value === "attention" ? explainCopy.settings : value === "assortment-committee" ? ak12.title : value === "import" ? x14.title : value === "dictionaries" ? x14.dictionaries : value === "roles" ? e13.title : value === "task-types"
-                ? k10.types
-                : value === "fields"
-                  ? q9.fields
-                  : value === "system"
-                    ? p18.system
-                    : t.settingsTabs[value],
-            content:
-              tab === value ? (
-                <div className="stack dashboard-gap" data-p12-settings={value}>
-                  {value === "site" ? <SiteSettings me={me} /> : value === "guide" ? <PlatformGuide me={me} /> : value === "calculations" ? <CalculationSettings canSeeSync={me.permissions.includes("integrations.read")} /> : value === "attention" ? <AttentionThresholds /> : value === "assortment-committee" ? <CommitteeSettings /> : value === "import" ? <ImportSettings me={me} /> : value === "dictionaries" ? <Dictionaries me={me} /> : value === "roles" ? (<Roles />) : value === "task-types" ? (
-                    <TaskTypes me={me} />
-                  ) : value === "fields" ? (
-                    <CustomFieldSettings me={me} />
-                  ) : value === "profile" ? (
-                    <><Card title={t.settingsTabs.profile}>{profile}</Card><DisplayPreferences /></>
-                  ) : value === "calendar" ? (
-                    <BusinessCalendar />
-                  ) : value === "users" ? (
-                    <Users me={me} />
-                  ) : value === "integrations" ? (
-                    <Integrations me={me} />
-                  ) : value === "synchronizations" ? (
-                    <Synchronizations me={me} />
-                  ) : value === "onec" ? (
-                    <OnecStock me={me} />
-                  ) : value === "notifications" ? (
-                    <Notifications me={me} />
-                  ) : value === "audit" ? (
-                    <Audit />
-                  ) : value === "system" ? (
-                    <>
-                      {me.permissions.includes("system_health.read") && <PlatformHealth />}
-                      {me.permissions.includes("audit.read") && <SystemDiagnostics me={me} />}
-                    </>
-                  ) : value === "sessions" ? (
-                    <Sessions />
-                  ) : value === "ai" ? (
-                    <AI me={me} />
-                  ) : (
-                    <Automation openAutopilot={openAutopilot} />
-                  )}
-                </div>
-              ) : undefined,
-          }))}
-        />
-      </div>
+    <div className="p12-settings settings-layout">
+      <nav className="settings-nav" aria-label={t.settingsSection}>
+        {groups.map((group) => (
+          <section key={group.title}>
+            <h2>{group.title}</h2>
+            {group.tabs.map(([value, label]) => (
+              <a key={value}
+                href={value === "automation" ? "/autopilot?tab=rules" : `/settings?tab=${value}`}
+                aria-current={value === tab ? "page" : undefined}
+                onClick={(event) => {
+                  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  select(value);
+                }}
+              >{label}</a>
+            ))}
+          </section>
+        ))}
+      </nav>
+      <label className="settings-mobile">
+        {t.settingsSection}
+        <select className="select" value={visible ? tab : ""} onChange={(event) => select(event.target.value as SettingsTab)}>
+          {!visible && <option value="" disabled>{t.chooseSettingsSection}</option>}
+          {groups.map((group) => (
+            <optgroup key={group.title} label={group.title}>
+              {group.tabs.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <div className="stack dashboard-gap" data-p12-settings={tab}>{content[tab]}</div>
     </div>
   );
 }
+
+function Profile({ overview }: { overview: ReactNode }) {
+  const anchor = new URL(useScreenAddress(), "https://platform.invalid").hash;
+  const active = useScreenActive();
+  const sessions = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!active || anchor !== "#settings-sessions") return;
+    sessions.current?.focus({ preventScroll: true });
+    sessions.current?.scrollIntoView({ block: "start" });
+  }, [active, anchor]);
+  return <>
+    <Card title={t.settingsTabs.profile}>{overview}</Card>
+    <DisplayPreferences />
+    <section ref={sessions} id="settings-sessions" tabIndex={-1}>
+      <Sessions />
+    </section>
+  </>;
+}
+
 function Users({ me }: { me: Me }) {
   const client = useQueryClient();
   const query = useQuery({
@@ -243,7 +258,7 @@ function Users({ me }: { me: Me }) {
         (query.data.items.length ? (
           <Table
             label={t.settingsTabs.users}
-            headings={[t.person, t.login, t.role, t.status, t.what]}
+            headings={[t.person, t.login, t.employeeRole, t.status, t.what]}
           >
             {query.data.items.map((user) => (
               <tr key={user.id}>
@@ -265,30 +280,27 @@ function Users({ me }: { me: Me }) {
                 </td>
                 <td>
                   <div className="p12-actions">
-                    {(["roles", "reset", "active"] as const).map((kind) => (
-                      <Button
-                        key={kind}
-                        size="compact"
-                        disabled={
-                          save.isPending ||
-                          (kind !== "roles" && user.subject === me.id) ||
-                          (kind === "reset" && !user.active)
-                        }
-                        onClick={() => {
-                          save.reset();
-                          setRoles(user.roles);
-                          setAction({ user, kind });
-                        }}
-                      >
-                        {kind === "roles"
-                          ? t.changeRoles
-                          : kind === "reset"
-                            ? t.reset
-                            : user.active
-                              ? t.disable
-                              : t.enable}
-                      </Button>
-                    ))}
+                    {(["roles", "reset", "active"] as const).map((kind) => {
+                      const reason = save.isPending ? t.userSavePending
+                        : kind !== "roles" && user.subject === me.id ? t.userOwnAction
+                        : kind === "reset" && !user.active ? t.userInactiveReset
+                        : undefined;
+                      const button = (
+                        <Button key={kind} size="compact" aria-disabled={!!reason}
+                          onClick={() => {
+                            if (reason) return;
+                            save.reset();
+                            setRoles(user.roles);
+                            setAction({ user, kind });
+                          }}
+                        >
+                          {kind === "roles" ? t.changeRoles
+                            : kind === "reset" ? t.reset
+                            : user.active ? t.disable : t.enable}
+                        </Button>
+                      );
+                      return reason ? <Tooltip key={kind} text={reason}>{button}</Tooltip> : button;
+                    })}
                   </div>
                 </td>
               </tr>
@@ -354,7 +366,7 @@ function Users({ me }: { me: Me }) {
             )}
             {(!action || action.kind === "roles") && (
               <fieldset className="p12-roles">
-                <legend>{t.role}</legend>
+                <legend>{t.employeeRole}</legend>
                 {Object.entries(me.available_roles).map(([value, label]) => (
                   <label key={value}>
                     <Checkbox
@@ -487,12 +499,12 @@ function Notifications({ me }: { me: Me }) {
       <State query={query} />
       {data && (
         <>
+          <TaskTelegram />
           <NotificationForm
             key={text(data.preferences.version)}
             initial={notificationPrefs(data.preferences)}
             refresh={() => void query.refetch()}
           />
-          <TaskTelegram />
           <NotificationDigest />
           {me.permissions.includes("team.write") && <TelegramReport />}
         </>
@@ -549,6 +561,7 @@ function NotificationForm({
           />
           <fieldset className="p12-roles">
             <legend>{t.notificationKinds}</legend>
+            <p className="muted">{t.notificationKindsHint}</p>
             {Object.entries(t.kinds).map(([value, label]) => (
               <label key={value}>
                 <Checkbox
@@ -617,7 +630,7 @@ function NotificationForm({
   );
 }
 function Audit() {
-  const [area, setArea] = useState(""),
+  const [area, setArea] = useState("all"),
     [q, setQ] = useState(""),
     [days, setDays] = useState("30"),
     [people, setPeople] = useState(true);
@@ -629,7 +642,7 @@ function Audit() {
         api.GET("/v3/settings/audit", {
           params: {
             query: {
-              area: area || undefined,
+              area: area === "all" ? undefined : area,
               q: q || undefined,
               days: Number(days),
               people,
@@ -657,7 +670,7 @@ function Audit() {
           label={t.area}
           value={area}
           options={[
-            { value: "", label: t.allAreas },
+            { value: "all", label: t.allAreas },
             ...Object.entries(query.data?.pages[0].areas ?? {}).map(
               ([value, label]) => ({ value, label }),
             ),
@@ -685,7 +698,7 @@ function Audit() {
             {items.map((r, i) => (
               <tr key={`${text(r.id)}:${i}`}>
                 <td>
-                  <DateValue value={r.at} time />
+                  <DateValue value={r.at} time zone="Europe/Moscow" />
                 </td>
                 <td>{text(r.who)}</td>
                 <td>
@@ -753,7 +766,7 @@ function Sessions() {
             <tr key={text(r.id)}>
               <th scope="row">{r.is_current ? t.current : t.another}</th>
               <td>
-                <DateValue value={r.expires_at} time />
+                <DateValue value={r.expires_at} time zone="Europe/Moscow" />
               </td>
             </tr>
           ))}
@@ -846,13 +859,5 @@ function AI({ me }: { me: Me }) {
         </>
       )}
     </>
-  );
-}
-function Automation({ openAutopilot }: { openAutopilot: () => void }) {
-  return (
-    <Card title={t.settingsTabs.automation}>
-      <p className="muted">{autopilotCopy.hint}</p>
-      <Button onClick={openAutopilot}>{autopilotCopy.openAutopilot}</Button>
-    </Card>
   );
 }

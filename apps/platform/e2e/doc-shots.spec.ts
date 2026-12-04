@@ -384,7 +384,7 @@ test("учебные иллюстрации и обход справки", async
           usedScreen = true;
           errors.length = 0;
           await page.setViewportSize(id === shot.id ? desktop : mobile);
-          if (shot.id === "settings-ai-route-result") {
+          if (/^settings-(?:ai-|system-|platform-health-)/.test(shot.id)) {
             await signIn(context, "admin");
             await page.goto("about:blank");
           }
@@ -420,7 +420,7 @@ test("учебные иллюстрации и обход справки", async
           failures.push(id + " — " + (await inspect(page, error, id)));
           console.warn(failures.at(-1));
         } finally {
-          if (shot.id === "settings-ai-route-result") {
+          if (/^settings-(?:ai-|system-|platform-health-)/.test(shot.id)) {
             await signIn(context);
             await page.goto("about:blank");
           }
@@ -459,8 +459,8 @@ if (process.env.DOC_MODE === "check") {
       await signIn(context);
       const address = "/settings?tab=site";
       await openPage(page, address);
-      await expect(screen(page).getByRole("heading", { name: "Интернет-магазин и API", exact: true })).toBeVisible();
-      await expect(screen(page).getByRole("tab", { name: "Интернет-магазин и API", selected: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Настройки", level: 1 })).toBeVisible();
+      await expect(screen(page).getByRole("link", { name: "Интернет-магазин и API" })).toHaveAttribute("aria-current", "page");
       await expect(screen(page).getByRole("tab", { name: "Подключение", selected: true })).toBeVisible();
       for (const [pane, label] of Object.entries({
         access: "Подключение",
@@ -479,7 +479,7 @@ if (process.env.DOC_MODE === "check") {
       await expect(page.getByLabel("Разрешённые адреса витрин, по одному в строке")).toHaveValue("");
       await page.keyboard.press("Escape");
       await openPage(page, `${address}&sitePane=shop`);
-      await screen(page).getByRole("button", { name: "Подключить магазин" }).click();
+      await screen(page).getByRole("button", { name: /^(?:Подключить магазин|Создать ещё один ключ для магазина)$/ }).click();
       await page.getByRole("combobox", { name: "Способ подключения" }).click();
       await expect(page.getByRole("option")).toHaveText([
         "Магазин забирает файл по ссылке (YML или CSV)",
@@ -491,6 +491,7 @@ if (process.env.DOC_MODE === "check") {
       await page.getByRole("option", { name: "Интернет-магазин и API", exact: true }).click();
       await expect(page).toHaveURL(new URL(address, origin).href);
       await page.getByRole("button", { name: /справка.*Интернет-магазин и API/i }).click();
+      await page.getByRole("menuitem", { name: /Справка.*Интернет-магазин и API/ }).click();
       await expect(screen(page).locator("h3#site-api-site")).toBeVisible();
       await screen(page).getByText("Экскурсия", { exact: true }).click();
       await screen(page).getByRole("link", { name: "Знакомство с разделом" }).click();
@@ -505,12 +506,13 @@ if (process.env.DOC_MODE === "check") {
       const current = screen(page);
       await expect(current.getByRole("heading", { name: "Остатки и выгрузка", exact: true })).toBeVisible();
       await expect(current.getByText("Цена из каталога товаров")).toBeVisible();
+      await expect(current.getByRole("button", { name: "Создать ещё один ключ для магазина" })).toBeVisible();
       const search = current.getByLabel("Поиск по названию, коду или штрихкоду");
       await search.fill("0123456789012");
       const product = current.getByRole("row").filter({ hasText: "TO-152" });
       await expect(product.getByText("71", { exact: true })).toBeVisible();
       await product.locator("summary").click();
-      await expect(product.getByText(/Отправлено на площадки после снимка 1С/)).toBeVisible();
+      await expect(product.getByText(/Отгрузки на площадки, ещё не учтённые в остатках 1С/)).toBeVisible();
       await product.getByRole("checkbox", { name: "Выбрать TO-152" }).check();
       await current.getByRole("button", { name: "Задать резерв" }).click();
       await page.getByLabel("Резерв, шт.").fill("25");
@@ -582,7 +584,7 @@ if (process.env.DOC_MODE === "check") {
         const readOnly = await manager.newPage();
         await openPage(readOnly, address);
         await expect(screen(readOnly).getByRole("heading", { name: "Товары для магазина" })).toBeVisible();
-        await expect(screen(readOnly).getByRole("button", { name: "Подключить магазин" })).toHaveCount(0);
+        await expect(screen(readOnly).getByRole("button", { name: /^(?:Подключить магазин|Создать ещё один ключ для магазина)$/ })).toHaveCount(0);
         await expect(screen(readOnly).getByRole("checkbox", { name: /^Не выгружать TO-/ })).toHaveCount(0);
         await openPage(readOnly, "/settings?tab=site");
         await shopRowAction(readOnly, "Учебное подключение · API", "Инструкция для магазина");
@@ -611,7 +613,7 @@ if (process.env.DOC_MODE === "check") {
           expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
         };
         await check(".site-key-table");
-        const profile = await shopRowAction(page, "Учебный магазин · server", "Состав данных");
+        const profile = await shopRowAction(page, "Учебный магазин по API", "Состав данных");
         await expect(profile.getByText(/Поля · /)).toBeVisible();
         await check('[role="dialog"]');
       });
@@ -831,3 +833,62 @@ if (process.env.DOC_PROFILE === "ux4" && process.env.DOC_MODE === "check") {
     await expect(stream).toBeInViewport();
   });
 }
+
+test("UXC1 — группы, мобильный список и старые ссылки настроек", async ({ page, context, browser }) => {
+  await signIn(context, "admin");
+  await openPage(page, "/settings");
+  const nav = page.getByRole("navigation", { name: "Раздел настроек" });
+  await expect(nav.getByRole("heading")).toHaveText([
+    "Мой профиль", "Команда и доступ", "Подключения и данные",
+    "Расчёты и справочники", "Работа и процессы", "Служебное (администратор)",
+  ]);
+  await nav.getByRole("link", { name: "Сотрудники" }).click();
+  await expect(page.getByRole("heading", { name: "Сотрудники" })).toBeVisible();
+  await page.goto("/settings?tab=sessions");
+  await expect(page).toHaveURL(/\/settings\?tab=profile#settings-sessions$/);
+  await expect(page.getByRole("heading", { name: "Сеансы входа" })).toBeVisible();
+  await page.getByRole("button", { name: /^Справка по разделу:/ }).click();
+  await page.getByRole("menuitem", { name: "Инструкция по платформе" }).click();
+  await expect(page).toHaveURL(/\/help\?section=platform-guide$/);
+  await expect(page.getByRole("heading", { name: "Инструкция по работе с платформой" })).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("#guide-glossary").getByRole("button", { name: "ДРР", exact: true })).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+  await page.goto("/settings?tab=automation");
+  await expect(page).toHaveURL(/\/autopilot\?tab=rules$/);
+  await page.goto("/settings?tab=guide#guide-glossary");
+  await expect(page).toHaveURL(/\/help\?section=platform-guide#guide-glossary$/);
+
+  const mobileContext = await browser.newContext({
+    baseURL: origin, viewport: mobile, hasTouch: true, isMobile: true, serviceWorkers: "block",
+  });
+  try {
+    await signIn(mobileContext, "manager");
+    const phone = await mobileContext.newPage();
+    await openPage(phone, "/settings");
+    const select = phone.getByRole("combobox", { name: "Раздел настроек" });
+    await expect(select).toBeVisible();
+    await expect(select.locator('optgroup[label="Служебное (администратор)"]')).toHaveCount(0);
+    await select.selectOption("calculations");
+    await expect(phone.getByRole("heading", { name: "Параметры расчётов" })).toBeVisible();
+    await openPage(phone, "/help?section=platform-guide#guide-glossary");
+    const term = phone.locator("#guide-glossary").getByRole("button", { name: "ДРР", exact: true });
+    await term.tap();
+    await expect(phone.getByRole("tooltip")).toContainText("Доля рекламных расходов");
+    await expect(term).toHaveAttribute("aria-describedby", /.+/);
+    await term.tap();
+    await expect(phone.getByRole("tooltip")).toHaveCount(0);
+  } finally {
+    await mobileContext.close();
+  }
+});
+
+test("UXC1 — отключённая сводка и назначение показателей «Моего дня»", async ({ page, context }) => {
+  await signIn(context);
+  await openPage(page, "/home");
+  const summary = page.locator("section").filter({ has: page.getByRole("heading", { name: "Сводка дня", exact: true }) }).last();
+  await expect(summary.getByText("Сводка дня выключена.")).toBeVisible();
+  await expect(summary.getByRole("button", { name: "Обновить" })).toHaveCount(0);
+  await expect(summary.getByText(/Включить её может администратор/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Параметры расчётов → Порог отклонения продаж" })).toBeVisible();
+});
