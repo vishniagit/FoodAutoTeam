@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import json
+import logging
 import re
 from collections import defaultdict
 from datetime import timedelta
@@ -21,6 +22,8 @@ from ..marketplace_work_models import MarketplaceJob
 from ..models import Audit, Notification, now
 from ..workspace_models import OutboxEvent
 from .audit import log
+
+LOGGER = logging.getLogger(__name__)
 from .external_http import UnsafeEndpoint, post, validate
 from .external_tokens import utc
 
@@ -204,6 +207,11 @@ def send(url, secret, identity, event_type, payload, transport, timeout):
         return None, 'timeout'
     except (httpx.HTTPError, OSError):
         return None, 'network_error'
+    except Exception:  # noqa: BLE001
+        # An unexpected failure is still an attempt: otherwise the lease
+        # expires and the delivery is retried every minute with no record.
+        LOGGER.exception('webhook delivery %s failed unexpectedly', identity)
+        return None, 'internal_error'
 
 
 def record(db, hook, row, code, error, at):

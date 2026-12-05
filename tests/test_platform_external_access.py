@@ -739,3 +739,11 @@ def test_outbox_captures_system_weekly_task_and_stream_events(stand, monkeypatch
         'task.closed': {'id': 't', 'from': 'open', 'to': 'done'},
         'marketplace.sync_failed': {'job_id': 'job', 'stream_id': 'stock-stream', 'kind': 'stocks'},
     }
+
+
+def test_webhook_unexpected_send_failure_is_recorded_as_an_attempt(monkeypatch):
+    from apps.api.services import external_webhooks
+    def broken(*args, **kwargs):
+        raise ValueError('unexpected')
+    monkeypatch.setattr(external_webhooks.anyio, 'run', broken)
+    assert external_webhooks.send('https://example.org/hook', 'secret', 'd1', 'task.created', {}, None, 1) == (None, 'internal_error')
