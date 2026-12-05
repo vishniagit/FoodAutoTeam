@@ -830,6 +830,7 @@
         "apps/api/design_revision_models.py",
         "apps/api/domains/ai_gateway.py",
         "apps/api/domains/ai_jobs.py",
+        "apps/api/domains/ai_jobs_contract.py",
         "apps/api/domains/assistant.py",
         "apps/api/domains/design.py",
         "apps/api/domains/design_*.py",
