@@ -416,6 +416,10 @@ async def process_one(engine, lease):
         with Session(engine) as db:
             job = db.scalar(select(Job).where(Job.id == lease['id'], Job.tenant_id == lease['tenant'], Job.lease_token == lease['token']).with_for_update())
             if not job: return False
+            # A request limit is a wait, not an attempt: claim_job counted it,
+            # so give it back. Otherwise two 429s and one 500 from Ozon
+            # analytics/stocks read as three outages in a row.
+            if isinstance(error, RateLimitError): job.attempts = max(0, job.attempts - 1)
             # A stored response stays with the job, so a manual retry after a
             # fix reprocesses it without spending another source request.
             terminal = isinstance(error, ResponseError) or (isinstance(error, ConnectorError) and error.status in (401,403,404))

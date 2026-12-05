@@ -84,6 +84,41 @@ def test_marketplace_failure_duration_and_pause(engine):
         assert health.marketplaces(db, TENANT, at, 24).status == 'unknown'
 
 
+
+def test_finance_sources_observation():
+    assert health.finance_sources(None, 24).status == 'unknown'
+    assert health.finance_sources([], 24).status == 'ok'
+    result = health.finance_sources(['ЮНИТ', 'Без загрузок'], 24)
+    assert result.status == 'warning' and result.detail == 'Не загружаются дольше 24 ч: «Без загрузок», «ЮНИТ».'
+
+
+def test_injected_finance_probe_and_alert_copy(engine, monkeypatch):
+    at = now()-timedelta(days=4)
+    monkeypatch.setattr(health, 'host_inputs', lambda at: (Path('.'), at, at, 50, True))
+    calls, sent = [], []
+    def probe(db, tenant, since):
+        calls.append((tenant, since))
+        return ['ЮНИТ']
+    def notify(tenant, text):
+        sent.append((tenant, text))
+        return 1
+    assert health.tick(engine, at, [TENANT])['notified'] == 0
+    with Session(engine) as db:
+        # Without a probe the check is not stored at all, never a false «ok».
+        assert health.view(db, TENANT).checks[-1].code == 'finance_sources'
+        assert health.view(db, TENANT).checks[-1].status == 'unknown'
+    result = health.tick(engine, at+timedelta(minutes=10), [TENANT], finance_probe=probe, notify=notify)
+    assert calls == [(TENANT, at+timedelta(minutes=10)-timedelta(hours=24))]
+    assert result['notified'] == 1
+    (tenant, text), = sent
+    assert tenant == TENANT and '⚠️ Финансовые файлы: Не загружаются дольше 24 ч: «ЮНИТ».' in text.splitlines()
+    assert text.endswith('/settings?tab=system')
+    # The same episode is copied again only after a day, like the inbox notice.
+    assert health.tick(engine, at+timedelta(minutes=20), [TENANT], finance_probe=probe, notify=notify)['notified'] == 0
+    assert health.tick(engine, at+timedelta(days=1, minutes=10), [TENANT], finance_probe=probe, notify=notify)['notified'] == 1
+    health.tick(engine, at+timedelta(days=1, minutes=20), [TENANT], finance_probe=lambda *args: [], notify=notify)
+    assert '✅ Финансовые файлы: восстановилось' in sent[-1][1].splitlines()
+
 def test_nightly_reads_last_actual_run(tmp_path):
     at = now()
     report = tmp_path/'latest.json'
@@ -170,3 +205,13 @@ def test_screen_permissions_empty_and_populated(engine, monkeypatch):
         assert disk['status'] == 'warning' and disk['since'] and disk['checked_at']
         role = 'designer'
         assert client.get('/v3/settings/system-health').status_code == 403
+
+
+def test_worker_injects_finance_probe_and_alert_into_health(monkeypatch):
+    from apps.worker import cycle
+    seen = {}
+    monkeypatch.setattr(cycle, 'system_health_tick', lambda engine, **kwargs: seen.update(kwargs) or {'status': 'complete'})
+    assert cycle.system_health_stage(None) == {'status': 'complete'}
+    assert {key: (f.__module__, f.__name__) for key, f in seen.items()} == {
+        'finance_probe': ('apps.api.services.finance_sources', 'failing_sources'),
+        'notify': ('apps.api.services.telegram_report_delivery', 'system_alert')}

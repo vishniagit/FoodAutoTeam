@@ -43,6 +43,17 @@ def private_access(db, user, source):
     if source.configuration.get('private', True): payroll_required(db, user)
 
 
+def failing_sources(db, tenant, since):
+    """Names of enabled linked files with an error and no success since `since`; None if none are enabled."""
+    sources = list(db.scalars(select(Source).where(Source.tenant_id == tenant, Source.enabled.is_(True))))
+    if not sources:
+        return None
+    since = since if since.tzinfo else since.replace(tzinfo=timezone.utc)
+    def stale(stamp):
+        return stamp is None or (stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)) < since
+    return [source.name for source in sources if source.last_error_code and stale(source.last_success_at)]
+
+
 def latest_job(db, source):
     return db.scalar(select(Job).where(Job.tenant_id == source.tenant_id, Job.source_id == source.id).order_by(Job.created_at.desc(), Job.id.desc()).limit(1))
 

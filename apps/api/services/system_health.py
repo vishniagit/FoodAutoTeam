@@ -37,6 +37,7 @@ CHECKS = {
     'marketplaces': ('Потоки площадок', '/settings?tab=synchronizations', 'Открыть синхронизации'),
     'nightly': ('Ночная проверка', HELP_LINK, 'Где найти отчёт'),
     'queue': ('Очередь воркера', HELP_LINK, 'Как проверить очередь'),
+    'finance_sources': ('Финансовые файлы', '/settings?tab=synchronizations', 'Открыть синхронизации'),
 }
 Status = Literal['ok', 'warning', 'critical', 'unknown']
 
@@ -152,6 +153,15 @@ def marketplaces(db, tenant, at, hours):
     return Observation('ok', f'Ошибок дольше {hours} ч нет.')
 
 
+def finance_sources(names, hours):
+    """names: enabled linked files failing longer than hours; None when none are enabled."""
+    if names is None:
+        return Observation('unknown', 'Нет данных: связанные финансовые файлы не включены.')
+    if names:
+        return Observation('warning', f'Не загружаются дольше {hours} ч: {", ".join(f"«{name}»" for name in sorted(names))}.')
+    return Observation('ok', f'Ошибок загрузки дольше {hours} ч нет.')
+
+
 def nightly(path, at, hours):
     try:
         body = json.loads(path.read_text(encoding='utf-8'))
@@ -212,13 +222,18 @@ def host_inputs(at):
     return root, local, offsite, used, active
 
 
-def observations(db, tenant, at, host):
+def observations(db, tenant, at, host, finance_probe=None):
     root, local, offsite, used, active = host
 
     def threshold(key):
         return calc_settings.get(db, tenant, key)
 
     backup_hours = threshold('watch.backup_hours')
+    extra = {}
+    if finance_probe is not None:
+        # The finance block owns linked files; the worker passes its probe in.
+        hours = threshold('watch.stream_error_hours')
+        extra['finance_sources'] = finance_sources(finance_probe(db, tenant, at - timedelta(hours=hours)), hours)
     return {
         'local_backup': local if isinstance(local, Observation) else fresh(local, at, backup_hours, 'Локальный бэкап'),
         'offsite_backup': offsite if isinstance(offsite, Observation) else fresh(offsite, at, backup_hours, 'Внешний бэкап'),
@@ -228,6 +243,7 @@ def observations(db, tenant, at, host):
         'nightly': safely(lambda: nightly(root / 'artifacts/nightly/latest.json', at, threshold('watch.nightly_hours')),
                          'Файл ночной проверки недоступен воркеру.'),
         'queue': queue(db, tenant, at, threshold('watch.queue_minutes'), None if isinstance(active, Observation) else active),
+        **extra,
     }
 
 
@@ -246,7 +262,9 @@ def emit(db, tenant, ref, title, at):
 
 
 def update(db, tenant, states, known, at):
+    """Store states and inbox notices; return the lines of new alerts and recoveries."""
     transitions = []
+    lines = []
     for code, state in states.items():
         row = known.get(code)
         if row is None:
@@ -260,6 +278,7 @@ def update(db, tenant, states, known, at):
         if state.status in ('warning', 'critical'):
             if row.alerted_at is None or at - utc(row.alerted_at) >= ALERT_INTERVAL:
                 emit(db, tenant, code, f'{label}: требуется внимание', at)
+                lines.append(f'⚠️ {label}: {state.detail}')
                 row.alerted_at = at
                 transitions.append({'check': code, 'notice': 'alert'})
         elif state.status == 'ok' and row.alerted_at is not None:
@@ -268,13 +287,26 @@ def update(db, tenant, states, known, at):
             if alert:
                 alert.resolved_at = at
             emit(db, tenant, code + ':recovered', f'{label}: восстановилось', at)
+            lines.append(f'✅ {label}: восстановилось')
             row.alerted_at = None
             transitions.append({'check': code, 'notice': 'recovered'})
     if transitions:
         log(db, {'id': 'worker:system_health', 'tenant_id': tenant}, 'system.health_updated', {'changes': transitions})
+    return lines
 
 
-def tick(engine, instant=None, tenant_ids=None):
+def alert_text(lines):
+    origin = os.getenv('PLATFORM_PUBLIC_ORIGIN', 'https://platform.slimteam.ru').rstrip('/')
+    if not origin.startswith(('https://', 'http://127.0.0.1:')):
+        origin = 'https://platform.slimteam.ru'
+    return '\n'.join(['Платформа: состояние системы', '', *lines, '', f'Подробнее: {origin}{SYSTEM_LINK}'])
+
+
+def tick(engine, instant=None, tenant_ids=None, *, finance_probe=None, notify=None):
+    """notify(tenant, text) -> int copies new alerts outside the inbox after commit.
+
+    It runs once per alert episode and day like the inbox notice; a lost copy is
+    repeated by the next daily alert, so there is no separate delivery queue."""
     at = utc(instant or now())
     with Session(engine) as db:
         if db.bind.dialect.name == 'postgresql':
@@ -285,6 +317,7 @@ def tick(engine, instant=None, tenant_ids=None):
             tenant_ids.update(db.scalars(select(MarketplaceAccount.tenant_id).distinct()))
         host = None
         checked = 0
+        outgoing = {}
         for tenant in sorted(set(tenant_ids)):
             known = {row.code: row for row in db.scalars(select(SystemHealthCheck).where(
                 SystemHealthCheck.tenant_id == tenant))}
@@ -292,10 +325,11 @@ def tick(engine, instant=None, tenant_ids=None):
                 continue
             if host is None:
                 host = host_inputs(at)
-            update(db, tenant, observations(db, tenant, at, host), known, at)
+            outgoing[tenant] = update(db, tenant, observations(db, tenant, at, host, finance_probe), known, at)
             checked += 1
         db.commit()
-    return {'checked': checked, 'status': 'complete' if checked else 'cooldown'}
+    sent = sum(notify(tenant, alert_text(lines)) for tenant, lines in outgoing.items() if lines) if notify else 0
+    return {'checked': checked, 'status': 'complete' if checked else 'cooldown', 'notified': sent}
 
 
 def view(db, tenant):

@@ -1458,6 +1458,7 @@
     ["apps/worker/cycle.py", "apps/api/services/autopilot_deferral.py"],
     ["apps/worker/cycle.py", "apps/api/services/committee_worker.py"],
     ["apps/worker/cycle.py", "apps/api/services/discovery.py"],
+    ["apps/worker/cycle.py", "apps/api/services/finance_sources.py"],
     ["apps/worker/cycle.py", "apps/api/services/forecast_quality_worker.py"],
     ["apps/worker/cycle.py", "apps/api/services/lifecycle.py"],
     ["apps/worker/cycle.py", "apps/api/services/marketing_worker.py"],
