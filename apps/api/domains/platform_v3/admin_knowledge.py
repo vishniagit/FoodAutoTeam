@@ -17,10 +17,7 @@ from ...domains import (
     prompts, queue_health, request_metrics, streams, telegram_report_bot,
     telegram_reports, warehouse_stock,
 )
-from ...domains.ai_jobs import (
-    GlobalSettings, TaskSettings, TaskSettingsStatus, configure, configure_global,
-    global_status, owner, status as task_status,
-)
+from ...domains.ai_jobs_contract import GlobalSettings, TaskSettings, TaskSettingsStatus, owner
 from ...security import db_session, require
 from .ops_common import private_response
 
@@ -29,21 +26,25 @@ router = APIRouter(tags=['platform-admin-knowledge'], dependencies=[Depends(priv
 
 @router.get('/settings/ai/tasks', response_model=TaskSettingsStatus)
 def ai_tasks(response: Response, user=Depends(require('notifications.read')), db=Depends(db_session)):
-    return task_status(response, user, db)
+    from ...domains.ai_jobs import status
+    return status(response, user, db)
 
 
 @router.put('/settings/ai/tasks/{task_code}', response_model=dict[str, Any])
 def configure_task(task_code: str, body: TaskSettings, user=Depends(owner), db=Depends(db_session)):
+    from ...domains.ai_jobs import configure
     return configure(task_code, body, user, db)
 
 
 @router.get('/settings/ai/global', response_model=GlobalSettings)
 def ai_global(user=Depends(require('notifications.read')), db=Depends(db_session)):
+    from ...domains.ai_jobs import global_status
     return global_status(db, user)
 
 
 @router.put('/settings/ai/global', response_model=GlobalSettings)
 def set_ai_global(body: TaskSettings, user=Depends(owner), db=Depends(db_session)):
+    from ...domains.ai_jobs import configure_global
     return configure_global(body, user, db)
 
 

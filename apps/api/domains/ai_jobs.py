@@ -13,52 +13,9 @@ from ..services import ai_global, ai_jobs as service
 from ..services.ai_gateway import amount
 from ..services.audit import log
 from ..workspace_models import Employee
+from .ai_jobs_contract import GlobalSettings, TaskSettings, TaskSettingsStatus, TaskState, owner  # noqa: F401
 
 router = APIRouter(prefix='/v2/ai', tags=['ai-jobs'])
-
-
-class GlobalSettings(BaseModel):
-    enabled: bool = True
-    version: int = 0
-    changed_by: str | None = None
-    changed_at: datetime | None = None
-    saved_task_codes: list[str] = Field(default_factory=list)
-
-
-class TaskState(BaseModel):
-    code: str
-    label: str
-    enabled: bool
-    version: int
-    can_request: bool
-    changed_by: str | None
-    changed_at: datetime | None
-    monthly_budget: Decimal | None
-    monthly_spent: Decimal
-    managed_separately: bool
-
-
-class TaskSettingsStatus(BaseModel):
-    provider: str
-    provider_ready: bool
-    daily_limit: int
-    used_today: int
-    configurable: bool
-    tasks: list[TaskState]
-    active_task_count: int
-    global_settings: GlobalSettings = Field(serialization_alias='global')
-
-
-class TaskSettings(BaseModel):
-    model_config = ConfigDict(extra='forbid')
-    enabled: bool = Field(strict=True)
-    version: int = Field(ge=0, strict=True)
-
-
-def owner(user=Depends(require('team.write'))):
-    if 'admin' not in effective_roles(user):
-        raise HTTPException(403, 'Настройки ИИ доступны администратору')
-    return user
 
 
 def actor_names(db, tenant, subjects):

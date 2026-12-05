@@ -78,6 +78,7 @@
     ["apps/api/domains/platform_v3/actions.py", "apps/api/services/attention_rules.py"],
     ["apps/api/domains/platform_v3/admin_knowledge.py", "apps/api/domains/ai_gateway.py"],
     ["apps/api/domains/platform_v3/admin_knowledge.py", "apps/api/domains/ai_jobs.py"],
+    ["apps/api/domains/platform_v3/admin_knowledge.py", "apps/api/domains/ai_jobs_contract.py"],
     ["apps/api/domains/platform_v3/admin_knowledge.py", "apps/api/domains/cash_ledger.py"],
     ["apps/api/domains/platform_v3/admin_knowledge.py", "apps/api/domains/catalog.py"],
     ["apps/api/domains/platform_v3/admin_knowledge.py", "apps/api/domains/knowledge.py"],

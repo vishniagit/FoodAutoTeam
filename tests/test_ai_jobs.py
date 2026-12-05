@@ -111,3 +111,14 @@ def test_ai_global_migration_rolls_back_active_pause(tmp_path):
                                  .where(AIRouteConfig.tenant_id == 'migration')).all())
         assert states == {'day_summary': True, 'block_explain': False}
     engine.dispose()
+
+
+def test_ai_settings_domain_imports_first_in_a_fresh_process():
+    """A test or tool importing the AI settings domain first must not hit the
+    cycle through services.ai_jobs -> card_images -> platform_editor -> platform_v3."""
+    import subprocess
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    run = subprocess.run([sys.executable, "-c", "import apps.api.domains.ai_jobs"], cwd=root, capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr[-2000:]
