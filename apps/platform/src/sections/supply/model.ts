@@ -1,5 +1,6 @@
 import { numeric, record, rows, text, type Row } from "../../ui/Operations";
 import { p12 } from "../../i18n/p12";
+import { terms } from "../../i18n/terms";
 import { supplyUx } from "./ux-copy";
 import type { Me } from "../../shell/model";
 export type Tab =
@@ -95,6 +96,21 @@ export function dailyDemand(row: Row): number | null {
   const channels = rows(record(row.pipeline).channels);
   if (!channels.length || channels.some(c => numeric(c.daily) === null)) return null;
   return channels.reduce((total, channel) => total + numeric(channel.daily)!, 0);
+}
+
+const marketplaces: Record<string, string> = { wb: p12.wb, ozon: p12.ozon, ym: terms.yandexMarket.label };
+
+export function excludedAccountLabels(value: unknown) {
+  return rows(value).map((account) => {
+    const provider = text(account.provider, "").toLowerCase();
+    const marketplace = marketplaces[provider] ?? provider;
+    const prefixes = [provider, marketplace.toLowerCase()];
+    let label = text(account.label, "").trim();
+    while (label && prefixes.includes(label.split(/[·:/]/, 1)[0].trim().toLowerCase())) {
+      label = label.replace(/^[^·:/]+(?:[·:/]\s*)?/, "");
+    }
+    return [marketplace, label].filter(Boolean).join(" · ");
+  }).filter(Boolean).sort((a, b) => a.localeCompare(b, "ru"));
 }
 
 export function orderQuantity(row: Row, override?: string) {

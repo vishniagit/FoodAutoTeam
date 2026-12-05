@@ -73,6 +73,7 @@ export function TableRows({
   columnKinds,
   emptyState,
   wide,
+  scrollOnPhone,
 }: {
   tableId: string;
   caption: string;
@@ -84,6 +85,7 @@ export function TableRows({
   emptyState?: ReactNode;
   /** H18: a genuinely wide analytical table (e.g. months as columns). */
   wide?: boolean;
+  scrollOnPhone?: boolean;
 }) {
   const headers = elements(headings, ["tr", "thead"]).map((child) =>
     child.type === "th" ? child.props.children : child,
@@ -185,6 +187,7 @@ export function TableRows({
       columns={columns}
       emptyState={emptyState}
       wide={wide}
+      scrollOnPhone={scrollOnPhone}
       defaultVisible={(
         defaultVisible ??
         labels

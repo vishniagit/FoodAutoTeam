@@ -657,6 +657,18 @@ def seed_supply(db, products):
     from apps.api.services import shipment_plans, supplier_sku_conditions
 
     actor = {"id": HEAD, "tenant_id": TENANT, "roles": ["head"]}
+    # WB has sales and stock for these products. The linked Ozon accounts
+    # have neither, and TO-155 has no supplier assignment.
+    for account, label, sku_ids in (
+        ("doc-ozon-main", "OZON · основной кабинет", ("no-cost", "no-ads")),
+        ("doc-ozon-other", "OZON", ("no-ads",)),
+    ):
+        db.add(row(MarketplaceAccount, id=account, provider="ozon", account_key=account,
+                   label=label, secret_ref="unused"))
+        for index, sku_id in enumerate(sku_ids, start=1):
+            db.add(row(MarketplaceOffer, id=f"{account}-{sku_id}", account_id=account,
+                       external_sku=str(index), article=next(p.code for p in products if p.id == sku_id),
+                       sku_id=sku_id, unit_factor=1, confirmed_by=HEAD))
     for index, name in enumerate(("Северные зёрна", "Ягодный берег", "Форма пакета", "Сухой фрукт")):
         db.add(row(Supplier, id=f"doc-supplier-{index}", name=name, country="Россия",
                    language="Русский", status="active", lead_days=5+index*3, moq=24*(index+1), pack_size=12))
@@ -843,14 +855,15 @@ def seed_money(db):
             code = item["code"]
             if code in ("sales", "returns") and item["auto"].get("amount") is not None:
                 amounts[code] = Decimal(item["auto"]["amount"])
-            if offset or code in ("sales", "returns", "cogs", "company_opex", "advertising"):
+            # The older month in the default two-month comparison is incomplete.
+            if offset not in (0, 2) or code in ("sales", "returns", "cogs", "company_opex", "advertising"):
                 db.add(row(PnlManualLine, month_id=book.id, code=code, mode="replace",
                            amount=amounts.get(code, 0), source_note="Сводка за месяц · учебный учёт",
                            verified=bool(offset) or code != "cogs", source_proof=item["auto"].get("basis_hash"),
                            created_by=HEAD))
             if code in amounts:
                 db.add(row(PnlBudgetLine, month_id=book.id, code=code, amount=amounts[code]*11//10, created_by=HEAD))
-        if offset in (1, 2, 3):
+        if offset in (1, 3):
             db.flush()
             report = pnl.snapshot(pnl.report(db, actor, key))
             report["status"] = "closed"

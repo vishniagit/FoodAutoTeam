@@ -89,11 +89,16 @@ def supply_line(p,basis):
     # sales and a known stock is calculated on its own; others are named.
     planning_channels=p.get('account_channels') or p['channels']
     usable={k:c for k,c in planning_channels.items() if c['sales_complete'] and c['stock'] is not None and c.get('units') is not None and c.get('stock_fresh',True)}
+    excluded = {key: channel for key, channel in planning_channels.items() if key not in usable}
+    # Direct sales and sales in kits can refer to the same account.
+    excluded_accounts = {channel.get('account_id') or key: {
+        'provider': channel.get('provider', key), 'label': channel.get('account'),
+    } for key, channel in excluded.items()}
     def source_label(key):
         channel=planning_channels[key];provider=channel.get('provider',key)
         multiple=sum(c.get('provider',k)==provider for k,c in planning_channels.items())>1
         return provider.upper()+(' / '+channel.get('account',key[:8]) if multiple else '')
-    missing=sorted(source_label(k) for k in planning_channels if k not in usable)
+    missing=sorted(source_label(key) for key in excluded)
     units=sum(c['units'] for c in usable.values());stock=sum(c['stock'] for c in usable.values()) if usable else None
     covers = supply_cover(usable, velocity_days)
     limiting_key = min(covers, key=covers.__getitem__) if covers else None
@@ -123,6 +128,7 @@ def supply_line(p,basis):
         reason='MOQ и запас превышают прогноз продаж до окончания срока годности';needed=None
     estimate=0 if enough else needed
     line={**{k:p[k] for k in ('id','code','name','version')},'stock':stock,'days_stock':str(days) if days is not None else None,'cover':cover,
+        'excluded_accounts': list(excluded_accounts.values()) if usable else [],
         'quantity':estimate if not missing_parameters else None,'estimate_quantity':estimate,
         'parameter_version':parameters.version if parameters else None,
         'parameters_complete':not missing_parameters,'missing_parameters':missing_parameters,

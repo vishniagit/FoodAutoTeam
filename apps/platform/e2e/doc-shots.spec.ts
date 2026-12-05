@@ -1222,3 +1222,91 @@ if (process.env.DOC_PROFILE === "aig" && process.env.DOC_MODE === "check") {
     });
   }
 }
+
+test("FIX62 — итоги P&L помещаются на компьютере и прокручиваются на телефоне", async ({ page, context }) => {
+  await signIn(context);
+  const address = "/finance?tab=pnl";
+  await openPage(page, address);
+  const table = screen(page).locator('[data-table-id="finance.pnl.2"]');
+  const scrollport = table.locator(".table-scroll");
+  const deviation = table.getByRole("columnheader", { name: "Отклонение" });
+  const preliminary = table.getByRole("button", { name: "Предварительно", exact: true }).first();
+  await expect(preliminary).toBeVisible();
+  await scrollport.scrollIntoViewIfNeeded();
+  await expect(deviation).toBeInViewport({ ratio: 1 });
+  expect(await scrollport.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await preliminary.hover();
+  await expect(page.getByRole("tooltip")).toHaveText(/Предварительно · суммы есть по \d+ из \d+ статей/);
+  const current = moscowMonth();
+  const [year, month] = current.split("-").map(Number);
+  const earlier = new Date(Date.UTC(year, month - 3, 1)).toISOString().slice(0, 7);
+  await openPage(page, `${address}&months=${earlier},${current}`);
+  await expect(table.getByRole("row").filter({ hasText: "Чистая прибыль" })
+    .getByRole("button", { name: "Предварительно", exact: true })).toHaveCount(2);
+  expect(await scrollport.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await page.setViewportSize(mobile);
+  await openPage(page, address);
+  await deviation.scrollIntoViewIfNeeded();
+  expect(await scrollport.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+  expect(await scrollport.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+});
+
+test("FIX62 — исключённые кабинеты помещаются в ячейке остатка", async ({ page, context }) => {
+  await signIn(context);
+  await openPage(page, "/supply?tab=replenishment");
+  const table = screen(page).locator('[data-table-id="supply.replenishment"]');
+  const productSearch = screen(page).getByRole("textbox", { name: "Поиск по названию или артикулу" });
+  await productSearch.fill("TO-155");
+  const line = table.getByRole("row").filter({ hasText: "TO-155" });
+  const note = line.getByText("Без учёта: Ozon · основной кабинет", { exact: true });
+  await expect(note).toBeVisible();
+  await expect(line.getByText("Не рассчитано: нет назначенного поставщика")).toBeVisible();
+  expect(await note.evaluate((el) => {
+    const bounds = el.closest("td")!.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()].every((rect) => rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1);
+  })).toBe(true);
+  await productSearch.fill("TO-153");
+  await table.getByRole("button", { name: "Без учёта: 2 кабинета", exact: true }).hover();
+  await expect(page.getByRole("tooltip")).toHaveText("Без учёта: Ozon, Ozon · основной кабинет");
+});
+
+test("FIX62 — рамка фокуса запроса подключения видна в тёмной теме на телефоне", async ({ page, context }) => {
+  await signIn(context);
+  const me = await (await context.request.get("/api/v3/me")).json();
+  const prefs = await context.request.put("/api/v3/me/prefs", {
+    headers: { Origin: origin }, data: { ...me.prefs, theme: "dark" },
+  });
+  expect(prefs.ok()).toBe(true);
+  try {
+    await page.setViewportSize(mobile);
+    await openPage(page, "/settings?tab=integrations");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    const button = screen(page).getByRole("button", { name: "Попросить подключить" }).first();
+    await expect(button).toBeEnabled();
+    await button.focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(button).toBeFocused();
+    await expect.poll(() => button.evaluate((el) => {
+      const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(el);
+      if (!el.matches(":focus-visible") || outlineStyle === "none") return false;
+      const ring = Math.max(0, parseFloat(outlineWidth) + parseFloat(outlineOffset));
+      const bounds = el.getBoundingClientRect();
+      if (bounds.left - ring < -1 || bounds.right + ring > innerWidth + 1 ||
+        bounds.top - ring < -1 || bounds.bottom + ring > innerHeight + 1) return false;
+      for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+        const { overflowX, overflowY } = getComputedStyle(parent);
+        const box = parent.getBoundingClientRect();
+        const left = box.left + parent.clientLeft;
+        const top = box.top + parent.clientTop;
+        if (overflowX !== "visible" && (bounds.left - ring < left - 1 || bounds.right + ring > left + parent.clientWidth + 1)) return false;
+        if (overflowY !== "visible" && (bounds.top - ring < top - 1 || bounds.bottom + ring > top + parent.clientHeight + 1)) return false;
+      }
+      return true;
+    })).toBe(true);
+  } finally {
+    await context.request.put("/api/v3/me/prefs", { headers: { Origin: origin }, data: me.prefs });
+  }
+});

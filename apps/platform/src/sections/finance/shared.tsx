@@ -75,8 +75,8 @@ export function Value({
 export function NoData({ reason = f.emptyReason }: { reason?: string }) {
   return <EmptyState title={f.empty} reason={reason} />;
 }
-export function Table({ tableId, caption, headings, children, defaultVisible, columnIds, wide }: { tableId: string; caption: string; headings: string[]; children: ReactNode; defaultVisible?: number[]; columnIds?: string[]; wide?: boolean }) {
-  return <TableRows tableId={tableId} caption={caption} headings={headings} defaultVisible={defaultVisible} columnIds={columnIds} wide={wide}>{children}</TableRows>;
+export function Table({ tableId, caption, headings, children, defaultVisible, columnIds, wide, scrollOnPhone }: { tableId: string; caption: string; headings: string[]; children: ReactNode; defaultVisible?: number[]; columnIds?: string[]; wide?: boolean; scrollOnPhone?: boolean }) {
+  return <TableRows tableId={tableId} caption={caption} headings={headings} defaultVisible={defaultVisible} columnIds={columnIds} wide={wide} scrollOnPhone={scrollOnPhone}>{children}</TableRows>;
 }
 
 function Decision({ value }: { value: unknown }) {

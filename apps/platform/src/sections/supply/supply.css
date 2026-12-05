@@ -323,3 +323,8 @@
   text-align: start;
   overflow-wrap: anywhere;
 }
+[data-p12-tab="replenishment"] .data-table .table-scroll td.col-fit > .data-table-cell .p12-quantity-note,
+[data-p12-tab="replenishment"] .p12-quantity-note > button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
