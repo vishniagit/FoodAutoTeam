@@ -14892,16 +14892,15 @@
           "platform-v3",
           "platform-finance-advanced"
         ],
-        "summary": "P21 Finance Payout Register",
-        "description": "Closed payout periods with what arrived in the bank and how it was reconciled.",
-        "operationId": "p21_finance_payout_register_v3_finance_advanced_payouts_get",
+        "summary": "Payouts",
+        "operationId": "payouts_v3_finance_advanced_payouts_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FinanceObject"
+                  "$ref": "#/components/schemas/Payouts"
                 }
               }
             }
@@ -52439,7 +52438,7 @@
               "$ref": "#/components/schemas/CalcEntry"
             },
             "type": "array",
-            "maxItems": 644,
+            "maxItems": 660,
             "minItems": 1,
             "title": "Entries"
           }
@@ -52477,7 +52476,7 @@
               ]
             },
             "type": "object",
-            "maxProperties": 644,
+            "maxProperties": 660,
             "title": "Changes"
           },
           "scoped": {
@@ -52485,7 +52484,7 @@
               "$ref": "#/components/schemas/CalcScopedChange"
             },
             "type": "array",
-            "maxItems": 644,
+            "maxItems": 660,
             "title": "Scoped"
           }
         },
@@ -52975,7 +52974,7 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 644,
+            "maxItems": 660,
             "minItems": 1,
             "title": "Keys"
           }
@@ -75195,6 +75194,18 @@
             "maxLength": 36,
             "minLength": 36,
             "title": "Request Key"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version"
           }
         },
         "type": "object",
@@ -79816,6 +79827,10 @@
             },
             "type": "array",
             "title": "Market Operations"
+          },
+          "bank_data_missing": {
+            "type": "boolean",
+            "title": "Bank Data Missing"
           }
         },
         "type": "object",
@@ -79823,6 +79838,7 @@
           "items",
           "summary",
           "banks",
+          "bank_data_missing",
           "today",
           "can",
           "reason"

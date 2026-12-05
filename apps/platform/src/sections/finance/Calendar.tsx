@@ -18,6 +18,7 @@ import { date } from "../../lib/format";
 import { f2 } from "./f2Copy";
 import { f } from "./copy";
 import { inputCopy as t } from "./inputCopy";
+import { payoutCopy } from "./PayoutStatus";
 import {
   exactAmount,
   list,
@@ -64,6 +65,8 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
       ),
   });
   const marked = useAttentionFilter(list(query.data?.cashflow), (row) => !!attentionOf(row.attention));
+  const forecastSummary = record(query.data?.forecast);
+  const marketplacePayouts = list(forecastSummary.payouts);
   const dictionary = useQuery({
     queryKey: [...financeKey, "dictionary"],
     queryFn: () => response(api.GET("/v3/finance/dictionary")),
@@ -111,14 +114,28 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
               title={blockTitle(f2.cashflow, layoutCopy.details)}
             >
               <Card title={f2.cashflow}>
-            <p className="muted">{f2.forecastHint}</p>
+            <p className="muted">{f2.forecastHint(date(text(forecastSummary.as_of)), date(text(forecastSummary.until)))}</p>
+            <p>{payoutCopy.forecastNet}: <Value value={forecastSummary.net} /></p>
+            {marketplacePayouts.length > 0 && (
+              <section className="stack">
+                <h3>{payoutCopy.forecast} · <Value value={forecastSummary.marketplace_total} /></h3>
+                <p className="muted">{payoutCopy.forecastBasis}</p>
+                <ul>
+                  {marketplacePayouts.map((row) => (
+                    <li key={text(row.id)}>{date(text(row.day))} · {text(row.channel)} ·{" "}
+                      {text(row.account_name, payoutCopy.noAccount)} · <Value value={row.amount} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <AttentionFilter {...marked.controls} />
             {marked.rows.length === 0 && <NoData reason="Нет данных по счетам за период. Проверьте подключение банковской выписки в «Расходах → Импорт и источники»." />}
             {marked.rows.map((account) => {
               const projection = record(account.forecast);
               const pending = list(projection.daily);
               const gapDate = (number(projection.opening_cash) ?? 0) < 0
-                ? range.until : text(pending.find((row) => (number(row.balance) ?? 0) < 0)?.day, "");
+                ? text(forecastSummary.as_of, range.until) : text(pending.find((row) => (number(row.balance) ?? 0) < 0)?.day, "");
               const noIncome = account.movement_coverage_complete === true && list(account.months).every((item) => number(item.income) === 0);
 
               const balances = new Map(pending.map((row) => [text(row.day), Number(row.balance)]));

@@ -1,4 +1,6 @@
 export const inputCopy = {
+  confirmRemovedPlans: "Подтвердить, что строки плана удалены намеренно",
+  removedPlan: "Плановая строка",
   add: "Добавить расход",
   remove: "Удалить расход",
   removeTitle: "Удалить ручной расход?",

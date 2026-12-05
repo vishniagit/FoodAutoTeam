@@ -415,7 +415,7 @@ def seed_trade(db, products):
                         }]}}
                     add_fact(db, p, "finance", f"doc-accrual-return-{external}-{day}", external, day, "return",
                              amount=-refund, quantity=-returns, raw=returned)
-        available = (0 if product.id in stockout_examples else
+        available = (0 if product.id in stockout_examples or (ux4_profile and product.id == "doc-bundle" and p == "wb") else
                      4 + number % 14 if product.id in LOW_STOCK else
                      min(420, product.stock + number % 35))
         warehouses = {
@@ -507,6 +507,10 @@ def seed_trade(db, products):
          "transactionSum": 33700+i*1690, "transactionType": "Amount withheld",
          "transactionSource": "Payment for Market services", "paymentStatus": "Will be withheld from buyer payments"}
         for i, d in enumerate(TODAY-timedelta(days=8+n*4) for n in range(3))]])
+    if ux4_profile:
+        add_fact(db, "ym", "payments", "doc-bank-order-due", "", TODAY, "payment", amount=18950,
+                 raw={"bankOrderId": 431, "bankOrderDate": str(TODAY), "bankSum": "18950",
+                      "transactionType": "PAYMENT", "paymentStatus": "Will be transferred in accordance with payout schedule"})
     add_fact(db, "wb", "reviews", "doc-unanswered-review", "1", TODAY-timedelta(days=1), "review",
              quantity=3, raw={"text": "После перевозки шов пачки разошёлся.", "state": "none"})
     add_fact(db, "wb", "questions", "doc-unanswered-question", "2", TODAY-timedelta(days=1), "waiting",
@@ -665,6 +669,10 @@ def seed_supply(db, products):
     ):
         db.add(row(MarketplaceAccount, id=account, provider="ozon", account_key=account,
                    label=label, secret_ref="unused"))
+        # Empty settlement days are covered even though the supply streams are missing.
+        for offset in range(3, 151):
+            db.add(row(FactSKUDay, account_id=account, provider="ozon", day=TODAY-timedelta(days=offset),
+                       offer="", grain="provider", complete_mask=sum(BITS.values()), **dict.fromkeys(BITS, 0)))
         for index, sku_id in enumerate(sku_ids, start=1):
             db.add(row(MarketplaceOffer, id=f"{account}-{sku_id}", account_id=account,
                        external_sku=str(index), article=next(p.code for p in products if p.id == sku_id),
@@ -773,10 +781,10 @@ def seed_money(db):
     settled = periods[:2] + [
         item for item in periods[2:] if date.fromisoformat(item["until"]) < month_before(1)
     ]
-    for i, item in enumerate(settled):
+    for i, (reference, item) in enumerate(payout_register_v2.period_references(db, TENANT, settled)):
         amount = Decimal(item["amount"]) - (Decimal("1475.50") if i == 1 else Decimal(0))
         received_on = min(date.fromisoformat(item["until"])+timedelta(days=1), TODAY)
-        payout_register_v2.receive(db, actor, item["provider"], item["since"], payout_register_v2.Received(
+        payout_register_v2.receive(db, actor, item["provider"], reference, payout_register_v2.Received(
             amount=amount, received_on=received_on,
             bank_account="Расчётный счёт «Тихий овёс»", document=f"Учебная выписка №{36+i}",
             note="Удержание в выписке выше ожидаемого" if i == 1 else "Суммы сверены по реестру",
@@ -871,6 +879,39 @@ def seed_money(db):
             book.closed_snapshot = report
             db.add(row(PnlRevision, month_id=book.id, version=1, action="close", reason="Учебная сверка завершена",
                        snapshot=report, fingerprint=pnl.digest(report), created_by=HEAD))
+
+
+def seed_source_review(db):
+    from apps.api.finance_source_models import FinancialSourceRun
+    from apps.api.services import finance_sources_review as review
+
+    actor = {"id": HEAD, "tenant_id": TENANT, "roles": ["head"]}
+    source = row(FinancialLinkedSource, id="doc-tonya", name="ТОНЯ ПП · учебный источник",
+                 url="https://docs.google.com/spreadsheets/d/doc-tonya", document_id="doc-tonya",
+                 owner_subject=HEAD, owner_roles=["head"], configuration={"private": True},
+                 enabled=True, initial_accepted_at=AT-timedelta(days=1))
+    db.add(source)
+    db.flush()
+    period = month_before(0).isoformat()
+    plans = [{"account": "", "amount": amount, "kind": "opex", "category_code": "services",
+              "direction": "out", "paid_on": None, "period": period, "planned": True,
+              "source": {"sheet": "План затрат", "article_label": title, "line": line}}
+             for line, (amount, title) in enumerate((("2100", "Материалы для выставки"), ("3200", "Подготовка упаковки")), 2)]
+    baseline = review.build_preview(db, source, {"operations": plans})
+    review.apply_rows(db, actor, source, baseline["rows"], {item["id"] for item in baseline["rows"]})
+    parsed = {"operations": [{"account": "main", "amount": "4700", "category_code": "services",
+                              "kind": "opex", "direction": "out", "period": period, "paid_on": str(TODAY),
+                              "counterparty": "Учебный подрядчик", "note": "",
+                              "source": {"sheet": "Затраты факт", "line": 2}}]}
+    preview = review.build_preview(db, source, parsed)
+    run = row(FinancialSourceRun, id="doc-tonya-run", job_id="doc-tonya-job", source_id=source.id,
+              source_version=source.version, raw_hash="0"*64, content_hash=review.content_hash(parsed),
+              preview_hash=preview["preview_hash"], summary=preview["summary"],
+              snapshot={"rows": preview["rows"], "parsed": parsed, "configuration": source.configuration, "book": {}})
+    db.add(run)
+    source.latest_run_id = run.id
+    selected = {item["id"] for item in preview["rows"] if item["selected_default"]}
+    review.apply_rows(db, actor, source, preview["rows"], selected, automatic=True)
 
 
 def seed_committee(db):
@@ -1252,6 +1293,8 @@ def run():
         seed_people(db)
         seed_supply(db, products)
         seed_money(db)
+        if ux4_profile:
+            seed_source_review(db)
         seed_content(db, products, photos)
         seed_site(db)
         seed_reports(db)

@@ -256,6 +256,7 @@ class MarketOperation(BaseModel):
 class Payouts(Items):
     summary: Data
     banks: list[str]
+    bank_data_missing: bool
     today: date
     can: dict[str, bool]
     reason: str | None

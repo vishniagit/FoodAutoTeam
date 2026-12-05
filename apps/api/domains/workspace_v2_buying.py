@@ -51,7 +51,7 @@ def supply_cover(channels, velocity_days):
 
 
 def supply_line(p,basis):
-    """How much of one product to order now; 'enough' when stock covers the target on every channel."""
+    """Calculate the supplier order for a product and surface local stockouts."""
     from decimal import ROUND_CEILING
     conditions,suppliers,target,rule_lead=basis[:4]
     parameters=basis[4].get(p['id']) if len(basis)>4 else None
@@ -85,8 +85,7 @@ def supply_line(p,basis):
     lead = actual_lead if actual_lead is not None else rule_lead or None
     moq=actual_moq
     threshold=target+(lead or 0)
-    # Stock cannot move between marketplaces: each channel with complete
-    # sales and a known stock is calculated on its own; others are named.
+    # Compare like-for-like sales and stock. Name excluded accounts separately.
     planning_channels=p.get('account_channels') or p['channels']
     usable={k:c for k,c in planning_channels.items() if c['sales_complete'] and c['stock'] is not None and c.get('units') is not None and c.get('stock_fresh',True)}
     excluded = {key: channel for key, channel in planning_channels.items() if key not in usable}
@@ -102,15 +101,16 @@ def supply_line(p,basis):
     units=sum(c['units'] for c in usable.values());stock=sum(c['stock'] for c in usable.values()) if usable else None
     covers = supply_cover(usable, velocity_days)
     limiting_key = min(covers, key=covers.__getitem__) if covers else None
-    days = covers[limiting_key].quantize(Decimal('.1')) if limiting_key is not None else None
-    cover = None
-    if limiting_key is not None:
-        channel = usable[limiting_key]
-        cover = {'provider': channel.get('provider', limiting_key),
-                 'account': channel.get('account'), 'bundle': bool(channel.get('bundle_component')),
-                 'stock': channel['stock'],
-                 'sold': channel['units'], 'period_days': velocity_days}
-    enough=bool(usable) and bool(units) and not missing and all(Decimal(c['stock'])*velocity_days>=Decimal(c['units'])*threshold for c in usable.values())
+    days = (Decimal(stock) * velocity_days / Decimal(units)).quantize(Decimal('.1')) if units and p['unit_factor_confirmed'] else None
+    def card_cover(key):
+        channel = usable[key]
+        return {'provider': channel.get('provider', key), 'account': channel.get('account'),
+                'bundle': bool(channel.get('bundle_component')), 'card': channel.get('bundle_name', p['name']),
+                'stock': channel['stock'], 'sold': channel['units'], 'period_days': velocity_days,
+                'days': str(covers[key].quantize(Decimal('.1')))}
+    cover = card_cover(limiting_key) if limiting_key is not None and days is not None else None
+    shipment_shortages = [card_cover(key) for key in covers if usable[key]['stock'] == 0] if days is not None else []
+    enough = days is not None and not missing and stock * velocity_days >= units * threshold
     reason=None
     # Loaded sales show none and the stock reports list no rows: the marketplaces
     # list only products with stock, so this is a product that stopped, not a gap.
@@ -118,18 +118,19 @@ def supply_line(p,basis):
     if idle:reason=f'Не продавался {days_word(velocity_days)}, на складах площадок нет — закажите, если товар ещё нужен, или уберите в архив'
     elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
     elif not usable:reason='Обновите источник продаж и остатков: данные отсутствуют, неполны или устарели'
-    elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
     elif not units:reason=f'Нет продаж за период ({velocity_days} дн.)'
     needed=None
-    if not reason and not enough and not missing_parameters:
-        raw=sum((max(Decimal(0),Decimal(c['units'])*threshold/velocity_days-Decimal(c['stock'])) for c in usable.values()),Decimal(0))
+    if enough and not missing_parameters:
+        needed = 0
+    elif not reason and not missing_parameters:
+        raw = max(Decimal(0), Decimal(units) * threshold / velocity_days - Decimal(stock))
         needed=int((max(raw,Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack if raw>0 else 0
     if len(basis)<6 and parameters and needed and parameters.shelf_life_days is not None and units and Decimal(stock or 0)+needed>Decimal(units)*parameters.shelf_life_days/velocity_days:
         reason='MOQ и запас превышают прогноз продаж до окончания срока годности';needed=None
-    estimate=0 if enough else needed
     line={**{k:p[k] for k in ('id','code','name','version')},'stock':stock,'days_stock':str(days) if days is not None else None,'cover':cover,
+        'cover_period_days': velocity_days, 'shipment_shortages': shipment_shortages,
         'excluded_accounts': list(excluded_accounts.values()) if usable else [],
-        'quantity':estimate if not missing_parameters else None,'estimate_quantity':estimate,
+        'quantity':needed,'estimate_quantity':needed,
         'parameter_version':parameters.version if parameters else None,
         'parameters_complete':not missing_parameters,'missing_parameters':missing_parameters,
         'conditions':resolved,'conditions_fingerprint':resolved['fingerprint'] if resolved else None,

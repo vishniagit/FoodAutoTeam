@@ -603,7 +603,7 @@
     "permissions": [
       "finance.read"
     ],
-    "handler": "apps.api.domains.workspace_finance.finance_payout_register"
+    "handler": "apps.api.domains.platform_v3.finance.payouts"
   },
   "GET /v3/finance/advanced/plan-fact/{month}": {
     "actor": true,

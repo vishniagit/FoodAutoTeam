@@ -16,6 +16,7 @@ from .cash_rules import operation_label
 from .finance_sources_download import google_document, SourceDownloadError
 from .operations import claim
 from .audit import log
+from . import calc_settings
 
 FIELDS = ('paid_on', 'period', 'amount', 'account', 'direction', 'kind', 'category_code', 'counterparty', 'note', 'planned')
 
@@ -28,7 +29,7 @@ def financial(operation):
     value = {key: operation.get(key) for key in FIELDS}
     value['amount'] = format(Decimal(operation['amount']).quantize(Decimal('.01')), 'f')
     value['period'] = str(operation['period'])[:7]+'-01' if operation.get('period') else None
-    value['planned'] = bool(operation.get('planned'))
+    value['planned'] = bool(plan_row('operation', operation))
     return canonical(value)
 
 
@@ -46,6 +47,18 @@ def existing_plan(plan):
 def operation_key(operation):
     return (operation.get('account'), operation.get('paid_on'), operation.get('direction'),
         format(Decimal(operation['amount']).quantize(Decimal('.01')), 'f'), normalize(operation.get('counterparty')))
+
+
+def plan_row(target_type, operation):
+    return target_type == 'plan' or operation.get('planned', False) or operation.get('purpose') == 'plan'
+
+
+def unchanged_missing_plans(selected, original, current):
+    def plans(rows):
+        return {row['id']: row for row in rows if row['id'] in selected and row['reason'] == 'missing_from_source'
+                and row['can_apply'] and plan_row(row['target_type'], row['after'])}
+    before = plans(original)
+    return bool(selected) and set(before) == selected and before == plans(current)
 
 
 def source_documents(db, source):
@@ -112,7 +125,8 @@ def build_preview(db, source, parsed):
     balance_coordinates = {(item.get('account'),item.get('sheet'),item.get('line')) for item in parsed.get('balances', [])}
 
     matching = defaultdict(list)
-    for entry in own_entries: matching[operation_key(existing_operation(entry))].append(entry)
+    for entry in own_entries:
+        matching[(entry.planned, operation_key(existing_operation(entry)))].append(entry)
     months = list(db.scalars(select(PnlMonth).where(PnlMonth.tenant_id == source.tenant_id).with_for_update()))
     closed = {str(month.month)[:7] for month in months if month.status=='closed'}
     from .expense_requests import allocated_payment_amounts
@@ -121,6 +135,7 @@ def build_preview(db, source, parsed):
     from .expense_source_review import corrected_operations
     for raw in corrected_operations(source, parsed.get('operations', [])):
         operation = canonical(raw)
+        operation['planned'] = bool(plan_row('operation', operation))
         if operation.get('planned') and not operation.get('paid_on') and operation.get('period'):
             prepared.append(('plan', operation)); continue
         original_account = operation.get('account', '')
@@ -139,7 +154,8 @@ def build_preview(db, source, parsed):
         groups[key]['amount'] = str(Decimal(groups[key]['amount']) + Decimal(operation['amount']))
         groups[key]['source']['lines'].append(operation['source'].get('line'))
         groups[key].setdefault('issues', []).extend(operation.get('issues', []))
-    all_keys = Counter(operation_key(operation) for operation in actual if operation.get('amount') is not None)
+    all_keys = Counter((plan_row('operation', operation), operation_key(operation))
+                       for operation in actual if operation.get('amount') is not None)
     seen = Counter(); used_targets = set(); rows = []; factual_dates = []
     for target_type, raw in [('operation', operation) for operation in actual] + [('plan', operation) for operation in groups.values()]:
         operation, category_issue = resolve_category(db, source, raw, 'actual' if target_type == 'operation' else 'plan')
@@ -160,7 +176,8 @@ def build_preview(db, source, parsed):
         initial_review_pending = bool(binding and not binding.target_id and binding.source_ref.get('pending_initial_review'))
         if not binding or initial_review_pending:
             if target_type == 'operation':
-                candidates = [entry for entry in matching.get(operation_key(operation), []) if entry.id not in used_targets]
+                same_kind_key = (plan_row(target_type, operation), operation_key(operation))
+                candidates = [entry for entry in matching.get(same_kind_key, []) if entry.id not in used_targets]
                 target = candidates[0] if candidates else None
                 if target is None:
                     # A changed cell at a legacy coordinate is reviewable only
@@ -168,14 +185,16 @@ def build_preview(db, source, parsed):
                     candidates = [entry for entry in own_entries if entry.id not in used_targets and
                         (entry.source or {}).get('sheet') == operation['source'].get('sheet') and
                         (entry.source or {}).get('line') == operation['source'].get('line') and
-                        entry.account == operation['account'] and not all_keys.get(operation_key(existing_operation(entry)))]
+                        entry.account == operation['account'] and entry.planned == same_kind_key[0]
+                        and not all_keys.get((entry.planned, operation_key(existing_operation(entry))))]
                     if len(candidates) == 1: target = candidates[0]
                     elif candidates: ambiguous = True
                 if target is None and not ambiguous:
-                    manual = [entry for entry in entries if entry.id not in used_targets and operation_key(existing_operation(entry)) == operation_key(operation)]
+                    manual = [entry for entry in entries if entry.id not in used_targets
+                              and (entry.planned, operation_key(existing_operation(entry))) == same_kind_key]
                     if len(manual) == 1: target = manual[0]; ambiguous = True
                     elif manual: ambiguous = True
-                if all_keys[operation_key(operation)] > 1 and target is None: ambiguous = True
+                if all_keys[same_kind_key] > 1 and target is None: ambiguous = True
             else:
                 candidates = [plan for plan in own_plans if plan.id not in used_targets and str(plan.period) == value['period'] and
                     normalize((plan.source or {}).get('sheet')) == normalize(operation['source'].get('sheet')) and
@@ -240,12 +259,25 @@ def build_preview(db, source, parsed):
         rows.append({'id': digest({'missing': identity}), 'target_type': binding.target_type, 'action': 'conflict',
             'reason': 'missing_from_source', 'target_id': binding.target_id, 'target_version': binding.target_version,
             'before': binding.last_source, 'after': {**binding.last_source,'source':{**binding.source_ref,'missing_identity':identity}}, 'issues': [], 'can_apply': True, 'selected_default': False, 'review_action':'acknowledge_missing'})
-    missing = [row for row in rows if row['reason']=='missing_from_source']
+    missing_days = defaultdict(set)
+    missing_amounts = defaultdict(set)
     for row in rows:
-        if row['action']=='new' and any(old['target_type']==row['target_type'] and old['after'].get('account')==row['after'].get('account') for old in missing):
-            # Without a provider rowUID a changed amount/date plus moved row can
-            # look new. A missing baseline in the same account fences automation.
-            row.update(action='conflict',reason='possible_source_correction',can_apply=False,selected_default=False)
+        old = row['after']
+        if row['reason'] != 'missing_from_source' or plan_row(row['target_type'], old) or not old.get('paid_on'):
+            continue
+        account, paid_on = old['account'], date.fromisoformat(old['paid_on'])
+        missing_days[account].add(paid_on)
+        missing_amounts[account, Decimal(old['amount'])].add(paid_on)
+    window = calc_settings.get(db, source.tenant_id, 'channels.source_correction_days')
+    for row in rows:
+        value = row['after']
+        if row['action'] != 'new' or plan_row(row['target_type'], value):
+            continue
+        account, paid_on = value['account'], date.fromisoformat(value['paid_on'])
+        if paid_on in missing_days.get(account, ()) or any(
+                abs((paid_on - old).days) <= window
+                for old in missing_amounts.get((account, Decimal(value['amount'])), ())):
+            row.update(action='conflict', reason='possible_source_correction', can_apply=False, selected_default=False)
     duplicated = Counter(row['id'] for row in rows)
     for index, row in enumerate(rows):
         if duplicated[row['id']] > 1:
@@ -363,14 +395,24 @@ def apply(db, user, identity, body):
     if source.version != body.source_version or run.source_version != source.version or source.latest_run_id != run.id:
         raise HTTPException(409, 'Настройки источника изменились; обновите предпросмотр')
     current = build_preview(db, source, run.snapshot['parsed'])
-    if run.preview_hash != body.preview_hash or current['preview_hash'] != body.preview_hash:
+    selected = set(body.selected_rows)
+    plan_review = (not body.activate and source.initial_accepted_at is not None
+                   and unchanged_missing_plans(selected, run.snapshot['rows'], current['rows']))
+    if run.preview_hash != body.preview_hash:
         raise HTTPException(409, 'Журнал, правила или источник изменились; создайте новый предпросмотр')
+    if current['preview_hash'] != body.preview_hash:
+        # A scheduled run can post new facts right after saving the preview.
+        # Under the ledger lock, let the user acknowledge the same missing plans.
+        if not plan_review:
+            raise HTTPException(409, 'Журнал, правила или источник изменились; создайте новый предпросмотр')
     keys = {row['id'] for row in current['rows']}
-    if not set(body.selected_rows) <= keys: raise HTTPException(422, 'Выбранная строка отсутствует в предпросмотре')
+    if not selected <= keys: raise HTTPException(422, 'Выбранная строка отсутствует в предпросмотре')
     was_initial = source.initial_accepted_at is None
-    result = apply_rows(db, user, source, current['rows'], set(body.selected_rows))
-    acknowledged_missing = any(row['id'] in body.selected_rows and row['reason']=='missing_from_source' for row in current['rows'])
-    if was_initial or acknowledged_missing:
+    rows_to_apply = [row for row in current['rows'] if row['id'] in selected] if plan_review else current['rows']
+    result = apply_rows(db, user, source, rows_to_apply, selected)
+    missing = [row for row in current['rows'] if row['id'] in selected and row['reason'] == 'missing_from_source']
+    missing_plans = sum(bool(plan_row(row['target_type'], row['after'])) for row in missing)
+    if was_initial or len(missing) > missing_plans:
         # Initial acceptance is a baseline, not permission to import unchecked
         # historical rows at the next daily run. They remain explicitly reviewable.
         for row in current['rows']:
@@ -387,7 +429,9 @@ def apply(db, user, identity, body):
     source.next_run_at = next_run(source.configuration) if source.enabled else None
     public = {'id': str(body.request_key), 'source_id': source.id, **result, 'enabled': source.enabled, 'version': source.version}
     db.add(Application(tenant_id=source.tenant_id, source_id=source.id, run_id=run.id, source_version=body.source_version,
-        preview_hash=body.preview_hash, request_key=str(body.request_key), selected_rows=body.selected_rows, result={**public, '_activate': body.activate}))
-    log(db, user, 'finance.source_applied', {'source_id': source.id, 'run_id': run.id, **result, 'activated': body.activate})
+        preview_hash=body.preview_hash, request_key=str(body.request_key), selected_rows=body.selected_rows,
+        result={**public, '_activate': body.activate, '_plan_review': plan_review}))
+    log(db, user, 'finance.source_applied', {'source_id': source.id, 'run_id': run.id, **result,
+        'acknowledged_missing_plans': missing_plans, 'activated': body.activate})
     db.flush()
     return public

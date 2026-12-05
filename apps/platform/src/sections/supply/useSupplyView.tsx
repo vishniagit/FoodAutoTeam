@@ -13,7 +13,7 @@ import { a7 } from "../insights/analyses-copy";
 import { dailyDemand, excludedAccountLabels, lotStatus, orderQuantity } from "./model";
 import { supplyRowRequest } from "./explain-row";
 import PlanBreakdown from "./PlanBreakdown";
-import { useScreenParams } from "../../experience/Navigation";
+import { DrillLink, useScreenParams } from "../../experience/Navigation";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -29,6 +29,10 @@ import { providers } from "./Supply";
 
 export const orderReason = (row: Row, override?: string) => row.stock_fresh === false ? ux.refreshStock
     : orderQuantity(row, override) === null ? ux.enterQuantity : undefined;
+
+const cardLabel = (card: Row) => [
+  card.card, providers.find((p) => p.value === card.provider)?.label, card.account,
+].filter(Boolean).join(" · ");
 
 export function useSupplyView({
   tab,
@@ -156,21 +160,28 @@ export function useSupplyView({
       accessorFn: (r) => text(r.name ?? r.sku_name),
       header: t.name,
       cell: ({ row: { original: r } }) => (
-        <button
-          className="p12-product"
-          onClick={() =>
-            select({
-              kind: "product",
-              id: text(r.sku_id ?? r.id),
-              title: text(r.name ?? r.sku_name),
-            })
-          }
-        >
-          <strong title={text(r.name ?? r.sku_name)}>
-            {text(r.name ?? r.sku_name)}
-          </strong>
-          <small>{text(r.code ?? r.sku_code)}</small>
-        </button>
+        <>
+          <button
+            className="p12-product"
+            onClick={() =>
+              select({
+                kind: "product",
+                id: text(r.sku_id ?? r.id),
+                title: text(r.name ?? r.sku_name),
+              })
+            }
+          >
+            <strong title={text(r.name ?? r.sku_name)}>
+              {text(r.name ?? r.sku_name)}
+            </strong>
+            <small>{text(r.code ?? r.sku_code)}</small>
+          </button>
+          {tab === "replenishment" && rows(r.shipment_shortages).map((card, index) => (
+            <small key={index} className="p12-quantity-note">
+              <DrillLink href="/supply?tab=shipments" title={`${ux.shipmentNeeded}: ${cardLabel(card)}`} />
+            </small>
+          ))}
+        </>
       ),
     };
     const market: ColumnDef<Row> = {
@@ -332,14 +343,17 @@ export function useSupplyView({
           size: 100,
           cell: ({ row: { original: r } }) => {
             const cover = record(r.cover);
-            const stock = numeric(cover.stock);
-            const sold = numeric(cover.sold);
-            const period = numeric(cover.period_days);
+            const stock = numeric(r.stock);
+            const sold = numeric(r.units_30);
+            const period = numeric(r.cover_period_days);
             const result = numeric(r.days_stock);
-            const provider = providers.find(p => p.value === cover.provider)?.label;
-            const channel = [provider, cover.account, cover.bundle === true ? ux.bundleCover : null].filter(Boolean).join(" · ");
+            const limiting = [cover.stock, cover.sold, cover.period_days, cover.days].map(numeric);
+            const [cardStock, cardSold, cardPeriod, cardDays] = limiting;
+            const cardFormula = cardStock !== null && cardSold !== null && cardPeriod !== null && cardDays !== null
+              ? ux.coverFormula(`${ux.limitingCover} · ${cardLabel(cover)}`, cardStock, cardSold, cardPeriod, cardDays)
+              : "";
             return result !== null && stock !== null && sold !== null && period !== null ? (
-              <FieldHelp title={t.tableDays} text={`${ux.coverFormula(channel, stock, sold, period, result)} ${ux.coverHelp}`}
+              <FieldHelp title={t.tableDays} text={`${ux.coverFormula(ux.totalCover, stock, sold, period, result)} ${cardFormula} ${ux.coverHelp}`}
                 inline={<Value value={result} />} />
             ) : <Missing reason={r.reason ?? ux.noCover} />;
           },
@@ -353,7 +367,11 @@ export function useSupplyView({
           accessorFn: (r) => numeric(quantities[text(r.id)] ?? r.quantity),
           cell: ({ row: { original: r } }) => {
             const quantity = numeric(r.quantity);
-            const note = quantity === null ? ux.notCalculated(
+            const missing = (Array.isArray(r.missing_parameters) ? r.missing_parameters : []).flatMap((key) =>
+              typeof key === "string" && key in ux.parameterNames ? [ux.parameterNames[key as keyof typeof ux.parameterNames]] : []);
+            const note = quantity === null && missing.length > 0
+              ? <>{ux.missingPurchaseParameters} {missing.join(", ")}. <DrillLink href="/supply?tab=parameters" title={ux.purchaseParameters} /></>
+              : quantity === null ? ux.notCalculated(
               !r.supplier_id ? ux.noSupplier : text(r.reason, t.blocked),
             ) : quantity === 0 ? ux.noOrder : null;
             return (

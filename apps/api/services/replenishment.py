@@ -91,6 +91,7 @@ def explode_bundles(db, user, products, evidence_by_sku=None):
                 channel['stock'] = source['stock']*count if source.get('stock') is not None else None
                 channel['provider'] = source.get('provider', key)
                 channel['bundle_id'] = kit['id']
+                channel['bundle_name'] = kit['name']
                 kit_evidence = (evidence_by_sku or {}).get(kit['id'], {})
                 channel['bundle_available'] = kit_evidence.get('own', {}).get('free', 0)*count
                 if 'stock_days' in kit_evidence:
@@ -247,7 +248,7 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
         if lot['expires_on'] <= str(arrival):
             expiring += lot['remaining'] - allocated
     available = max(0, own['free']-expiring)
-    shortages, daily, raw = [], Decimal(0), Decimal(0)
+    shortages, daily = [], Decimal(0)
     missing_history = False
     planning_channels=product.get('account_channels') or product['channels']
     for key, channel in planning_channels.items():
@@ -267,7 +268,6 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
             and s.get('planned_on', str(day)) <= str(end))
         daily += rate
         deficit = max(Decimal(0), rate*horizon-channel['stock']-inbound)
-        raw += deficit
         shortages.append({'key':key,'provider':channel.get('provider',key),'account':channel.get('account'),'stock': channel['stock'], 'inbound': inbound, 'in_stock_days': days,
             'bundle_component': channel.get('bundle_component', False), 'bundle_id': channel.get('bundle_id'),
             'bundle_available': channel.get('bundle_available', 0), 'daily': str(rate),
@@ -282,13 +282,13 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
                 and (s.get('account') in {None, channel.get('account')} or sum(
                     c.get('provider', k).lower() == channel['provider'] and not c.get('bundle_component')
                     for k, c in planning_channels.items()) == 1) and s.get('planned_on', str(day)) <= due)
-            need = max(Decimal(0), Decimal(channel['daily'])*offset-channel['stock']-inbound)
+            need = Decimal(channel['daily'])*offset-channel['stock']-inbound
+            total += need
             if channel['bundle_id']:
-                kits[channel['bundle_id']] += need
+                kits[channel['bundle_id']] += max(Decimal(0), need)
                 pools[channel['bundle_id']] = channel['bundle_available']
-            else:
-                total += need
-        return total + sum((max(Decimal(0), need-pools[identity]) for identity, need in kits.items()), Decimal(0))
+        ready_kits = sum((min(need, pools[identity]) for identity, need in kits.items()), Decimal(0))
+        return max(Decimal(0), total - ready_kits)
     raw = demand_gap(horizon)
     net = max(Decimal(0), raw-available-incoming)
     moq, pack = line['moq'], line['pack_size']

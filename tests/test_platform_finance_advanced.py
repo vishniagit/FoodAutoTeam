@@ -231,7 +231,7 @@ def test_fee_exact_cents_shared_charges_and_export_match_screen(api,monkeypatch)
 def test_payout_received_reconciled_event_audit_and_readback(api,monkeypatch):
     from apps.api.services import payouts_v2,payout_register_v2
     monkeypatch.setattr(payouts_v2,'overview',lambda *args:{'items':[{'provider':'wb','since':'2026-10-05','until':'2026-10-11','closed':True,'amount':'100.01','complete':True,'without':[]}]})
-    monkeypatch.setattr(payout_register_v2,'moscow_today',lambda:date(2026,11,15))
+    monkeypatch.setattr(payout_register_v2,'moscow_today',lambda:date(2026,10,19))
     waiting = api.get(ROOT+'/payouts').json()
     assert waiting['items'][0]['state'] == 'waiting'
     assert waiting['items'][0]['difference'] is None
@@ -259,7 +259,7 @@ def test_payout_discrepancy_does_not_inflate_expected_cash(api, monkeypatch):
         {'provider': 'ozon', 'since': '2026-10-01', 'until': '2026-10-15',
          'closed': True, 'amount': '200.00', 'complete': True, 'without': []},
     ]})
-    monkeypatch.setattr(payout_register_v2, 'moscow_today', lambda: date(2026, 11, 15))
+    monkeypatch.setattr(payout_register_v2, 'moscow_today', lambda: date(2026, 10, 23))
     result = api.post(ROOT+'/payouts/wb/2026-10-05/received', json={
         'amount': '375.00', 'received_on': '2026-10-12', 'bank_account': 'Расчётный счёт',
         'document': 'Выписка № 16', 'note': 'Нужна сверка', 'decision': 'mismatch',

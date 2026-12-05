@@ -5,6 +5,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from uuid import uuid4
 
+import pytest
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from test_api import client, login
@@ -12,6 +13,7 @@ from test_workspace_v2 import facts
 from test_procurement_parameters import supplier, body
 
 from apps.api.main import app
+from apps.api.domains.workspace_v2_buying import supply_line
 from apps.api.models import SKU, now
 from apps.api.workspace_models import PurchaseOrder, Receipt
 from apps.api.services.replenishment import project
@@ -20,20 +22,43 @@ from apps.api.supplier_sku_models import SKUProcurementParameter
 
 
 def source():
-    product={'id':'sku','name':'Synthetic','code':'SYNTH','version':1,'channels':{'wb':{'units':30,'stock':0,'sales_complete':True},'ozon':{'units':30,'stock':100,'sales_complete':True}}}
+    product={'id':'sku','name':'Synthetic','code':'SYNTH','version':1,'channels':{'wb':{'units':30,'stock':0,'sales_complete':True}}}
     line={'id':'sku','name':'Synthetic','code':'SYNTH','version':1,'lead_days':10,'target_days':10,'moq':1,'pack_size':1,
-        'quantity':20,'estimate_quantity':20,'parameters_complete':True,'reason':None,'supplier_id':'supplier','units_30':60}
+        'quantity':20,'estimate_quantity':20,'parameters_complete':True,'reason':None,'supplier_id':'supplier','units_30':30}
     evidence={'today':today(),'own':{'physical':5,'available':5,'unavailable':0,'tracked':0,'quarantined':0,'expired':0,'consistent':True,
         'reserved_shipments':0,'free':5,'over_reserved':False},'orders':[],'lots':[],'quotes':[],'shipments':[],'warehouse_as_of':None}
     return line,product,evidence
 
 
-def test_own_stock_is_deducted_once_and_other_marketplace_surplus_stays_separate():
+def test_own_stock_is_deducted_once():
     line,product,evidence=source()
     result=project(line,product,evidence)
     assert result['quantity']==15 and result['pipeline']['gross_need']==20
     assert result['pipeline']['available_for_horizon']==5
     assert result['pipeline']['early_gap']==5
+
+
+@pytest.mark.parametrize(('has_bundle', 'sales', 'cover'), [(True, 30, '50.0'), (False, 30, '100.0'), (False, 0, None)])
+def test_product_cover_and_local_shipment_warning(has_bundle, sales, cover):
+    line, product, evidence = source()
+    product['unit_factor_confirmed'] = True
+    product['channels']['wb'].update(units=sales, stock=100)
+    if has_bundle:
+        product['channels']['bundle'] = dict(units=30, stock=0, sales_complete=True,
+            provider='ozon', account='Основной кабинет', bundle_component=True,
+            bundle_id='kit', bundle_name='Учебный набор')
+    recommendation = supply_line(product, ({}, {}, 10, 0))
+    assert recommendation['days_stock'] == cover
+    shortages = recommendation['shipment_shortages']
+    if has_bundle:
+        shortage, = shortages
+        assert shortage['card'] == 'Учебный набор'
+        assert recommendation['cover']['days'] == '0.0'
+        result = project(line, product, evidence)
+        assert result['pipeline']['channels'][1]['need'] == 20
+        assert result['quantity'] == result['pipeline']['gross_need'] == 0
+    else:
+        assert not shortages
 
 
 def test_late_orders_and_orders_outside_horizon_do_not_hide_shortage():

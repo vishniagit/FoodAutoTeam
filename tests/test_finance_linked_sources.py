@@ -256,6 +256,60 @@ def test_moved_and_changed_payment_without_uid_is_not_auto_imported_as_second_fa
         assert db.scalar(select(OpexEntry.amount))==100
 
 
+@pytest.mark.parametrize(('account', 'paid_on', 'blocked'), [
+    ('t-bank', '2026-10-22', True),
+    ('t-bank', '2026-10-23', False),
+    ('manual', '2026-10-15', False),
+])
+def test_missing_fact_matches_amount_within_window_only_on_same_account(linked, account, paid_on, blocked):
+    client, engine, _user, state = linked
+    source = create(client)
+    run = capture(engine, state)
+    assert apply(client, source, run, preview(client, run)).status_code == 200
+    source = client.get(ROOT).json()['items'][0]
+    new = operation(uid='later', paid_on=paid_on, line=4)
+    new['account'] = account
+    state['parsed'] = parsed(new)
+    run = sync(client, engine, state, source)
+    candidate = next(row for row in preview(client, run)['rows'] if row['action'] != 'unchanged'
+                     and row['reason'] != 'missing_from_source')
+    assert (candidate['reason'] == 'possible_source_correction') is blocked
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(OpexEntry)) == (1 if blocked else 2)
+
+
+def test_missing_dated_plans_do_not_block_new_fact_and_can_be_acknowledged_together(linked):
+    client, engine, _user, state = linked
+    first = operation(uid='planned-1')
+    second = operation('120.00', uid='planned-2', line=4)
+    first['planned'] = second['planned'] = True
+    state['parsed'] = parsed(first, second)
+    source = create(client)
+    initial = capture(engine, state)
+    first_preview = preview(client, initial)
+    response = client.post(RUNS+'/'+initial+'/apply', json={
+        'source_version': source['version'], 'preview_hash': first_preview['preview_hash'],
+        'selected_rows': [row['id'] for row in first_preview['rows']], 'activate': True, 'request_key': str(uuid4()),
+    })
+    assert response.status_code == 200, response.text
+    source = client.get(ROOT).json()['items'][0]
+    state['parsed'] = parsed(operation(uid='actual'))
+    run = sync(client, engine, state, source)
+    data = preview(client, run)
+    missing = [row['id'] for row in data['rows'] if row['reason'] == 'missing_from_source']
+    assert len(missing) == 2
+    with Session(engine) as db:
+        assert db.scalar(select(OpexEntry.amount).where(OpexEntry.planned.is_(False))) == 100
+    response = client.post(RUNS+'/'+run+'/apply', json={
+        'source_version': source['version'], 'preview_hash': data['preview_hash'],
+        'selected_rows': missing, 'activate': False, 'request_key': str(uuid4()),
+    })
+    assert response.status_code == 200, response.text
+    with Session(engine) as db:
+        assert len(list(db.scalars(select(review.Item).where(review.Item.removed.is_(True))))) == 2
+        assert service.latest_valid_plan(db, OWNER)['id'] == initial
+
+
 def test_plan_raw_labels_are_distinct_and_scoped_rules_win_standardized_category(linked):
     client,engine,_user,state=linked
     first=operation(plan=True,label='Услуги');second=operation('200',plan=True,label='Услуги',line=4)

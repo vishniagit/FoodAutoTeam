@@ -138,7 +138,8 @@ def process_one(engine, lease, *, fetch=download):
                 preview = build_preview(db, source, parsed)
             reserved_future = False
             for row in preview['rows']:
-                if row['target_type']!='operation' or row['target_id'] or not row['after'].get('planned') or not row['after'].get('paid_on'):
+                if (row['target_type'] != 'operation' or row['target_id'] or row['reason'] == 'missing_from_source'
+                        or not row['after'].get('planned') or not row['after'].get('paid_on')):
                     continue
                 item = db.scalar(select(Item).where(Item.tenant_id==source.tenant_id,Item.source_id==source.id,Item.identity_key==row['id']))
                 if item is None:

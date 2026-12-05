@@ -235,7 +235,7 @@ def latest_valid_plan(db, user):
     applications = db.scalars(select(Application).where(Application.tenant_id == user['tenant_id'])
         .order_by(Application.created_at.desc(), Application.id.desc()))
     for application in applications:
-        if application.result.get('_automatic'): continue
+        if application.result.get('_automatic') or application.result.get('_plan_review'): continue
         source = db.get(Source, application.source_id)
         run = db.get(Run, application.run_id)
         if source is None or run is None or source.initial_accepted_at is None: continue

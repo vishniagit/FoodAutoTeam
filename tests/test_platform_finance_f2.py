@@ -1,5 +1,5 @@
 """F2 regressions: period integrity, receipts, cash flow and exact accruals. Offline."""
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
@@ -117,6 +117,69 @@ def test_cashflow_inflows_transfers_balances_forecast(api):
     assert result['opening']=='1000.00' and result['closing']=='1487.66'
     assert result['months'][0]['income']=='500.00' and result['months'][0]['payments']=='12.34'
     assert result['months'][0]['transfers']=='0.00' and result['forecast']['funding_gap']=='0.00'
+
+
+def test_payouts_and_cash_forecast_share_bank_state_and_dates(api, monkeypatch):
+    from apps.api.services import payouts_v2, payout_register_v2, calc_settings
+    today = date(2026, 12, 5)
+    monkeypatch.setattr(payout_register_v2, 'moscow_today', lambda: today)
+    wb = dict(provider='wb', since='2026-11-23', until='2026-11-29', account_id='wb-main',
+              closed=True, amount='100.01', complete=True, without=[])
+    ozon = dict(wb, provider='ozon', since='2026-11-16', until='2026-11-30', account_id='ozon-main', amount='200.02')
+    overdue = dict(wb, since='2026-11-02', until='2026-11-08', amount='300.03')
+    grace = dict(wb, since='2026-11-16', until='2026-11-22', amount='400.04')
+    monkeypatch.setattr(payouts_v2, 'overview', lambda *args: {'items': [wb, ozon, overdue, grace]})
+    tenant = 'p14'
+    with Session(api.app.state.engine) as db:
+        db.add_all([
+            MarketplaceAccount(id='ym-main', tenant_id=tenant, provider='ym', account_key='main',
+                               label='Кабинет Маркета', secret_ref='fixture'),
+            MarketplaceFact(id='ym-order', tenant_id=tenant, account_id='ym-main', kind='payments',
+                            source_id='fixture', external_sku='1', day=today, category='payments',
+                            amount=Decimal('500.05'), quantity=0, raw={
+                                'bankOrderId': 'PU-1', 'bankOrderDate': '2026-12-05', 'bankSum': '500.05',
+                            }, payload_hash='1'*64, job_id='fixture'),
+        ])
+        db.commit()
+    empty_bank = api.get('/v3/finance/payouts').json()
+    assert empty_bank == api.get(ROOT+'/payouts').json()
+    assert empty_bank['bank_data_missing'] is True
+    assert any(row['provider'] == 'ym' for row in empty_bank['items'])
+
+    with Session(api.app.state.engine) as db:
+        db.add(CashAccount(tenant_id=tenant, code='settlement', name='Основной счёт',
+                           opening_on=date(2026, 1, 1), opening_balance=Decimal('1000')))
+        db.add(OpexEntry(tenant_id=tenant, day=today+timedelta(days=3), period=today.replace(day=1),
+                         amount=Decimal('20.00'), direction='out', kind='opex', account='settlement',
+                         category='Учебный платёж', created_by='head', planned=True))
+        db.commit()
+    cfg_get = calc_settings.get
+    options = {
+        ('channels.payout_delay_days', 'wb'): 7,
+        ('channels.payout_delay_days', 'ozon'): 9,
+        ('channels.payout_cash_accounts', None): '{"wb-main":"settlement"}',
+    }
+    monkeypatch.setattr(calc_settings, 'get', lambda db, tenant, key, provider=None:
+                        options[(key, provider)] if (key, provider) in options else cfg_get(db, tenant, key, provider))
+    register = api.get('/v3/finance/payouts').json()
+    assert register == api.get(ROOT+'/payouts').json()
+    assert register['bank_data_missing'] is False
+    assert register['summary'] == {
+        'waiting': 4, 'expected_open': '1200.12', 'mismatch': 0, 'unreconciled': 1,
+        'unreconciled_amount': '300.03', 'unreconciled_since': '2026-11-15',
+    }
+    assert next(row for row in register['items'] if row['amount']=='300.03')['difference'] is None
+    data = api.get('/v3/finance/calendar?months=2026-12').json()
+    assert data['forecast']['marketplace_total'] == '800.08'
+    assert data['forecast']['net'] == '780.08'
+    assert [(row['day'], row['account'], row['amount']) for row in data['forecast']['payouts']] == [
+        ('2026-12-05', None, '500.05'), ('2026-12-06', 'settlement', '100.01'),
+        ('2026-12-09', None, '200.02'),
+    ]
+    account = next(row for row in data['cashflow'] if row['code'] == 'settlement')
+    assert account['forecast']['closing_cash'] == '1080.01'
+    assert account['closing'] == '1000.00'
+    assert api.get('/v3/finance/calendar?months=2026-01').json()['forecast']['payouts'] == []
 
 
 def seed_payout(api, amount='1000.01', day=date(2026,5,4)):

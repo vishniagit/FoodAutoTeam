@@ -527,8 +527,9 @@ def test_supply_horizon_query_parses_http_integers(client, endpoint):
     assert client.get('/v3/supply/' + endpoint + '?days=15').status_code == 422
 
 
-def test_yandex_payouts_use_existing_bank_order_reconciliation(client):
-    from apps.api.services import yandex_payments, platform_ops_cache
+def test_yandex_payouts_use_existing_bank_order_reconciliation(client, monkeypatch):
+    from apps.api.services import payout_register_v2, platform_ops_cache, yandex_payments
+    monkeypatch.setattr(payout_register_v2, 'moscow_today', lambda: date(2026, 10, 20))
     seed(client)
     with Session(client.app.state.engine) as db:
         db.add(Fact(id='ym-payment', tenant_id='test', account_id='ym', kind='payments', source_id='payment', external_sku='',
