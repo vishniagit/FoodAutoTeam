@@ -4,22 +4,19 @@ import { calculations as parameters } from "../settings/calculation-copy";
 import { SavedViews } from "../../ui/SavedViews";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import Fulfillment from "./Fulfillment";
-import { f1 } from "./f1-copy";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
-import { Tabs } from "../../ui/ContentTabs";
-import { Menu } from "../../ui/overlays";
-import { Button } from "../../ui/primitives";
-import { ChevronDown } from "lucide-react";
-import { useAddressTab, useScreenState, useScreenParams } from "../../experience/Navigation";
+import { PurposeTabs, SectionPurpose, tabPurpose } from "../../experience/SectionPurpose";
+import { supplyGroups, supplyPairs, supplyTabs, type SupplyTab } from "./groups";
+import { DrillLink, useAddressTab, useScreenState, useScreenParams } from "../../experience/Navigation";
 import { useState } from "react";
 import { type Me, type SearchItem } from "../../shell/model";
 import { p12 as t } from "../../i18n/p12";
-import { Input, Select } from "../../ui/primitives";
+import { Input, PageHeader, Select } from "../../ui/primitives";
 import { availableTabs, legacyMarketplaceTabs, type Tab } from "./model";
 import { ProcurementOrders } from "./ProcurementOrders";
 import { ProcurementSuppliers } from "./ProcurementSuppliers";
 import ProcurementOperations from "./ProcurementOperations";
-import { procurementTabs, type ProcurementTab } from "./procurement-model";
+import { procurementTabs } from "./procurement-model";
 import "./supply.css";
 import MarketplaceStock from "./MarketplaceStock";
 import { marketplaceGroup, marketplaceGroups, marketplaceProvider, type MarketplaceGroup } from "./marketplace-model";
@@ -52,17 +49,13 @@ export default function Supply({
         me.permissions.includes("catalog.read")
       ? ["conditions" as const]
       : [];
-  const primary = ["replenishment", "stock", "orders", "suppliers"] as const;
-  const allTabs = [...new Set<Tab | ProcurementTab>([...primary.filter(value => allowed.includes(value)), ...allowed, ...extra])];
-  const tabLabel = (value: Tab | ProcurementTab) =>
-    value in procurementTabs ? procurementTabs[value as keyof typeof procurementTabs] : t.tabs[value as Tab];
-  const groups = [
-    { label: f1.groups.daily, values: ["marketplace", "stuck", "turnover", "lots"] },
-    { label: f1.groups.buying, values: ["shipments", "risks"] },
-    { label: f1.groups.setup, values: ["conditions", "parameters", "warehouse", "fulfillment", "quarantine", "issues"] },
-  ];
+  const allTabs = [...allowed, ...extra];
   const legacy = legacyMarketplaceTabs[params.get("tab") ?? ""];
   const [tab, setTab] = useAddressTab(allTabs, legacy ? "marketplace" : allowed[0] ?? "stock");
+  const changeTab = (next: SupplyTab) => {
+    setTab(next, { selected: null });
+    setFocus("");
+  };
   const [group, setGroup] = useScreenState<MarketplaceGroup>("group", () =>
     legacy ? legacy.group : marketplaceGroup(params.get("group")),
   );
@@ -79,37 +72,39 @@ export default function Supply({
   const daysOptions = t.daysOptions.some(option => option.value === customDays) ? [...t.daysOptions] :
     [...t.daysOptions, { value: customDays, label: parameters.horizon(Number(customDays)) }];
   const days = daysOptions.some(option => option.value === selectedDays) ? selectedDays : customDays;
+  const paired = supplyPairs[tab];
   return (
     <div className="p12-supply stack dashboard-gap">
-      {!allowed.includes("replenishment") && (
-        <p className="muted">{t.noSupply}</p>
-      )}
-      <div className="p12-tabs section-tabs p12-section-tabs">
-        <Tabs
-          afterList={
-            <>
-              <div className="section-tab-menus">
-                {groups.map(({ label, values }) => {
-                  const entries = allTabs.filter(value => values.includes(value));
-                  return entries.length > 0 && (
-                    <Menu key={label} trigger={<Button variant="ghost" icon={<ChevronDown size={16} />}>{label}</Button>}
-                      items={entries.map(value => ({
-                        label: tabLabel(value),
-                        action: () => { setTab(value, { selected: null }); setFocus(""); },
-                      }))} />
-                  );
-                })}
-              </div>
-              {tab !== "fulfillment" && (
-              <Toolbar search={<Input
-                label={t.search}
-                placeholder={t.searchPlaceholder}
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setFocus("");
-                }}
-              />}>
+      <PageHeader
+        title={t.supply}
+        subtitle=""
+        action={<SectionPurpose purpose={tabPurpose<SupplyTab>(supplyGroups, tab)} />}
+      />
+      {!allowed.includes("replenishment") && <p className="muted">{t.noSupply}</p>}
+      <PurposeTabs
+        groups={supplyGroups}
+        labels={supplyTabs}
+        allowed={allTabs}
+        tab={tab}
+        onChange={changeTab}
+        label={t.supply}
+        afterList={
+          <>
+            {paired && allTabs.includes(paired) && (
+              <DrillLink className="purpose-related" href={`/supply?tab=${paired}`} title={supplyTabs[paired]} />
+            )}
+            {tab !== "fulfillment" && (
+              <Toolbar search={
+                <Input
+                  label={t.search}
+                  placeholder={t.searchPlaceholder}
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setFocus("");
+                  }}
+                />
+              }>
                 {["suppliers", "replenishment", "stock"].includes(tab) && (
                   <SavedViews
                     key={tab === "suppliers" ? "suppliers" : "supply"}
@@ -141,82 +136,47 @@ export default function Supply({
                     }}
                   />
                 )}
-
                 {["stock", "turnover", "replenishment", "marketplace"].includes(tab) && (
-          <Select
-            label={tab === "marketplace" ? u22.supply.marketplace : t.provider}
-            value={provider}
-            options={providers}
-            onChange={(v) => setProvider(v as typeof provider)}
-          />
-        )}
-        {tab === "marketplace" && (
-          <Select
-            label={u22.supply.groupBy}
-            value={group}
-            options={marketplaceGroups.map((value) => ({ value, label: u22.supply.groups[value] }))}
-            onChange={(v) => setGroup(marketplaceGroup(v))}
-          />
-        )}
-        {tab === "marketplace" && group !== "warehouses" && (
-          <Select
-            label={t.horizon}
-            value={days}
-            options={daysOptions}
-            onChange={setDays}
-          />
-        )}
+                  <Select
+                    label={tab === "marketplace" ? u22.supply.marketplace : t.provider}
+                    value={provider}
+                    options={providers}
+                    onChange={(value) => setProvider(value as typeof provider)}
+                  />
+                )}
+                {tab === "marketplace" && (
+                  <Select
+                    label={u22.supply.groupBy}
+                    value={group}
+                    options={marketplaceGroups.map((value) => ({ value, label: u22.supply.groups[value] }))}
+                    onChange={(value) => setGroup(marketplaceGroup(value))}
+                  />
+                )}
+                {tab === "marketplace" && group !== "warehouses" && (
+                  <Select label={t.horizon} value={days} options={daysOptions} onChange={setDays} />
+                )}
               </Toolbar>
-              )}
-            </>
-          }
-          label={t.supply}
-          value={tab}
-          onChange={(v) => {
-            setTab(v as Tab | ProcurementTab, { selected: null });
-            setFocus("");
-          }}
-          items={allTabs.filter(value => primary.some(item => item === value) || value === tab).map((value) => ({
-            value,
-            label: tabLabel(value),
-            content:
-              tab !== value ? undefined : value === "marketplace" ? (
-                <MarketplaceStock
-                  provider={provider}
-                  group={group}
-                  days={Number(days)}
-                  search={search}
-                  select={select}
-                />
-              ) : value === "fulfillment" ? (
-                <Fulfillment me={me} />
-              ) : value === "warehouse" ? (
-                <Warehouse search={search} select={select} me={me} />
-              ) : value === "orders" ? (
-                <ProcurementOrders me={me} search={search} select={select} />
-              ) : value === "suppliers" ? (
-                <ProcurementSuppliers me={me} search={search} />
-              ) : value in procurementTabs ? (
-                <ProcurementOperations
-                  key={value}
-                  tab={value as Exclude<ProcurementTab, "orders" | "suppliers">}
-                  search={search}
-                />
-              ) : (
-                <SupplyView
-                  key={value}
-                  tab={value as Tab}
-                  me={me}
-                  search={search}
-                  provider={provider}
-                  days={Number(days)}
-                  focus={focus}
-                  select={select}
-                />
-              ),
-          }))}
-        />
-      </div>
+            )}
+          </>
+        }
+      >
+        {tab === "marketplace" ? (
+          <MarketplaceStock provider={provider} group={group} days={Number(days)} search={search} select={select} />
+        ) : tab === "fulfillment" ? (
+          <Fulfillment me={me} />
+        ) : tab === "warehouse" ? (
+          <Warehouse search={search} select={select} me={me} />
+        ) : tab === "orders" ? (
+          <ProcurementOrders me={me} search={search} select={select} />
+        ) : tab === "suppliers" ? (
+          <ProcurementSuppliers me={me} search={search} />
+        ) : tab in procurementTabs ? (
+          <ProcurementOperations key={tab} tab={tab as keyof typeof procurementTabs} search={search} />
+        ) : (
+          <SupplyView key={tab} tab={tab as Tab} me={me} search={search} provider={provider}
+            days={Number(days)} focus={focus} select={select} />
+        )}
+      </PurposeTabs>
     </div>
   );
 }

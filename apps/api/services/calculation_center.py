@@ -13,7 +13,7 @@ from ..calculation_models import CalculationImport as Batch, CalculationSourceRo
 from ..calculation_schemas import EconomicsInput, ProcurementInput, LaunchInput, CalculationCostInput
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact
 from ..security import permissions
-from .access_scope_guard import context_for_actor, sku_predicates
+from .access_scope_guard import context_for_actor, has_whole_workspace, sku_predicates
 from .audit import log
 from .operations import claim
 from . import calculation_math as math
@@ -39,11 +39,6 @@ def digest(value):
 
 def allowed(user, permission):
     if permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав')
-
-
-def has_whole_workspace(user):
-    context = context_for_actor(user)
-    return not context.blocked and context.brands.mode == context.categories.mode == 'all'
 
 
 def whole_workspace(user):

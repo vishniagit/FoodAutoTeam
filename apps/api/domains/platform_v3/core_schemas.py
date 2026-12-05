@@ -575,3 +575,17 @@ class MyDay(SnapshotState):
     role_data_reason: str | None
     visible_blocks: list[Literal['sales', 'finance', 'content', 'tasks', 'decisions', 'attention', 'reviews']]
     task_counts: dict[str, int]
+
+
+class MyDayInput(BaseModel):
+    key: Literal[
+        'overdue_tasks', 'task_approvals', 'expense_review', 'source_review', 'missing_costs',
+        'month_close', 'expense_approvals', 'order_approvals', 'procurement_parameters',
+        'fulfillment_articles', 'unanswered_feedback', 'autopilot_queue', 'unlinked_cards',
+    ]
+    count: int = Field(gt=0)
+    href: str
+
+
+class MyDayInputs(BaseModel):
+    items: list[MyDayInput]

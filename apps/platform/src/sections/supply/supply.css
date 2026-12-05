@@ -300,18 +300,6 @@
   }
 }
 
-.p12-section-tabs.section-tabs > .content-tabs {
-  grid-template-columns: minmax(0, 1fr);
-}
-.p12-section-tabs.section-tabs .section-tab-menus {
-  grid-area: 2 / 1;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-}
-.p12-section-tabs .content-tab-list {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-}
 [data-p12-tab="replenishment"] .p12-recommended-quantity > input {
   flex: 0 1 10ch;
   min-inline-size: 8ch;

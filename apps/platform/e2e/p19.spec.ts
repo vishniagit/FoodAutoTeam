@@ -384,7 +384,7 @@ test("screens: chart inventory, themes, densities, mobile settings and axe", asy
       ["supply", "/supply", "Остатки"],
       // P22 research now presents manual assessments, with no chart in this tab.
       ["feedback", "/feedback", "Аналитика"],
-      ["report-builder", "/reports", "Конструктор отчёта"],
+      ["report-builder", "/reports", "Собрать отчёт"],
       ...(productId
         ? ([
             ["product-sales", "/products/" + productId, "Продажи"],
@@ -614,7 +614,7 @@ test("saved report and dashboard use the common chart, original UI comparison", 
         );
         if (screen === "report-builder")
           await page
-            .getByRole("tab", { name: "Конструктор отчёта", exact: true })
+            .getByRole("tab", { name: "Собрать отчёт", exact: true })
             .click();
         if (screen === "dashboard") {
           await page

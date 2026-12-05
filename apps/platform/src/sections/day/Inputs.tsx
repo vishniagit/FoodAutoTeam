@@ -1,0 +1,60 @@
+import { ChevronRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import type { components } from "../../api/schema";
+import { DrillLink } from "../../experience/Navigation";
+import { result } from "../../api/result";
+import { QueryState } from "../../shell/Screens";
+import { Card } from "../../ui/primitives";
+
+const inputsTitle = "Нужно заполнить";
+
+const format = new Intl.NumberFormat("ru-RU");
+
+const labels: Record<components["schemas"]["MyDayInput"]["key"], string> = {
+  overdue_tasks: "Мои просроченные задачи",
+  task_approvals: "Задачи на моём согласовании",
+  expense_review: "Неразобранные расходы",
+  source_review: "Строки финансовых источников на разборе",
+  missing_costs: "Товары без себестоимости",
+  month_close: "Месяц пора закрыть",
+  expense_approvals: "Заявки на расходы на моём согласовании",
+  order_approvals: "Заказы поставщикам на согласовании",
+  procurement_parameters: "Товары без параметров закупки",
+  fulfillment_articles: "Несвязанные артикулы фулфилмента",
+  unanswered_feedback: "Отзывы и вопросы без ответа",
+  autopilot_queue: "Очередь решений Автопилота",
+  unlinked_cards: "Карточки площадок без товара",
+};
+
+export default function Inputs({ me }: {
+  me: Pick<components["schemas"]["Me"], "tenant_id" | "id" | "permissions">;
+}) {
+  const query = useQuery({
+    queryKey: ["platform", "myday", "inputs", me.tenant_id, me.id, me.permissions],
+    queryFn: ({ signal }) => result(api.GET("/v3/myday/inputs", { signal })),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+  return (
+    <Card title={inputsTitle} className="day-inputs">
+      <QueryState query={query} />
+      {query.data?.items.length === 0 && <p className="muted">Всё заполнено</p>}
+      {!!query.data?.items.length && (
+        <ul className="day-input-list">
+          {query.data.items.map((item) => (
+            <li key={item.key}>
+              <DrillLink href={item.href} title={labels[item.key]}>
+                <span>{labels[item.key]}</span>
+                <span className="number-ink day-input-count">
+                  {format.format(item.count)}
+                  <ChevronRight size={16} aria-hidden="true" />
+                </span>
+              </DrillLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

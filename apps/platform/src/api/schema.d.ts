@@ -1747,6 +1747,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/myday/inputs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inputs */
+        get: operations["inputs_v3_myday_inputs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/tasks/approval-templates": {
         parameters: {
             query?: never;
@@ -22206,6 +22223,23 @@ export interface components {
              */
             media_type: string;
         };
+        /** MyDayInput */
+        MyDayInput: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "overdue_tasks" | "task_approvals" | "expense_review" | "source_review" | "missing_costs" | "month_close" | "expense_approvals" | "order_approvals" | "procurement_parameters" | "fulfillment_articles" | "unanswered_feedback" | "autopilot_queue" | "unlinked_cards";
+            /** Count */
+            count: number;
+            /** Href */
+            href: string;
+        };
+        /** MyDayInputs */
+        MyDayInputs: {
+            /** Items */
+            items: components["schemas"]["MyDayInput"][];
+        };
         /** NewApproval */
         NewApproval: {
             /** Title */
@@ -38413,6 +38447,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inputs_v3_myday_inputs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDayInputs"];
                 };
             };
         };

@@ -9,7 +9,6 @@ import {
 import { helpAddress } from "../src/help/article";
 import { articles } from "../src/help/articles";
 import { captureInstruction } from "./gd-shots";
-import { f1 } from "../src/sections/supply/f1-copy";
 
 const origin = "http://127.0.0.1:13284";
 const work = process.env.TMPDIR!;
@@ -326,10 +325,7 @@ const flows: Record<string, Flow> = {
     return check(row(page, product));
   },
   "supply-order": async (page) => {
-    await click(button(main(page), `Ещё: ${f1.groups.buying}`));
-    await click(
-      page.getByRole("menuitem", { name: "Заказы поставщикам", exact: true }),
-    );
+    await click(tab(page, "Заказы поставщикам"));
     await click(button(main(page), "Новый заказ"));
     await expect(dialog(page).getByText("Выберите поставщика", { exact: true })).toBeVisible();
     await filter(page, "Поставщик", "Учебный поставщик");

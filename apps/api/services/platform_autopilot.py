@@ -38,6 +38,20 @@ def scoped_actions(user):
     return select(MPAction).where(mp_actions.visible(user))
 
 
+def pending_decision_count(db, user):
+    access(user)
+    grants = permissions(user)
+    if 'mp_actions.write' not in grants or not effective_roles(user) & {'head', 'admin', 'marketplace_manager'}:
+        return 0
+    mp_actions.access(user, confirm=True)
+    query = scoped_actions(user).with_only_columns(func.count()).where(MPAction.status == 'draft')
+    if 'ads_bid.write' not in grants:
+        query = query.where(MPAction.kind.not_in(ads_bid.ACTION_KINDS))
+    if 'ads_search.minus.write' not in grants:
+        query = query.where(MPAction.kind != 'ads_minus')
+    return db.scalar(query)
+
+
 def rule_output(db, user, row):
     if isinstance(row, Rule):
         config = rule_config.describe(db, user, row.id)['configuration']

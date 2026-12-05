@@ -176,3 +176,39 @@ def order_print(db, user, identity):
     rows += [('Минимальная партия', basis.get('moq') or 'Нет данных'), ('Кратность', basis.get('pack_size') or 'Нет данных'),
              ('Срок, дней', basis.get('lead_days') if basis.get('lead_days') is not None else 'Нет данных')]
     return '<!doctype html><html lang="ru"><meta charset="utf-8"><title>Заказ поставщику</title><body><h1>Заказ '+e(identity)+'</h1><table>'+''.join('<tr><th scope="row">'+e(label)+'</th><td>'+e(value)+'</td></tr>' for label, value in rows)+'</table><p>Внутренний документ. Сформировано '+datetime.now(timezone.utc).strftime('%d.%m.%Y %H:%M UTC')+'</p></body></html>'
+
+
+def can_approve_orders(user):
+    return 'procurement.write' in permissions(user) and purchase_orders_v2.manager(user)
+
+
+def missing_parameters(db, user, day):
+    from . import procurement_conditions
+    from .access_scope_guard import context_for_actor, sku_predicates
+
+    products = db.scalars(select(SKU.id).where(
+        *sku_predicates(db, context_for_actor(user)),
+        SKU.status.not_in(('paused', 'archived')), SKU.is_component.is_(False),
+    )).all()
+    if not products:
+        return 0
+    source = procurement_conditions.Context(db, user['tenant_id'], day)
+    missing = 0
+    for sku in products:
+        supplier = source.primary(sku)
+        if not supplier or source.resolve(sku, supplier)['missing']:
+            missing += 1
+    return missing
+
+
+def pending_article_counts(db, user):
+    from ..warehouse_stock_models import FulfillmentDecision
+    from . import onec_stock
+
+    tenant = user['tenant_id']
+    decisions = set(db.scalars(select(FulfillmentDecision.code).where(
+        FulfillmentDecision.tenant_id == tenant, FulfillmentDecision.kind == 'article',
+        FulfillmentDecision.status == 'pending')))
+    rows = onec_stock.overview(db, tenant)['products']
+    unmatched = {item['code'] for item in rows if not item['sku'] and not item['has_decision']}
+    return len(unmatched | decisions), bool(unmatched)

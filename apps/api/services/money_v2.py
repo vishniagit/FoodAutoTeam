@@ -90,6 +90,14 @@ def accounts_of(db, tenant):
     return {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant).order_by(Account.provider, Account.label))}
 
 
+def has_accounting_activity(db, tenant, since, until):
+    activity = select(Fact.id).join(Account, Account.id == Fact.account_id).where(
+        Fact.tenant_id == tenant, Account.tenant_id == tenant,
+        Fact.kind.in_(('finance', 'sales')), Fact.day.between(since, until),
+    )
+    return db.scalar(select(activity.exists()))
+
+
 def active_since(db, tenant, account_id):
     """The account's first day of activity, when a loaded window before it proves there was none.
 

@@ -4,8 +4,8 @@ import { useBlockProjection } from "../../experience/block-context";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { OverflowActions } from "../../ui/OverflowActions";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
-import { Tabs } from "../../ui/ContentTabs";
-import { usePhoneLayout } from "../../ui/usePhoneLayout";
+import { PurposeTabs, SectionPurpose, tabPurpose } from "../../experience/SectionPurpose";
+import { financeGroups, financePairs, tabs, type Tab } from "./groups";
 import { FieldHelp } from "../../help/FieldHelp";
 import {
   DrillLink,
@@ -18,13 +18,12 @@ import { restoreFinanceNavigation } from "./navigation";
 import { closingReturn } from "./close-navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Skeleton, EmptyState, Select } from "../../ui/primitives";
+import { Button, Skeleton, EmptyState, PageHeader } from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { Context } from "../../lab/context";
 import { defaults } from "../../lib/preferences";
 import type { Me } from "../../shell/model";
 import { f } from "./copy";
-import { a } from "./advanced-copy";
 import "./advanced.css";
 import { comparisonPeriod, validMonths } from "./model";
 import { financeKey } from "./shared";
@@ -55,19 +54,8 @@ const LotFinance = lazy(() => import("./LotFinance"));
 const BudgetPlan = lazy(() => import("./BudgetPlan"));
 const CalculationHub = lazy(() => import("./CalculationHub"));
 const SourceDrill = lazy(() => import("./SourceDrill"));
-const tabs = { ...f.tabs, ...a.tabs, source: f.profitBreakdown };
-export type Tab = keyof typeof tabs;
 const tabValues = Object.keys(tabs) as Tab[];
-const groups: { label: string; values: Tab[] }[] = [
-  { label: f.groups.profit, values: ["pnl", "source", "budget", "close"] },
-  { label: f.groups.cash, values: ["calendar", "requests", "supplier"] },
-  { label: f.groups.cost, values: ["costs", "lots", "unit", "calculations"] },
-  {
-    label: f.groups.market,
-    values: ["marketplace", "payouts", "reconciliation"],
-  },
-  { label: f.groups.expenses, values: ["expenses", "structure"] },
-];
+export type { Tab } from "./groups";
 const dateBasis: Record<Tab, string> = {
   pnl: f.accrualBasis,
   source: f.accrualBasis,
@@ -88,7 +76,6 @@ const dateBasis: Record<Tab, string> = {
 };
 export default function Finance({ me }: { me: Me }) {
   const active = useScreenActive();
-  const phone = usePhoneLayout();
   const projection = useBlockProjection();
   const navigationKey = `slimteam:finance-navigation:${me.tenant_id}:${me.id}`;
   const [navigation, setNavigation] = useScreenState("navigation", (params) => {
@@ -139,7 +126,7 @@ export default function Finance({ me }: { me: Me }) {
   ].includes(tab);
   const comparison = tab === "pnl" || tab === "structure" || tab === "calendar";
   const valid = !period || validMonths(comparison ? months : [month]);
-  const group = groups.find(({ values }) => values.includes(tab))!;
+  const paired = financePairs[tab];
   const changeTab = (next: Tab) =>
     setTab(next, {
       months: months.join(","),
@@ -167,6 +154,9 @@ export default function Finance({ me }: { me: Me }) {
           />
         )}
       </div>
+      {paired && !closeStep && (
+        <DrillLink className="purpose-related" href={`/finance?tab=${paired}&months=${months.join(",")}`} title={tabs[paired]} />
+      )}
       {tab !== "close" && closeStep && (
         <DrillLink
           href={closingReturn(month, closeStep)}
@@ -297,57 +287,12 @@ export default function Finance({ me }: { me: Me }) {
       }}
     >
       <div className="stack dashboard-gap p6-finance" data-testid="finance">
-        {phone ? (
-          <div className="p6-finance-selects">
-            <Select
-              label={f.groupLabel}
-              value={group.values[0]}
-              options={groups.map(({ label, values }) => ({
-                label,
-                value: values[0],
-              }))}
-              onChange={(value) => changeTab(value as Tab)}
-            />
-            <Select
-              label={f.tabLabel}
-              value={tab}
-              options={group.values.map((value) => ({
-                value,
-                label: tabs[value],
-              }))}
-              onChange={(value) => changeTab(value as Tab)}
-            />
-          </div>
-        ) : (
-          <nav className="p6-finance-groups" aria-label={f.groupLabel}>
-            {groups.map(({ label, values }) => (
-              <Button
-                key={label}
-                aria-pressed={group.values === values}
-                variant={group.values === values ? "secondary" : "ghost"}
-                onClick={() => {
-                  if (group.values !== values) changeTab(values[0]);
-                }}
-              >
-                {label}
-              </Button>
-            ))}
-          </nav>
-        )}
-        {phone ? (
-          panel
-        ) : (
-          <Tabs
-            value={tab}
-            onChange={(value) => changeTab(value as Tab)}
-            label={group.label}
-            items={group.values.map((value) => ({
-              value,
-              label: tabs[value],
-              content: value === tab ? panel : undefined,
-            }))}
-          />
-        )}
+        <PageHeader title={f.section} subtitle=""
+          action={<SectionPurpose purpose={tabPurpose<Tab>(financeGroups, tab)} />} />
+        <PurposeTabs groups={financeGroups} labels={tabs} allowed={tabValues}
+          tab={tab} onChange={changeTab} label={f.tabLabel}>
+          {panel}
+        </PurposeTabs>
       </div>
     </Context.Provider>
   );

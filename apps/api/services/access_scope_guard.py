@@ -155,3 +155,8 @@ def context_for_actor(user:Mapping[str,object])->EffectiveContext:
     if context.tenant_id!=user.get('tenant_id') or context.subject_hash!=identity or not isinstance(roles,(list,tuple,set,frozenset)) or not frozenset(roles)<=context.roles:
         raise HTTPException(403,'Идентичность контекста не совпадает')
     return context
+
+
+def has_whole_workspace(user):
+    context = context_for_actor(user)
+    return not context.blocked and context.brands.mode == context.categories.mode == 'all'

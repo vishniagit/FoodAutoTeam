@@ -1,4 +1,6 @@
 import { DisplayProvider } from "../sections/settings/display-model";
+import { adSearchCopy } from "../sections/ads-search/copy";
+import { SectionPurpose } from "../experience/SectionPurpose";
 import { NavIcon } from "../ui/NavIcon";
 import { v6 } from "../i18n/v6";
 import { panelWidth } from "./nav-prefs";
@@ -49,6 +51,9 @@ export function Workspace({
     togglePin, section, permitted, activeObject, title, tabPath, openObject, dismiss,
     canNotice, jobs, pref,
   } = view;
+  const params = new URL(address, location.origin).searchParams;
+  const reportPurpose = activeObject || params.has("chart") || params.get("tab") === "builder"
+    ? "input" : "report";
   return (
     <DisplayProvider value={me.display_settings ?? {}}>
     <PanelPreferences.Provider
@@ -190,12 +195,15 @@ export function Workspace({
                         "editor",
                         "insights",
                       ].includes(section) ||
-                        (activeObject && activeObject.kind !== "product")) && (
+                        (activeObject && activeObject.kind !== "product")) &&
+                        !(permitted && ["finance", "supply", "team"].includes(section)) && (
                         <PageHeader
                           title={title}
                           subtitle=""
                           action={
-                            activeObject && section === "tables" ? (
+                            <>
+                              {permitted && section === "reports" && <SectionPurpose purpose={reportPurpose} />}
+                            {activeObject && section === "tables" ? (
                               <IconButton
                                 label={s.inspect}
                                 onClick={() =>
@@ -213,7 +221,11 @@ export function Workspace({
                               >
                                 {s.inspect}
                               </Button>
-                            ) : undefined
+                            ) : permitted && section === "sales" &&
+                              !["prices", "ads"].includes(params.get("tab") ?? "") ? (
+                              <SectionPurpose purpose="report" />
+                            ) : undefined}
+                            </>
                           }
                         />
                       )}
@@ -325,22 +337,37 @@ export function Workspace({
           className="mobile-navigation"
         >
           <nav aria-label={s.navigation}>
-            {[...navigation.flat(), "settings" as const]
-              .filter((id) => sections.includes(id))
-              .map((id) => (
-                <Button
-                  key={id}
-                  className={`nav-item ${section === id ? "active" : ""}`}
-                  aria-current={section === id ? "page" : undefined}
-                  onClick={() => {
-                    go(`/${id}`);
-                    setMobile(false);
-                  }}
-                >
-                  <NavIcon id={id} />
-                  {s.sections[id]}
-                </Button>
-              ))}
+            {navigation.map(({ id: groupId, items }) => {
+              const visible = items.filter((id) => sections.includes(id));
+              return visible.length > 0 && (
+                <div className="live-nav-group" key={groupId}>
+                  <p className="live-nav-group-label">{s.navigationGroups[groupId]}</p>
+                  {visible.map((id) => (
+                    <div className="mobile-nav-row" key={id}>
+                      <Button
+                        className={`nav-item ${section === id && !view.seoSelected ? "active" : ""}`}
+                        aria-current={section === id && !view.seoSelected ? "page" : undefined}
+                        onClick={() => {
+                          go(`/${id}`);
+                          setMobile(false);
+                        }}
+                      >
+                        <NavIcon id={id} />
+                        {s.sections[id]}
+                      </Button>
+                      {id === "insights" && me.permissions.includes("sales.read") && (
+                        <Button className={`nav-item ${view.seoSelected ? "active" : ""}`}
+                          aria-current={view.seoSelected ? "page" : undefined}
+                          onClick={() => { go("/insights?tab=seo"); setMobile(false); }}>
+                          <Search size={18} />
+                          {adSearchCopy.seo}
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
             <Button
               className="nav-item"
               onClick={() => {
@@ -351,6 +378,14 @@ export function Workspace({
               <NavIcon id="help" />
               {p23.help}
             </Button>
+            {sections.includes("settings") && (
+              <Button className={`nav-item ${section === "settings" ? "active" : ""}`}
+                aria-current={section === "settings" ? "page" : undefined}
+                onClick={() => { go("/settings"); setMobile(false); }}>
+                <NavIcon id="settings" />
+                {s.sections.settings}
+              </Button>
+            )}
           </nav>
           {pref}
         </SidePanel>

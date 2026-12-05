@@ -53,11 +53,6 @@ export const f1 = {
   noHistory: "нет истории",
   quarantine: "Принять в карантин",
   surplus: "Излишек будет принят с задачей расхождения при закрытии заказа.",
-  groups: {
-    daily: "Остатки и пополнение",
-    buying: "Закупки",
-    setup: "Настройка и учёт",
-  },
 } as const;
 
 export function moscowToday(instant = new Date()) {
