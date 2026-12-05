@@ -3205,7 +3205,6 @@
     ["apps/platform/src/sections/products/ProductTaskDialog.tsx", "apps/platform/src/ui/PeriodPicker.tsx"],
     ["apps/platform/src/sections/products/ProductTaskDialog.tsx", "apps/platform/src/ui/overlays.tsx"],
     ["apps/platform/src/sections/products/Products.tsx", "apps/platform/src/experience/layout-copy.ts"],
-    ["apps/platform/src/sections/products/Products.tsx", "apps/platform/src/explain/copy.ts"],
     ["apps/platform/src/sections/products/Products.tsx", "apps/platform/src/sections/imports/Wizard.tsx"],
     ["apps/platform/src/sections/products/Products.tsx", "apps/platform/src/shell/model.ts"],
     ["apps/platform/src/sections/products/Products.tsx", "apps/platform/src/ui/Attention.tsx"],
