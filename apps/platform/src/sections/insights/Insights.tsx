@@ -1,3 +1,4 @@
+import { SectionPurpose } from "../../experience/SectionPurpose";
 import { displayFilters, useDisplaySettings } from "../settings/display-model";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
@@ -559,7 +560,8 @@ export default function Insights({
         className="stack insights-screen"
         data-testid="insights"
       >
-        <PageHeader title={t.title} subtitle={tab === "seo" ? adSearchCopy.seo : t.subtitle} />
+        <PageHeader title={t.title} subtitle={tab === "seo" ? adSearchCopy.seo : t.subtitle}
+          action={<SectionPurpose purpose="report" />} />
         {tab === "changes" && <ScreenBlock id="signals" title={layoutCopy.signals}>
           <SwitchOffCandidates me={me} />
         </ScreenBlock>}

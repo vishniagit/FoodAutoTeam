@@ -917,6 +917,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.myday.myday"
   },
+  "GET /v3/myday/inputs": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.myday.inputs"
+  },
   "GET /v3/new-products": {
     "actor": true,
     "permissions": [

@@ -3,15 +3,24 @@ spreadsheet. Products that sell come first; without cost there is no profit."""
 from ..security import effective_roles
 from decimal import Decimal
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from ..models import SKU
 from ..security import permissions
 from .assortment import DEMO_CODES
+from .access_scope_guard import context_for_actor, sku_predicates
 from . import workspace_v2 as read
 
 
 def can_edit(user):
     return 'catalog.write' in permissions(user) or 'finance' in effective_roles(user)
+
+
+def missing_count(db, user):
+    return db.scalar(select(func.count(SKU.id)).where(
+        *sku_predicates(db, context_for_actor(user)),
+        SKU.status != 'archived', SKU.code.not_in(DEMO_CODES),
+        or_(SKU.cost.is_(None), SKU.cost == 0),
+    ))
 
 
 def listing(db, user):

@@ -191,6 +191,8 @@ async function prepareOverview(page: Page, address: string) {
     const closed = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7);
     await openPage(page, `${address}&period=${closed}`);
   }
+  if (address === "/sales?tab=trends")
+    await openPage(page, `${address}&period=90d&provider=wb&compare=none`);
   if (address === "/sales?tab=elasticity")
     await openPage(page, `${address}&period=90d&provider=wb`);
   if (address === "/supply?tab=replenishment") {
@@ -897,12 +899,14 @@ if (process.env.DOC_PROFILE === "ux4" && process.env.DOC_MODE === "check") {
     const breakdown = main.locator('[data-table-id="finance.source-drill.1"]');
     await expect(breakdown.getByText("= Чистая выручка", { exact: true })).toBeVisible();
     await expect(breakdown.getByText("= До налогов", { exact: true })).toHaveCount(1);
-    await main.getByRole("button", { name: "Деньги (ДДС)" }).click();
+    await main.getByRole("tab", { name: "Платёжный календарь" }).click();
     await expect(page).toHaveURL(/tab=calendar/);
     await expect(main.getByText("Движение денежных средств (ДДС) · суммы по дате оплаты.")).toBeVisible();
     await page.setViewportSize(mobile);
-    await expect(main.getByRole("combobox", { name: "Группа финансов" })).toBeVisible();
-    await expect(main.getByRole("combobox", { name: "Экран финансов" })).toBeVisible();
+    const tabs = main.getByRole("tablist", { name: "Экран финансов" });
+    await expect(tabs.locator('[data-purpose="input"]').getByText("Внести", { exact: true })).toBeVisible();
+    await expect(tabs.locator('[data-purpose="report"]').getByText("Смотреть", { exact: true })).toBeVisible();
+    await expect(tabs.getByRole("tab", { name: "Платёжный календарь" })).toHaveAttribute("aria-selected", "true");
   });
 
   test("UX4 · UXC2 — ожидание денег, сверка и фильтры таблиц", async ({ page, context }) => {

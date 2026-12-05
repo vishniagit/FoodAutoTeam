@@ -421,3 +421,22 @@ body:has([role="dialog"]) .notice-cards {
 .notification-digest {
   padding: 16px;
 }
+
+.mobile-navigation .live-nav-group {
+  display: grid;
+  gap: var(--s1);
+}
+
+.mobile-navigation .mobile-nav-row {
+  display: grid;
+  gap: var(--s1);
+  min-width: 0;
+}
+
+.mobile-navigation .mobile-nav-row > .nav-item {
+  justify-content: flex-start;
+}
+
+.mobile-navigation .nav-item > .nav-icon {
+  flex: 0 0 auto;
+}

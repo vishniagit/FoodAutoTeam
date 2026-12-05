@@ -6835,6 +6835,28 @@
         }
       }
     },
+    "/v3/myday/inputs": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-myday"
+        ],
+        "summary": "Inputs",
+        "operationId": "inputs_v3_myday_inputs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDayInputs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/tasks/approval-templates": {
       "get": {
         "tags": [
@@ -77299,6 +77321,61 @@
           "task_counts"
         ],
         "title": "MyDay"
+      },
+      "MyDayInput": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "overdue_tasks",
+              "task_approvals",
+              "expense_review",
+              "source_review",
+              "missing_costs",
+              "month_close",
+              "expense_approvals",
+              "order_approvals",
+              "procurement_parameters",
+              "fulfillment_articles",
+              "unanswered_feedback",
+              "autopilot_queue",
+              "unlinked_cards"
+            ],
+            "title": "Key"
+          },
+          "count": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Count"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "count",
+          "href"
+        ],
+        "title": "MyDayInput"
+      },
+      "MyDayInputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyDayInput"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "MyDayInputs"
       },
       "NewApproval": {
         "properties": {

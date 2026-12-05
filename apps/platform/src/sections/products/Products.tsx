@@ -4,13 +4,15 @@ import { AttentionMark } from "../../ui/Attention";
 import { explainCopy } from "../../explain/copy";
 import { SourceFreshness } from "../../explain/SourceFreshness";
 import { layoutCopy } from "../../experience/layout-copy";
+import { useBlockProjection } from "../../experience/block-context";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { BlockMenu } from "../../ui/BlockMenu";
 import { DrillLink } from "../../experience/Navigation";
 import { type Me, type SearchItem } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import { Button, PageHeader } from "../../ui/primitives";
-import { Tabs } from "../../ui/ContentTabs";
+import { PurposeTabs, SectionPurpose, tabPurpose } from "../../experience/SectionPurpose";
+import { productGroups, productTabs, type ProductTab } from "./groups";
 import { date } from "../../lib/format";
 import { p } from "./copy";
 import { Matching } from "./Matching";
@@ -24,7 +26,6 @@ import "./products.css";
 import { SwitchOffDialog, RestoreDialog } from "./ProductStatus";
 import { SwitchOffCandidates } from "./SwitchOffCandidates";
 import { AuditRegistry } from "./CardAudit";
-import { auditCopy } from "./audit-model";
 import { s } from "./status-copy";
 import { canChangeStatus } from "./status-model";
 import { BulkBar } from "../../ui/BulkBar";
@@ -53,45 +54,22 @@ export default function Products({
   select: (item: SearchItem) => void;
   inspect: (item: SearchItem) => void;
 }) {
+  const projection = useBlockProjection();
   const view = useProductRegistry({ me, select, inspect });
   const {
     offTargets, setOffTargets, restoreTargets, setRestoreTargets, finance, filters, mode,
-    setMode, selected, setSelected, onlyAttention, setOnlyAttention, tasks, setTasks, root,
+    setMode, tabs, selected, setSelected, onlyAttention, setOnlyAttention, tasks, setTasks, root,
     listing, pages, rows, download,
   } = view;
-  return (
-    <BlockMenu kind="table" evidence={{ filters }} download={() => download.mutateAsync(selected)}
-    >
-      <ScreenLayout
-        page={`products:${mode}`}
-        ref={root}
+  const paired = mode === "audit" ? "registry" : mode === "registry" ? "audit" : null;
+  const content = (
+    <ScreenLayout
+      page={`products:${mode}`}
+      ref={root}
       tabIndex={-1}
       className={mode === "matrix" ? "stack" :
         `stack products-page p4-products ${["", "off"].includes(filters.status) ? "sku-registry-off" : ""}`}
     >
-      <PageHeader
-        title={p.title}
-        subtitle={
-          mode !== "registry" ? "" : pages?.[0]
-            ? `${p.countProducts(pages[0].total)} · ${date(pages[0].period.since).slice(0, 5)}–${date(pages[0].period.until).slice(0, 5)}`
-            : listing.isPending ? p.loading : ""
-        }
-      />
-      <Tabs
-        value={mode}
-        onChange={setMode}
-        label={p.view}
-        items={[
-          { value: "registry", label: p.registry },
-          { value: "audit", label: auditCopy.registry },
-          { value: "matching", label: p.matching },
-          { value: "matrix", label: matrix.title },
-          ...(me.permissions.includes("compliance.read")
-            ? [{ value: "documents", label: c.documents }]
-            : []),
-          { value: "import", label: c.imports },
-        ]}
-      />
       {mode === "audit" ? (
         <AuditRegistry me={me} />
       ) : mode === "matching" ? (
@@ -229,7 +207,34 @@ export default function Products({
         ids={selected}
         setIds={setSelected}
       />
-      </ScreenLayout>
+    </ScreenLayout>
+  );
+  return (
+    <BlockMenu kind="table" evidence={{ filters }} download={() => download.mutateAsync(selected)}>
+      {projection ? content : (
+        <div className="stack dashboard-gap">
+          <PageHeader
+            title={p.title}
+            action={<SectionPurpose purpose={tabPurpose<ProductTab>(productGroups, mode)} />}
+            subtitle={
+              mode !== "registry" ? "" : pages?.[0]
+                ? `${p.countProducts(pages[0].total)} · ${date(pages[0].period.since).slice(0, 5)}–${date(pages[0].period.until).slice(0, 5)}`
+                : listing.isPending ? p.loading : ""
+            }
+          />
+          <PurposeTabs
+            groups={productGroups}
+            labels={productTabs}
+            allowed={tabs}
+            tab={mode}
+            onChange={setMode}
+            label={p.view}
+            afterList={paired && <DrillLink className="purpose-related" href={`/products?tab=${paired}`} title={productTabs[paired]} />}
+          >
+            {content}
+          </PurposeTabs>
+        </div>
+      )}
     </BlockMenu>
   );
 }

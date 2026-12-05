@@ -1,3 +1,4 @@
+import { availableProductTabs } from "./groups";
 import { useProductTags } from "../settings/ProductTags";
 import { displayFilters, useDisplaySettings } from "../settings/display-model";
 import { ParameterLink } from "../settings/ParameterLink";
@@ -9,6 +10,7 @@ import { flushTablePreferences, useRegistryTableState } from "../../ui/table-pre
 import {
   DrillLink,
   useDrillDown,
+  useAddressTab,
   useScreenState,
   useScreenParams,
 } from "../../experience/Navigation";
@@ -103,20 +105,8 @@ export function useProductRegistry({
     ...linkedFilters,
     ...(linkedAttention === "true" ? { attention: true } : {}),
   };
-  const screenParams = useScreenParams();
-  const [mode, setMode] = useState(() => {
-    const tab = screenParams.get("tab") || "registry";
-    return [
-      "registry",
-      "audit",
-      "matching",
-      "matrix",
-      "import",
-      ...(me.permissions.includes("compliance.read") ? ["documents"] : []),
-    ].includes(tab)
-      ? tab
-      : "registry";
-  });
+  const tabs = availableProductTabs(me.permissions);
+  const [mode, setMode] = useAddressTab(tabs, "registry");
   const [query, setQuery] = useScreenState("search", filters.q);
   const [selected, setSelected] = useState<string[]>([]);
   const [onlyAttention, setOnlyAttention] = useState(false);
@@ -466,6 +456,7 @@ export function useProductRegistry({
     filters,
     mode,
     setMode,
+    tabs,
     query,
     setQuery,
     selected,

@@ -270,9 +270,11 @@
   margin-bottom: 0;
 }
 .p4-filter-popover {
-  min-width: 240px;
-  max-height: 60vh;
+  max-height: min(60vh, var(--radix-popover-content-available-height));
   overflow-y: auto;
+}
+.p4-filter-popover > .stack {
+  min-width: 240px;
   padding-block: var(--s2);
 }
 .p4-detail .kpi strong .p4-missing {

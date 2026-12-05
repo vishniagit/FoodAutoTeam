@@ -69,7 +69,7 @@ const instructionShots: Record<string, Omit<Shot, "id">> = {
   },
   "report-build": {
     step: 1,
-    target: "Конструктор отчёта",
+    target: "Собрать отчёт",
     caption: "Выберите источник, показатели и измерения перед построением.",
   },
   "pnl-compare": {

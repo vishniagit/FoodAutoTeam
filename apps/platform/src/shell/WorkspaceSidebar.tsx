@@ -117,12 +117,12 @@ export function renderSidebar({
                 ))}
             </div>
           )}
-          {navigation.map((items, index) => {
+          {navigation.map(({ id: groupId, items }) => {
             const visible = items.filter((id) => sections.includes(id));
             if (!visible.length) return null;
-            const folded = foldedGroups.includes(String(index));
+            const folded = foldedGroups.includes(groupId);
             return (
-              <div className="live-nav-group" key={index}>
+              <div className="live-nav-group" key={groupId}>
                 {!me.prefs.collapsed && (
                   <button
                     className="live-nav-group-label nav-group-toggle"
@@ -131,13 +131,13 @@ export function renderSidebar({
                       update({
                         nav_groups: folded
                           ? foldedGroups.filter(
-                              (g) => g !== String(index),
+                              (g) => g !== groupId,
                             )
-                          : [...foldedGroups, String(index)],
+                          : [...foldedGroups, groupId],
                       })
                     }
                   >
-                    {s.navigationGroups[index]}
+                    {s.navigationGroups[groupId]}
                     <ChevronDown
                       size={12}
                       className={folded ? "nav-folded" : ""}

@@ -173,16 +173,6 @@
   }
 }
 
-.p6-finance-groups {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-}
-.p6-finance-selects {
-  display: grid;
-  gap: var(--s2);
-  min-inline-size: 0;
-}
 .p6-date-basis {
   flex-wrap: wrap;
   color: var(--muted);

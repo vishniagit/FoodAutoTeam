@@ -170,6 +170,21 @@ def attention_rows(db, fact_query, legacy_query, settings, instant):
     return marks
 
 
+def unanswered_fact():
+    source_waiting = and_(Fact.category == 'review', or_(Review.status.in_(OPEN), and_(Review.id.is_(None),
+        or_(Fact.raw['state'].as_string().is_(None), Fact.raw['state'].as_string() == 'none'))))
+    return or_(Fact.category.in_(OPEN), source_waiting)
+
+
+def unanswered_count(db, user):
+    """Use the feed's ACL, open states and legacy/source deduplication."""
+    allowed(user, write=True)
+    instant = now()
+    facts = fact_query(user, db).where(unanswered_fact(), Fact.created_at <= instant).with_only_columns(Fact.id).distinct()
+    legacy = legacy_query(user, db).where(Review.status.in_(OPEN), Review.created_at <= instant).with_only_columns(Review.id)
+    return sum(db.scalar(select(func.count()).select_from(query.subquery())) for query in (facts, legacy))
+
+
 def listing(db, user, *, provider=None, kind=None, rating=None, product=None, unanswered=None,
             since=None, until=None, overdue=None, cursor=None, limit=50, only_attention=False, count_attention=False):
     allowed(user)
@@ -203,9 +218,7 @@ def listing(db, user, *, provider=None, kind=None, rating=None, product=None, un
     if product:
         fq = fq.where(or_(SKU.id == product, Fact.external_sku == product))
         lq = lq.where(Review.sku_id == product)
-    source_waiting = and_(Fact.category == 'review', or_(Review.status.in_(OPEN), and_(Review.id.is_(None),
-        or_(Fact.raw['state'].as_string().is_(None), Fact.raw['state'].as_string() == 'none'))))
-    fact_waiting = or_(Fact.category.in_(OPEN), source_waiting)
+    fact_waiting = unanswered_fact()
     if unanswered is not None:
         fq = fq.where(fact_waiting if unanswered else ~fact_waiting)
         lq = lq.where(Review.status.in_(OPEN) if unanswered else Review.status.not_in(OPEN))

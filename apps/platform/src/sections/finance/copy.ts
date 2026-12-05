@@ -2,12 +2,8 @@ export const f = {
   marketOperations: "Последние операции Яндекс Маркета",
   marketOperationType: "Тип операции",
   marketOperationSource: "Источник операции",
+  section: "Финансы",
   title: "Финансы · Прибыль и убытки (P&L)",
-  groups: {
-    profit: "Прибыль (P&L)", cash: "Деньги (ДДС)", cost: "Себестоимость",
-    market: "Площадки", expenses: "Расходы",
-  },
-  groupLabel: "Группа финансов",
   tabLabel: "Экран финансов",
   profitBreakdown: "Из чего сложилась прибыль",
   accrualBasis: "Прибыль и убытки (P&L) · суммы по дате начисления.",

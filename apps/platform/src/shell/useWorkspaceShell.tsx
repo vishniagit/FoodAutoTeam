@@ -57,13 +57,10 @@ export function useWorkspaceShell({
       ? ["editor"]
       : []),
   ] as Section[];
-  const navigation: Section[][] = [
-    ["home", "tasks"],
-    ["products", "supply", "new-products"],
-    ["factory", "editor", "feedback"],
-    ["sales", "insights", "reports", "tables", "finance"],
-    ["team", "autopilot"],
-  ];
+  const navigation = [
+    { id: "work", items: ["home", "tasks", "products", "supply", "finance", "new-products", "factory", "editor", "feedback", "autopilot", "team"] },
+    { id: "analytics", items: ["sales", "insights", "reports", "tables"] },
+  ] as const satisfies readonly { id: keyof typeof s.navigationGroups; items: readonly Section[] }[];
   const pins = navPins(me.prefs);
   const foldedGroups = Array.isArray(me.prefs.nav_groups)
     ? me.prefs.nav_groups.filter((v): v is string => typeof v === "string")

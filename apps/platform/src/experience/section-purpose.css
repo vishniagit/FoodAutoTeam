@@ -1,0 +1,70 @@
+.purpose-tabs {
+  display: grid;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-group);
+}
+
+.purpose-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--s2);
+  align-items: start;
+  padding: var(--s2);
+}
+
+.purpose-row + .purpose-row {
+  border-top: 1px solid var(--border);
+}
+
+.purpose-row-name {
+  font-weight: 600;
+  padding: var(--s1);
+}
+
+.purpose-subgroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--s2) var(--s4);
+}
+
+.purpose-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+
+.purpose-related a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.purpose-subgroup {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+}
+
+.purpose-subgroup-name {
+  color: var(--muted);
+  font-size: var(--type-footnote-size);
+  padding-inline: var(--s2);
+}
+
+.purpose-choices .tab {
+  padding-inline: var(--s2);
+  white-space: normal;
+  text-align: start;
+}
+
+@media (max-width: 640px) {
+  .purpose-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s1);
+  }
+  .purpose-subgroup-name {
+    padding-inline: var(--s1);
+  }
+  .purpose-choices .tab {
+    min-height: 36px;
+  }
+}

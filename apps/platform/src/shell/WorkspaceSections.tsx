@@ -23,8 +23,9 @@ export function renderSection({
   activeObject,
   openObject,
   pref,
+  title,
 }: Pick<ReturnType<typeof useWorkspaceShell>,
-  "me" | "pathname" | "go" | "update" | "address" | "setCreate" | "setInsightTask" | "setSelected" | "sectionName" | "section" | "permitted" | "activeObject" | "openObject" | "pref"
+  "me" | "pathname" | "go" | "update" | "address" | "setCreate" | "setInsightTask" | "setSelected" | "sectionName" | "section" | "permitted" | "activeObject" | "openObject" | "pref" | "title"
 >) {
   return (
     !permitted ? (
@@ -70,6 +71,7 @@ export function renderSection({
       <Suspense fallback={<SlowRequest />}>
         <Team
           me={me}
+          title={title}
           id={activeObject?.id}
           select={openObject}
           go={go}

@@ -1,6 +1,6 @@
 export const r = {
   title: "Отчёты",
-  builder: "Конструктор отчёта",
+  builder: "Собрать отчёт",
   saved: "Сохранённые отчёты",
   dashboards: "Дашборды",
   dashboardPeriod: "Период дашборда",

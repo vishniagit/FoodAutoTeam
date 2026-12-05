@@ -1,3 +1,4 @@
+import { p12 } from "../../i18n/p12";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { countRequest } from "../../explain/operational";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
@@ -8,13 +9,13 @@ import { responseEvidence } from "../../ui/BlockMenu-model";
 import { system } from "../../i18n/system";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
-import { DrillLink, useScreenState } from "../../experience/Navigation";
+import { DrillLink, useAddressTab, useScreenParams } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { api } from "../../api/client";
-import { result, type Me, type SearchItem } from "../../shell/model";
+import { effectiveRoles, result, type Me, type SearchItem } from "../../shell/model";
 import {
   Badge,
   Button,
@@ -23,10 +24,12 @@ import {
   EmptyState,
   Input,
   Kpi,
+  PageHeader,
   Select,
 } from "../../ui/primitives";
 import { Inspector } from "../../ui/overlays";
-import { Tabs } from "../../ui/ContentTabs";
+import { PurposeTabs, SectionPurpose, tabPurpose } from "../../experience/SectionPurpose";
+import { teamGroups } from "./groups";
 import { DataTable } from "../../ui/data";
 import { DateValue, Failure, Missing, State } from "../../ui/Operations";
 import PeriodPicker from "../../ui/PeriodPicker";
@@ -43,50 +46,60 @@ import { useTaskInteractions, writeTask } from "../tasks/interactions";
 export default function Team({
   me,
   id,
+  title = t.team,
   select,
   go,
 }: {
   me: Me;
   id?: string;
+  title?: string;
   select: (item: SearchItem) => void;
   go: (path: string) => void;
 }) {
-  const [tab, setTab] = useScreenState<Tab>(
-    "tab",
-    (params) => (params.get("tab") || "people") as Tab,
-  );
-  const items = Object.entries(t.tabs)
-    .filter(([value]) => value !== "chats" || me.can_read_chats)
-    .map(([value, label]) => ({ value, label }));
-  const chatsDenied = !id && tab === "chats" && !me.can_read_chats;
-  const active = id ? "knowledge" : items.some(item => item.value === tab) ? tab : "people";
+  const allowed = (Object.keys(t.tabs) as Tab[])
+    .filter((value) => value !== "chats" || me.can_read_chats);
+  const [tab, setTab] = useAddressTab(allowed, "people");
+  const params = useScreenParams();
+  const chatsDenied = !id && params.get("tab") === "chats" && !me.can_read_chats;
+  const active = id ? "knowledge" : tab;
+  const canManageTeam = me.sections.includes("settings") && me.permissions.includes("team.write") &&
+    effectiveRoles(me).some((role) => role === "head" || role === "admin");
+  const pair = active === "people" && canManageTeam
+    ? <DrillLink className="purpose-related" href="/settings?tab=users" title={p12.settingsTabs.users} />
+    : active === "workload" && me.permissions.includes("tasks.write")
+      ? <DrillLink className="purpose-related" href="/tasks?tab=list" title={t.open} />
+      : undefined;
   return (
     <div className="stack dashboard-gap p13b-team" data-p13b-team={active}>
-      <Tabs
-        label={t.team}
-        value={chatsDenied ? "" : active}
-        onChange={(value) => {
-          if (id) go("/team");
-          setTab(value as Tab);
-        }}
-        items={items}
+      <PageHeader
+        title={title}
+        subtitle=""
+        action={<SectionPurpose purpose={chatsDenied ? undefined : tabPurpose<Tab>(teamGroups, active)} />}
       />
-      {chatsDenied ? (
-        <EmptyState title={t.tabs.chats} reason={t.chatsUnavailable} />
-      ) : active === "people" || active === "workload" ? (
-        <People
-          key={active}
-          me={me}
-          workload={active === "workload"}
-          select={select}
-        />
-      ) : active === "knowledge" ? (
-        <Knowledge key={id ?? "list"} id={id} me={me} />
-      ) : active === "processes" ? (
-        <Processes me={me} select={select} />
-      ) : (
-        <Chats me={me} select={select} />
-      )}
+      <PurposeTabs
+        groups={teamGroups}
+        labels={t.tabs}
+        allowed={allowed}
+        label={t.team}
+        tab={chatsDenied ? "" : active}
+        onChange={(value) => {
+          if (id) go(`/team?tab=${value}`);
+          else setTab(value);
+        }}
+        afterList={!chatsDenied && pair}
+      >
+        {chatsDenied ? (
+          <EmptyState title={t.tabs.chats} reason={t.chatsUnavailable} />
+        ) : active === "people" || active === "workload" ? (
+          <People key={active} me={me} workload={active === "workload"} select={select} />
+        ) : active === "knowledge" ? (
+          <Knowledge key={id ?? "list"} id={id} me={me} />
+        ) : active === "processes" ? (
+          <Processes me={me} select={select} />
+        ) : (
+          <Chats me={me} select={select} />
+        )}
+      </PurposeTabs>
     </div>
   );
 }

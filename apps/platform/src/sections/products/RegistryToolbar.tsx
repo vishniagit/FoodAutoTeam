@@ -192,6 +192,7 @@ export function renderRegistryToolbar({
     />
     <Popover
       title={p.filters}
+      contentClassName="p4-filter-popover"
       trigger={
         <Button
           size="compact"
@@ -203,7 +204,7 @@ export function renderRegistryToolbar({
         </Button>
       }
     >
-      <div className="stack p4-filter-popover">
+      <div className="stack">
         <Select label="Метка товара" value={filters.tag || "__all__"}
           onChange={tag => change({ tag: tag === "__all__" ? "" : tag })}
           options={[{ value: "__all__", label: "Все метки" }, ...(tags.data ?? []).filter(tag => !tag.hidden)

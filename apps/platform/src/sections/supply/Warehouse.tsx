@@ -197,7 +197,7 @@ export function Warehouse({
         <WarehouseImport me={me} data={data} />
       </div>
       {me.permissions.includes("procurement.read") && (
-        <div ref={matchingPanel} tabIndex={-1}>
+        <div ref={matchingPanel} id="warehouse-article-matching" tabIndex={-1}>
           <OnecMatching me={me} warehouse={data} focusCode={matchCode} onClearFocus={() => setMatchCode(undefined)} />
         </div>
       )}

@@ -1244,6 +1244,7 @@ const stepFlows: Record<string, Flow> = {
     await click(main(page).getByRole("tab", { name: "Бренд", exact: true }));
     return check(field(main(page), "Страница бренда · Wildberries"));
   },
+  "home-overview-day-focus": (page) => check(main(page).locator(".day-inputs")),
   "home-overview-day-layout": async (page) => {
     await click(text(main(page), "Настроить экран"));
     await check(button(main(page), "Сбросить к стандартному"));
@@ -1438,10 +1439,8 @@ const stepFlows: Record<string, Flow> = {
     return job;
   },
   "guide-marketplace-morning-attention": async (page) => {
-    if (await button(main(page), /^Фильтры/).isVisible())
-      await click(button(main(page), /^Фильтры/));
-    const control = button(page, "Требует внимания");
-    await click(control);
+    const control = main(page).getByRole("checkbox", { name: /^Только требующие внимания/ });
+    await control.check();
     return check(control);
   },
   "settings-profile-role-menu": async (page) => {

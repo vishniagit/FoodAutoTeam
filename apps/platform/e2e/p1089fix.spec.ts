@@ -468,7 +468,7 @@ test("P1 pairs, Russian canvas, navigation groups, numeric grid, responsive and 
         }
       }
     await expect(page.locator(".live-nav-group-label")).toHaveText(
-      s.navigationGroups,
+      Object.values(s.navigationGroups),
     );
     const numeric = await page.evaluate(async () => {
       await document.fonts.load('400 14px "Inter Tabular"');

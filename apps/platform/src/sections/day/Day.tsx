@@ -57,6 +57,7 @@ import {
   type Measure,
 } from "./model";
 import Actions from "./Actions";
+import Inputs from "./Inputs";
 import { ProductThumb } from "./ProductThumb";
 import "./day.css";
 import { AttentionIcon, AttentionMark, attentionProps, type AttentionLevel } from "../../ui/Attention";
@@ -201,6 +202,7 @@ export default function Day({
         <Button onClick={() => go("/tasks?scope=mine")}>{t.myTasks}</Button>
         {day.decisions.length > 0 && <Button onClick={() => document.querySelector('[data-block="decisions"]')?.scrollIntoView({behavior: "smooth"})}>{t.decisionsShort} · {day.decisions.length}</Button>}
       </div>}/>
+      <Inputs me={me} />
     <ScreenLayout evidence={responseEvidence(day)} page="home" className="stack dashboard-gap p3-day">
       <SourceFreshness kinds={financial ? ["sales", "finance", "tonya", "fulfillment"] : ["sales", "fulfillment"]} />
       <QueryState query={query} />

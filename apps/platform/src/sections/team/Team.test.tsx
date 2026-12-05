@@ -1,19 +1,20 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Me } from "../../shell/model";
 import Team from "./Team";
 import { t } from "./copy";
-
-vi.mock("../../experience/Navigation", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../experience/Navigation")>(),
-  useScreenState: () => ["chats", vi.fn()],
-}));
 
 vi.mock("./Chats", () => ({
   default: () => <p>Лента чатов</p>,
 }));
 
-afterEach(cleanup);
+beforeEach(() => {
+  history.replaceState(null, "", "/team?tab=chats");
+});
+afterEach(() => {
+  cleanup();
+  history.replaceState(null, "", "/");
+});
 
 const me: Me = {
   id: "head",
