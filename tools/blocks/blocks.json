@@ -490,6 +490,7 @@
         "apps/api/services/payouts_v2.py",
         "apps/api/services/platform_finance.py",
         "apps/api/services/platform_finance_*.py",
+        "apps/api/services/platform_payouts.py",
         "apps/api/services/pnl.py",
         "apps/api/services/pnl_*.py",
         "apps/api/services/product_cost_history.py",
@@ -1204,7 +1205,8 @@
         "apps/api/services/marketplace_reports.py",
         "apps/api/services/marketplace_source_state.py",
         "apps/api/services/marketplace_work.py",
-        "apps/api/services/stream_health.py"
+        "apps/api/services/stream_health.py",
+        "apps/api/services/yandex_payments.py"
       ],
       "depends_on": [
         "core",

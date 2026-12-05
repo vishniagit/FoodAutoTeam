@@ -41,7 +41,7 @@ def test_delivery_after_new_order_lead_does_not_hide_intermediate_stockout():
     assert not result['enough'], result
 
 
-def test_different_accounts_on_same_marketplace_cannot_cover_each_others_deficit(client,commercial):
+def test_account_stockout_stays_local_when_product_has_enough_stock(client,commercial):
     sku,offers=commercial;day=today()
     with Session(app.state.engine) as db:
         supplier=Supplier(tenant_id='demo',name='Review supplier',country='RU',language='Русский',status='active',lead_days=5,moq=1,pack_size=1)
@@ -69,8 +69,10 @@ def test_different_accounts_on_same_marketplace_cannot_cover_each_others_deficit
     login(client)
     response=client.get('/v2/supply/recommendations');assert response.status_code==200,response.text
     row=next(i for i in response.json()['items'] if i['id']==sku)
-    assert not row['enough'] and row['quantity'] is not None and row['quantity'] > 0, row
-    assert row['days_stock'] == '0.0', row
+    assert row['enough'] and row['quantity'] == 0, row
+    assert Decimal(row['days_stock']) > 0, row
+    shortage, = row['shipment_shortages']
+    assert shortage['account'] == 'Кабинет 2' and shortage['days'] == '0.0'
     channels = {channel['account']: channel for channel in row['pipeline']['channels']}
     assert channels['Кабинет 1']['need'] == 0
     assert channels['Кабинет 2']['need'] > 0

@@ -17,6 +17,7 @@ from ...services.platform_ops_cache import cached
 from ...services.platform_finance_cache import finance_cached
 from ...services import attention_rules, platform_snapshots
 from . import ops_schemas as s
+from .ops_schemas import Payouts
 from .ops_common import private_response, whole_assortment
 
 router = APIRouter(tags=['platform-finance'], dependencies=[Depends(private_response), Depends(whole_assortment)])
@@ -176,9 +177,9 @@ def unit(month: str, user=Depends(require('finance.read')), db=Depends(db_sessio
                             'computed_at': sources['computed_at'], 'refreshing': sources['refreshing']})
 
 
-@router.get('/finance/payouts', response_model=s.Payouts)
+@router.get('/finance/payouts', response_model=Payouts)
 def payouts(user=Depends(require('finance.read')), db=Depends(db_session)):
-    return finance_cached(db, user, 'payouts', lambda: view.payouts(db, user))
+    return view.payouts(db, user)
 
 
 @router.get('/costs', response_model=s.Costs)

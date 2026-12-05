@@ -33,7 +33,7 @@ def cash(db, user, body, settings):
         bad()
     code = identity(body, 'account')
     period = body.period
-    data = cash_ledger.cashflow(db, user, period.since, period.until)
+    data, _ = cash_ledger.marketplace_cashflow(db, user, period.since, period.until)
     accounts = [row for row in data if not code or row['code'] == code]
     if code and not accounts:
         raise HTTPException(404, 'Счёт не найден')
@@ -62,6 +62,12 @@ def cash(db, user, body, settings):
             day = row['day']
             source = visible.get(row['external_ref'])
             signed = decimal(row['amount']) * (1 if row['direction'] == 'in' else -1)
+            if row['category'] == 'marketplace_payout':
+                title = 'Ожидается от площадок · ' + row['source_ref']
+                records.append(entry([(account['code'], account['name']), dated_key(day), (row['external_ref'], title)],
+                    row['external_ref'], title, signed, 'График выплат', day=day, attention=signal,
+                    href='/finance?tab=payouts', basis={'balance': decimal(row['balance']), 'gap': decimal(forecast['funding_gap'])}))
+                continue
             if source is None:
                 private[day] += signed
                 continue

@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from calendar import monthrange
 from decimal import Decimal
 from hashlib import sha256
+from types import SimpleNamespace
 from fastapi import HTTPException
 from sqlalchemy import and_, or_, select, text
 from copy import deepcopy
@@ -452,7 +453,20 @@ def accrual_totals(db, tenant, since, until):
             **{k: money(totals[k]) for k in ('opex', 'financial_expense', 'bank_ads')}}
 
 
-def cashflow(db, user, since, until):
+def cashflow(db, user, since, until, *, forecast_on=None, payouts=()):
+    return _cashflow(db, user, since, until, forecast_on=forecast_on, payouts=payouts)[0]
+
+
+def marketplace_cashflow(db, user, since, until):
+    from .platform_payouts import forecast_rows
+    today, payouts = forecast_rows(db, user, until)
+    return _cashflow(db, user, since, until, forecast_on=min(today, until), payouts=payouts)
+
+
+def _cashflow(db, user, since, until, *, forecast_on=None, payouts=()):
+    from .calculation_math import budget
+    forecast_end = forecast_on or until
+    horizon = forecast_end + timedelta(days=60)
     accounts = list(db.scalars(select(CashAccount).where(CashAccount.tenant_id == user['tenant_id'])))
     # Aggregates include private payments without disclosing their rows or names.
     rows = list(db.scalars(select(Entry).where(Entry.tenant_id == user['tenant_id'], Entry.deleted_at.is_(None))))
@@ -463,6 +477,7 @@ def cashflow(db, user, since, until):
         for mismatch in batch.snapshot.get('balances', []):
             if mismatch.get('account'): incomplete[mismatch['account']] += 1
     result = []
+    forecast_movements = Decimal(0)
     for a in accounts:
         actual = [r for r in rows if r.account == a.code and not r.planned and a.opening_on <= r.day <= until]
         balance = a.opening_balance + sum((r.amount * (1 if r.direction == 'in' else -1) for r in actual if r.day < since), Decimal(0))
@@ -476,19 +491,29 @@ def cashflow(db, user, since, until):
         for period, values in sorted(monthly.items()):
             before = balance; balance += values['income'] - values['payments'] + values['transfers']
             items.append({'period': period, 'opening': money(before), **{k: money(v) for k, v in values.items()}, 'closing': money(balance)})
-        planned = [r for r in rows if r.account == a.code and r.planned and not r.review and until < r.day <= until + timedelta(days=60) and not r.links.get('settled_by')]
+        planned = [r for r in rows if r.account == a.code and r.planned and not r.review
+                   and forecast_end < r.day <= horizon and not r.links.get('settled_by')]
         if a.code == 'manual' and not a.opening_verified and not actual and not planned: continue
-        from types import SimpleNamespace
-        from .calculation_math import budget
-        scenario = SimpleNamespace(opening_cash=balance, lines=[SimpleNamespace(day=r.day, direction=r.direction,
-            category='opex', amount=r.amount, source_ref='Плановый платёж', external_ref=r.id) for r in planned])
+        forecast_balance = a.opening_balance + sum(
+            (r.amount * (1 if r.direction == 'in' else -1) for r in actual if r.day <= forecast_end), Decimal(0))
+        lines = [SimpleNamespace(day=r.day, direction=r.direction,
+            category='opex', amount=r.amount, source_ref='Плановый платёж', external_ref=r.id) for r in planned]
+        assigned = [p for p in payouts if p['account'] == a.code]
+        lines.extend(SimpleNamespace(day=date.fromisoformat(p['day']), direction='in', category='marketplace_payout',
+            amount=Decimal(p['amount']), source_ref=p['channel'], external_ref=p['id']) for p in assigned)
+        scenario = SimpleNamespace(opening_cash=forecast_balance, lines=lines)
         forecast = budget(scenario)
+        forecast_movements += Decimal(forecast['inflow']) - Decimal(forecast['outflow'])
         opening_known=a.opening_verified and a.opening_on<=since
         complete = opening_known and not incomplete[a.code]
         result.append({'code': a.code, 'name': a.name, 'opening_on':str(a.opening_on),'opening': money(opening) if opening_known else None,
                        'closing': money(balance) if complete else None, 'calculated_closing': money(balance) if opening_known else None,
                        'opening_verified': a.opening_verified, 'movement_coverage_complete': complete, 'unresolved_rows': incomplete[a.code],
                        'months': items if opening_known else [{**item, 'opening': None, 'closing': None} for item in items],
-                       'planned_30': money(sum((r.amount for r in planned if r.day <= until+timedelta(days=30) and r.direction == 'out'), Decimal(0))),
-                       'planned_60': money(sum((r.amount for r in planned if r.direction == 'out'), Decimal(0))), 'forecast': forecast if complete else None})
-    return result
+                       'planned_30': money(sum((r.amount for r in planned if r.day <= forecast_end+timedelta(days=30) and r.direction == 'out'), Decimal(0))),
+                       'planned_60': money(sum((r.amount for r in planned if r.direction == 'out'), Decimal(0))),
+                       'forecast': forecast if complete and a.opening_on <= forecast_end else None})
+    unassigned = sum(Decimal(p['amount']) for p in payouts if not p['account'])
+    return result, {'as_of': str(forecast_end), 'until': str(horizon), 'payouts': list(payouts),
+        'marketplace_total': money(sum(Decimal(p['amount']) for p in payouts)),
+        'net': money(forecast_movements + unassigned) if result or payouts else None}

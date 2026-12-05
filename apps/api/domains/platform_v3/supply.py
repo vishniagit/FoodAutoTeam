@@ -59,7 +59,7 @@ def replenishment(provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all',
             item['channels'] = channels[item['id']]
         return screen(data)
     freshness = onec_stock.warehouse_freshness(db, user['tenant_id'])
-    result = cached(db, user, 'replenishment', build, freshness['status'], 'excluded-accounts')
+    result = cached(db, user, 'replenishment', build, freshness['status'], 'product-cover')
     detail.annotate(db, user, result['data'], 'replenishment')
     from ...services import calc_settings, lost_revenue
     window = lost_revenue.default_period(db, user, provider)

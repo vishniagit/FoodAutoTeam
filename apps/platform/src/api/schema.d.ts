@@ -3213,27 +3213,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v3/pnl/{month}/recalculate-sales": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Recalculate Sales
-         * @description Recalculate from stored realization reports.
-         */
-        post: operations["recalculate_sales_v3_pnl__month__recalculate_sales_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-
     "/v3/finance/categories": {
         parameters: {
             query?: never;
@@ -3824,11 +3803,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * P21 Finance Payout Register
-         * @description Closed payout periods with what arrived in the bank and how it was reconciled.
-         */
-        get: operations["p21_finance_payout_register_v3_finance_advanced_payouts_get"];
+        /** Payouts */
+        get: operations["payouts_v3_finance_advanced_payouts_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13453,6 +13429,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/pnl/{month}/recalculate-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recalculate Sales
+         * @description Recalculate from stored realization reports.
+         */
+        post: operations["recalculate_sales_v3_pnl__month__recalculate_sales_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -13615,7 +13611,6 @@ export interface components {
              * @default false
              */
             can_read_chats: boolean;
-            /** Sections */
             /**
              * Live Writes
              * @default false
@@ -15732,8 +15727,6 @@ export interface components {
         };
         /** Document */
         apps__api__report_schemas__Document: {
-            /** Updated At */
-            updated_at?: string | null;
             /** Id */
             id: string;
             /** Name */
@@ -15749,6 +15742,8 @@ export interface components {
             /** Widgets */
             widgets?: components["schemas"]["Widget"][] | null;
             period?: components["schemas"]["ReportPeriod"] | null;
+            /** Updated At */
+            updated_at?: string | null;
         };
         /** ACL */
         apps__api__report_schemas__ACL: {
@@ -19941,14 +19936,14 @@ export interface components {
         };
         /** CloseSource */
         CloseSource: {
-            /** Provider */
-            provider?: string | null;
             /** Key */
             key: string;
             /** Title */
             title: string;
             /** Article */
             article?: string | null;
+            /** Provider */
+            provider?: string | null;
         };
         /** PnlTransition */
         PnlTransition: {
@@ -20315,6 +20310,8 @@ export interface components {
             reason: string | null;
             /** Market Operations */
             market_operations?: components["schemas"]["MarketOperation"][];
+            /** Bank Data Missing */
+            bank_data_missing: boolean;
         };
         /** MarketOperation */
         MarketOperation: {
@@ -21569,6 +21566,8 @@ export interface components {
             operation_version: number;
             /** Request Key */
             request_key: string;
+            /** Expected Version */
+            expected_version?: number | null;
         };
         /** FeedbackPage */
         FeedbackPage: {
@@ -41480,38 +41479,6 @@ export interface operations {
             };
         };
     };
-    recalculate_sales_v3_pnl__month__recalculate_sales_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                month: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CloseScreen"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-
     reopen_v3_pnl__month__reopen_post: {
         parameters: {
             query?: never;
@@ -42750,7 +42717,7 @@ export interface operations {
             };
         };
     };
-    p21_finance_payout_register_v3_finance_advanced_payouts_get: {
+    payouts_v3_finance_advanced_payouts_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -42765,7 +42732,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FinanceObject"];
+                    "application/json": components["schemas"]["Payouts"];
                 };
             };
         };
@@ -63380,6 +63347,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    recalculate_sales_v3_pnl__month__recalculate_sales_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseScreen"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

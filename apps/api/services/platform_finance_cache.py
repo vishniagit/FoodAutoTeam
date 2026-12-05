@@ -3,6 +3,7 @@ from .platform_ops_cache import cached
 from sqlalchemy import func, select
 from ..models import SKU
 from ..calculation_models import ProductCostVersion
+from ..opex_models import CashAccount
 from ..payout_reconciliation_models import ExpectedPayout, BankReceipt, PayoutReconciliationEvent
 
 AUDIT_PREFIXES = ('cash.', 'cash_ledger.', 'opex.', 'pnl.', 'finance.', 'payout.', 'payout_',
@@ -14,6 +15,7 @@ def finance_cached(db, user, name, compute, *filters):
     # Import/cost updates also invalidate reads if their writer bypasses audit.
     models=(SKU,ProductCostVersion)
     if 'payout' in name:models+=(ExpectedPayout,BankReceipt,PayoutReconciliationEvent)
+    if name == 'platform-payouts': models += (CashAccount,)
     mark = tuple(db.execute(select(*(
         select(func.max(model.updated_at if hasattr(model, 'updated_at') else model.created_at))
         .where(model.tenant_id == user['tenant_id']).scalar_subquery()

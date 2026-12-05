@@ -217,22 +217,23 @@ function LinkedSources({ me, payroll }: { me: Me; payroll: boolean }) {
     },
   );
   const apply = useWrite(
-    () =>
+    ({ rows, activate, requestKey }: { rows: string[]; activate: boolean; requestKey: string }) =>
       response(
         api.POST("/v3/finance/source-runs/{identity}/apply", {
           params: { path: { identity: text(run!.id) } },
           body: {
             source_version: Number(run!.source_version),
             preview_hash: text(run!.preview_hash),
-            selected_rows: selected,
-            activate: true,
-            request_key: key,
+            selected_rows: rows,
+            activate,
+            request_key: requestKey,
           },
         }),
       ),
     () => setRun(null),
   );
   const write = me.permissions.includes("finance.write") && payroll;
+  const removedPlans = selectedRemovedPlans(list(run?.rows), selected);
   return (
     <Card title={f.sheets}>
       {write ? (
@@ -302,12 +303,12 @@ function LinkedSources({ me, payroll }: { me: Me; payroll: boolean }) {
               caption={t.sourceRows}
               headings={[t.selectRow, f.before, f.after, f.status]}
             >
-              {list(run.rows).map((r) => (
+              {list(run.rows).map((r, index) => (
                 <tr key={text(r.id)}>
                   <td>
                     {write && r.can_apply === true && (
                       <Checkbox
-                        label={`${t.selectRow}: ${text(r.id)}`}
+                        label={`${t.selectRow} ${index + 1}`}
                         checked={selected.includes(text(r.id))}
                         onChange={(v) =>
                           setSelected(
@@ -321,6 +322,12 @@ function LinkedSources({ me, payroll }: { me: Me; payroll: boolean }) {
                   </td>
                   <td>
                     <Value value={record(r.before).amount} />
+                    {isRemovedPlan(r) && (
+                      <div className="muted small">{t.removedPlan}
+                        {typeof record(record(r.after).source).article_label === "string" &&
+                          ` · ${text(record(record(r.after).source).article_label)}`}
+                      </div>
+                    )}
                   </td>
                   <td>
                     <Value value={record(r.after).amount} />
@@ -344,9 +351,15 @@ function LinkedSources({ me, payroll }: { me: Me; payroll: boolean }) {
                 disabled={
                   apply.isPending || !selected.length || run.stale === true
                 }
-                onClick={() => apply.mutate(undefined)}
+                onClick={() => apply.mutate({ rows: selected, activate: true, requestKey: key })}
               >
                 {t.acceptSource}
+              </Button>
+            )}
+            {write && removedPlans.length > 0 && (
+              <Button disabled={apply.isPending || run.stale === true}
+                onClick={() => apply.mutate({ rows: removedPlans, activate: false, requestKey: key })}>
+                {t.confirmRemovedPlans} ({removedPlans.length})
               </Button>
             )}
           </>
@@ -354,4 +367,15 @@ function LinkedSources({ me, payroll }: { me: Me; payroll: boolean }) {
       </Dialog>
     </Card>
   );
+}
+
+export function selectedRemovedPlans(rows: Data[], selected: string[]) {
+  const ids = new Set(selected);
+  return rows.filter((row) => row.can_apply === true && isRemovedPlan(row) && ids.has(text(row.id))).map((row) => text(row.id));
+}
+
+function isRemovedPlan(row: Data) {
+  const before = record(row.before);
+  return row.reason === "missing_from_source" &&
+    (row.target_type === "plan" || before.planned === true || before.purpose === "plan");
 }

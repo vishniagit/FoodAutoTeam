@@ -48,6 +48,20 @@ def key(provider, since):
     return f'{provider}:{since}'
 
 
+def period_references(db, tenant, periods):
+    """Keep the original period key for the primary cabinet."""
+    primary = {}
+    accounts = payouts_v2.settlement_accounts(db, tenant)
+    for account in sorted(accounts, key=lambda a: (a.account_key not in ('main', 'default', 'one'), a.account_key, a.id)):
+        primary.setdefault(account.provider, account.id)
+    for period in periods:
+        reference = period['since']
+        account_id = period.get('account_id')
+        if account_id and account_id != primary.get(period['provider'], account_id):
+            reference += '@' + account_id
+        yield reference, period
+
+
 def open_amount(item):
     if item['state'] not in ('waiting', 'partial'):
         return Decimal(0)
@@ -72,8 +86,8 @@ def _listing(db, user):
         OpexEntry.planned.is_(False),OpexEntry.review.is_(False))))
     from ..domains.cash_ledger import payout_channel
     items = []
-    for p in periods:
-        k = key(p['provider'], p['since'])
+    for reference, p in period_references(db, tenant, periods):
+        k = key(p['provider'], reference)
         e, got = expected.get(k), receipts.get(k, [])
         received = sum((Decimal(service.money(r.amount_minor)) for r in got), Decimal(0))
         amount = Decimal(p['amount'])
@@ -88,6 +102,7 @@ def _listing(db, user):
             and (not r.links.get('marketplace_account_id') or r.links['marketplace_account_id']==p['account_id'])]
         suggestions.sort(key=lambda item:(Decimal(item['difference'])!=0,abs(Decimal(item['difference'])),item['received_on'],item['id']))
         items.append({'suggestions':suggestions,'key': k, 'provider': p['provider'], 'channel': CHANNELS[p['provider']], 'since': p['since'], 'until': p['until'],
+                      'account_id': p.get('account_id'), 'account_label': p.get('account_label'), 'reconcile_ref': reference,
                       'amount': str(amount if not e else Decimal(service.money(e.amount_minor))), 'report_amount': p['amount'], 'complete': p['complete'],
                       'without': p['without'], 'received': str(received), 'difference': str(received-(Decimal(service.money(e.amount_minor)) if e else amount)) if got else None,
                       'state': state, 'state_name': STATE[state], 'task': bool(e and any(t.startswith('payout') for t in tasks)),
@@ -105,7 +120,8 @@ def receive(db, user, provider, since, body):
     if 'finance.write' not in permissions(user): raise HTTPException(403, 'Сверку записывает финансист')
     cash_ledger.ledger_lock(db,user['tenant_id'])
     if provider not in CHANNELS: raise HTTPException(404, 'Площадка не найдена')
-    period = next((p for p in payouts_v2.overview(db, user)['items'] if p['provider'] == provider and p['since'] == since and p['closed']), None)
+    closed = [p for p in payouts_v2.overview(db, user)['items'] if p['closed']]
+    period = next((p for reference, p in period_references(db, user['tenant_id'], closed) if p['provider'] == provider and reference == since), None)
     if not period: raise HTTPException(404, 'Закрытый период выплаты не найден')
     k, channel, until = key(provider, since), CHANNELS[provider], date.fromisoformat(period['until'])
     note = 'Решение: '+body.decision+'; '+((body.approval_reason.strip()+'; '+body.note.strip()).strip('; ') or 'Сверка банковского поступления')
@@ -114,7 +130,7 @@ def receive(db, user, provider, since, body):
     if not 0 <= (body.received_on-until).days <= window: raise HTTPException(422, f'Деньги за период приходят после его конца и не позже чем через {window} дней')
     e = db.scalar(select(Expected).where(Expected.tenant_id == user['tenant_id'], Expected.source_transaction_id == k, Expected.channel == channel, Expected.account == ACCOUNT))
     if not e:
-        e, _ = service.create(db, user, 'expected', {'amount': period['amount'], 'currency': 'RUB', 'reference': k, 'source_ref': f'Отчёт {channel} за {since} — {period["until"]}',
+        e, _ = service.create(db, user, 'expected', {'amount': period['amount'], 'currency': 'RUB', 'reference': k, 'source_ref': f'Отчёт {channel} за {period["since"]} — {period["until"]}',
             'source_transaction_id': k, 'source_note': 'Сумма к выплате по отчёту площадки' + (f' без: {", ".join(period["without"])}' if period['without'] else ''),
             'idempotency_key': str(uuid5(NAMESPACE_URL, f'{user["tenant_id"]}/payout/{k}')), 'channel': channel, 'account': ACCOUNT,
             'expected_on': (until+timedelta(days=1)).isoformat(), 'import_association': None})
@@ -161,6 +177,7 @@ class Match(BaseModel):
     operation_id: str = Field(min_length=1,max_length=100)
     operation_version: int = Field(ge=1,strict=True)
     request_key: str = Field(min_length=36,max_length=36)
+    expected_version: int | None = Field(default=None, ge=1, strict=True)
 
     @field_validator('request_key')
     @classmethod
@@ -171,6 +188,16 @@ class Match(BaseModel):
 def match(db,user,provider,since,body):
     if 'finance.write' not in permissions(user):raise HTTPException(403,'Нет права сверки выплат')
     cash_ledger.ledger_lock(db,user['tenant_id'])
+    if provider == 'ym':
+        from . import yandex_payments
+        from .pnl_period_lock import assert_entry_open
+        from types import SimpleNamespace
+        entry = cash_ledger.owned(db, user, body.operation_id)
+        if not entry.links.get('payout_id'):
+            assert_entry_open(db, user['tenant_id'], entry)
+        return yandex_payments.confirm(db, user, SimpleNamespace(
+            expected_id=since, expected_version=body.expected_version, operation_id=body.operation_id,
+            operation_version=body.operation_version, request_key=body.request_key))
     entry=cash_ledger.owned(db,user,body.operation_id)
     k=key(provider,since)
     if entry.links.get('payout_period')==k and entry.links.get('payout_request')==body.request_key:
@@ -180,6 +207,11 @@ def match(db,user,provider,since,body):
     from ..domains.cash_ledger import payout_channel
     if provider not in CHANNELS or payout_channel(entry)!=CHANNELS[provider] or entry.kind!='marketplace_income' or entry.direction!='in' or entry.planned or entry.review:
         raise HTTPException(422,'Выберите фактическое поступление нужной площадки')
+    if entry.links.get('marketplace_account_id'):
+        closed = [p for p in payouts_v2.overview(db, user)['items'] if p['closed']]
+        if not any(reference == since and p['provider'] == provider and p['account_id'] == entry.links['marketplace_account_id']
+                   for reference, p in period_references(db, user['tenant_id'], closed)):
+            raise HTTPException(422, 'Поступление относится к другому кабинету')
     from .pnl_period_lock import assert_entry_open
     assert_entry_open(db,user['tenant_id'],entry)
     result=receive(db,user,provider,since,Received(amount=entry.amount,received_on=entry.day,bank_account=entry.account,

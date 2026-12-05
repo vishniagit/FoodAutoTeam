@@ -24,11 +24,13 @@ def configured_basis(pack=1):
     return ({'p':condition},{'s':supplier},21,0)
 
 
-def test_surplus_on_one_marketplace_does_not_hide_shortage_on_another():
+def test_surplus_covers_purchase_demand_and_preserves_a_shipment_signal():
     row=supply_line(product({'wb':channel(1000),'ozon':channel(0)}),configured_basis())
-    assert not row['enough'] and row['quantity']==21
+    assert row['enough'] and row['quantity']==0 and row['days_stock']=='500.0'
+    shortage, = row['shipment_shortages']
+    assert shortage['provider']=='ozon' and shortage['days']=='0.0'
     row=supply_line(product({'wb':channel(1000),'ozon':channel(30)}),configured_basis())
-    assert row['enough'] and row['quantity']==0
+    assert row['enough'] and row['quantity']==0 and not row['shipment_shortages']
 
 
 def test_explicit_zero_supplier_lead_time_is_preserved():
@@ -47,7 +49,7 @@ def test_s1_lead_time_informs_planning_without_confirming_supplier_terms():
 def test_missing_parameters_keep_stock_visible_without_a_purchase_estimate():
     row=supply_line(product({'wb':channel(1000),'ozon':channel(0)}),({},{},21,0))
     assert row['quantity'] is None and row['estimate_quantity'] is None
-    assert row['stock']==1000 and row['days_stock']=='0.0' and row['enough'] is False
+    assert row['stock']==1000 and row['days_stock']=='500.0' and row['enough'] is False
     assert row['parameters_complete'] is False
     assert set(row['missing_parameters'])=={'supplier','lead_days','moq','pack_units'}
     assert row['reason']=='Сверьте актуального поставщика и параметры закупки'

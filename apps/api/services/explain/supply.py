@@ -106,7 +106,7 @@ def replenish_formula(records, value, depth):
     result = [
         term('Скорость продаж, шт. в день', daily, unit='шт/дн.'),
         term('Срок поставки + страховой запас, дней', horizon, '×', 'дн.'),
-        term('Остатки и поставки площадок с учётом распределения спроса по кабинетам', demand-channel_need, '−', 'шт'),
+        term('Часть спроса, покрытая остатками и поставками на площадки', demand-channel_need, '−', 'шт'),
         term('Свободный остаток склада', pipe['available_for_horizon'], '−', 'шт'),
         term('Заказы в пути в пределах горизонта', pipe['incoming'], '−', 'шт'),
     ]

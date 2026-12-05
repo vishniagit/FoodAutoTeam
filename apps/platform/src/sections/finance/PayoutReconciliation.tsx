@@ -19,11 +19,11 @@ import {
   Grid,
   useAttempt,
   writeAllowed,
-  stateName,
 } from "./advanced-shared";
 import { DrillLink, useScreenParams } from "../../experience/Navigation";
 import { f } from "./copy";
 import { date } from "../../lib/format";
+import { payoutCopy, PayoutBankWarning, PayoutReceived, Unreconciled } from "./PayoutStatus";
 export default function PayoutReconciliation({ me }: { me: Me }) {
   const query = useQuery({
     queryKey: key("payouts"),
@@ -39,7 +39,7 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
       ),
   });
   const provider = useScreenParams().get("provider");
-  const rows = list(record(query.data).items).filter((row) => !provider || row.provider === provider);
+  const rows = (query.data?.items ?? []).filter((row) => !provider || provider === "all" || row.provider === provider);
   const [receipt, setReceipt] = useState<string>();
   return (
     <ScreenLayout page="finance:reconciliation">
@@ -47,9 +47,10 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
       <h2>{a.tabs.reconciliation}</h2>
       <p className="muted">{a.bankHint} {f.payoutDifferenceHelp}</p>
       <DrillLink href={`/finance?tab=payouts${provider ? `&provider=${provider}` : ""}`} title={f.payoutBack} />
-      {provider === "ym" && <p className="muted">Поручения Яндекс Маркета и их статус доступны во вкладке «Выплаты площадок».</p>}
       <State query={query} />
-      {query.data && !rows.length && provider !== "ym" && <NoData reason="Нет начислений для сверки. Проверьте, загружены ли отчёты во вкладке «Выплаты площадок»." />}
+      {query.data && <PayoutBankWarning missing={query.data.bank_data_missing} />}
+      <Unreconciled rows={rows} />
+      {query.data && !rows.length && <NoData reason="Нет начислений для сверки. Проверьте, загружены ли отчёты во вкладке «Выплаты площадок»." />}
       {rows.map((row) => (
         <article
           className="p21-card stack"
@@ -62,23 +63,28 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
               {date(text(row.until))}
             </h3>
             <Badge tone={row.state === "matched" ? "success" : "warning"}>
-              {stateName(row.state)}
+              {text(row.state_name)}
             </Badge>
           </div>
+          <p className="muted small">
+            {[row.account_label, row.basis === "bank_order" ? `${f.bankOrder} ${text(row.bank_order)}` : null,
+              `${payoutCopy.expectedOn}: ${date(text(row.expected_on))}`].filter(Boolean).join(" · ")}
+          </p>
           <Grid>
             {[
               [f.expected, row.amount],
-              [f.received, row.state === "waiting" ? null : row.received],
-              [f.difference, row.state === "waiting" ? null : row.difference],
+              [f.difference, row.difference],
               ...(row.state === "waiting" ? [[f.waiting, row.amount]] : []),
             ].map(([label, value]) => (
               <p key={text(label)}>
-                {text(label)}: <Value value={value} reason={row.state === "waiting" ? f.payoutMissing : undefined} />
+                {text(label)}: <Value value={value} reason={text(row.reason, f.payoutMissing)} />
               </p>
             ))}
+            <p>{f.received}: <PayoutReceived row={row} /></p>
           </Grid>
           {row.state === "mismatch" && <p className="muted">{f.payoutCheckHelp}</p>}
-          {!row.complete && (
+          {typeof row.reason === "string" && <p className="muted">{row.reason}</p>}
+          {!row.complete && row.basis !== "bank_order" && (
             <p className="muted">
               {a.preliminary}{" "}
               {Array.isArray(row.without) ? row.without.join(", ") : ""}
@@ -107,10 +113,10 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
               </ScreenBlock>
             )}
           {writeAllowed(me) &&
-            !["matched", "accepted"].includes(text(row.state)) && (
+            !["matched", "accepted", "conflict"].includes(text(row.state)) && (
               <Matches row={row} />
             )}
-          {writeAllowed(me) &&
+          {writeAllowed(me) && row.basis !== "bank_order" &&
             !["matched", "accepted"].includes(text(row.state)) && (
               <div className="stack">
                 <Button aria-expanded={receipt === row.key}
@@ -173,7 +179,7 @@ function Receipt({ row, onSaved }: { row: Data; onSaved: () => void }) {
     return response(
       api.POST("/v3/finance/advanced/payouts/{provider}/{since}/received", {
         params: {
-          path: { provider: text(row.provider), since: text(row.since) },
+          path: { provider: text(row.provider), since: text(row.reconcile_ref, text(row.since)) },
         },
         body: { ...body, idempotency_key: attempt(body) },
       }),
@@ -259,12 +265,13 @@ function Matches({ row }: { row: Data }) {
     response(
       api.POST("/v3/finance/advanced/payouts/{provider}/{since}/match", {
         params: {
-          path: { provider: text(row.provider), since: text(row.since) },
+          path: { provider: text(row.provider), since: text(row.reconcile_ref, text(row.since)) },
         },
         body: {
           operation_id: text(item.id),
           operation_version: Number(item.version),
           request_key: attempt(item),
+          ...(typeof item.expected_version === "number" ? { expected_version: item.expected_version } : {}),
         },
       }),
     ),

@@ -65,6 +65,9 @@ if (process.env.DOC_PROFILE === "shop") {
   localChanges.add("/api/v3/settings/site/clients");
   localChanges.add("/api/v3/settings/site/shop/products");
 }
+if (process.env.DOC_PROFILE === "ux4") {
+  localChanges.add("/api/v3/finance/source-runs/doc-tonya-run/apply");
+}
 
 async function signIn(context: BrowserContext, role = "head") {
   await context.route("**/*", (route) => {
@@ -806,9 +809,10 @@ if (process.env.DOC_PROFILE === "ux4" && process.env.DOC_MODE === "check") {
     await expect(columns.filter({ hasText: "Хватит на, дней" })).toBeVisible();
     const planResponse = await context.request.get("/api/v3/supply/replenishment");
     expect(planResponse.ok()).toBe(true);
-    const plan = (await planResponse.json()).data.items as { code: string; days_stock: string; cover: { stock: number; sold: number; period_days: number } }[];
+    const plan = (await planResponse.json()).data.items as { code: string; days_stock: string; stock: number;
+      units_30: number; cover_period_days: number; cover: { stock: number } }[];
     const line = plan.find(item => item.code === "TO-152")!;
-    expect(Number(line.days_stock)).toBeCloseTo(line.cover.stock * line.cover.period_days / line.cover.sold, 1);
+    expect(Number(line.days_stock)).toBeCloseTo(line.stock * line.cover_period_days / line.units_30, 1);
     const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
     await row.getByRole("button", { name: number.format(Number(line.days_stock)), exact: true }).focus();
     await expect(page.getByRole("tooltip").first()).toContainText(`${number.format(line.cover.stock)} шт. ÷`);
@@ -910,7 +914,9 @@ if (process.env.DOC_PROFILE === "ux4" && process.env.DOC_MODE === "check") {
     await openPage(page, "/finance?tab=payouts");
     const main = screen(page);
     await main.getByRole("button", { name: "Показать выплаты, по которым ждём деньги" }).click();
-    await expect(main.getByRole("table", { name: "Выплаты площадок" }).getByText("Расхождение", { exact: true })).toHaveCount(1);
+    const waitingRows = main.getByRole("table", { name: "Выплаты площадок" }).locator("tbody tr");
+    await expect(waitingRows.first()).toBeVisible();
+    await expect(waitingRows.getByText("Расхождение", { exact: true })).toHaveCount(0);
     await main.getByRole("link", { name: "Проверить в сверке выплат" }).click();
     await expect(main.getByRole("button", { name: "Отметить поступление из банка" }).first()).toBeVisible();
     await expect(main.getByRole("link", { name: "Открыть выплаты площадок" })).toBeVisible();
@@ -937,13 +943,61 @@ if (process.env.DOC_PROFILE === "ux4" && process.env.DOC_MODE === "check") {
     const net = pnl.months[0].totals.find((row: { key: string }) => row.key === "net_revenue");
     const total = channels.items.reduce((sum: number, row: { revenue: string }) => sum + Number(row.revenue), 0);
     expect(total).toBeGreaterThan(0);
-    expect(Number(net.amount)).toBe(total);
+    expect(Number(net.amount ?? net.draft_amount)).toBe(total);
     expect(Number(insights.totals.metrics.revenue_operational.current)).toBe(total);
     const waiting = payouts.items.filter((row: { state: string }) => row.state === "waiting");
     expect(waiting.length).toBeGreaterThan(0);
     expect(waiting.every((row: { difference: string | null }) => row.difference === null)).toBe(true);
     expect(waiting.reduce((sum: number, row: { open_amount: string }) => sum + Number(row.open_amount), 0))
       .toBe(Number(payouts.summary.expected_open));
+  });
+
+  test("LOG1 — выплаты, банковские данные и прогноз ДДС", async ({ page, context }) => {
+    await signIn(context);
+    const main = screen(page);
+    await openPage(page, "/finance?tab=payouts");
+    await expect(main.getByText("Ждём от площадок")).toBeVisible();
+    const unreconciled = main.getByRole("row").filter({ hasText: "Не сверено: нет поступлений из банка" }).first();
+    await expect(unreconciled).toBeVisible();
+    await expect(unreconciled.getByText(/^Ждём деньги/)).toHaveCount(0);
+    const scrollport = main.locator('[data-table-id="finance.readouts.4"] .table-scroll');
+    await expect.poll(() => scrollport.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(main.getByText("Поступления из банка в платформу не загружаются")).toHaveCount(0);
+    const payouts = await (await context.request.get(`${origin}/api/v3/finance/payouts`)).json();
+    const reconciliation = await (await context.request.get(`${origin}/api/v3/finance/advanced/payouts`)).json();
+    expect(reconciliation.items).toEqual(payouts.items);
+    await openPage(page, "/finance?tab=reconciliation&provider=ym");
+    await expect(main.getByText(/431/).first()).toBeVisible();
+    await openPage(page, `/finance?tab=calendar&month=${moscowMonth()}`);
+    await expect(main.getByRole("heading", { name: /Ожидается от площадок/ })).toBeVisible();
+    await expect(main.getByText(/Счёт не задан/).first()).toBeVisible();
+    await page.route("**/api/v3/finance/payouts", (route) =>
+      route.fulfill({ json: { ...payouts, banks: [], bank_data_missing: true } }));
+    await openPage(page, "/finance?tab=payouts");
+    await expect(main.getByText("Поступления из банка в платформу не загружаются")).toBeVisible();
+    await expect(main.getByRole("link", { name: /Добавить счёт и загрузить выписку/ }))
+      .toHaveAttribute("href", "/finance?tab=expenses&expenseTab=imports");
+  });
+
+  test("LOG1 — пропавший план и пустая карточка набора", async ({ page, context }) => {
+    await signIn(context);
+    await openPage(page, "/finance?tab=expenses&expenseTab=imports&run=doc-tonya-run");
+    const dialog = page.getByRole("dialog");
+    const missingPlans = dialog.getByRole("row").filter({ hasText: "Строка удалена в источнике" });
+    await expect(missingPlans).toHaveCount(2);
+    for (const row of await missingPlans.all()) await row.getByRole("checkbox").click();
+    const confirmation = dialog.getByRole("button", { name: /Подтвердить, что строки плана удалены намеренно/ });
+    await expect(confirmation).toBeEnabled();
+    const saved = page.waitForResponse((response) =>
+      response.url().endsWith("/finance/source-runs/doc-tonya-run/apply") && response.request().method() === "POST",
+      { timeout: 10_000 });
+    await confirmation.click();
+    expect((await saved).status()).toBe(200);
+    await expect(dialog).toBeHidden();
+    await openPage(page, "/supply?tab=replenishment");
+    await screen(page).getByRole("textbox", { name: "Поиск по названию или артикулу" }).fill("TO-152");
+    await expect(screen(page).getByRole("link", { name: /Нужно довезти на площадку.*WB/ }).first())
+      .toHaveAttribute("href", "/supply?tab=shipments");
   });
 
   test("UX4 — менеджер откладывает черновик и открывает задачу по подключению", async ({page, context}) => {
@@ -1148,7 +1202,8 @@ test("FIX62 — исключённые кабинеты помещаются в 
   const line = table.getByRole("row").filter({ hasText: "TO-155" });
   const note = line.getByText("Без учёта: Ozon · основной кабинет", { exact: true });
   await expect(note).toBeVisible();
-  await expect(line.getByText("Не рассчитано: нет назначенного поставщика")).toBeVisible();
+  await expect(line.getByText(/Количество не считается: не заданы поставщик/)).toBeVisible();
+  await expect(line.getByRole("link", { name: "Параметры закупок" })).toHaveAttribute("href", "/supply?tab=parameters");
   expect(await note.evaluate((el) => {
     const bounds = el.closest("td")!.getBoundingClientRect();
     const range = document.createRange();

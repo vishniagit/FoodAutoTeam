@@ -10,6 +10,7 @@ import {
   previousMonths,
 } from "./model";
 import { receiptDifference } from "./PayoutReconciliation";
+import { PayoutBankWarning, payoutTotals } from "./PayoutStatus";
 import Closing from "./Closing";
 import type { Me } from "../../shell/model";
 import { f2 } from "./f2Copy";
@@ -30,6 +31,21 @@ describe("F2: период и денежные решения", () => {
       receiptDifference("9999999999999999.99", "0.00", "9999999999999999.98"),
     ).toBe("-0.01");
     expect(receiptDifference(null, "0.00", "1.00")).toBeNull();
+  });
+  it("разделяет ожидание, несверенные и частичные выплаты", () => {
+    const waiting = { state: "waiting", open_amount: "100.01", expected_on: "2026-12-05" };
+    const unreconciled = { state: "unreconciled", open_amount: "300.03", expected_on: "2026-11-15" };
+    expect(payoutTotals([waiting, unreconciled, { state: "partial", open_amount: "20.02" }])).toEqual({
+      waiting: [waiting], waitingAmount: 100.01, unreconciled: [unreconciled], unreconciledAmount: 300.03,
+      earliestUnreconciled: "2026-11-15",
+    });
+  });
+  it("показывает путь к выписке при отсутствии банка", () => {
+    const view = render(<PayoutBankWarning missing />);
+    expect(screen.getByRole("status").textContent).toContain("Сверка выплат по банковским данным пока невозможна");
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/finance?tab=expenses&expenseTab=imports");
+    view.rerender(<PayoutBankWarning missing={false} />);
+    expect(screen.queryByRole("status")).toBeNull();
   });
   it("сохраняет понятную причину конфликта сервера", async () => {
     await expect(

@@ -98,12 +98,13 @@ def plans(db, user, months):
         if str(r.day)[:7] in values:
             monday = r.day - timedelta(days=r.day.weekday())
             weeks[str(monday)].append(cash_ledger.present(r))
+    flows, forecast = cash_ledger.marketplace_cashflow(db, user, windows[0][0], windows[-1][1])
     return {'items': [{'id': r.id, 'version': r.version, 'month': str(r.period)[:7], 'amount': pnl.money(r.amount),
                        'category_code': r.category_code, 'category': r.category if payroll or r.kind != 'unclassified' else 'Без статьи',
                        'kind': r.kind} for r in plan_rows], 'matrix': matrix,
             'weeks': [{'since': week, 'items': items} for week, items in sorted(weeks.items())],
             'payroll_access': payroll, 'basis': 'payment_day',
-            'cashflow': cash_ledger.cashflow(db,user,windows[0][0],windows[-1][1])}
+            'cashflow': flows, 'forecast': forecast}
 
 
 def save_plan(db, user, identity, body):

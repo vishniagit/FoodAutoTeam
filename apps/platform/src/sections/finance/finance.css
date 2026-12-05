@@ -35,6 +35,9 @@
   white-space: normal;
   justify-content: start;
 }
+.data-table[data-table-id="finance.readouts.4"] .table-scroll td .data-table-cell .badge {
+  white-space: normal;
+}
 .p6-cell-status {
   display: block;
   color: var(--muted);

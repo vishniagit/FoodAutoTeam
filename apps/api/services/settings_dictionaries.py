@@ -24,6 +24,10 @@ def normalize_document(key, raw):
             workbook_format(value)
         elif key == 'catalog.lifecycle_reasons':
             validate_reasons(value)
+        elif key == 'channels.payout_cash_accounts':
+            for account_id, cash_code in value.items():
+                text(account_id, 120)
+                text(cash_code, 100)
         else:
             raise ValueError('Неизвестный справочник')
         return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'))

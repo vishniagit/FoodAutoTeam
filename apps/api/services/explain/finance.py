@@ -547,7 +547,7 @@ def payouts_adapter(db, user, body):
     money = body.metric == 'expected_open'
     grouped = defaultdict(list)
     for row in result['items']:
-        if (money and decimal(row['open_amount']) != 0) or (not money and row['state'] in ('mismatch', 'conflict')):
+        if (money and row['state'] == 'waiting') or (not money and row['state'] in ('mismatch', 'conflict')):
             grouped[row['provider']].append(row)
     def amount(row):
         return decimal(row['open_amount']) if money else Decimal(1)
@@ -563,7 +563,7 @@ def payouts_adapter(db, user, body):
             bad()
         value = subtotal(records)
         rows = ExplainRows(items=[ExplainRow(key=row['key'], label=row.get('bank_order') or row['state_name'],
-            day=row['until'], value=amount(row), source=row['channel'], href=href) for row in records[:50]],
+            day=row['expected_on'] if money else row['until'], value=amount(row), source=row['channel'], href=href) for row in records[:50]],
             total=len(records), href=href)
         breakdown = None
     else:

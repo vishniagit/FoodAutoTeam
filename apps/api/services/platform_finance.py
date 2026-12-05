@@ -258,31 +258,5 @@ def source_history(db, user, identity):
 
 
 def payouts(db, user):
-    from . import payout_register_v2, yandex_payments
-    result = payout_register_v2.listing(db, user)
-    for item in result['items']:
-        item['open_amount'] = pnl.money(payout_register_v2.open_amount(item))
-    # YM keeps bank orders, not the WB/Ozon settlement-period register. Preserve
-    # that basis rather than inventing a settlement window or a bank receipt.
-    for item in yandex_payments.orders(db, user['tenant_id']).values():
-        account, number, day = item['key']
-        amount = item['amount']
-        received = item['received']
-        conflict = item['conflict']
-        state = 'conflict' if conflict else 'matched' if received == amount else 'partial' if received else 'waiting'
-        result['items'].append({'key': ':'.join(('ym', account, number, day)), 'provider': 'ym', 'channel': 'Яндекс Маркет',
-            'basis': 'bank_order', 'bank_order': number, 'since': day, 'until': day,
-            'amount': None if conflict else pnl.money(amount), 'report_amount': pnl.money(amount), 'complete': not conflict,
-            'received': None if conflict else pnl.money(received), 'difference': None if conflict or not received else pnl.money(received - amount),
-            'state': state, 'state_name': {'conflict': 'Противоречивые поручения', 'matched': 'Сошлось', 'partial': 'Пришло частично', 'waiting': 'Ждём деньги'}[state],
-            'open_amount': pnl.money(amount - received) if not conflict and state in ('waiting', 'partial') else '0.00',
-            'receipt_ids': item['receipt_ids'], 'reason': 'Суммы строк одного поручения не совпадают' if conflict else None})
-        if not conflict and state in ('waiting', 'partial'):
-            result['summary']['expected_open'] = pnl.money(Decimal(result['summary']['expected_open']) + amount - received)
-        if state == 'waiting':
-            result['summary']['waiting'] += 1
-        if conflict:
-            result['summary']['mismatch'] += 1
-    result['reason'] = None if result['items'] else 'Нет загруженных расчётных периодов и банковских поручений площадок'
-    result['market_operations'] = yandex_payments.recent_operations(db, user['tenant_id'])
-    return result
+    from .platform_payouts import listing
+    return listing(db, user)

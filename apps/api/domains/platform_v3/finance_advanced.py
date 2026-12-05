@@ -14,7 +14,8 @@ from ...domains import workspace_finance, expense_requests, order_payments, lot_
 from ...services import platform_finance_advanced as view
 from ...services.platform_ops_cache import cached
 from ...services.audit import log
-from .ops_common import private_response
+from .ops_common import private_response, whole_assortment
+from .finance import Payouts, payouts
 
 
 class FinanceObject(RootModel[dict[str, Any]]):
@@ -44,11 +45,14 @@ def mount(source, mapping, *, lists=()):
 
 mount(workspace_finance.router, {
     '/finance/wb': '/wb', '/finance/wb/operations': '/wb/operations',
-    '/finance/payouts/register': '/payouts',
     '/finance/supplier-payments': '/supplier-payments',
     '/finance/wb/import/preview': '/wb/import/preview',
     '/finance/wb/import': '/wb/import',
 })
+
+
+router.add_api_route('/payouts', payouts, methods=['GET'], response_model=Payouts,
+                     dependencies=[Depends(whole_assortment)])
 mount(expense_requests.router, {route.path: route.path.replace('/v2/finance/expense-requests', '/requests')
                               for route in expense_requests.router.routes})
 mount(order_payments.router, {route.path: route.path.replace('/order-payments', '/order-payments')

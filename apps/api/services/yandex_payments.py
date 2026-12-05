@@ -91,14 +91,17 @@ def proof(item):
     return digest([*item['key'], format(item['amount'], '.2f')])
 
 
-def proposals(db, user, receipts):
+def proposals(db, user, receipts, *, known_orders=None):
     result = []
-    for item in orders(db, user['tenant_id']).values():
+    if known_orders is None:
+        known_orders = orders(db, user['tenant_id'])
+    for item in known_orders.values():
         if item['conflict'] or item['received'] or item['amount'] <= 0: continue
         fact = item['fact']; expected_day = day(item['key'][2])
         for entry in receipts:
             text = entry.counterparty.lower()
             if entry.links.get('payout_id') or not ('яндекс' in text or 'yandex' in text): continue
+            if entry.links.get('marketplace_account_id', fact.account_id) != fact.account_id: continue
             if entry.amount != item['amount'] or abs((entry.day-expected_day).days) > 5: continue
             result.append({'receipt': {'id': entry.id, 'version': entry.version, 'day': str(entry.day), 'amount': str(entry.amount), 'account': entry.account, 'channel': 'Яндекс Маркет'},
                 'expected': {'id': fact.id, 'version': fact.revision, 'day': str(expected_day), 'amount': str(item['amount']), 'channel': 'Яндекс Маркет', 'source': 'ym'}})
@@ -129,6 +132,8 @@ def confirm(db, user, body):
         raise HTTPException(409, 'Данные сверки изменились — обновите')
     if entry.kind != 'marketplace_income' or entry.direction != 'in' or entry.planned or entry.review:
         raise HTTPException(422, 'Выберите подтверждённое банковское поступление площадки')
+    if entry.links.get('marketplace_account_id', fact.account_id) != fact.account_id:
+        raise HTTPException(422, 'Поступление относится к другому кабинету')
     if entry.amount != item['amount'] or abs((entry.day-day(item['key'][2])).days) > 5:
         raise HTTPException(422, 'Сумма или дата не соответствует поручению')
     if not ('яндекс' in entry.counterparty.lower() or 'yandex' in entry.counterparty.lower()):

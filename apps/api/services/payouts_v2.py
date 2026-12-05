@@ -35,12 +35,16 @@ def wb_payout(raw=None, db=None):
     return sql_split(field,contains)['payout']
 
 
+def settlement_accounts(db, tenant):
+    return list(db.scalars(select(Account).where(Account.tenant_id == tenant)))
+
+
 def overview(db, user, days=None):
     # Settlement periods remain available until reconciled, regardless of age.
     tenant = user['tenant_id']; today = moscow_today(); start = date(2000, 1, 1)
-    accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    accounts = settlement_accounts(db, tenant)
     periods = {}
-    for account in accounts.values():
+    for account in accounts:
         # Market's realization and service reports are not its settlement
         # schedule. Never apply WB weeks/Ozon half-months to a third provider.
         if account.provider not in ('wb', 'ozon'): continue
@@ -76,6 +80,7 @@ def overview(db, user, days=None):
             for day, total, count in db.execute(query):
                 since, until = period_of(account.provider, day)
                 p = periods.setdefault((account.id, since, kind), {'account_id': account.id, 'provider': account.provider, 'name': PROVIDERS.get(account.provider, account.provider),
+                                                                   'account_label': account.label,
                                                                    'since': since, 'until': until, 'amount': Decimal(0), 'operations': 0, '_jobs': jobs, '_kind': kind})
                 p['amount'] += Decimal(str(total or 0)); p['operations'] += count
     items, chosen = [], {}

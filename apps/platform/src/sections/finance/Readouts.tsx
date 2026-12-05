@@ -1,4 +1,5 @@
 import { ExplainValue } from "../../explain/ExplainValue";
+import { payoutCopy, payoutTotals, PayoutBankWarning, PayoutReceived, Unreconciled } from "./PayoutStatus";
 import { attentionOf, monthPeriod } from "../../explain/model";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { AttentionIcon } from "../../ui/Attention";
@@ -457,13 +458,14 @@ export function Payouts() {
   const [provider, setProvider] = useState(params.get("provider") ?? "all");
   const [waitingOnly, setWaitingOnly] = useState(false);
   const scope = query.data?.items.filter((row) => provider === "all" || row.provider === provider);
-  const awaiting = scope?.filter((row) => Number(row.open_amount) > 0) ?? [];
+  const { waiting: awaiting, waitingAmount } = payoutTotals(scope ?? []);
   const rows = waitingOnly ? awaiting : scope;
   const mismatches = scope?.filter((row) => row.state === "mismatch" || row.state === "conflict") ?? [];
-  const start = awaiting.map((row) => text(row.since, "")).sort()[0];
-  const end = awaiting.map((row) => text(row.until, "")).sort().at(-1);
-  const sum = (items: typeof awaiting, field: "open_amount" | "difference") =>
-    items.reduce((total, row) => total + Math.round((number(row[field]) ?? 0) * 100), 0) / 100;
+  const expectedDates = awaiting.map((row) => text(row.expected_on, "")).sort();
+  const start = expectedDates[0];
+  const end = expectedDates.at(-1);
+  const mismatchAmount = mismatches.reduce((total, row) =>
+    total + Math.round((number(row.difference) ?? 0) * 100), 0) / 100;
   return (
     <ScreenLayout page="finance:payouts">
       <>
@@ -484,20 +486,22 @@ export function Payouts() {
       <State query={query} />
       {query.data && (
         <>
+            <PayoutBankWarning missing={query.data.bank_data_missing} />
             <ScreenBlock id="summary" title={layoutCopy.summary}>
               <div className="kpi-grid">
             <Kpi
-              label={f.waiting}
-              value={<Value value={scope?.length ? sum(awaiting, "open_amount") : null} reason={query.data.reason ?? f.emptyReason} />}
-              hint={start && end ? `Отчёты с ${date(start)} по ${date(end)} · выплат: ${awaiting.length}` : "Открытых ожиданий нет."}
+              label={payoutCopy.waitingTotal}
+              value={<Value value={scope?.length ? waitingAmount : null} reason={query.data.reason ?? f.emptyReason} />}
+              hint={start && end ? `Ожидаемые даты с ${date(start)} по ${date(end)} · выплат: ${awaiting.length}` : "Открытых ожиданий нет."}
             />
             <Kpi
               label={f.payoutIssues}
               value={scope?.length ? mismatches.length : f.unknown}
               hint={mismatches.some((row) => row.difference != null)
-                ? <>{f.difference}: <Value value={sum(mismatches, "difference")} /></> : undefined}
+                ? <>{f.difference}: <Value value={mismatchAmount} /></> : undefined}
             />
           </div>
+            <Unreconciled rows={scope ?? []} />
             </ScreenBlock>
             <ScreenBlock
               id="details"
@@ -527,7 +531,7 @@ export function Payouts() {
               >
                 {rows.map((r, i) => (
                   <tr key={text(r.key, String(i))}>
-                    <th scope="row">{text(r.channel)}</th>
+                    <th scope="row">{text(r.channel)}{typeof r.account_label === "string" && <div className="muted small">{r.account_label}</div>}</th>
                     <td>
                       {r.since ? date(text(r.since)) : f.unknown} —{" "}
                       {r.until ? date(text(r.until)) : f.unknown}
@@ -536,6 +540,7 @@ export function Payouts() {
                       {r.basis === "bank_order"
                         ? `${f.bankOrder} ${text(r.bank_order)}`
                         : f.settlement}
+                      <div className="muted small">{payoutCopy.expectedOn}: {date(text(r.expected_on))}</div>
                     </td>
                     <td>
                       <Value
@@ -544,10 +549,7 @@ export function Payouts() {
                       />
                     </td>
                     <td>
-                      <Value
-                        value={r.state === "waiting" ? null : r.received}
-                        reason={text(r.reason, f.payoutMissing)}
-                      />
+                      <PayoutReceived row={r} />
                     </td>
                     <td>
                       <Value
@@ -567,7 +569,9 @@ export function Payouts() {
                       >
                         {text(r.state_name)}
                       </Badge>
-                      {Number(r.open_amount) > 0 && <div className="small">{f.waiting} <Value value={r.open_amount} /></div>}
+                      {r.state === "waiting" && Number(r.open_amount) > 0 && (
+                        <div className="small">{f.waiting} <Value value={r.open_amount} /></div>
+                      )}
                     </td>
                   </tr>
                 ))}

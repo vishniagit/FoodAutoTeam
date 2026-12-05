@@ -9,6 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import ExpenseCreate from "./ExpenseCreate";
+import { selectedRemovedPlans } from "./Imports";
 import { inputCopy as t } from "./inputCopy";
 import { f } from "./copy";
 import { ExportButton, readFile } from "./InputShared";
@@ -75,6 +76,17 @@ it("rejects an empty upload before reading it", async () => {
   await expect(readFile(new File([], "empty.xlsx"))).rejects.toThrow(
     t.invalidFile,
   );
+});
+
+it("подтверждает группой только выбранные пропавшие планы", () => {
+  const missing = { reason: "missing_from_source", can_apply: true };
+  expect(selectedRemovedPlans([
+    { ...missing, id: "month", target_type: "plan" },
+    { ...missing, id: "dated", before: { planned: true } },
+    { ...missing, id: "fact", before: { planned: false } },
+    { ...missing, id: "unselected", target_type: "plan" },
+    { ...missing, id: "blocked", can_apply: false, target_type: "plan" },
+  ], ["month", "dated", "fact", "blocked"])).toEqual(["month", "dated"]);
 });
 
 it.each([undefined, "in" as const, "" as const])("exports the journal with its direction through the shared workbook button: %s", async (direction) => {
