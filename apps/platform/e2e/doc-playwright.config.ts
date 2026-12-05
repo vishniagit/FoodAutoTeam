@@ -10,7 +10,7 @@ if (!work || !prefix || !/^\/tmp\/codex-[A-Z0-9]+-browser-[a-zA-Z0-9]+$/.test(wo
 
 export default defineConfig({
   testDir: ".",
-  testMatch: ["doc-shots.spec.ts", "nav1-doc.spec.ts"],
+  testMatch: ["doc-shots.spec.ts", "nav1-doc.spec.ts", "ext1.spec.ts"],
   workers: 1,
   timeout: 1_500_000,
   expect: { timeout: 6_000 },

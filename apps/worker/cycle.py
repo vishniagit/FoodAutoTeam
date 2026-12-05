@@ -32,6 +32,8 @@ from apps.api.services.automations import tick as automations_tick
 from apps.api.services.anomalies import tick as anomalies_tick
 from apps.api.services.system_health import tick as system_health_tick
 from apps.api.services.finance_sources import failing_sources
+from apps.api.services.external_webhooks import tick as external_webhooks_tick
+from apps.api.services.external_push import tick as external_push_tick
 
 
 def system_health_stage(engine):
@@ -58,6 +60,7 @@ def run_cycle(engine):
         ('telegram_menu', telegram_menu_tick), ('onec_freshness', onec_freshness_tick),
         ('financial_validation', financial_validation_tick), ('marketing', marketing_tick), ('committee', committee_tick), ('anomalies', anomalies_tick), ('automations', automations_tick),
         ('system_health', system_health_stage),
+        ('external_webhooks', external_webhooks_tick), ('external_push', external_push_tick),
     ):
         if stage == 'platform_snapshots' and os.getenv('PLATFORM_SNAPSHOTS_IN_SHARED_WORKER', 'false').lower() != 'true':
             results[stage] = {'status': 'dedicated_service'}
@@ -89,4 +92,4 @@ def run_cycle(engine):
     return {**{stage: results.get(stage, {}) for stage in (
         'scheduler', 'delivery', 'digests', 'sales_signals', 'forecast_quality', 'personal_delivery',
         'automatic_capture', 'marketplace', 'workspace_signals', 'discovery', 'lifecycle', 'autopilot', 'mp_actions', 'mp_catalog',
-        'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation', 'facts_v3', 'marketplace_analytics', 'platform_snapshots', 'report_schedules', 'anomalies', 'automations', 'marketing', 'committee', 'system_health')}, 'errors': errors}
+        'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation', 'facts_v3', 'marketplace_analytics', 'platform_snapshots', 'report_schedules', 'anomalies', 'automations', 'marketing', 'committee', 'system_health', 'external_webhooks', 'external_push')}, 'errors': errors}

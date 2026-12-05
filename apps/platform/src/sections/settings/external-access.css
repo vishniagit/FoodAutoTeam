@@ -1,0 +1,79 @@
+.ext-fields,
+.ext-copy {
+  display: grid;
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s3);
+}
+.ext-copy {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.ext-secret {
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+}
+.ext-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.ext-choices legend {
+  margin-bottom: var(--s2);
+}
+.ext-choices label {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.ext-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ext-item {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  padding-block: var(--s3);
+  border-top: 1px solid var(--border);
+}
+.ext-item-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ext-item-main > .badge {
+  margin-inline-start: var(--s2);
+}
+.ext-item-main p {
+  margin-block: var(--s1);
+}
+.ext-address {
+  overflow-wrap: anywhere;
+}
+.ext-wrap {
+  flex-wrap: wrap;
+}
+.ext-hook {
+  display: grid;
+}
+.ext-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s1) var(--s3);
+  margin: 0;
+}
+.ext-meta dd {
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .ext-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

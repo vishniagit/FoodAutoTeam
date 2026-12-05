@@ -26,6 +26,7 @@ case "$profile" in
   docs) api_port=13297; preview_port=13296; work_prefix=codex-DOCS-browser ;;
   err) api_port=13297; preview_port=13296; work_prefix=codex-ERR-browser ;;
   ux4) api_port=13303; preview_port=13302; work_prefix=codex-UX4-browser ;;
+  ext1) api_port=13313; preview_port=13312; work_prefix=codex-EXT1-browser ;;
   aig) api_port=13311; preview_port=13310; work_prefix=codex-AIG-browser ;;
   shop) api_port=13299; preview_port=13298; work_prefix=codex-SHOP2-browser ;;
   *) echo 'Неизвестный профиль учебного стенда.' >&2; exit 2 ;;
@@ -60,17 +61,18 @@ if [[ -n $(ss -H -ltn "$port_filter") ]]; then
   exit 1
 fi
 
-export PATH="$repo/.tools/node/bin:$repo/.tools/pnpm/node_modules/.bin:$PATH"
+runtime_tools=${DOC_TOOLS_DIR:-$repo/.tools}
+export PATH="$runtime_tools/node/bin:$runtime_tools/pnpm/node_modules/.bin:$PATH"
 export TMPDIR="$work" XDG_CACHE_HOME="$work/cache" XDG_CONFIG_HOME="$work/config"
 export PYTHONDONTWRITEBYTECODE=1 NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 export P2_API_ORIGIN="http://127.0.0.1:$api_port" P4_API_ORIGIN="http://127.0.0.1:$api_port" P4_CACHE_DIR="$work/vite" P2_DIST_DIR="${DOC_BUILD_DIR:-$work/dist}"
 export DOC_PROFILE="$profile" DOC_WORK_PREFIX="$work_prefix" DOC_MODE="$mode" DOC_FILTER="${2:-}" DOC_ORIGIN="http://127.0.0.1:$preview_port"
 export DOC_SHOTS="${DOC_SHOTS:-$repo/apps/platform/public/help}"
 if [[ "$DOC_SHOTS" != /* ]]; then DOC_SHOTS="$caller/$DOC_SHOTS"; fi
-browser_libs="$repo/.tools/browser-libs/root"
-export LD_LIBRARY_PATH="$browser_libs/usr/lib/x86_64-linux-gnu:$browser_libs/lib/x86_64-linux-gnu:$repo/.tools/browser-extra-libs/root/usr/lib/x86_64-linux-gnu"
-export FONTCONFIG_FILE="$repo/.tools/browser-libs/fonts.conf"
-export DOC_CHROMIUM="${CH:-$repo/.tools/browsers/chromium-1243/chrome-linux64/chrome}"
+browser_libs="$runtime_tools/browser-libs/root"
+export LD_LIBRARY_PATH="$browser_libs/usr/lib/x86_64-linux-gnu:$browser_libs/lib/x86_64-linux-gnu:$runtime_tools/browser-extra-libs/root/usr/lib/x86_64-linux-gnu"
+export FONTCONFIG_FILE="$runtime_tools/browser-libs/fonts.conf"
+export DOC_CHROMIUM="${CH:-$runtime_tools/browsers/chromium-1243/chrome-linux64/chrome}"
 cat > "$work/chromium" <<'SH'
 #!/usr/bin/env bash
 exec "$DOC_CHROMIUM" --disable-background-networking --disable-component-update --disable-quic \
@@ -92,7 +94,7 @@ if [[ "$mode" != census && -z "${DOC_BUILD_DIR:-}" ]]; then
 fi
 
 # Private Unix socket in a mode-0700 directory. This cluster has no TCP listener.
-pg_runtime="$repo/.tools/postgresql/runtime"
+pg_runtime="$runtime_tools/postgresql/runtime"
 pg_bin="$pg_runtime/usr/lib/postgresql/18/bin"
 pg_lib="$pg_runtime/usr/lib/x86_64-linux-gnu"
 mkdir -m 700 "$work/socket"

@@ -157,6 +157,10 @@ def request_actor(request, db, verified_user):
 
 
 def actor(request: Request, db=Depends(db_session)):
+    from .services.external_tokens import authenticate, credential
+    external = credential(request)
+    if external is not None:
+        return authenticate(db, request, external)
     if request.method not in ('GET', 'HEAD', 'OPTIONS'):
         origin = request.headers.get('origin')
         trusted = web_origins()
@@ -214,7 +218,10 @@ def permissions(user):
         raise HTTPException(403, 'Проверенный контекст доступа недоступен') from None
     # Personal services may intersect trusted session roles with Employee roles;
     # that narrowing must preserve denies and cannot restore a revoked right.
-    return set(context.permissions) if roles == context.roles else seeded & set(context.permissions)
+    grants = set(context.permissions) if roles == context.roles else seeded & set(context.permissions)
+    if '_read_token_permissions' in user:
+        grants &= user['_read_token_permissions']
+    return grants
 
 def require(permission):
     def dependency(user=Depends(actor)):

@@ -47,7 +47,8 @@ INTEGRATION_TITLES={
 }
 INTEGRATION_KINDS=tuple(INTEGRATION_TITLES)
 LAUNCH_KINDS=('committee.launch_review_due',)
-OTHER_KINDS=('ai.job','table.refresh_failed','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue','autopilot.decision_returned',NOTICE_KIND)+INTEGRATION_KINDS+COMMITTEE_KINDS+LAUNCH_KINDS
+WEBHOOK_KIND='webhook.disabled'
+OTHER_KINDS=('ai.job','table.refresh_failed','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue','autopilot.decision_returned',NOTICE_KIND,WEBHOOK_KIND)+INTEGRATION_KINDS+COMMITTEE_KINDS+LAUNCH_KINDS
 SUPPORTED_KINDS=TASK_KINDS+APPROVAL_KINDS+OTHER_KINDS
 EVENTS={
     'payout.mismatch':('finance.read','Обнаружено расхождение выплаты','/finance','Проверить выплаты'),
@@ -133,6 +134,8 @@ def visible_predicate(user):
     grants=permissions(user);allowed=[]
     if 'system_health.read' in grants and effective_roles(user) & {'head', 'admin'}:
         allowed.append(Notice.kind == NOTICE_KIND)
+    if 'team.write' in grants and effective_roles(user) & {'head', 'admin'}:
+        allowed.append(Notice.kind == WEBHOOK_KIND)
     if 'integrations.read' in grants:
         allowed.append(Notice.kind.in_(INTEGRATION_KINDS))
     if {'autopilot.read', 'mp_actions.read'} <= grants:
@@ -354,6 +357,8 @@ def item(row,user,context):
         identity = quote(n.object_ref.rsplit(':', 1)[0], safe='')
         result.update(role_label='Личное', href='/autopilot?tab=queue&action='+identity,
                       action_label='Открыть решение')
+    elif n.kind == WEBHOOK_KIND:
+        result.update(href='/settings?tab=external-access', action_label='Открыть вебхуки', priority='warning')
     elif n.kind == NOTICE_KIND:
         result.update(href=SYSTEM_LINK, action_label='Открыть состояние платформы',
                       priority='normal' if n.object_ref.endswith(':recovered') else 'warning')
@@ -371,7 +376,7 @@ def item(row,user,context):
     return result
 
 
-def listing(db,user,state='unread',category='all',limit=25,cursor=None):
+def listing(db,user,state='unread',category='all',limit=25,cursor=None,*,delivery_filter=None):
     context=access(user)
     filters={'state':state,'category':category,'access_policy_hash':context.policy_hash,'inbox_acl':'1'}
     scope=fingerprint('notification-inbox',user['tenant_id'],user['id'],user['roles'],sorted(permissions(user)),filters)
@@ -383,6 +388,7 @@ def listing(db,user,state='unread',category='all',limit=25,cursor=None):
     if category!='all':
         kinds=TASK_KINDS if category=='tasks' else APPROVAL_KINDS if category=='approvals' else OTHER_KINDS
         statement=statement.where(Notice.kind.in_(kinds))
+    if delivery_filter is not None:statement=statement.where(delivery_filter)
     if bookmark:statement=statement.where(or_(Notice.last_event_at<bookmark.created_at,
         and_(Notice.last_event_at==bookmark.created_at,Notice.id<bookmark.identity)))
     rows=list(db.execute(statement.order_by(Notice.last_event_at.desc(),Notice.id.desc()).limit(limit+1)))

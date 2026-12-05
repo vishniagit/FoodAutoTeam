@@ -120,13 +120,19 @@ def apply(db, user, body):
     return obj
 
 
-def export(db, user, obj):
+def export_rows(db, user, obj):
     cols = tables.columns(db, obj); rows, cursor = [], None
     while True:
         part = tables.get_rows(db, user, obj, [], [], 500, cursor)
         rows.extend(part['items']); cursor = part['next_cursor']
         if not cursor: break
         if len(rows) > tables.CAP: raise HTTPException(422, 'Источник слишком велик для экспорта')
+    return cols, rows
+
+
+def export(db, user, obj):
+    cols, rows = export_rows(db, user, obj)
+
     def string_cell(ref, value):
         # Inline strings never become executable spreadsheet formulas.
         text = ''.join(c for c in str(value) if c in '\t\n\r' or ord(c) >= 32)

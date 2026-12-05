@@ -1,6 +1,7 @@
 import { join } from "node:path";
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page, type Route } from "@playwright/test";
 import type { Shot } from "../src/help/article";
+import { externalAccess as ext } from "../src/i18n/terms";
 import { shotTargets } from "./doc-shot-targets";
 
 const work = process.env.TMPDIR!;
@@ -497,6 +498,38 @@ async function layoutEditor(page: Page) {
 }
 
 const stepFlows: Record<string, Flow> = {
+  "settings-external-access-webhook-result": async (page) => {
+    await main(page).getByLabel(ext.name, { exact: true }).last().fill("Учебный приёмник SlimTeam");
+    await field(main(page), ext.webhookUrl).fill("https://receiver.ext1.test/notify");
+    await main(page).getByRole("checkbox", { name: ext.webhookEvent["task.created"], exact: true }).check();
+    await click(button(main(page), ext.webhookAdd));
+    await expect(field(main(page), ext.webhookSecret)).toBeVisible();
+    await click(button(main(page), ext.closeSecret));
+    await click(button(main(page), ext.webhookTest));
+    const delivery = main(page).locator(".ext-hook");
+    await expect(delivery.getByText(ext.deliveryStatus.delivered, { exact: true })).toBeVisible({ timeout: 15_000 });
+    return delivery;
+  },
+
+  "settings-external-access-formula": async (page) => {
+    await field(main(page), ext.name).fill("Учебная Google Таблица");
+    await main(page).getByRole("checkbox", { name: ext.scope.tasks, exact: true }).check();
+    const endpoint = "**/api/v3/settings/api-tokens";
+    const redact = async (route: Route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      const response = await route.fetch();
+      const data = await response.json();
+      return route.fulfill({ response, json: { ...data, token: "ВАШ_ТОКЕН" } });
+    };
+    await page.route(endpoint, redact);
+    try {
+      await click(button(main(page), ext.issue));
+      await expect(field(main(page), ext.formula)).toBeVisible();
+      return main(page).locator(".ext-secret");
+    } finally {
+      await page.unroute(endpoint, redact);
+    }
+  },
   "shop-connect-yml": (page) => shopConnectionShot(page, "feed"),
   "shop-connect-api": (page) => shopConnectionShot(page, "server"),
   "shop-profile-sku": (page) => shopProfileStep(page, "server"),

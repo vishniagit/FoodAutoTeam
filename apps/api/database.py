@@ -5,6 +5,7 @@ from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, text
+from . import model_registry  # noqa: F401 -- register models and transactional listeners
 
 ROOT = Path(__file__).resolve().parents[2]
 

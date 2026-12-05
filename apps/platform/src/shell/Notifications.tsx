@@ -12,6 +12,7 @@ import { Bell, CheckCheck, CheckSquare, CircleCheck, Info } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../api/client";
 import { mobileCopy as t } from "../i18n/mobile";
+import { webPush } from "../i18n/terms";
 import {
   Button,
   IconButton,
@@ -24,8 +25,6 @@ import { Tabs } from "../ui/overlays";
 import { SidePanel } from "../ui/SidePanel";
 import { result } from "./model";
 import {
-  browserEnabled,
-  browserSettingKey,
   notificationKey,
   notificationPath,
   unreadLabel,
@@ -162,26 +161,6 @@ export default function Notifications({
                 ...old.filter((o) => !fresh.some((f) => f.id === o.id)),
               ].slice(0, 3),
             );
-            if (
-              browserEnabled(subject) &&
-              "Notification" in window &&
-              Notification.permission === "granted"
-            ) {
-              void navigator.serviceWorker
-                ?.getRegistration()
-                .then((registration) => {
-                  for (const item of fresh)
-                    void registration
-                      ?.showNotification(item.title, {
-                        body: item.description || undefined,
-                        tag: item.id,
-                        icon: "/icon-192.png",
-                        data: { path: notificationPath(item.href) || "/home" },
-                      })
-                      .catch(() => undefined);
-                })
-                .catch(() => undefined);
-            }
           })
           .catch(() => undefined);
       }, 100);
@@ -364,7 +343,7 @@ export default function Notifications({
             </Button>
           )}
         </div>
-        <BrowserNotifications subject={subject} />
+        <Button onClick={() => { go("/settings?tab=notifications"); setOpen(false); }}>{webPush.inboxLink}</Button>
       </SidePanel>
       <div
         className={`notice-cards ${quiet || open ? "quiet" : ""}`}
@@ -390,64 +369,5 @@ export default function Notifications({
         ))}
       </div>
     </>
-  );
-}
-
-export function BrowserNotifications({ subject }: { subject: string }) {
-  const supported =
-    "Notification" in window &&
-    "serviceWorker" in navigator &&
-    window.isSecureContext;
-  const [permission, setPermission] = useState(
-    supported ? Notification.permission : "unsupported",
-  );
-  const [enabled, setEnabled] = useState(() => browserEnabled(subject));
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    const sync = () => {
-      if (supported) setPermission(Notification.permission);
-    };
-    window.addEventListener("focus", sync);
-    return () => window.removeEventListener("focus", sync);
-  }, [supported]);
-  async function toggle() {
-    setBusy(true);
-    try {
-      if (enabled) {
-        localStorage.removeItem(browserSettingKey(subject));
-        setEnabled(false);
-        return;
-      }
-      const next = await Notification.requestPermission();
-      setPermission(next);
-      if (next === "granted") {
-        const registration = await navigator.serviceWorker.getRegistration();
-        if (!registration?.active) throw new Error("worker unavailable");
-        localStorage.setItem(browserSettingKey(subject), "on");
-        setEnabled(true);
-      }
-    } catch {
-      toast.error(t.browserError);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="browser-notifications">
-      <p className="small muted" role="status">
-        {permission === "unsupported"
-          ? t.browserUnsupported
-          : permission === "denied"
-            ? t.browserDenied
-            : enabled && permission === "granted"
-              ? t.browserEnabled
-              : t.browserDisabled}
-      </p>
-      {supported && permission !== "denied" && (
-        <Button disabled={busy} onClick={() => void toggle()}>
-          {enabled ? t.browserOn : t.browserOff}
-        </Button>
-      )}
-    </div>
   );
 }

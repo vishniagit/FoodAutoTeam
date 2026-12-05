@@ -70,8 +70,10 @@ import TelegramReport from "./TelegramReport";
 import SystemDiagnostics from "./SystemDiagnostics";
 import { PlatformHealth } from "./PlatformHealth";
 import AIAdmin, { useAISettingsTasks } from "./AIAdmin";
-import { aiSettings as a } from "../../i18n/terms";
+import { aiSettings as a, webPush } from "../../i18n/terms";
 import SiteSettings from "./SiteSettings";
+import ExternalAccess from "./ExternalAccess";
+import PushSettings from "./PushSettings";
 import { isAdmin } from "./p18-model";
 import "../supply/supply.css";
 import CommitteeSettings from "./CommitteeSettings";
@@ -87,6 +89,7 @@ export default function Settings({
   go: (path: string) => void;
 }) {
   const groups = availableSettingsGroups(me);
+  const active = useScreenActive();
   const [tab] = useAddressTab(availableTabs(me, true), "profile");
   const visible = groups.some(({ tabs }) => tabs.some(([value]) => value === tab));
   const content = {
@@ -99,6 +102,7 @@ export default function Settings({
     synchronizations: <Synchronizations me={me} />,
     onec: <OnecStock me={me} />,
     site: <SiteSettings me={me} />,
+    "external-access": active && visible ? <ExternalAccess permissions={me.permissions} /> : null,
     import: <ImportSettings me={me} />,
     calculations: <CalculationSettings />,
     attention: <AttentionThresholds />,
@@ -500,6 +504,7 @@ function Notifications({ me }: { me: Me }) {
       <State query={query} />
       {data && (
         <>
+          <PushSettings key={me.id} subject={me.id} />
           <TaskTelegram />
           <NotificationForm
             key={text(data.preferences.version)}
@@ -566,7 +571,7 @@ function NotificationForm({
             {Object.entries(t.kinds).map(([value, label]) => (
               <label key={value}>
                 <Checkbox
-                  label={label}
+                  label={value === "system.health" ? webPush.healthCategory : label}
                   checked={
                     prefs.kinds?.includes(value as keyof typeof t.kinds) ??
                     false
@@ -583,7 +588,7 @@ function NotificationForm({
                     })
                   }
                 />
-                {label}
+                {value === "system.health" ? webPush.healthCategory : label}
               </label>
             ))}
           </fieldset>

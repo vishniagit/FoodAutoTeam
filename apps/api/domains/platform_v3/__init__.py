@@ -39,6 +39,7 @@ from .autopilot import router as autopilot_router
 from .admin_knowledge import router as admin_knowledge_router
 from .customization import router as customization_router
 from .automations import router as automations_router
+from .external_access import router as external_access_router
 
 router = APIRouter(prefix='/v3', tags=['platform-v3'])
 
@@ -86,6 +87,7 @@ router.include_router(supply_router)
 router.include_router(procurement_router)
 router.include_router(procurement_ops_router)
 router.include_router(settings_router)
+router.include_router(external_access_router)
 router.include_router(calculations_router)
 router.include_router(search_router)
 router.include_router(factory_router)

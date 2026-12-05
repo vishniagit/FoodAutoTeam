@@ -63,6 +63,7 @@ export const sectionTabs = {
     "dictionaries",
     "roles",
     "site",
+    "external-access",
     "fields",
     "task-types",
     "users",

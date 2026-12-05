@@ -41,6 +41,7 @@ from . import (
     effort_models,
     expense_models,
     experiment_models,
+    external_access_models,
     finance_mapping_models,
     finance_source_models,
     food_models,
@@ -105,3 +106,6 @@ from . import (
     workspace_models,
     workspace_v2_models,
 )
+
+# The outbox observes model changes in API and standalone database workers.
+from .services import external_webhooks

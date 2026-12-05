@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import { result } from "../../shell/model";
 import { mobileCopy as t } from "../../i18n/mobile";
 import { p12 } from "../../i18n/p12";
+import { externalAccess, webPush } from "../../i18n/terms";
 import { Badge, Card, Select } from "../../ui/primitives";
 import {
   DateValue,
@@ -14,6 +15,12 @@ import {
   rows,
   text,
 } from "../../ui/Operations";
+
+const kindLabels: Record<string, string> = {
+  ...p12.kinds,
+  "system.health": webPush.healthCategory,
+  "webhook.disabled": externalAccess.webhookStopped,
+};
 
 export default function NotificationDigest() {
   const [days, setDays] = useState(30);
@@ -70,8 +77,7 @@ export default function NotificationDigest() {
             {rows(data.by_kind).map((group) => (
               <tr key={text(group.kind)}>
                 <th scope="row">
-                  {p12.kinds[text(group.kind) as keyof typeof p12.kinds] ||
-                    text(group.kind)}
+                  {kindLabels[text(group.kind)] ?? text(group.kind)}
                 </th>
                 <td>
                   <Value value={group.unread} />

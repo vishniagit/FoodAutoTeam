@@ -9,7 +9,6 @@ from fastapi.routing import iter_route_contexts
 from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine, select, text
 from .models import DemoSession, OIDCSession, Rule, SKU, Task, now
-from . import model_registry  # noqa: F401 -- register all persisted tables
 from .security import actor, db_session, demo_enabled
 
 from .services.audit import log
@@ -34,6 +33,7 @@ from .services.request_limits_http import enforce_peer_limit
 from .services.request_metrics import RequestMetrics
 from .services.http_observability import configure_http_logging, observe_http
 from .services.openapi_components import keep_component_names
+from .services.external_tokens import ExternalCredentialBoundary
 from .services.request_body_limit import RequestBodyLimitMiddleware, body_limit_from_env
 from .services.platform_snapshots import SnapshotPreparing, preparing_response
 from .domains.pnl import compat_router as pnl_router
@@ -122,6 +122,7 @@ app.include_router(attachments_router)
 app.include_router(warehouse_stock_router)
 
 app.add_middleware(RequestBodyLimitMiddleware)
+app.add_middleware(ExternalCredentialBoundary)
 
 @app.middleware('http')
 async def no_cache(request, call_next):

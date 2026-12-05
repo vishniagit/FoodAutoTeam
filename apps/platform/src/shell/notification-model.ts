@@ -27,6 +27,7 @@ export function notificationPath(href: string | null): string | null {
     return `/new-products?${new URLSearchParams({ tab: "committee", launch, ...(milestone ? { milestone } : {}) })}`;
   }
   if (path === "/tasks/approvals") return "/home";
+  if (path === "/settings" && url.searchParams.get("tab") === "external-access") return "/settings?tab=external-access";
   if (path === "/sales/reviews") return "/feedback";
   if (path.startsWith("/products/discovery")) return "/new-products";
   if (path === "/products/documents") return "/products";
@@ -44,15 +45,4 @@ export function notificationPath(href: string | null): string | null {
   )
     ? path
     : null;
-}
-
-export function browserSettingKey(subject: string) {
-  return `platform:notifications:${subject}`;
-}
-export function browserEnabled(subject: string) {
-  try {
-    return localStorage.getItem(browserSettingKey(subject)) === "on";
-  } catch {
-    return false;
-  }
 }

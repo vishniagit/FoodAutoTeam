@@ -1,4 +1,5 @@
 import { p12 as t } from "../../i18n/p12";
+import { externalAccess } from "../../i18n/terms";
 import { x14 } from "../../i18n/x14";
 import { effectiveRoles, type Me } from "../../shell/model";
 import { calculations } from "./calculation-copy";
@@ -26,6 +27,7 @@ export const settingsGroups = [
     ["synchronizations", t.settingsTabs.synchronizations, allowed("integrations.read")],
     ["onec", t.settingsTabs.onec, allowed("integrations.read")],
     ["site", t.settingsTabs.site, allowed("site.read")],
+    ["external-access", externalAccess.title, allowed("team.write")],
     ["import", x14.title, any(...["catalog.write", "finance.write", "procurement.write", "tables.write"].map(allowed))],
   ] },
   { title: t.groups.calculations, tabs: [

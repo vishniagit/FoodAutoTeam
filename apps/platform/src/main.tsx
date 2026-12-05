@@ -132,6 +132,15 @@ const setup = createRoute({
   path: "/auth/setup",
   component: () => null,
 });
+const notificationOpen = createRoute({
+  getParentRoute: () => root,
+  path: "/notification/open",
+  beforeLoad: async ({ location }) => {
+    const target = new URLSearchParams(location.searchStr).get("ref");
+    const { notificationPath } = await import("./shell/notification-model");
+    throw redirect({ href: notificationPath(target) ?? "/home", replace: true });
+  },
+});
 const router = createRouter({
   routeTree: root.addChildren([
     index,
@@ -141,6 +150,7 @@ const router = createRouter({
     liveObject,
     liveNested,
     setup,
+    notificationOpen,
   ]),
   defaultPreload: "intent",
   // P23 restores the viewport after cached or lazy screen content settles.

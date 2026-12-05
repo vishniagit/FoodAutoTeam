@@ -34,7 +34,8 @@ STAGE_LABELS={
     'autopilot':'Автоматические сценарии','telegram_reports':'Отчёты Telegram','telegram_menu':'Меню Telegram',
     'onec_freshness':'Актуальность склада фулфилмента','financial_validation':'Проверка P&L',
     'platform_snapshots':'Снимки экранов платформы', 'marketplace_analytics':'Аналитика площадок',
-    'system_health':'Состояние платформы'}
+    'system_health':'Состояние платформы', 'external_webhooks':'Доставка вебхуков',
+    'external_push':'Браузерные уведомления'}
 
 
 def stage_observation(stage,result,started,finished,code=''):

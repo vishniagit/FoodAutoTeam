@@ -65,6 +65,10 @@ if (process.env.DOC_PROFILE === "shop") {
   localChanges.add("/api/v3/settings/site/clients");
   localChanges.add("/api/v3/settings/site/shop/products");
 }
+if (process.env.DOC_PROFILE === "ext1") {
+  localChanges.add("/api/v3/settings/api-tokens");
+  localChanges.add("/api/v3/settings/webhooks");
+}
 if (process.env.DOC_PROFILE === "aig") localChanges.add("/api/v3/settings/ai/global");
 if (process.env.DOC_PROFILE === "ux4") {
   localChanges.add("/api/v3/finance/source-runs/doc-tonya-run/apply");
@@ -78,6 +82,8 @@ async function signIn(context: BrowserContext, role = "head") {
     if (
       !["GET", "HEAD"].includes(request.method()) &&
       !localChanges.has(url.pathname) &&
+      !(process.env.DOC_PROFILE === "ext1" && request.method() === "POST" &&
+        /^\/api\/v3\/settings\/webhooks\/[a-f0-9-]+\/test$/.test(url.pathname)) &&
       !(["docs", "ux4"].includes(process.env.DOC_PROFILE ?? "") &&
         request.method() === "POST" &&
         /^\/api\/v3\/(?:autopilot\/decisions\/doc-decision-[a-z0-9-]+\/(?:defer|return)|settings\/integrations\/streams\/[a-z0-9_-]+\/request)$/.test(url.pathname)) &&
@@ -327,6 +333,7 @@ test("учебные иллюстрации и обход справки", async
   } else {
     const filter = process.env.DOC_FILTER?.split(",").filter(Boolean);
     const matches = (id: string) => {
+      if (id.startsWith("settings-external-access-") && process.env.DOC_PROFILE !== "ext1") return false;
       if (filter?.length) return filter.some((token) =>
         token.endsWith("*") ? id.startsWith(token.slice(0, -1)) : id === token,
       );

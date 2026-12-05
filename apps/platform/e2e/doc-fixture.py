@@ -24,6 +24,7 @@ api_port, preview_port = {
     "shop": (13299, 13298),
     "ux4": (13303, 13302),
     "aig": (13311, 13310),
+    "ext1": (13313, 13312),
 }[os.getenv("DOC_PROFILE", "docs")]
 work_prefix = os.environ["DOC_WORK_PREFIX"] + "-"
 if work.parent != Path("/tmp") or not work.name.startswith(work_prefix):
@@ -1407,6 +1408,12 @@ def run():
         finally:
             snapshot_engine.dispose()
 
+    ext1_worker = None
+    if os.getenv("DOC_PROFILE") == "ext1":
+        from ext1_fixture import prepare
+        ext1_worker = prepare(app, stop)
+        ext1_worker.start()
+
     worker = Thread(target=refresh_snapshots, daemon=True)
     if err_profile:
         worker.start()
@@ -1414,6 +1421,8 @@ def run():
         uvicorn.run(app, host="127.0.0.1", port=api_port, access_log=False, timeout_graceful_shutdown=3)
     finally:
         stop.set()
+        if ext1_worker is not None:
+            ext1_worker.join(timeout=5)
         if err_profile:
             worker.join(timeout=5)
 

@@ -5925,5 +5925,116 @@
       "catalog.write"
     ],
     "handler": "apps.api.domains.platform_v3.site.assign"
+  },
+  "DELETE /v3/settings/api-tokens/{identity}": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.external_access.revoke_token"
+  },
+  "DELETE /v3/settings/push/devices/{identity}": {
+    "actor": true,
+    "permissions": [
+      "notifications.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.external_access.remove_device"
+  },
+  "GET /v3/export/{dataset}.csv": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.external_access.export_csv"
+  },
+  "GET /v3/export/{dataset}.json": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.external_access.export_json"
+  },
+  "GET /v3/settings/api-tokens": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.external_access.list_tokens"
+  },
+  "GET /v3/settings/push": {
+    "actor": true,
+    "permissions": [
+      "notifications.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.external_access.push_status"
+  },
+  "GET /v3/settings/webhooks": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.external_access.list_webhooks"
+  },
+  "GET /v3/settings/webhooks/{identity}/deliveries": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.external_access.webhook_deliveries"
+  },
+  "HEAD /v3/export/{dataset}.csv": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.external_access.export_csv"
+  },
+  "HEAD /v3/export/{dataset}.json": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.external_access.export_json"
+  },
+  "PATCH /v3/settings/webhooks/{identity}": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.external_access.set_hook"
+  },
+  "POST /v3/settings/api-tokens": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.external_access.issue_token"
+  },
+  "POST /v3/settings/push/devices": {
+    "actor": true,
+    "permissions": [
+      "notifications.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.external_access.add_device"
+  },
+  "POST /v3/settings/webhooks": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.external_access.create_hook"
+  },
+  "POST /v3/settings/webhooks/{identity}/deliveries/{delivery_id}/retry": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.external_access.retry_hook"
+  },
+  "POST /v3/settings/webhooks/{identity}/test": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.external_access.test_hook"
+  },
+  "PUT /v3/settings/push/quiet": {
+    "actor": true,
+    "permissions": [
+      "notifications.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.external_access.set_push_quiet"
   }
 }
