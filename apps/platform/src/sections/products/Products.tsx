@@ -1,6 +1,7 @@
 import { x14 } from "../../i18n/x14";
 import { TagAssignment } from "../settings/ProductTags";
-import { AttentionFilter } from "../../explain/AttentionFilter";
+import { AttentionMark } from "../../ui/Attention";
+import { explainCopy } from "../../explain/copy";
 import { SourceFreshness } from "../../explain/SourceFreshness";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -36,7 +37,7 @@ import { TaskDialog } from "./ProductTaskDialog";
 export const COLUMN_SIZES: Record<string, number> = {
   revenue: 148,
   change: 88,
-  stock: 88,
+  stock: 128,
   lost_revenue: 148,
   trend: 104,
   channels: 112,
@@ -71,9 +72,9 @@ export default function Products({
       <PageHeader
         title={p.title}
         subtitle={
-          ["audit", "matrix"].includes(mode) ? "" : pages?.[0]
+          mode !== "registry" ? "" : pages?.[0]
             ? `${p.countProducts(pages[0].total)} · ${date(pages[0].period.since).slice(0, 5)}–${date(pages[0].period.until).slice(0, 5)}`
-            : p.loading
+            : listing.isPending ? p.loading : ""
         }
       />
       <Tabs
@@ -170,8 +171,21 @@ export default function Products({
           )}
           {!finance && <p className="section-note">{p.noFinancialColumns}</p>}
           <SourceFreshness kinds={["stock"]} />
-          <AttentionFilter count={pages?.[0]?.attention_total} only={onlyAttention}
-            onChange={(only) => { setSelected([]); setOnlyAttention(only); }} />
+          <div className="explain-attention-controls">
+            <label>
+              <input type="checkbox" checked={onlyAttention || filters.attention}
+                onChange={(event) => {
+                  setSelected([]);
+                  if (filters.attention) view.change({ attention: false });
+                  setOnlyAttention(event.target.checked);
+                }} />
+              {p.attentionOnly(pages?.[0]?.attention_total)}
+            </label>
+            <span className="explain-attention-legend">
+              <AttentionMark level="serious">{explainCopy.serious}</AttentionMark>
+              <AttentionMark level="critical">{explainCopy.critical}</AttentionMark>
+            </span>
+          </div>
           <QueryState
             pending={listing.isPending}
             error={listing.error}

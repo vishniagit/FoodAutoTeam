@@ -37,7 +37,7 @@ export default function Protocol({
   const protocol = query.data;
   const heading =
     protocol &&
-    `${meetingDate(protocol.meeting.starts_at, protocol.meeting.timezone)} · ${t.protocolVersion} ${protocol.revision}`;
+    `${meetingDate(protocol.meeting.starts_at)} · ${t.protocolVersion} ${protocol.revision}`;
   return (
     <div className="stack dashboard-gap ak12-protocol">
       <PageHeader

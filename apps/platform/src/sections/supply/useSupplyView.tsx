@@ -1,15 +1,16 @@
 import { displayFilters, useDisplaySettings } from "../settings/display-model";
-import { calculations as parameters } from "../settings/calculation-copy";
 import type { components as ApiComponents } from "../../api/schema";
 import { LossValue, lossRequest } from "../products/LostRevenue";
-import { ms1 } from "../../i18n/ms1";
+import { terms } from "../../i18n/terms";
+import { FieldHelp } from "../../help/FieldHelp";
+import { supplyUx as ux } from "./ux-copy";
 import { Info } from "lucide-react";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { useAttentionFilter } from "../../explain/AttentionFilter";
 import { attentionOf } from "../../explain/model";
 import { useRegistryTableState } from "../../ui/table-preferences";
 import { a7 } from "../insights/analyses-copy";
-import { dailyDemand } from "./model";
+import { dailyDemand, lotStatus, orderQuantity } from "./model";
 import { supplyRowRequest } from "./explain-row";
 import PlanBreakdown from "./PlanBreakdown";
 import { useScreenParams } from "../../experience/Navigation";
@@ -18,13 +19,16 @@ import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { type Me, type SearchItem } from "../../shell/model";
 import { p12 as t } from "../../i18n/p12";
-import { Badge, Button, Checkbox } from "../../ui/primitives";
+import { Badge, Button, Checkbox, Tooltip } from "../../ui/primitives";
 import { TableCellList } from "../../ui/TableCellList";
 import { DateValue, Missing, Status, Value, numeric, record, rows, text, type Row } from "../../ui/Operations";
 import { filterRows, toggleSelection, urgent, type Tab } from "./model";
 import { load, supplyKey } from "./queries";
 import { p27 } from "../../i18n/p27";
 import { providers } from "./Supply";
+
+export const orderReason = (row: Row, override?: string) => row.stock_fresh === false ? ux.refreshStock
+    : orderQuantity(row, override) === null ? ux.enterQuantity : undefined;
 
 export function useSupplyView({
   tab,
@@ -82,7 +86,7 @@ export function useSupplyView({
   const lossDays = lossSummary?.period
     ? Math.round((Date.parse(lossSummary.period.until) - Date.parse(lossSummary.period.since)) / 86_400_000) + 1
     : null;
-  const lossLabel = finance ? lossDays === 28 || lossDays == null ? ms1.lost28 : parameters.lost(lossDays) : ms1.lostUnits;
+  const lossLabel = lossDays === null ? ux.lostTitle(finance) : ux.lost(lossDays, finance);
   const scope = allRows.filter(
     (r) => provider === "all" || !r.provider || r.provider === provider,
   );
@@ -102,7 +106,7 @@ export function useSupplyView({
   const asOf = data.as_of ?? data.until ?? data.updated_at;
   const replenishmentDate = record(data.warehouse_freshness).as_of ?? asOf;
   const stockUnits = tab === "stock" ? numeric(data.units) : null;
-  const chartRows = tab === "stock" ? scope : visible;
+  const chartRows = scope;
   const canTask =
     tab === "replenishment" &&
     me.permissions.includes("procurement.order.write");
@@ -224,19 +228,28 @@ export function useSupplyView({
             ]
           : []),
         product,
-        { ...col("stock", t.tableStock), id: "available", size: 72 },
+        {
+          ...col("stock", ux.planningStock), id: "available", size: 128,
+          cell: ({ row: { original: r } }) => (
+            <>
+              <FieldHelp title={ux.planningStock} text={ux.planningStockHint} inline={<Value value={r.stock} reason={r.reason} />} />
+              {typeof r.note === "string" && <small className="p12-quantity-note">{r.note}</small>}
+            </>
+          ),
+        },
         {
           id: "lost_revenue",
-          header: finance ? ms1.lost : ms1.lostUnits,
+          header: lossLabel,
           size: 152,
           meta: { numeric: true },
-          cell: ({ row: { original: r } }) => <LossValue finance={finance}
+          cell: ({ row: { original: r } }) => <LossValue finance={finance} label={lossLabel}
+            zeroHint={numeric(r.stock) === 0 ? ux.historicalLoss : undefined}
             value={r.lost_revenue as ApiComponents["schemas"]["LostRevenue"] | undefined}
             request={lossRequest(lossSummary?.period, { surface: "supply", sku: text(r.id), provider })} />,
         },
         {
           id: "incoming",
-          header: t.incoming,
+          header: ux.incomingOrders,
           size: 72,
           meta: { numeric: true },
           accessorFn: (r) => numeric(record(r.pipeline).incoming),
@@ -267,7 +280,7 @@ export function useSupplyView({
         })),
         {
           id: "own",
-          header: `${t.own} ⓘ`,
+          header: terms.fulfillmentStock.label,
           size: 210,
           minSize: 190,
           cell: ({ row: { original: r } }) => (
@@ -303,35 +316,57 @@ export function useSupplyView({
             />
           ),
         },
-        { ...col("days_stock", t.tableDays), size: 80 },
+        {
+          ...col("days_stock", t.tableDays),
+          size: 100,
+          cell: ({ row: { original: r } }) => {
+            const cover = record(r.cover);
+            const stock = numeric(cover.stock);
+            const sold = numeric(cover.sold);
+            const period = numeric(cover.period_days);
+            const result = numeric(r.days_stock);
+            const provider = providers.find(p => p.value === cover.provider)?.label;
+            const channel = [provider, cover.account, cover.bundle === true ? ux.bundleCover : null].filter(Boolean).join(" · ");
+            return result !== null && stock !== null && sold !== null && period !== null ? (
+              <FieldHelp title={t.tableDays} text={`${ux.coverFormula(channel, stock, sold, period, result)} ${ux.coverHelp}`}
+                inline={<Value value={result} />} />
+            ) : <Missing reason={r.reason ?? ux.noCover} />;
+          },
+        },
         {
           id: "quantity",
           header: t.tableQuantity,
-          size: 96,
+          size: 170,
+          minSize: 136,
           meta: { numeric: true },
           accessorFn: (r) => numeric(quantities[text(r.id)] ?? r.quantity),
-          cell: ({ row: { original: r } }) =>
-            canTask ? (
-              <div className="p12-recommended-quantity">
-              <input type="number" min="0" step="1" aria-label={`${t.quantity}: ${text(r.name)}`} disabled={r.stock_fresh === false}
-                value={
-                  quantities[text(r.id)] ?? (r.quantity == null ? "" : String(r.quantity))
-                }
-                onChange={(event) =>
-                  setQuantities((old) => ({
-                    ...old,
-                    [text(r.id)]: event.target.value,
-                  }))
-                }
-              />
-              {numeric(quantities[text(r.id)] ?? r.quantity) === numeric(r.quantity) &&
-                <ExplainValue request={request("quantity", r, r.quantity)} label={t.tableQuantity}><Info size={15} aria-hidden="true" /></ExplainValue>}
-              </div>
-            ) : (
-              <ExplainValue request={request("quantity", r, r.quantity)} label={t.tableQuantity}>
-                <Value value={r.quantity} reason={r.reason} />
-              </ExplainValue>
-            ),
+          cell: ({ row: { original: r } }) => {
+            const quantity = numeric(r.quantity);
+            const note = quantity === null ? ux.notCalculated(
+              !r.supplier_id ? ux.noSupplier : text(r.reason, t.blocked),
+            ) : quantity === 0 ? ux.noOrder : null;
+            return (
+              <>
+                {canTask ? (
+                  <div className="p12-recommended-quantity">
+                    <input type="number" min="0" max="10000000" step="1"
+                      aria-label={`${t.quantity}: ${text(r.name)}`} disabled={r.stock_fresh === false}
+                      value={quantities[text(r.id)] ?? (quantity == null ? "" : String(quantity))}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setQuantities((old) => ({ ...old, [text(r.id)]: value }));
+                      }}
+                    />
+                    {quantity !== null && numeric(quantities[text(r.id)] ?? quantity) === quantity &&
+                      <ExplainValue request={request("quantity", r, r.quantity)} label={t.tableQuantity}><Info size={15} aria-hidden="true" /></ExplainValue>}
+                  </div>
+                ) : quantity !== null && quantity !== 0 && (
+                  <ExplainValue request={request("quantity", r, r.quantity)} label={t.tableQuantity}><Value value={quantity} /></ExplainValue>
+                )}
+                {note && <small className="p12-quantity-note">{note}</small>}
+              </>
+            );
+          },
         },
         {
           id: "amount",
@@ -351,19 +386,22 @@ export function useSupplyView({
           size: 100,
           enableSorting: false,
           meta: { actions: true },
-          cell: ({ row: { original: r } }) =>
-            canTask ? (
-              <Button size="compact" disabled={r.stock_fresh === false}
-                onClick={() => {
-                  setSelected([text(r.id)]);
-                  setDialog(true);
-                }}
-              >
-                {t.orderAction}
-              </Button>
-            ) : (
-              <Missing reason={r.reason} />
-            ),
+          cell: ({ row: { original: r } }) => {
+            const reason = orderReason(r, quantities[text(r.id)]);
+            return canTask ? (
+              <Tooltip text={reason ?? t.orderAction}>
+                <span role={reason ? "group" : undefined} tabIndex={reason ? 0 : undefined} aria-label={reason}>
+                  <Button size="compact" disabled={Boolean(reason)}
+                    onClick={() => {
+                      setSelected([text(r.id)]);
+                      setDialog(true);
+                    }}>
+                    {t.orderAction}
+                  </Button>
+                </span>
+              </Tooltip>
+            ) : <Missing reason={r.reason} />;
+          },
         },
         {
           id: "pack",
@@ -389,7 +427,7 @@ export function useSupplyView({
       return [
         product,
         market,
-        col("available", t.available),
+        col("available", terms.marketplaceStock.label),
         col("daily", t.daily),
         col("days", t.days),
         col("status", t.status, "status"),
@@ -416,8 +454,8 @@ export function useSupplyView({
     if (tab === "stuck")
       return [
         product,
-        col("units", t.problem),
-        col("available", t.available),
+        col("units", ux.stuckQuantity),
+        col("available", ux.sellableQuantity),
         col("kind", t.status, "status"),
         {
           id: "warehouses",
@@ -425,12 +463,16 @@ export function useSupplyView({
           cell: ({ row: { original: r } }) =>
             rows(r.warehouses).map((w, i) => (
               <div key={i}>
-                {text(w.name)} · <Status value={w.kind} /> ·{" "}
-                <Value value={w.units} />
+                {text(w.name).replace(/РФЦ/g, terms.rfc.expansion)} · <Status value={w.kind} /> ·{" "}
+                <Value value={w.units} /> {ux.units}
               </div>
             )),
         },
-        ...(me.permissions.includes("finance.read") ? [col("inventory_value", a7.inventory, "money")] : []),
+        ...(me.permissions.includes("finance.read") ? [{
+          ...col("value", ux.salesCost, "money"),
+          cell: ({ row: { original: r } }: { row: { original: Row } }) =>
+            <Value value={r.value} currency reason={ux.noSalesCost} />,
+        }] : []),
         {
           id: "advice",
           header: t.advice,
@@ -442,7 +484,7 @@ export function useSupplyView({
       return [
         product,
         market,
-        col("available", t.stock),
+        col("available", ux.bySource),
         col("daily", t.daily),
         col("days", t.days),
         col("band", t.band, "status"),
@@ -475,16 +517,21 @@ export function useSupplyView({
       product,
       col("lot", t.lot, "text"),
       col("supplier", t.supplier, "text"),
-      col("remaining", t.remaining),
+      col("remaining", terms.batchRemaining.label),
       col("expires_on", t.expires, "date"),
       col("days_left", t.left),
-      col("state", t.status, "status"),
+      {
+        ...col("state", t.status, "status"),
+        cell: ({ row: { original: r } }) => <Badge tone={["soon", "quarantine", "expired"].includes(text(r.state)) ? "warning" : "neutral"}>
+          {lotStatus(r)}
+        </Badge>,
+      },
       col("quarantine_reason", t.reason, "text"),
     ];
   }, [
     tab,
     canTask, visible, selected, select, data.kinds, quantities,
-    me.permissions, provider, days, threshold, since, until, asOf, replenishmentDate, finance, lossSummary?.period,
+    me.permissions, provider, days, threshold, since, until, asOf, replenishmentDate, finance, lossLabel, lossSummary?.period,
   ]);
   return {
     tab,

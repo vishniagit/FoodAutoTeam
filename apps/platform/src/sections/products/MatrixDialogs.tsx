@@ -202,7 +202,6 @@ function EditCode({ sku, close }: { sku: MatrixSKU; close: () => void }) {
       error={mutation.error}
       submit={mutation.mutate}
     >
-      <CopySkuId id={sku.id} />
       <Input
         name="code"
         label={t.code} labelAside={<FieldHelp title={t.code} text={fieldHelp.matrixCode} />}
@@ -246,7 +245,6 @@ function EditData({ sku, close }: { sku: MatrixSKU; close: () => void }) {
       error={mutation.error}
       submit={mutation.mutate}
     >
-      <CopySkuId id={sku.id} />
       <Input
         name="name"
         label={t.name}
@@ -329,8 +327,7 @@ function Cards({ sku, close }: { sku: MatrixSKU; close: () => void }) {
       description={t.cardHint}
     >
       <div className="stack">
-        <CopySkuId id={sku.id} />
-        <Select
+          <Select
           label={t.provider}
           value={provider}
           options={options(t.providers)}
@@ -505,8 +502,7 @@ function Bundle({ sku, close }: { sku: MatrixSKU; close: () => void }) {
           if (valid) mutation.mutate();
         }}
       >
-        <CopySkuId id={sku.id} />
-        {components.map((component) => (
+          {components.map((component) => (
           <fieldset key={component.key} className="stack mx-component">
             <ChoicePicker
               value={component.id}
@@ -639,8 +635,7 @@ function History({
       }}
     >
       <div className="stack">
-        <CopySkuId id={sku.id} />
-        {query.error && <p role="alert">{query.error.message}</p>}
+          {query.error && <p role="alert">{query.error.message}</p>}
         {query.data?.aliases.length ? (
           <ul className="stack mx-list">
             {query.data.aliases.map((alias) => (

@@ -39,7 +39,11 @@ def test_inventory_cost_control():
     # 10 × 50 + 20 × 20 = 900; 500 above 90 days.
     assert result['value'] == '900.00' and result['frozen_value'] == '500.00'
     assert result['frozen_count'] == 1
-    assert a.inventory_value(rows, Costs(), {'a': D(50)}, date(2026, 10, 31))['value'] is None
+    incomplete_cost = a.inventory_value(rows, Costs(), {'a': D(50)}, date(2026, 10, 31))
+    assert incomplete_cost['value'] is None
+    assert incomplete_cost['units'] == '30.00'
+    assert a.inventory_value([*rows, dict(id='c', available=None, days=None)], Costs(), {},
+                             date(2026, 10, 31))['units'] is None
     hidden = a.inventory_value(rows, Costs(), {}, date(2026, 10, 31), monetary=False)
     assert hidden['value'] is None and hidden['known_value'] is None
     assert a.inventory_value([], Costs(), {}, date(2026, 10, 31))['value'] is None
@@ -52,6 +56,7 @@ def test_unloaded_velocity_is_not_zero_stuck_products(engine, monkeypatch):
     with Session(engine) as db:
         result = a.turnover(db, user(role='marketplace_manager'), core.period('2026-10'))
         assert result['units'] == '10.00'
+        assert not result['stock_complete']
         assert result['frozen_count'] is None and result['known_frozen_value'] is None
         assert result['items'][0]['days'] is None and not result['complete']
 

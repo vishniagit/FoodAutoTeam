@@ -544,3 +544,5 @@
     width: 100%;
   }
 }
+
+.np-idea-path small { display: block; margin-top: var(--s1); }

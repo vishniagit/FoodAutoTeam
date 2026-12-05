@@ -73,10 +73,14 @@ function collectLabels(directory: string, labels: Set<string>) {
 
 describe("справка GD", () => {
   it("содержит статью, уникальные якоря и локальные адреса для всех вкладок", () => {
+    const linkedTopics: Record<string, string[]> = {
+      settings: ["sessions", "automation", "guide"],
+      "new-products": ["packaging"],
+    };
     for (const [section, tabs] of Object.entries(sectionTabs)) {
       const article = articles[section as keyof typeof sectionTabs];
       const topics = article.topics ?? [];
-      const expected = section === "settings" ? [...tabs, "sessions", "automation", "guide"] : tabs;
+      const expected = [...tabs, ...(linkedTopics[section] ?? [])];
       expect(new Set(topics.map((item) => item.id)), section).toEqual(new Set(expected));
       expect(topics).toHaveLength(expected.length);
       for (const topic of topics) {

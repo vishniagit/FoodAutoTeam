@@ -1,6 +1,6 @@
 export const photoCopy = {
   layout: "Макет карточки",
-  photo: "Фото",
+  photo: "Обработка фото",
   title: "Фоторедактор",
   subtitle: "Кадрирование, цвет, слои и текст в PhotoCraft",
   product: "Товар для фото",

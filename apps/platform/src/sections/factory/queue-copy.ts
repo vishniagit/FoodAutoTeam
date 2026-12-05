@@ -1,6 +1,12 @@
+import { f } from "./copy";
+
 export const queueCopy = {
+  marketplaceReference: (article: string) => `Карточка площадки · ${article}`,
+  actionDraft: "Черновик изменений",
+  actionResult: "Результат изменений",
+  productSearch: "Поиск по названию или артикулу",
   issues: "Проблемы",
-  onlyIssues: "Только с проблемами",
+  onlyIssues: "Только карточки с проблемами",
   allAssignees: "Все исполнители",
   due: "Срок",
   updated: "Обновлено",
@@ -16,11 +22,11 @@ export const queueCopy = {
   noAssignee: "Нет данных об имени исполнителя",
   total: "Всего",
   stages: {
-    photos: "Фото",
-    content: "Контент",
-    validation: "Проверка",
-    confirmation: "Подтверждение",
-    status: "Статус",
+    content: f.steps[1],
+    photos: f.steps[2],
+    validation: f.steps[3],
+    confirmation: f.steps[4],
+    status: "Результат отправки",
   },
   empty: "По выбранным условиям карточек нет",
   reason: "Измените фильтры или начните работу с новым товаром.",

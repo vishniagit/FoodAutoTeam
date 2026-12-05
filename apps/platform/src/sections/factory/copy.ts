@@ -130,7 +130,7 @@ export const f = {
     failed: "Ошибка",
     draft: "Черновик",
     confirmed: "Подтверждено",
-    dry_run_ok: "Проверка без публикации",
+    dry_run_ok: "Проверено, на площадку не отправлено",
     verify_failed: "Не удалось проверить",
     cancelled: "Отменено",
     waiting: "Ожидает",

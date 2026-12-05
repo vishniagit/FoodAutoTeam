@@ -4,7 +4,8 @@ import { IdeaLaunch } from "./committee/Launch";
 import { IdeaMarketResearch } from "./MarketResearch";
 import { SupplierIdeas, SupplierResearch } from "./SupplierResearch";
 import { ir23 } from "../../i18n/ir23";
-import { u22 } from "../../i18n/u22";
+import { FieldHelp } from "../../help/FieldHelp";
+import { effectiveRoles } from "../../shell/model";
 import { TransitionBoard } from "../../experience/TransitionBoard";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { ak12 } from "../../i18n/ak12";
@@ -13,8 +14,6 @@ import Committee from "./committee/Committee";
 import { useScreenParams, useScreenState } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
 import Research from "./Research";
-import Packaging from "./Packaging";
-import { p22 } from "../../i18n/p22";
 import { mobileCopy } from "../../i18n/mobile";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,6 +41,8 @@ import Forms, { key, RecordAction, type Mode } from "./forms";
 import { t } from "./copy";
 import {
   proposedTransition,
+  pendingIdeas,
+  transitionTargets,
   type Item,
   type Row,
   rows,
@@ -228,20 +229,21 @@ function NewProductsWorkspace({
               <Kpi label={t.total} value={data.total} hint={t.duplicate} />
               <Kpi
                 label={t.decision}
-                value={data.stages
-                  .filter((s) => ["committee", "approval"].includes(s.key))
-                  .reduce((n, s) => n + s.count, 0)}
+                value={pendingIdeas(data.stages)}
                 hint={t.actionHint}
               />
+              {me.permissions.includes("development.read") && <Kpi label={t.developmentApproval}
+                value={data.stages.find(stage => stage.key === "approval")?.count ?? 0} />}
               <Kpi
                 label={t.launchCount}
-                hint={t.launch}
+                hint={t.launchCountHint}
                 value={
                   data.stages.find((s) => s.key === "launched")?.count ?? 0
                 }
               />
             </div>
           </ScreenBlock>
+          <p className="np-idea-path"><strong>{t.ideaPath}</strong> · {t.pathSteps} <small>{t.pathHint}</small></p>
           {!data.items.length ? (
             <EmptyState title={t.empty} reason={data.reason ?? t.emptyReason} />
           ) : view === "table" ? (
@@ -266,13 +268,13 @@ function NewProductsWorkspace({
                     stage !== "all"
                       ? s.key === stage
                       : s.count > 0 ||
-                        ["draft", "committee", "approved", "brief"].includes(
+                        ["draft", "committee", "approved", "brief", "rejected"].includes(
                           s.key,
                         ),
                   )
                   .map((s) => ({
                     value: s.key,
-                    label: s.label,
+                    label: s.key === "approval" ? t.developmentApproval : s.label,
                     count: s.count,
                   }))}
                 items={data.items}
@@ -295,18 +297,29 @@ function NewProductsWorkspace({
                       </span>
                       {item.due_on && <span>{dateValue(item.due_on)}</span>}
                       <small>
-                        {item.kind === "idea" ? t.concept : t.dossierLabel}
+                        {item.kind === "idea" ? t.ideaLabel : t.dossierLabel}
                       </small>
                     </div>
                   </ContextMenu>
                 )}
+                movement={{
+                  label: t.moveStage, hint: t.moveHint,
+                  targets: (item) => transitionTargets(item, me.permissions.includes("ideas.write"),
+                    effectiveRoles(me).some(role => role === "head" || role === "admin")),
+                }}
                 move={async (item, target) => {
+                  if (!transitionTargets(item, me.permissions.includes("ideas.write"),
+                    effectiveRoles(me).some(role => role === "head" || role === "admin")).includes(target))
+                    return t.canMoveTo(status(target));
+                  if (item.committee_managed) {
+                    setSelected(item);
+                    return null;
+                  }
                   const detail = await result(
                     api.GET("/v3/new-products/{kind}/{identity}", {
                       params: { path: { kind: item.kind, identity: item.id } },
                     }),
                   );
-                  if (item.committee_managed) return null;
                   const action = proposedTransition(
                     item.kind,
                     target,
@@ -315,7 +328,7 @@ function NewProductsWorkspace({
                     detail.data.blocker,
                   );
                   if (!action || !detail.actions.includes(action))
-                    return str(detail.data.blocker, motionCopy.unavailable);
+                    return str(detail.data.blocker, t.canMoveTo(status(target)));
                   setSelected(item);
                   return null;
                 }}
@@ -351,13 +364,16 @@ function NewProductsWorkspace({
         {me.permissions.includes("ideas.write") && (
           <div className="u22-np-actions">
             <div className="row np-wrap">
-              <Button title={u22.ideas.dossierHint} onClick={() => setForm("dossier")}>{t.dossier}</Button>
               <Button variant="primary" icon={<Plus size={16} />} onClick={() => setForm("idea")}>
-                {u22.ideas.create}
+                {t.create}
               </Button>
+              <Button onClick={() => setForm("dossier")}>{t.dossier}</Button>
+              <FieldHelp title={t.dossier} text={t.dossierHelp} />
             </div>
-            <small className="muted">{u22.ideas.createHint}</small>
           </div>
+        )}
+        {me.permissions.includes("design.read") && (
+          <Button asChild><a href="/editor?tab=packaging">{t.packagingLink}</a></Button>
         )}
       </div>}
       <Tabs
@@ -385,11 +401,6 @@ function NewProductsWorkspace({
               ) : undefined,
           },
           {
-            value: "packaging",
-            label: p22.packaging,
-            content: tab === "packaging" ? <Packaging me={me} /> : undefined,
-          },
-          {
             value: "samples",
             label: t.samples,
             content:
@@ -410,7 +421,7 @@ function NewProductsWorkspace({
                 <Workbench key="launch" tab="launch" me={me} go={go} />
               ) : undefined,
           }] : []),
-          ...(canCommittee ? [{ value: "committee", label: ak12.tab, content: tab === "committee" ? <Committee go={go} /> : undefined }] : []),
+          ...(canCommittee ? [{ value: "committee", label: ak12.tab, content: tab === "committee" ? <Committee go={go} canReadIdeas={canIdeas} /> : undefined }] : []),
         ]}
       />
       <Inspector
@@ -607,7 +618,7 @@ function Details({
           {item.kind === "dossier" &&
             d.item.sku_id &&
             me.permissions.includes("design.read") && (
-              <Packaging me={me} skuId={d.item.sku_id} />
+              <Button asChild><a href={`/editor?tab=packaging&sku=${encodeURIComponent(d.item.sku_id)}`}>{t.packagingLink}</a></Button>
             )}
           <Card title={t.history}>
             {d.history.length ? (

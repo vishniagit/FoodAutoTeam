@@ -43,7 +43,7 @@ export function canOpenTopic(section: string, topic: Topic, me: Me) {
   if (section === "reports" && topic.id === "marketplaces")
     return has("marketplace_reports.read");
   if (section === "insights" && topic.id === "seo") return has("sales.read");
-  if (section === "editor" && topic.id === "packaging")
+  if (["editor", "new-products"].includes(section) && topic.id === "packaging")
     return has("design.read");
   if (section === "new-products")
     return topic.id === "committee"

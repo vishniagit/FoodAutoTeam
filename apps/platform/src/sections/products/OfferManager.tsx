@@ -1,3 +1,4 @@
+import { MoreHorizontal } from "lucide-react";
 import { FieldHelp } from "../../help/FieldHelp";
 import { fieldHelp } from "../../help/field-copy";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
@@ -16,7 +17,7 @@ import {
   Select,
   Toolbar,
 } from "../../ui/primitives";
-import { Dialog } from "../../ui/overlays";
+import { Dialog, Menu } from "../../ui/overlays";
 import { QueryState } from "../../shell/Screens";
 import { c } from "./catalog-copy";
 import { p } from "./copy";
@@ -50,7 +51,7 @@ export function OfferManager({ me }: { me: Me }) {
         id="details"
         title={blockTitle(c.offers, layoutCopy.details)}
       >
-        <Card title={c.offers}>
+        <Card title={c.offers} className="p4-offer-matching">
       <Toolbar>
         <Input
           label={c.searchOffers}
@@ -156,47 +157,24 @@ export function OfferManager({ me }: { me: Me }) {
                   ))}
                 </td>
                 <td>
-                  <div className="inline">
-                    {write && (
-                      <>
-                        <Button
-                          size="compact"
-                          onClick={() =>
-                            setEditing({ mode: "link", rows: [r] })
-                          }
-                        >
-                          {c.link}
-                        </Button>
-                        {r.sku_id ? (
-                          <Button
-                            size="compact"
-                            onClick={() =>
-                              setEditing({ mode: "unlink", rows: [r] })
-                            }
-                          >
-                            {c.unlink}
-                          </Button>
-                        ) : (
-                          <Button
-                            size="compact"
-                            onClick={() =>
-                              setEditing({ mode: "create", rows: [r] })
-                            }
-                          >
-                            {c.create}
-                          </Button>
-                        )}
-                      </>
-                    )}
-                    <Button
-                      size="compact"
-                      variant="ghost"
-                      onClick={() => setEditing({ mode: "history", rows: [r] })
-                        }
-                      >
-                      {c.history}
-                    </Button>
-                  </div>
+                  {write ? (
+                    <div className="inline">
+                      <Button size="compact" onClick={() => setEditing({ mode: "link", rows: [r] })}>
+                        {c.link}
+                      </Button>
+                      <Menu
+                        trigger={<Button size="compact" variant="ghost" aria-label={c.offerActions}
+                          icon={<MoreHorizontal size={16} />} />}
+                        items={[
+                          r.sku_id
+                            ? { label: c.unlink, action: () => setEditing({ mode: "unlink", rows: [r] }) }
+                            : { label: c.create, action: () => setEditing({ mode: "create", rows: [r] }) },
+                          { label: c.history, action: () => setEditing({ mode: "history", rows: [r] }) },
+                        ]}
+                      />
+                    </div>
+                  ) : <Button size="compact" variant="ghost"
+                    onClick={() => setEditing({ mode: "history", rows: [r] })}>{c.history}</Button>}
                 </td>
               </tr>
             ))}

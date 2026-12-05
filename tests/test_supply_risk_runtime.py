@@ -296,3 +296,17 @@ def test_bounded_history_cursor_scope_and_no_implicit_detail_read(client,source)
     assert not ({row['id'] for row in first['items']} & {row['id'] for row in second['items']})
     app.dependency_overrides[actor]=lambda:{**USER,'id':'new-actor'}
     assert client.get('/v3/supply/procurement/risks/one/history',params={'cursor':first['next_cursor']}).status_code==422
+
+
+def test_order_risk_uses_the_expected_date_and_saved_baseline():
+    from types import SimpleNamespace
+    from apps.api.domains.supply_risk import order_risk_reason
+
+    order = SimpleNamespace(status='approved', expected_on=TODAY + timedelta(days=3))
+    assert order_risk_reason(order, 2, TODAY, {'baseline': None}) is None
+    assert '02.01.2030' in order_risk_reason(
+        order, 2, TODAY, {'baseline': {'first_shortage_on': '2030-01-02'}})
+    assert 'Дата поставки прошла' in order_risk_reason(order, 2, TODAY + timedelta(days=4), None)
+    order.status = 'draft'
+    assert 'на согласовании' in order_risk_reason(order, 2, TODAY, None)
+    assert 'уже принят' in order_risk_reason(order, 0, TODAY, None)

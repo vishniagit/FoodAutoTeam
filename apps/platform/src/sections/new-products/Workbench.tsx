@@ -73,19 +73,19 @@ export default function Workbench({
     },
     {
       id: "status",
-      header: t.stage,
+      header: resource === "readiness" ? t.checks : t.stage,
       cell: ({ row: { original: r } }) =>
         resource === "readiness" ? (
-          <span>
-            {str(record(r.readiness).done)} / {str(record(r.readiness).total)}
-          </span>
+          <span>{r.readiness
+            ? t.checksDone(Number(record(r.readiness).done), Number(record(r.readiness).total))
+            : t.noData}</span>
         ) : (
           status(r.status)
         ),
     },
     {
       id: "details",
-      header: resource === "quotes" ? t.price : t.source,
+      header: resource === "quotes" ? t.price : resource === "readiness" ? t.checksMissing : resource === "samples" ? t.supplier : t.source,
       cell: ({ row: { original: r } }) =>
         resource === "quotes" ? (
           <span>
@@ -95,13 +95,15 @@ export default function Workbench({
             · {str(r.source)}
           </span>
         ) : resource === "readiness" ? (
-          <ul>
-            {rows(record(r.readiness).checks)
-              .filter((c) => c.ok !== true)
-              .map((c) => (
-                <li key={str(c.key)}>{str(c.note)}</li>
-              ))}
-          </ul>
+          r.readiness ? (
+            Number(record(r.readiness).done) === Number(record(r.readiness).total) ? <span>{t.checksReady}</span> : (
+              <ul>
+                {rows(record(r.readiness).checks).filter(c => c.ok !== true).map(c => (
+                  <li key={str(c.key)}><strong>{t.checkLabels[str(c.key)]}</strong> · {str(c.note)}</li>
+                ))}
+              </ul>
+            )
+          ) : t.noData
         ) : (
           str(r.supplier_name ?? r.conditions ?? r.country)
         ),
@@ -118,7 +120,8 @@ export default function Workbench({
       meta: { kind: "actions" },
       cell: ({ row: { original: r } }) => {
         if (resource === "readiness")
-          return me.permissions.includes("content.read") ? (
+          return me.permissions.includes("content.read") && Number(record(r.readiness).total) > 0 &&
+            record(r.readiness).done === record(r.readiness).total ? (
             <Button onClick={() => go(factoryPath(str(r.sku_id)))}>
               {t.factory}
             </Button>

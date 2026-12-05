@@ -191,7 +191,7 @@ else
     args=(--grep 'Интернет-магазин на учебном стенде')
   fi
   if [[ "$profile" == ux4 && "$mode" == check ]]; then
-    args=(--grep 'UX4')
+    args=(--grep 'UX4|UXC4')
   fi
   if [[ -n "${DOC_BROWSER_GREP:-}" ]]; then args=(--grep "$DOC_BROWSER_GREP"); fi
   (cd apps/platform && exec setsid setpriv --pdeathsig TERM node_modules/.bin/playwright test \

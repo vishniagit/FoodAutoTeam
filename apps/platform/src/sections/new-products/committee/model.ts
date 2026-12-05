@@ -36,15 +36,16 @@ export function localDate(value: string, zone: string) {
   return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
 }
 
-export function meetingDate(value: string, zone: string) {
-  return new Intl.DateTimeFormat("ru-RU", {
-    timeZone: zone,
+export function meetingDate(value: string) {
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? t.timeNotSet : `${new Intl.DateTimeFormat("ru-RU", {
+    timeZone: "Europe/Moscow",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(value));
+  }).format(parsed)} МСК`;
 }
 
 export function inputInstant(local: string, zone: string) {

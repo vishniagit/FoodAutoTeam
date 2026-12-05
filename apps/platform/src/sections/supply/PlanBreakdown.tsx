@@ -10,7 +10,8 @@ export default function PlanBreakdown({ value }: { value: unknown }) {
       <dl>
         {[
           [t.own, own.physical],
-          [t.free, p.available_for_horizon],
+          [t.free, own.free],
+          [t.usableUntilArrival, p.available_for_horizon],
           [t.reserved, own.reserved_shipments],
           [t.incoming, p.incoming],
           [t.overdue, p.overdue],

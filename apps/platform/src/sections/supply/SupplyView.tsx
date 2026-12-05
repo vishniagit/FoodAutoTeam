@@ -1,4 +1,3 @@
-import { calculations as parameters } from "../settings/calculation-copy";
 import { ParameterLink } from "../settings/ParameterLink";
 import { LossValue, lossHint, lossRequest } from "../products/LostRevenue";
 import { AttentionFilter } from "../../explain/AttentionFilter";
@@ -20,15 +19,22 @@ import { Badge, Button, Card, EmptyState, Kpi, Select } from "../../ui/primitive
 import { Dialog } from "../../ui/overlays";
 import { DataTable } from "../../ui/data";
 import { DateValue, State, Value, numeric, record, text } from "../../ui/Operations";
-import { stale, type Tab } from "./model";
+import { remainingInLots, stale, type Tab } from "./model";
 import { OrderComposer } from "./ProcurementOrders";
 import { StockReceipt } from "../settings/OnecStatus";
 import { p27 } from "../../i18n/p27";
 import { charts as chartCopy } from "../../i18n/charts";
 import { Skeleton } from "../../ui/primitives";
 import { Chart } from "./Supply";
-import { useSupplyView } from "./useSupplyView";
+import { orderReason, useSupplyView } from "./useSupplyView";
 import { Warehouse } from "./Warehouse";
+import { useQuery } from "@tanstack/react-query";
+import { warehouseQuery } from "./queries";
+import { terms } from "../../i18n/terms";
+import { supplyUx as ux } from "./ux-copy";
+import { DataWarning } from "../../ui/DataWarning";
+import { FieldHelp } from "../../help/FieldHelp";
+import { Tooltip } from "../../ui/primitives";
 
 export function SupplyView({
   tab,
@@ -79,6 +85,14 @@ export function SupplyView({
     canTask,
     columns,
   } = useSupplyView({ tab, me, search, provider, days, select, focus });
+  const ownStock = useQuery({ ...warehouseQuery, enabled: tab === "stock" && provider === "all" });
+  const selectedRows = allRows.filter(row => selected.includes(text(row.id)));
+  const selectionProblem = selectedRows.length === 0 ? ux.chooseRows
+    : selectedRows.map(row => orderReason(row, quantities[text(row.id)])).find(Boolean);
+  const stockLabel = tab === "lots" ? terms.batchRemaining.label
+    : tab === "turnover" && provider === "all" ? terms.totalStock.label
+    : tab === "stuck" ? ux.stuckQuantity : terms.marketplaceStock.label;
+  const stockBasis = tab === "turnover" && provider === "all" ? terms.totalStock.help : terms.marketplaceStock.help;
   return (
     <ScreenLayout
       page={`supply-${tab}`}
@@ -92,16 +106,13 @@ export function SupplyView({
           <div className="row-between p12-wrap">
             <div className="row p12-wrap">
               <span className="muted">
-                {t.sourceDate}:{" "}
+                {ux.stockDate}{" "}
                 <DateValue
                   value={
                     data.as_of ?? data.until ?? data.today ?? data.updated_at
                   }
                 />
               </span>
-              {Boolean(data.updated_at) && stale(data.updated_at, 2) && (
-                <Badge tone="serious">{t.stale}</Badge>
-              )}
             </div>
             <Button
               disabled={query.isFetching}
@@ -110,6 +121,15 @@ export function SupplyView({
               {t.refresh}
             </Button>
           </div>
+          {(Boolean(data.updated_at) && stale(data.updated_at, 2) || sourceRows.some(source =>
+            source.error === true || stale(source.updated_at, 2))) && (
+            <Card>
+              <DataWarning title={ux.needsRefresh} impact={ux.refreshImpact}
+                action={<a href="/settings?tab=synchronizations">{ux.refreshAction}</a>} />
+            </Card>
+          )}
+          {tab === "turnover" && data.stock_complete === false &&
+            <p className="muted">{ux.stockPartial}</p>}
           {sourceRows.length > 0 && (
             <div className="p12-sources">
               {sourceRows.map((source, i) => (
@@ -124,15 +144,16 @@ export function SupplyView({
           )}
           {["replenishment", "stock", "turnover"].includes(tab) && <SourceFreshness kinds={["stock", "fulfillment"]} />}
           <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}>
-            <div className="kpi-grid" data-count={lossSummary ? 4 : 3}>
+            <div className="kpi-grid" data-count={2 + Number(Boolean(lossSummary)) + Number(Boolean(selected.length)) + Number(ownStock.isEnabled)}>
               <Kpi
                 hint={t.sourceDate}
                 label={t.count}
                 value={<Value value={allRows.length} />}
               />
               <Kpi
-                hint={t.snapshot}
-                label={tab === "replenishment" ? t.needsCheck : t.stock}
+                hint={tab === "lots" ? terms.batchRemaining.help : tab === "replenishment" ? t.blocked
+                  : tab === "stuck" ? undefined : stockBasis}
+                label={tab === "replenishment" ? t.needsCheck : stockLabel}
                 attention={tab === "stock" ? kpiAttention(data.attention) : undefined}
                 explain={tab === "stock" && asOf && stockUnits !== null ? {
                   source: "supply",
@@ -142,28 +163,30 @@ export function SupplyView({
                 } : undefined}
                 value={
                   <Value
-                    reason={query.data.reason}
+                    reason={tab === "lots" ? ux.noLotQuantity : query.data.reason}
                     value={
                       tab === "replenishment"
                         ? allRows.filter((r) => r.quantity == null || r.reason)
                             .length
-                        : (data.units ??
-                          record(data.totals).stock ??
-                          record(data.summary).ok)
+                        : tab === "lots" ? remainingInLots(allRows) : data.units
                     }
                   />
                 }
               />
+              {ownStock.isEnabled && <Kpi
+                label={terms.fulfillmentStock.label} hint={terms.fulfillmentStock.help}
+                value={<Value value={record(record(ownStock.data?.data).snapshot).total} reason={p27.noWarehouseData} />}
+              />}
               {lossSummary && <Kpi label={lossLabel} hint={<>{lossHint(lossSummary.total, finance)}{" "}
                 <ParameterLink parameter="products.lost_days" label={lossLabel} /></>}
                 explain={finance && lossSummary.total.amount.value != null
                   ? lossRequest(lossSummary.period, { surface: "supply", provider }) : undefined}
                 attention={kpiAttention(lossSummary.total.attention)}
                 value={<LossValue value={lossSummary.total} finance={finance} marked={false} />} />}
-              <Kpi
+              {selected.length > 0 && <Kpi
                 label={t.selected}
                 value={<Value value={selected.length} />}
-              />
+              />}
             </div>
           </ScreenBlock>
           {tab === "replenishment" && (
@@ -193,21 +216,14 @@ export function SupplyView({
                   ]}
                 />
                 {canTask && (
-                  <Button
-                    variant="primary"
-                    disabled={
-                      !selected.length ||
-                      allRows.some(
-                        (r) =>
-                          selected.includes(text(r.id)) &&
-                          r.stock_fresh === false,
-                      )
-                    }
-                    onClick={() => setDialog(true)}
-                  >
-                    {p20.copy178}
-                    {selected.length}
-                  </Button>
+                  <Tooltip text={selectionProblem ?? t.orderAction}>
+                    <span role={selectionProblem ? "group" : undefined} tabIndex={selectionProblem ? 0 : undefined} aria-label={selectionProblem}>
+                      <Button variant="primary" disabled={Boolean(selectionProblem)}
+                        onClick={() => setDialog(true)}>
+                        {p20.copy178}{selected.length}
+                      </Button>
+                    </span>
+                  </Tooltip>
                 )}
                 <span className="muted">{t.maxSelection}</span>
               </Toolbar>
@@ -219,6 +235,7 @@ export function SupplyView({
                 {a7.ending(stockoutDays)}
               </Button>
               <p className="muted">{a7.endingHint} <ParameterLink parameter="supply.stockout_days" label={a7.ending(stockoutDays)} /></p>
+              <FieldHelp title={t.tableDays} text={ux.coverHelp} inline={t.tableDays} />
               {me.permissions.includes("sales.read") && me.permissions.includes("catalog.read") && (
                 <ScreenBlock id="forecast" title={layoutCopy.forecast}>
                   <ForecastSummary period={period} provider={provider} />
@@ -238,30 +255,37 @@ export function SupplyView({
               />
               <p className="muted">{text(data.reason)}</p>
               {me.permissions.includes("finance.read") && (
-                <Kpi label={a7.frozen} value={<Value value={data.frozen_value} currency />}
-                  hint={text(data.reason)}
-                  attention={kpiAttention(data.attention)}
-                  explain={typeof since === "string" && typeof until === "string" ? {
-                    source: "supply", metric: "frozen_value", period: { since, until },
-                    filters: { view: "turnover", provider, threshold },
-                  } : undefined}
-                />
+                data.frozen_value == null ? (
+                  <Card title={ux.frozen}>
+                    <DataWarning title={ux.noFrozenEstimate} impact={ux.frozenMissing}
+                      action={<a href="/finance?tab=costs">{ux.financeCosts}</a>} />
+                  </Card>
+                ) : (
+                  <Kpi label={ux.frozen} value={<Value value={data.frozen_value} currency />}
+                    attention={kpiAttention(data.attention)}
+                    explain={typeof since === "string" && typeof until === "string" ? {
+                      source: "supply", metric: "frozen_value", period: { since, until },
+                      filters: { view: "turnover", provider, threshold },
+                    } : undefined}
+                  />
+                )
               )}
             </>
           )}
           {tab === "stuck" && <p className="muted">
-            {numeric(data.price_days) != null ? parameters.window(numeric(data.price_days)!) : t.valueHint}{" "}
+            {numeric(data.price_days) != null ? ux.stuckHint(numeric(data.price_days)!) : t.valueHint}{" "}
             <ParameterLink parameter="stock.stuck_price_days" label={t.valueHint} />
           </p>}
           {data.has_more === true && <p role="status">{t.partialList}</p>}
           {["stock", "turnover"].includes(tab) && (
-            <ScreenBlock id="chart" title={chartCopy.stock}>
-              <Card title={chartCopy.stock}>
+            <ScreenBlock id="chart" title={stockLabel}>
+              <Card title={stockLabel}>
               <Suspense fallback={<Skeleton rows={5} />}>
                 <Chart
                   id={`supply.${tab}`}
                   type="bar"
-                  label={chartCopy.stock}
+                  aggregation="none"
+                  label={stockLabel}
                   labels={chartRows.map((r, i) =>
                     text(r.name ?? r.sku_name ?? r.code, String(i + 1)),
                   )}
@@ -269,9 +293,9 @@ export function SupplyView({
                     numeric(r.available ?? r.stock ?? r.quantity),
                   )}
                   unit={chartCopy.units}
-                  basis={chartCopy.stockBasis}
+                  basis={stockBasis}
                   pointAttention={(point) => attentionOf(chartRows[Number(point.pointId)]?.attention)}
-                  partial={data.has_more === true || tab === "stock" && chartRows.some((row) => row.quantity_complete === false)}
+                  partial={data.has_more === true || data.stock_complete === false || chartRows.some(row => row.quantity_complete === false)}
                 />
               </Suspense>
               </Card>
@@ -281,7 +305,7 @@ export function SupplyView({
             <Card title={t.tabs[tab]}>
               <AttentionFilter {...marked.controls} />
               {visible.length ? (
-                <DataTable tableId={`supply.${tab}`} defaultWrap={2}
+                <DataTable tableId={`supply.${tab}`} defaultWrap={2} wide={tab === "replenishment"}
                   defaultVisible={
                     tab === "replenishment" ? [
                           "select",
@@ -331,9 +355,7 @@ export function SupplyView({
       >
         {dialog && (
           <OrderComposer
-            selected={allRows
-              .filter((r) => selected.includes(text(r.id)))
-              .map((r) => ({
+            selected={selectedRows.map((r) => ({
                 ...r,
                 quantity: quantities[text(r.id)] ?? r.quantity,
               }))}

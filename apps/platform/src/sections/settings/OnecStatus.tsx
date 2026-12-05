@@ -30,7 +30,7 @@ export function StockReceipt({ value }: { value: unknown }) {
         {t.asOf}: <DateValue value={data.as_of} />
       </span>
       <span>
-        {t.loaded}: <DateValue value={data.loaded_at} time />
+        {t.loaded}: <DateValue value={data.loaded_at} time zone="Europe/Moscow" /> МСК
       </span>
       <span>
         {t.source}:{" "}

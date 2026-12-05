@@ -1,3 +1,4 @@
+import { supplyUx } from "./ux-copy";
 import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -62,7 +63,9 @@ export default function WarehouseImport({ me, data }: { me: Me; data: Row }) {
   };
   const history = rows(data.history);
   return (
-    <Card className="p18-card" title={p27.backup}>
+    <Card className="p18-card" title={p27.backup}
+      footer={me.permissions.includes("integrations.read") &&
+        <a className="p27-link" href="/settings?tab=onec">{supplyUx.warehouseSettings}</a>}>
       <div className="p27-body">
         <p>{p27.backupHint}</p>
         {!me.permissions.includes("procurement.write") && (
@@ -203,7 +206,7 @@ export default function WarehouseImport({ me, data }: { me: Me; data: Row }) {
                 <Value value={v.rows} />
               </td>
               <td>
-                <DateValue value={v.loaded_at} time />
+                <DateValue value={v.loaded_at} time zone="Europe/Moscow" /> МСК
               </td>
             </tr>
           ))}

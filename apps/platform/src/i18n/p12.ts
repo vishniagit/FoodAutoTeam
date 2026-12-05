@@ -1,11 +1,12 @@
 import { q9 } from "./q9";
 import { ak12 } from "./ak12";
+import { terms } from "./terms";
 
 export const p12 = {
   orderAction: "Заказать",
-  tableStock: "Остаток",
-  tableDaily: "Продажи / день",
-  tableDays: "Хватит на, дн.",
+  tableStock: terms.marketplaceStock.label,
+  tableDaily: "Спрос для заказа, шт. в день",
+  tableDays: terms.stockDays.label,
   tableQuantity: "Заказать, шт.",
   tableAction: "Действие",
   checkCalculation: "Нет данных. Сумма уточняется в предпросмотре заказа.",
@@ -18,13 +19,13 @@ export const p12 = {
     replenishment: "Что заказать",
     stock: "Остатки",
     warehouse: "Склад фулфилмента",
-    fulfillment: "Подтверждение",
+    fulfillment: "Сверка артикулов склада",
     marketplace: "Остатки на площадках",
     stuck: "Зависшие",
     turnover: "Оборачиваемость",
     orders: "Заказы поставщикам",
     suppliers: "Поставщики",
-    lots: "Лоты",
+    lots: "Партии",
   },
   settingsTabs: {
     site: "Интернет-магазин и API",
@@ -83,11 +84,11 @@ export const p12 = {
   ozon: "Ozon",
   ym: "Яндекс Маркет",
   daily: "Продаж в день",
-  days: "Запас, дней",
+  days: terms.stockDays.label,
   quantity: "Рекомендовано, шт.",
   supplier: "Поставщик",
   status: "Состояние",
-  snapshot: "Снимок",
+  snapshot: "Свежесть данных",
   stale: "устарел",
   fresh: "актуален",
   notLoaded: "Источник не загружен",
@@ -96,8 +97,8 @@ export const p12 = {
   urgency: "По срочности",
   byName: "По названию",
   sort: "Сортировка",
-  sourceDate: "Расчёт на дату",
-  horizon: "Запас на",
+  sourceDate: "Данные на",
+  horizon: "На сколько дней пополнить",
   daysOptions: [
     { value: "14", label: "14 дней" },
     { value: "28", label: "28 дней" },
@@ -127,7 +128,7 @@ export const p12 = {
   unlinked: "Не сопоставлен с товаром",
   wbNote:
     "WB передаёт общий остаток по карточке. Разбивка по отдельным складам в текущем источнике недоступна.",
-  offerUnits: "Количество указано в единицах карточек маркетплейса",
+  offerUnits: "Количество в карточках площадок. Набор из 3 штук считается за одну карточку. Остатки в штуках товара смотрите во вкладке «Что заказать»",
   returning: "Возвращается",
   toBuyers: "К покупателям",
   soldWb: "Продажи со склада WB",
@@ -139,7 +140,7 @@ export const p12 = {
   problem: "Проблемный запас",
   advice: "Что делать",
   value: "Стоимость по цене продажи",
-  valueHint: "Оценка по средней цене продажи из ядра, а не себестоимость",
+  valueHint: "Оценка по средней цене продажи",
   band: "Группа оборачиваемости",
   lead: "Срок поставки, дней",
   moq: "Мин. заказ",
@@ -321,7 +322,7 @@ export const p12 = {
     new: "Новый",
     approved: "Согласован",
     draft: "Черновик",
-    in_transit: "В пути",
+    in_transit: terms.supplierTransit.label,
     received: "Принят",
   },
 } as const;

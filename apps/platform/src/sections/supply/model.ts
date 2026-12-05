@@ -1,4 +1,6 @@
 import { numeric, record, rows, text, type Row } from "../../ui/Operations";
+import { p12 } from "../../i18n/p12";
+import { supplyUx } from "./ux-copy";
 import type { Me } from "../../shell/model";
 export type Tab =
   | "replenishment"
@@ -95,9 +97,28 @@ export function dailyDemand(row: Row): number | null {
   return channels.reduce((total, channel) => total + numeric(channel.daily)!, 0);
 }
 
+export function orderQuantity(row: Row, override?: string) {
+  const quantity = numeric(override ?? row.quantity);
+  return quantity !== null && Number.isInteger(quantity) && quantity > 0 && quantity <= 10_000_000
+    ? quantity : null;
+}
+
+export function remainingInLots(items: Row[]) {
+  const balances = items.map(row => numeric(row.remaining));
+  return balances.length && balances.every(balance => balance !== null)
+    ? balances.reduce((total, balance) => total + balance, 0) : null;
+}
+
 /** U22: the former «WB по складам» (tab=wb) and «Ozon по регионам» (tab=regions) open the merged tab. */
 export const legacyMarketplaceTabs: Record<string, { provider: "wb" | "ozon"; group: "products" | "regions" }> = {
   wb: { provider: "wb", group: "products" },
   regions: { provider: "ozon", group: "regions" },
   ozon: { provider: "ozon", group: "regions" },
 };
+
+export function lotStatus(row: Row) {
+  const state = text(row.state, row.expired ? "expired" : row.quarantined ? "quarantine" : "ok");
+  const days = numeric(row.days_left);
+  if (state === "ok" || state === "soon") return days !== null ? supplyUx.lotState(days) : supplyUx.usableLot;
+  return p12.states[state as keyof typeof p12.states] ?? p12.states.unknown;
+}

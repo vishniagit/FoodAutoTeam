@@ -14,7 +14,7 @@ from .recurring_v2 import today
 from .tasks_v2 import ACTIVE
 from .procurement_conditions import Context, approval_state
 
-STATUS = {'draft': 'Ждёт согласования', 'approved': 'Согласован', 'in_transit': 'В пути', 'received': 'Принят', 'cancelled': 'Отменён'}
+STATUS = {'draft': 'На согласовании', 'approved': 'Согласован', 'in_transit': 'Едет от поставщика', 'received': 'Принят', 'cancelled': 'Отменён'}
 # Tasks the order raises along the way (see domains/supply.py); they link back here.
 KINDS = {'purchase_order_approve': 'Согласовать заказ', 'purchase_payment': 'Подготовить оплату', 'supply_delayed': 'Разобрать перенос',
          'acceptance_mismatch': 'Сверить приёмку', 'quality_claim': 'Претензия по браку'}
@@ -27,7 +27,7 @@ def manager(user):
 
 def next_step(o, late, accepted):
     if o.status == 'draft': return 'Руководитель согласует заказ, затем финансы готовят оплату'
-    if o.status == 'approved': return 'Поставщик отгрузил — перенесите дату и закройте задачу, если срок прошёл' if late else 'Когда поставщик отгрузит, отметьте «В пути»'
+    if o.status == 'approved': return 'Поставщик отгрузил — перенесите дату и закройте задачу, если срок прошёл' if late else 'Когда поставщик отгрузит, нажмите «Отметить: отгружен»'
     if o.status == 'in_transit':
         part = f'Принято {accepted} из {o.quantity} шт. — примите остаток' if accepted else 'Примите товар на склад: количество, брак, партия и срок годности'
         return ('Срок поставки прошёл — уточните у поставщика и перенесите дату. ' if late else '')+part

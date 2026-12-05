@@ -1,9 +1,11 @@
 """Local projections for product discovery and launch. Never fetch remote data."""
 from ..security import effective_roles
+from uuid import UUID
 from sqlalchemy import select, func, literal, union_all, case, and_
 from fastapi import HTTPException
 from ..models import SKU, Audit
-from ..workspace_models import Idea, Supplier, Quote
+from ..workspace_models import Employee, Idea, Supplier, Quote
+from ..committee_models import CommitteeCase
 from ..supplier_research_models import DISCOVERY_STATUS
 from ..discovery_models import DevelopmentDossier, DiscoveryIdeaLink, DiscoveryCandidate, DiscoverySearch
 from ..sku_launch_models import SKULaunchRequest
@@ -31,6 +33,30 @@ def item(row, kind):
             'updated_at': row.updated_at, 'committee_managed': kind == 'idea' and row.committee_managed}
 
 
+def names_for_subjects(db, tenant, subjects):
+    identities = {subject for subject in subjects if subject}
+    if not identities:
+        return {}
+    rows = db.execute(select(Employee.subject, Employee.id, Employee.name).where(
+        Employee.tenant_id == tenant, (Employee.subject.in_(identities) | Employee.id.in_(identities))))
+    return {identity: name for subject, employee, name in rows for identity in (subject, employee) if identity}
+
+
+def owner_name(owner, names):
+    if not owner:
+        return None
+    if owner in names:
+        return names[owner]
+    # Dossiers can also carry a manually entered name.
+    if ':' in owner:
+        return None
+    try:
+        UUID(owner)
+    except ValueError:
+        return owner
+    return None
+
+
 def listing(db, user, q='', stage=None, limit=50, offset=0):
     authorize(user)
     if stage and stage not in dict(STAGES): raise HTTPException(422, 'Неизвестный этап')
@@ -38,10 +64,13 @@ def listing(db, user, q='', stage=None, limit=50, offset=0):
     for model, kind, status in [(Idea, 'idea', Idea.status), (DevelopmentDossier, 'dossier', DevelopmentDossier.stage)]:
         if kind == 'dossier' and 'development.read' not in permissions(user): continue
         query = select(model.id, literal(kind).label('kind'), model.title, status.label('stage'), model.version,
-                       (literal(None) if kind == 'idea' else model.owner).label('owner'),
+                       (CommitteeCase.owner_id if kind == 'idea' else model.owner).label('owner'),
                        (literal(None) if kind == 'idea' else model.due_on).label('due_on'),
                        (literal(None) if kind == 'idea' else model.sku_id).label('sku_id'), model.updated_at,
                        (model.committee_managed if kind == 'idea' else literal(False)).label('committee_managed')).where(model.tenant_id == user['tenant_id'])
+        if kind == 'idea':
+            query = query.outerjoin(CommitteeCase, (CommitteeCase.tenant_id == Idea.tenant_id) &
+                                    (CommitteeCase.idea_id == Idea.id))
         if q: query = query.where(contains_text(db, [model.title], q))
         queries.append(query)
     base = union_all(*queries).subquery()
@@ -50,7 +79,8 @@ def listing(db, user, q='', stage=None, limit=50, offset=0):
     if stage: query = query.where(base.c.stage == stage)
     total = counts.get(stage, 0) if stage else sum(counts.values())
     rows = db.execute(query.order_by(base.c.updated_at.desc(), base.c.kind, base.c.id).offset(offset).limit(limit)).mappings().all()
-    return {'items': [dict(r) for r in rows], 'total': total, 'has_more': offset + len(rows) < total,
+    names = names_for_subjects(db, user['tenant_id'], (r['owner'] for r in rows))
+    return {'items': [dict(r, owner=owner_name(r['owner'], names)) for r in rows], 'total': total, 'has_more': offset + len(rows) < total,
             'stages': [{'key': k, 'label': v, 'count': counts.get(k, 0)} for k, v in STAGES],
             'reason': None if total else EMPTY if not q and not stage else 'нет данных: измените поиск или этап'}
 
@@ -102,13 +132,15 @@ def detail(db, user, kind, identity):
         # Do not leak snapshots containing finance or hidden supplier details.
         data = {k: v for k, v in data.items() if k != 'history'}
         sku_id = row.sku_id
-        source = 'Досье разработки; основания и ограничения переходов проверяет ядро'
+        owner = row.owner
+        source = 'Досье разработки с документами и условиями перехода между этапами'
         if row.candidate_id:
             candidate = owned(db, DiscoveryCandidate, row.candidate_id, user['tenant_id'])
             source = candidate.source_url or source
         launches = []
     elif kind == 'idea':
         row = owned(db, Idea, identity, user['tenant_id'])
+        owner = db.scalar(select(CommitteeCase.owner_id).where(CommitteeCase.tenant_id == user['tenant_id'], CommitteeCase.idea_id == row.id))
         data = growth_reads.exact(db, user, 'ideas', identity)
         data.update(category=row.category or None, audience=row.audience or None)  # IR23 research inputs
         from ..ai_job_models import AIJob
@@ -147,10 +179,13 @@ def detail(db, user, kind, identity):
             ids = {r['supplier_id'] for r in [*samples, *quotes, *rfqs]}
             if kind == 'dossier' and row.supplier_id: ids.add(row.supplier_id)
             suppliers = [{k: getattr(s, k) for k in ('id', 'name', 'status', 'country', 'version')} for s in db.scalars(select(Supplier).where(Supplier.tenant_id == user['tenant_id'], Supplier.id.in_(ids)))]
-    return {'item': {**item(row, kind), 'sku_id': sku_id}, 'data': data, 'source': source,
+    names = names_for_subjects(db, user['tenant_id'], [owner, *(entry.get('actor') for entry in history)])
+    for entry in history:
+        entry['actor'] = owner_name(entry.get('actor'), names)
+    return {'item': {**item(row, kind), 'sku_id': sku_id, 'owner': owner_name(owner, names)}, 'data': data, 'source': source,
             'actions': actions, 'history': history, 'samples': samples, 'suppliers': suppliers, 'rfqs': rfqs, 'quotes': quotes,
             'launches': launches, 'checks': readiness(db, user, sku_id, row if kind == 'dossier' else None),
-            'related_reason': 'нет данных: сначала свяжите SKU' if not sku_id else 'Списки ограничены 50 последними записями; доступ зависит от прав ядра'}
+            'related_reason': 'нет данных: сначала свяжите SKU' if not sku_id else 'Списки ограничены 50 последними записями; доступ зависит от вашей роли'}
 
 
 def research(db, user, limit=50, offset=0):
@@ -257,4 +292,4 @@ def workbench(db, user, resource, limit=50, offset=0):
         items.append(data)
     return {'data': {'items': items, 'has_more': len(records)>limit,
                      'reason': None if records else 'нет данных: записи не добавлены командой',
-                     'source': 'Сохранённые записи ядра; актуальность зависит от даты источника'}}
+                     'source': 'Данные обновляются при изменении документов и записей по товару.'}}

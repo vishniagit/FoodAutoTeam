@@ -46,3 +46,5 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.p4-offer-matching .field:has([role="combobox"]) { min-inline-size: min(230px, 100%); }

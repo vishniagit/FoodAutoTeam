@@ -65,7 +65,7 @@ export function MarketReportView({ run }: { run: MarketRun }) {
       <section className={`ir23-verdict ir23-${run.decision ?? "check"}`} aria-labelledby={`ir23-verdict-${run.id}`}>
         <div className="row np-wrap ir23-verdict-head">
           <h3 id={`ir23-verdict-${run.id}`}>{ir23.verdictTitle}</h3>
-          <Badge tone={decisionTone(run.decision)}>{ir23.verdict[run.decision ?? "check"]}</Badge>
+          <Badge tone={decisionTone(run.decision)}>{run.decision === "check" || !run.decision ? ir23.checkSources(run.sources_count) : ir23.verdict[run.decision]}</Badge>
         </div>
         <p>{report.verdict.reason}</p>
         {!!report.verdict.next_steps?.length && (

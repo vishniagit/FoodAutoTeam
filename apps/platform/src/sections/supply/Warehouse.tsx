@@ -9,16 +9,17 @@ import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { api } from "../../api/client";
-import { result, type Me, type SearchItem } from "../../shell/model";
+import { type Me, type SearchItem } from "../../shell/model";
 import { p12 as t } from "../../i18n/p12";
 import { Badge, Button, Card, EmptyState } from "../../ui/primitives";
 import { DataTable } from "../../ui/data";
-import { State, Table, Value, numeric, record, rows, text, type Row } from "../../ui/Operations";
+import { DateValue, State, Table, Value, numeric, record, rows, text, type Row } from "../../ui/Operations";
 import { filterRows } from "./model";
-import { supplyKey } from "./queries";
+import { warehouseQuery } from "./queries";
 import WarehouseImport, { MatchingTask } from "./WarehouseImport";
-import OnecStock from "../settings/OnecStock";
+import { DataWarning } from "../../ui/DataWarning";
+import { terms } from "../../i18n/terms";
+import { supplyUx as ux } from "./ux-copy";
 import { StockReceipt } from "../settings/OnecStatus";
 import { p27 } from "../../i18n/p27";
 
@@ -33,12 +34,7 @@ export function Warehouse({
   select: (item: SearchItem) => void;
   embedded?: boolean;
 }) {
-  const query = useQuery({
-    queryKey: [...supplyKey, "warehouse"],
-    queryFn: ({ signal }) =>
-      result(api.GET("/v3/supply/warehouse", { signal })),
-    staleTime: 60_000,
-  });
+  const query = useQuery(warehouseQuery);
   const data = record(query.data?.data),
     warehouses = rows(data.warehouses),
     products = filterRows(rows(data.products).map((row) => ({
@@ -72,7 +68,7 @@ export function Warehouse({
             {text(record(r.sku).name)}
             <small>{text(r.code)}</small>
             {numeric(record(r.sku).stock) !== null && (
-              <small>Остаток товара: <Value value={record(r.sku).stock} /></small>
+              <small>{terms.fulfillmentStock.label} <Value value={record(r.sku).stock} /></small>
             )}
           </button>
         ) : (
@@ -155,8 +151,6 @@ export function Warehouse({
   }
   return (
     <ScreenLayout page="supply:warehouse">
-      <OnecStock me={me} warehouse />
-      <WarehouseImport me={me} data={data} />
       <ScreenBlock id="details" title={blockTitle(t.warehouse, layoutCopy.details)}>
         <Card title={p27.byWarehouse}>
           <State query={query} />
@@ -164,7 +158,18 @@ export function Warehouse({
             <div className="p27-body">
               {warehouses.length ? (
                 <>
-                  <StockReceipt value={data.freshness} />
+                  <p>
+                    {ux.receivedWarehouse} <DateValue value={record(data.freshness).loaded_at} time zone="Europe/Moscow" /> МСК
+                    {" · "}<Value value={record(data.snapshot).total} /> {ux.units}
+                    {" · "}{ux.stockDate} <DateValue value={record(data.freshness).as_of} />.
+                    {data.automatic_status === "unconfigured" && <> {ux.noAutomaticWarehouse}
+                      {record(data.freshness).stock_fresh !== false && <> {canReview
+                        ? <a href="#warehouse-upload">{ux.uploadWarehouse}</a> : ux.requestWarehouse}</>}
+                    </>}
+                  </p>
+                  {record(data.freshness).stock_fresh === false && <DataWarning
+                    title={ux.needsRefresh} impact={ux.refreshImpact}
+                    action={canReview ? <a href="#warehouse-upload">{ux.uploadWarehouse}</a> : ux.requestWarehouse} />}
                   <Table label={p27.byWarehouse} headings={[p27.warehouseName, p27.positions, p27.units]}>
                     {warehouses.map((row) => (
                       <tr key={text(row.name)}>
@@ -175,7 +180,8 @@ export function Warehouse({
                     ))}
                   </Table>
                 </>
-              ) : <p className="muted">{p27.noSnapshot}</p>}
+              ) : <DataWarning title={p27.noWarehouseData} impact={p27.noWarehouseImpact}
+                action={canReview ? <a href="#warehouse-upload">{ux.uploadWarehouse}</a> : ux.requestWarehouse} />}
             </div>
           )}
         </Card>
@@ -187,6 +193,9 @@ export function Warehouse({
           {productTable}
         </Card>
       </ScreenBlock>
+      <div id="warehouse-upload">
+        <WarehouseImport me={me} data={data} />
+      </div>
       {me.permissions.includes("procurement.read") && (
         <div ref={matchingPanel} tabIndex={-1}>
           <OnecMatching me={me} warehouse={data} focusCode={matchCode} onClearFocus={() => setMatchCode(undefined)} />

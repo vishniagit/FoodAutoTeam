@@ -11,8 +11,8 @@ export type Filters = {
   cursor?: string;
 };
 export const stages: Stage[] = [
-  "photos",
   "content",
+  "photos",
   "validation",
   "confirmation",
   "status",

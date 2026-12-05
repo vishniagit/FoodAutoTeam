@@ -291,6 +291,7 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
                 />
                 <Input
                   label={t.preserve}
+                  placeholder={t.preserveExample}
                   maxLength={240}
                   value={form.preserve ?? ""}
                   onChange={(event) => update({ preserve: event.target.value })}

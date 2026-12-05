@@ -30,6 +30,20 @@ class RecordInput(PreviewInput):
     business_date: date
 
 
+def order_risk_reason(order, remaining, day, evidence):
+    if not remaining:
+        return 'Товар по заказу уже принят.'
+    if order.status == 'draft':
+        return 'Заказ на согласовании. Поставка ещё не подтверждена.'
+    if order.expected_on < day:
+        return 'Дата поставки прошла, товар ещё не полностью принят. Уточните срок у поставщика.'
+    if evidence:
+        shortage = (evidence.get('baseline') or {}).get('first_shortage_on')
+        if shortage and shortage < order.expected_on.isoformat():
+            return f'По последней оценке запас закончится {date.fromisoformat(shortage):%d.%m.%Y}, до ожидаемой поставки.'
+    return None
+
+
 @router.get('/orders')
 def orders(response: Response, limit: int = Query(25, ge=1, le=100), cursor: str | None = Query(None, max_length=2048),
            q: str | None = Query(None, max_length=120), user=Depends(require('procurement.read')), db=Depends(db_session)):
@@ -45,9 +59,21 @@ def orders(response: Response, limit: int = Query(25, ge=1, le=100), cursor: str
         skus = {r.id: r for r in db.execute(select(SKU.id, SKU.code, SKU.name).where(SKU.tenant_id == user['tenant_id'], SKU.id.in_(sku_ids)))}
         suppliers = {r.id: r.name for r in db.execute(select(Supplier.id, Supplier.name).where(Supplier.tenant_id == user['tenant_id'], Supplier.id.in_(supplier_ids)))}
         accepted = dict(db.execute(select(Receipt.order_id, func.sum(Receipt.received)).where(Receipt.tenant_id == user['tenant_id'], Receipt.order_id.in_(order_ids)).group_by(Receipt.order_id)).all())
+        day = date.fromisoformat(service.calendar(db, user['tenant_id'])['business_date'])
+        latest = (select(SupplyRiskEvidence.result)
+                  .where(SupplyRiskEvidence.tenant_id == PurchaseOrder.tenant_id,
+                         SupplyRiskEvidence.order_id == PurchaseOrder.id,
+                         SupplyRiskEvidence.order_version == PurchaseOrder.version,
+                         SupplyRiskEvidence.business_date == day)
+                  .order_by(SupplyRiskEvidence.created_at.desc(), SupplyRiskEvidence.id.desc())
+                  .limit(1).scalar_subquery())
+        evidence = dict(db.execute(select(PurchaseOrder.id, latest).where(
+            PurchaseOrder.tenant_id == user['tenant_id'], PurchaseOrder.id.in_(order_ids))).all())
+        remaining = {r.id: max(0, r.quantity - accepted.get(r.id, 0)) for r in rows}
         return [{'id': r.id, 'version': r.version, 'sku_id': r.sku_id, 'sku_code': skus[r.sku_id].code if r.sku_id in skus else None,
             'sku_name': skus[r.sku_id].name if r.sku_id in skus else None, 'supplier_name': suppliers.get(r.supplier_id),
-            'expected_on': r.expected_on, 'status': r.status, 'remaining_units': max(0, r.quantity-accepted.get(r.id, 0))} for r in rows]
+            'expected_on': r.expected_on, 'status': r.status, 'remaining_units': remaining[r.id],
+            'risk_reason': order_risk_reason(r, remaining[r.id], day, evidence.get(r.id))} for r in rows]
     return page(db, user, 'supply-risk-orders', query, PurchaseOrder, {'q': q}, limit, cursor, serialize, response)
 
 

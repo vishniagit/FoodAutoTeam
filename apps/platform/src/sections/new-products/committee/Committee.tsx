@@ -14,6 +14,9 @@ import {
   Textarea,
 } from "../../../ui/primitives";
 import { result } from "../request";
+import { key } from "../forms";
+import { pendingIdeas } from "../model";
+import { t as ideas } from "../copy";
 import Admission from "./Admission";
 import AgendaItem from "./AgendaItem";
 import { LaunchById } from "./Launch";
@@ -41,7 +44,7 @@ import "./committee.css";
 type Go = (path: string) => void;
 type Meeting = Schema["MeetingView"];
 
-export default function Committee({ go }: { go: Go }) {
+export default function Committee({ go, canReadIdeas = false }: { go: Go; canReadIdeas?: boolean }) {
   const params = useScreenParams();
   const launch = params.get("launch");
   const item = params.get("item"),
@@ -62,10 +65,16 @@ export default function Committee({ go }: { go: Go }) {
     );
   }
   if (meeting) return <MeetingScreen key={meeting} id={meeting} go={go} />;
-  return <CommitteeList go={go} />;
+  return <CommitteeList go={go} canReadIdeas={canReadIdeas} />;
 }
 
-function CommitteeList({ go }: { go: Go }) {
+function CommitteeList({ go, canReadIdeas }: { go: Go; canReadIdeas: boolean }) {
+  const funnel = useQuery({
+    queryKey: [...key, "", "all", 0],
+    queryFn: ({ signal }) => result(api.GET("/v3/new-products", { signal })),
+    enabled: canReadIdeas,
+    staleTime: 60_000,
+  });
   const meetings = useQuery({
     queryKey: [...committeeKey, "meetings"],
     queryFn: () => result(api.GET("/v3/assortment-committee/meetings")),
@@ -122,6 +131,7 @@ function CommitteeList({ go }: { go: Go }) {
         error={meetings.error}
         retry={meetings.refetch}
       />
+      {funnel.data && <p><strong>{ideas.decision}</strong> · {pendingIdeas(funnel.data.stages)}</p>}
       {data && (
         <ScreenLayout page="new-products:committee">
           {showForm && (
@@ -267,7 +277,7 @@ function MeetingList({
             <li key={meeting.id}>
               <div>
                 <strong>
-                  {meetingDate(meeting.starts_at, meeting.timezone)}
+                  {meetingDate(meeting.starts_at)}
                 </strong>
                 <small className="muted">
                   {meeting.extraordinary
@@ -329,7 +339,7 @@ function MeetingScreen({ id, go }: { id: string; go: Go }) {
         level={2}
         subtitle={
           meeting
-            ? `${meetingDate(meeting.starts_at, meeting.timezone)} · ${state(meeting.state)}`
+            ? `${meetingDate(meeting.starts_at)} · ${state(meeting.state)}`
             : ""
         }
         action={

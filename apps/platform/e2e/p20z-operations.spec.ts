@@ -56,7 +56,7 @@ test("head: SKU conditions bind a checked quote and fractional procurement param
   expect(quote.status(), await quote.text()).toBe(201);
   const quoteId = (await quote.json()).id;
   await page.goto("/supply");
-  await tab(page, "Условия по SKU");
+  await tab(page, "Условия по товарам");
   await page.locator('[data-p20-tab="conditions"] tbody tr').filter({ hasText: sku.name })
     .getByRole("button", { name: "Условия и история", exact: true }).click();
   let dialog = page.getByRole("dialog");

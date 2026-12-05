@@ -294,7 +294,9 @@ def seed_trade(db, products):
                              .order_by(MarketplaceOffer.account_id, MarketplaceOffer.sku_id)))
     by_id = {product.id: product for product in products}
     finance_totals = {}
-    stocks = {(stock.account_id, stock.offer_key, stock.day) for stock in db.scalars(select(MarketplaceStockDay))}
+    from apps.api.services.marketplace_analytics_data import external_key
+    stocks = {(stock.account_id, stock.offer_key, stock.day): stock for stock in db.scalars(select(MarketplaceStockDay))}
+    stockout_examples = {"issues", "bulk-13", "no-ads"}
     for fact in list(db.scalars(select(MarketplaceFact).where(MarketplaceFact.kind == "stocks"))):
         db.delete(fact)
     for fact in db.scalars(select(MarketplaceFact).where(MarketplaceFact.kind == "sales", MarketplaceFact.amount.is_(None))):
@@ -315,7 +317,7 @@ def seed_trade(db, products):
             day = TODAY - timedelta(days=offset)
             price = (list_price + (0, 45, -35, 60)[min(3, (offset-1)//28)]
                      if product.id == "clean" and p == "wb" else list_price)
-            out = product.id in ("issues", "no-ads", "bulk-13") and offset < 4
+            out = product.id in stockout_examples and offset < 4
             units = 0 if out or product.status in ("archived", "draft") else rng.randrange(1, 10)
             if offset <= 2:
                 units //= 3
@@ -361,9 +363,19 @@ def seed_trade(db, products):
                                   "warehouseName": warehouse, "warehouseType": "Склад WB" if p == "wb" else ""})
                 if returns:
                     add_fact(db, p, "sales", key+"-return", external, day, "return", quantity=returns, amount=returns*price)
-                if offset <= 14 and (number % 3 == 0 or product.id == "no-ads") and (p, external, day) not in stocks:
-                    db.add(row(MarketplaceStockDay, account_id=p, provider=p, sku_id=product.id, offer_key=external,
-                               day=day, stock_end=0 if out else product.stock, in_stock=not out and product.stock > 0))
+                stockout_example = offset <= 28 and product.id in stockout_examples
+                if stockout_example or offset <= 14 and number % 3 == 0:
+                    offer_key = external_key(p, offer, external)
+                    known = stocks.get((p, offer_key, day))
+                    in_stock = not out and product.status not in ("archived", "draft")
+                    stock_end = max(4, product.stock) if in_stock else 0
+                    if known is None:
+                        known = row(MarketplaceStockDay, account_id=p, provider=p, sku_id=product.id,
+                                    offer_key=offer_key, day=day, stock_end=stock_end, in_stock=in_stock)
+                        stocks[p, offer_key, day] = known
+                        db.add(known)
+                    elif stockout_example:
+                        known.stock_end, known.in_stock = stock_end, in_stock
             if p == "ym" and offset > 45:
                 key = f"doc-{external}-{day}"
                 if units:
@@ -401,7 +413,7 @@ def seed_trade(db, products):
                         }]}}
                     add_fact(db, p, "finance", f"doc-accrual-return-{external}-{day}", external, day, "return",
                              amount=-refund, quantity=-returns, raw=returned)
-        available = (0 if product.id in ("issues", "bulk-13", "no-ads") else
+        available = (0 if product.id in stockout_examples else
                      4 + number % 14 if product.id in LOW_STOCK else
                      min(420, product.stock + number % 35))
         warehouses = {
@@ -461,6 +473,8 @@ def seed_trade(db, products):
             for offer in channel_offers:
                 product = by_id[offer.sku_id]
                 quantity = min(420, product.stock + (offset * 7) % 31) if product.stock else 0
+                if product.id in stockout_examples and offset < 4:
+                    quantity = 0
                 if product.id == "bulk-3" and offset > 30 and offset % 32 in (0, 1, 2):
                     quantity = 0
                 stock_rows.append({"kind": "stocks", "sku": offer.external_sku, "quantity": quantity})
@@ -857,6 +871,8 @@ def seed_committee(db):
     source = "https://quiet-oats.example/assortment/prices"
     for index, (state, days) in enumerate((("scheduled", 3), ("closed", -5)), start=1):
         idea = db.get(Idea, f"doc-idea-{index}")
+        idea.committee_managed = True
+        idea.status = "committee" if state == "scheduled" else "draft"
         research = row(IdeaResearchRun, id=f"doc-market-{index}", idea_id=idea.id, idea_version=idea.version,
                        job_id=f"doc-market-job-{index}", requested_by=HEAD, status="done", finance=True,
                        snapshot={"title": idea.title},
@@ -890,7 +906,7 @@ def seed_committee(db):
                    state="scheduled" if state == "scheduled" else "decided", owner_id=HEAD,
                    research_ref=research.id, reviews=reviews, filter_result="pass",
                    admitted_at=AT-timedelta(days=8))
-        start = AT+timedelta(days=days)
+        start = (AT+timedelta(days=days)).replace(hour=10, minute=0)
         meeting = row(CommitteeMeeting, id=f"doc-meeting-{index}", state=state, starts_at=start,
                       ends_at=start+timedelta(hours=1), timezone="Europe/Moscow", extraordinary=False,
                       chair_subject=HEAD, secretary_subject="local:doc-manager", policy_version=1,
@@ -1012,9 +1028,9 @@ def seed_content(db, products, photos):
     db.add(row(Dashboard, id="doc-dashboard", name="Перекусы в цифрах", owner=HEAD,
                widgets=[{"report_id": "doc-sales-report", "kind": "table", "title": "Продажи по площадкам", "x": 0, "y": 0, "width": 12, "height": 4}]))
     for i, (stage, name) in enumerate((
-        ("idea", "Батончик с клюквой"), ("research", "Гранола с чайной розой"),
-        ("packaging", "Печенье без сахара"), ("samples", "Ягодная пастила"),
-        ("launch", "Гранола с лимоном"), ("approved", "Микс орехов и семечек"),
+        ("draft", "Батончик с клюквой"), ("draft", "Гранола с чайной розой"),
+        ("draft", "Печенье без сахара"), ("draft", "Ягодная пастила"),
+        ("draft", "Гранола с лимоном"), ("approved", "Микс орехов и семечек"),
     )):
         db.add(row(Idea, id=f"doc-idea-{i}", title=name, concept="Перекус из цельного овса и фруктов",
                    price=360+i*30, cost=140+i*12, fees_pct=15, min_margin_pct=18,

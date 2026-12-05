@@ -59,6 +59,7 @@ def inventory_value(rows, costs, skus, at, threshold=90, monetary=True):
     from .turnover_v2 import band
     known = frozen = Decimal(0)
     complete = bool(rows)
+    quantity_complete = bool(rows)
     frozen_ids = set()
     frozen_units = Decimal(0)
     units = Decimal(0)
@@ -73,6 +74,7 @@ def inventory_value(rows, costs, skus, at, threshold=90, monetary=True):
         row.update(inventory_value=wire(value), frozen=stuck)
         row['band'] = band(days) if valid and days is not None else 'stuck' if stuck else 'unknown'
         complete &= valid and (value is not None if monetary else True)
+        quantity_complete &= valid
         if valid: units += qty
         if value is not None: known += value
         if stuck:
@@ -82,7 +84,7 @@ def inventory_value(rows, costs, skus, at, threshold=90, monetary=True):
                 known_value=wire(known) if monetary and any(r['inventory_value'] is not None for r in rows) else None,
                 known_frozen_value=wire(frozen) if monetary and any(r['inventory_value'] is not None for r in rows) else None,
                 frozen_value=wire(frozen) if complete and monetary else None,
-                units=wire(units) if complete else None, frozen_units=wire(frozen_units), frozen_count=len(frozen_ids),
+                units=wire(units) if quantity_complete else None, frozen_units=wire(frozen_units), frozen_count=len(frozen_ids),
                 threshold=threshold, complete=complete, monetary=monetary)
 
 
@@ -109,9 +111,9 @@ def turnover(db, user, window, provider='all', threshold=90):
                                  days=None, daily=None, quantity_complete=True, snapshot_on=str(own['snapshot']['as_of'])))
     monetary = 'finance.read' in permissions(user)
     result = inventory_value(rows, DatedCosts(db, user['tenant_id'], skus), skus, window.until, threshold, monetary)
-    result.update(sources=stock['sources'], missing=stock['missing'], as_of=str(window.until),
-                  reason='Текущий снимок остатков; себестоимость на конец периода. Дни запаса площадок — темп последних 28 дней. '
-                         'При неполных 28 днях продаж и по своему складу залежалость не определена.')
+    result.update(sources=stock['sources'], missing=stock['missing'], as_of=stock.get('as_of'),
+                  reason='Остатки берутся из последних загрузок, себестоимость — на конец выбранного периода. '
+                         'Срок запаса на площадках считается по продажам за 28 дней. Для фулфилмента он не рассчитывается.')
     if provider == 'all' and own['snapshot']:
         result['sources'] = [*result['sources'], dict(provider='own', name=PROVIDERS['own'], updated_at=own['snapshot']['loaded_at'], as_of=str(own['snapshot']['as_of']))]
     if any(r['days'] is None and r.get('daily') is None and (r.get('available') or 0) > 0 for r in rows):
@@ -123,6 +125,8 @@ def turnover(db, user, window, provider='all', threshold=90):
     if stock['missing'] or provider == 'all' and not own['snapshot'] or any(r['provider'] == 'own' for r in rows):
         result['complete'] = False
         result['value'] = result['frozen_value'] = None
+    result['stock_complete'] = result['units'] is not None and not stock['missing'] and (
+        provider != 'all' or bool(own['snapshot']))
     return result
 
 

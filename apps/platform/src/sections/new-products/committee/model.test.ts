@@ -59,7 +59,7 @@ describe("committee routes and policy", () => {
     const instant = inputInstant("2026-11-24T11:00", "Europe/Moscow");
     expect(localDate(instant, "Europe/Moscow")).toEqual("2026-11-24T11:00");
     expect(localDate(instant, "UTC")).toEqual("2026-11-24T08:00");
-    expect(meetingDate(instant, "Europe/Moscow")).toContain("24.11.2026");
-    expect(meetingDate(instant, "Europe/Moscow")).toContain("11:00");
+    expect(meetingDate(instant)).toContain("24.11.2026");
+    expect(meetingDate(instant)).toContain("11:00");
   });
 });

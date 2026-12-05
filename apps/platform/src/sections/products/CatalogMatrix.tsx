@@ -1,3 +1,5 @@
+import { Menu } from "../../ui/overlays";
+import { MoreHorizontal } from "lucide-react";
 import { DrillLink } from "../../experience/Navigation";
 import { c } from "./catalog-copy";
 import { matrixFormatCopy } from "../settings/matrix-format-copy";
@@ -13,7 +15,6 @@ import { Button, Checkbox, Input, Select } from "../../ui/primitives";
 import { readFile } from "./catalog-model";
 import { useCatalogMutation } from "./catalog-shared";
 import {
-  CopySkuId,
   MatrixDialog,
   ReviewIssue,
   type MatrixTarget,
@@ -59,7 +60,6 @@ const statuses = {
   archived: p.statuses.archived,
 };
 const headings = [
-  t.id,
   t.code,
   t.name,
   t.kind,
@@ -299,11 +299,21 @@ function MatrixRow({
   write: boolean;
   edit: (target: MatrixTarget) => void;
 }) {
+  const commands: { mode: MatrixTarget["mode"]; label: string }[] = [
+    ...(write ? [
+      { mode: "code" as const, label: t.editCode },
+      { mode: "data" as const, label: t.editData },
+      { mode: "cards" as const, label: t.editCards },
+      ...(sku.kind === "component" ? [] : [{ mode: "bundle" as const, label: t.editBundle }]),
+    ] : []),
+    { mode: "history", label: t.history },
+  ];
+  const mainMode = sku.issues.some(issue => /состав/i.test(issue)) ? "bundle"
+    : sku.issues.some(issue => /штрихкод|название/i.test(issue)) ? "data"
+    : sku.issues.length ? "cards" : undefined;
+  const main = commands.find(command => command.mode === mainMode);
   return (
     <tr role="row">
-      <td role="cell" data-label={t.id}>
-        <CopySkuId id={sku.id} />
-      </td>
       <td role="cell" data-label={t.code}>
         <code
           title={
@@ -315,7 +325,7 @@ function MatrixRow({
           {sku.code}
         </code>
         {sku.aliases.length > 0 && (
-          <small className="muted mx-aliases">{sku.aliases.join(", ")}</small>
+          <small className="muted mx-aliases">{t.previousCodes} · {sku.aliases.join(", ")}</small>
         )}
       </td>
       <td role="cell" data-label={t.name}>
@@ -323,47 +333,11 @@ function MatrixRow({
           {sku.name}
         </a>
         <div className="mx-row-actions">
-          {write && (
-            <>
-              <Button
-                size="compact"
-                variant="ghost"
-                onClick={() => edit({ mode: "code", sku })}
-              >
-                {t.editCode}
-              </Button>
-              <Button
-                size="compact"
-                variant="ghost"
-                onClick={() => edit({ mode: "data", sku })}
-              >
-                {t.editData}
-              </Button>
-              <Button
-                size="compact"
-                variant="ghost"
-                onClick={() => edit({ mode: "cards", sku })}
-              >
-                {t.editCards}
-              </Button>
-              {sku.kind !== "component" && (
-                <Button
-                  size="compact"
-                  variant="ghost"
-                  onClick={() => edit({ mode: "bundle", sku })}
-                >
-                  {t.editBundle}
-                </Button>
-              )}
-            </>
-          )}
-          <Button
-            size="compact"
-            variant="ghost"
-            onClick={() => edit({ mode: "history", sku })}
-          >
-            {t.history}
-          </Button>
+          {main && <Button size="compact" onClick={() => edit({ mode: main.mode, sku })}>{main.label}</Button>}
+          <Menu trigger={<Button size="compact" variant="ghost" aria-label={t.rowActions} icon={<MoreHorizontal size={16} />} />}
+            items={commands.filter(command => command !== main).map(({ label, mode }) => ({
+              label, action: () => edit({ mode, sku }),
+            }))} />
         </div>
       </td>
       <td role="cell" data-label={t.kind}>
@@ -389,11 +363,7 @@ function MatrixRow({
               <ul className="mx-list">
                 {cards.map((card) => (
                   <li key={card.id} title={card.name}>
-                    {provider === "ym"
-                      ? card.article || card.external_sku
-                      : [card.article, card.external_sku]
-                          .filter(Boolean)
-                          .join(" · ")}
+                    {t.cardReference(card.article, card.external_sku)}
                   </li>
                 ))}
               </ul>

@@ -306,3 +306,5 @@
     align-items: end;
   }
 }
+
+.factory-queue :is(#factory\.actions\.1-search, label[for="factory.actions.1-search"]) { display: none; }
