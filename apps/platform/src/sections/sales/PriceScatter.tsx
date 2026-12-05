@@ -47,6 +47,7 @@ export default function PriceScatter({ points }: { points: Point[] }) {
             name: a7.unitsWeek,
             nameLocation: "end",
             nameTextStyle: { align: "left" },
+            axisLabel: { showMinLabel: false, hideOverlap: true },
             splitLine: { lineStyle: { color: color("--chart-grid") } },
           },
           series: [

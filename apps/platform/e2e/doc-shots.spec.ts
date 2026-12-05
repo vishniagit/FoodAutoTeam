@@ -951,3 +951,78 @@ test("UXC1 — отключённая сводка и назначение по�
   await expect(summary.getByText(/Включить её может администратор/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Параметры расчётов → Порог отклонения продаж" })).toBeVisible();
 });
+
+test("UXC3 — решения, режим отзывов и путь к рекламе", async ({ page, context }) => {
+  await signIn(context);
+  const banner = page.getByText("Пробный режим: на площадку ничего не отправляется", { exact: true });
+  for (const tab of ["rules", "queue", "journal", "task-rules", "automations"]) {
+    await openPage(page, `/autopilot?tab=${tab}`);
+    await expect(banner).toBeVisible();
+  }
+  await openPage(page, "/autopilot?tab=queue");
+  await expect(page.getByRole("columnheader", { name: "Было, ₽" })).toBeVisible();
+  const draft = page.getByRole("row").filter({ hasText: "489" }).filter({ hasText: "519" });
+  await expect(draft).toContainText("6,13 %");
+  await draft.getByRole("checkbox").check();
+  await expect(page.getByRole("button", { name: "Подтвердить изменения цены (1)" })).toBeVisible();
+  await openPage(page, "/feedback?tab=feed");
+  await expect(banner).toBeVisible();
+  await expect(page.getByText("1. Выберите обращения (до 100)")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Подготовить ответы ИИ" })).toBeDisabled();
+  await openPage(page, "/sales?tab=ads&marketing=campaigns");
+  await expect(page.getByRole("navigation", { name: "Расположение в разделе" })).toContainText("Кампании площадок");
+  await expect(page.getByRole("heading", { name: "Кампании площадок", exact: true })).toBeVisible();
+  await expect(banner).toBeVisible();
+  await openPage(page, "/sales?tab=prices");
+  await expect(banner).toBeVisible();
+});
+
+test("UXC3 — остановка процесса и удаление сообщения требуют подтверждения", async ({ page, context }) => {
+  await signIn(context);
+  await openPage(page, "/team?tab=processes");
+  const stop = page.getByRole("menuitem", { name: "Остановить процесс", exact: true });
+  await expect(stop).toHaveCount(0);
+  await page.locator(".p13b-step .p24-menu-button").first().click();
+  await stop.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Остановить процесс");
+  await page.keyboard.press("Escape");
+
+  await openPage(page, "/team?tab=chats");
+  await page.getByRole("button", { name: /^Запуск линии без сахара/ }).click();
+  const remove = page.getByRole("menuitem", { name: "Удалить сообщение", exact: true });
+  await expect(remove).toHaveCount(0);
+  await page.locator(".p13b-message .p24-menu-button").first().click();
+  await remove.click();
+  await expect(dialog).toContainText("Удалить сообщение");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+});
+
+test("UXC3 — оперативные итоги совпадают с разбивкой по товарам и дням", async ({ context }) => {
+  await signIn(context);
+  const api = async (path: string) => {
+    const response = await context.request.get(`${origin}/api/v3${path}`);
+    expect(response.ok()).toBe(true);
+    return response.json();
+  };
+  const filter = "period=2026-11-01:2026-11-21&provider=wb&compare=none";
+  const [detail, overview] = await Promise.all([
+    api(`/sales/marketplaces?${filter}`),
+    api(`/sales/overview?${filter}`),
+  ]);
+  const [wb] = detail.sources;
+  const kopecks = (amount: string | number) => Math.round(Number(amount) * 100);
+  expect(wb.complete).toBe(true);
+  for (const key of ["sales_amount", "returns_amount", "net_amount"] as const) {
+    for (const rows of [wb.rows, wb.daily]) {
+      expect(rows.reduce((sum: number, row: Record<typeof key, string>) => sum + kopecks(row[key]), 0))
+        .toBe(kopecks(wb.totals[key]));
+    }
+  }
+  expect(kopecks(wb.totals.sales_amount) - kopecks(wb.totals.returns_amount)).toBe(kopecks(wb.totals.net_amount));
+  expect(overview.current.revenue.complete).toBe(true);
+  const dailyAccrual = overview.daily.reduce((sum: number, row: { metrics: { revenue: { value: string } } }) => sum + kopecks(row.metrics.revenue.value), 0);
+  expect(dailyAccrual).toBe(kopecks(overview.current.revenue.value));
+  console.log(`Учебный WB за 01–21.11.2026, коп.: выручка ${kopecks(wb.totals.sales_amount)}, возвраты ${kopecks(wb.totals.returns_amount)}, без возвратов ${kopecks(wb.totals.net_amount)}, начисления ${dailyAccrual}`);
+});

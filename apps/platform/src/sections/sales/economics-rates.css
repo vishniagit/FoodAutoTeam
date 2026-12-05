@@ -69,3 +69,7 @@
   white-space: normal;
   -webkit-line-clamp: unset;
 }
+
+.economics-rates td .checkbox {
+  margin-inline-start: var(--s1);
+}

@@ -63,7 +63,7 @@ export default function Templates({ canWrite }: { canWrite: boolean }) {
         <Toolbar>
           <Button
             onClick={() => {
-              setValue(blank);
+              setValue({ ...blank, code: "reply_" + crypto.randomUUID().replaceAll("-", "") });
               setEditing("new");
             }}
           >
@@ -108,7 +108,7 @@ export default function Templates({ canWrite }: { canWrite: boolean }) {
             >
               <p className="p11-full-text">{t.text}</p>
               <small className="muted">
-                {t.code} · {t.active ? f.active : f.statuses.cancelled}
+                {t.active ? f.active : f.inactive}
               </small>
             </Card>
             </ScreenBlock>
@@ -131,15 +131,6 @@ export default function Templates({ canWrite }: { canWrite: boolean }) {
             mutation.mutate(false);
           }}
         >
-          <Input
-            label={f.code}
-            pattern="[a-z][a-z0-9_]{0,39}"
-            maxLength={40}
-            required
-            disabled={editing !== "new"}
-            value={value.code}
-            onChange={(e) => setValue({ ...value, code: e.target.value })}
-          />
           <Input
             label={f.templateTitle}
             minLength={3}

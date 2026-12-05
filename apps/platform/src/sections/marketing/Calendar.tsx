@@ -49,7 +49,9 @@ export default function Calendar({
             <Kpi key={key} label={m[key]} value={money(budget?.[key])}
               explain={finance && budget ? { source: "marketing", metric: key, period: monthPeriod(range.month.slice(0, 7)),
                 filters: { view: "calendar" } } : undefined}
-              hint={finance ? (budget?.[key] == null ? m.empty : monthLabel(anchor)) : m.noAccess} />
+              hint={finance ? <>{budget?.[key] == null ? m.empty : monthLabel(anchor)}. {m.budgetHelp[key]} {
+                key === "unlinked" && <a className="m19-expenses-link" href="/sales?tab=ads&marketing=expenses">{m.expenses}</a>
+              }</> : m.noAccess} />
           ))}
         </div>
       </ScreenBlock>

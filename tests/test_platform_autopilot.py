@@ -186,7 +186,11 @@ def test_human_manager_confirmation_dry_run_and_journal(client, engine, planned)
     rule = create_rule(client)
     action = generate(client, rule, trial(client, rule)).json()['items'][0]
     client.app.state.user = {'id': 'manager', 'roles': ['marketplace_manager'], 'tenant_id': 'one'}
-    assert client.get(ROOT+'/decisions', params={'rule_id': rule['id'], 'provider': 'wb', 'kind': 'price'}).json()['items'][0]['id'] == action['id']
+    row = client.get(ROOT+'/decisions', params={'rule_id': rule['id'], 'provider': 'wb', 'kind': 'price'}).json()['items'][0]
+    assert row['id'] == action['id']
+    assert row['preview']['before'] == {'price': '100', 'discount': '0'}
+    assert row['preview']['after'] == {'price': '104', 'discount': '0'}
+    assert row['request'] == row['response'] == {}
     assert client.post(ROOT+f"/rules/{rule['id']}/drafts", json={'version': 1, 'preview_hash': 'a'*64}).status_code == 403
     response = client.post('/v3/actions/'+action['id']+'/confirm', json={'version': 1})
     assert response.status_code == 200 and response.json()['confirmed_by'] == 'manager'

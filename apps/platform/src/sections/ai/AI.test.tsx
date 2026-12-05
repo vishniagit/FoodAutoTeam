@@ -109,7 +109,7 @@ it("shows the disabled route and the budget error", async () => {
     response: new Response(null, { status: 409 }),
   } as never);
   mount(<PriceAdvice sku="sku" me={me} />);
-  await userEvent.click(screen.getByRole("button", { name: ai.price }));
+  await userEvent.click(screen.getByRole("button", { name: ai.calculatePrice }));
   const alert = await screen.findByRole("alert");
   // U22: the shared AI progress shows the error with a retry next to it.
   expect(alert.textContent).toContain("Месячный бюджет ИИ исчерпан");
@@ -133,7 +133,7 @@ it("shows a price draft and creates a human task only after Apply", async () => 
       ) as never,
   );
   mount(<PriceAdvice sku="sku" me={me} />);
-  await userEvent.click(screen.getByRole("button", { name: ai.price }));
+  await userEvent.click(screen.getByRole("button", { name: ai.calculatePrice }));
   await screen.findByText("Подтверждённая маржа");
   expect(mocks.POST).toHaveBeenCalledTimes(1);
   await userEvent.click(screen.getByRole("button", { name: ai.apply }));

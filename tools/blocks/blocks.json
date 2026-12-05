@@ -421,6 +421,8 @@
         "apps/api/services/sales_decision_metrics.py",
         "apps/platform/src/sections/insights/Insights.tsx",
         "apps/platform/src/sections/reports/Reports.tsx",
+        "apps/platform/src/sections/sales/copy.ts",
+        "apps/platform/src/sections/ads-search/copy.ts",
         "apps/platform/src/sections/sales/Sales.tsx"
       ],
       "depends_on": [
@@ -794,6 +796,7 @@
         "apps/api/services/autopilot_worker.py",
         "apps/api/services/mp_actions.py",
         "apps/api/services/platform_autopilot.py",
+        "apps/platform/src/sections/autopilot/decision-preview.ts",
         "apps/platform/src/sections/autopilot/Autopilot.tsx"
       ],
       "depends_on": [
@@ -1492,6 +1495,7 @@
         "apps/api/services/pagination.py",
         "apps/api/services/platform_snapshots.py",
         "apps/api/services/request_limits.py",
+        "apps/platform/src/sections/settings/calculation-model.ts",
         "apps/platform/src/shell/Screens.tsx",
         "apps/platform/src/shell/events.ts",
         "apps/platform/src/shell/preferences.ts",
@@ -1523,6 +1527,7 @@
         "tests/test_knowledge_blocks.py"
       ],
       "public": [
+        "apps/platform/src/help/Term.tsx",
         "apps/platform/src/help/FieldHelp.tsx",
         "apps/platform/src/help/Help.tsx",
         "apps/platform/src/help/field-copy.ts",
@@ -1621,13 +1626,23 @@
         "apps/platform/src/experience/ScreenLayout.tsx",
         "apps/platform/src/experience/context.tsx",
         "apps/platform/src/i18n/ru.ts",
+        "apps/platform/src/i18n/data-notices.ts",
+        "apps/platform/src/i18n/charts.ts",
         "apps/platform/src/i18n/terms.ts",
         "apps/platform/src/i18n/p12.ts",
         "apps/platform/src/i18n/x14.ts",
+        "apps/platform/src/ui/Operations.tsx",
+        "apps/platform/src/ui/ContextMenu.tsx",
         "apps/platform/src/ui/DataWarning.tsx",
         "apps/platform/src/lib/format.ts",
         "apps/platform/src/lib/preferences.ts",
+        "apps/platform/src/explain/copy.ts",
         "apps/platform/src/explain/SourceFreshness.tsx",
+        "apps/platform/src/ui/chart-model.ts",
+        "apps/platform/src/ui/chart-download.ts",
+        "apps/platform/src/ui/OverflowActions.tsx",
+        "apps/platform/src/ui/chart-options.ts",
+        "apps/platform/src/ui/echarts-colors.ts",
         "apps/platform/src/ui/Chart.tsx",
         "apps/platform/src/ui/ContentTabs.tsx",
         "apps/platform/src/ui/data.tsx",

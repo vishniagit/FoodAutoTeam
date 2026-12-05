@@ -3,6 +3,7 @@ import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { Choice } from "./Choice";
 import { ReorderList } from "../../ui/DragDrop";
+import { ContextMenu, ContextMenuButton } from "../../ui/ContextMenu";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { components } from "../../api/schema";
@@ -131,26 +132,22 @@ export default function Processes({
                     {text(step.responsible_name, text(step.role_name))} ·{" "}
                     {text(step.status_name)}
                   </span>
-                  {!!step.task_id && (
-                    <Button
-                      variant="ghost"
-                      onClick={() =>
-                        select({
+                  {!!(step.task_id || step.can_record_result) && <div className="p13b-run-actions">
+                    {!!step.task_id && (
+                      <Button
+                        variant="ghost"
+                        onClick={() => select({
                           kind: "task",
                           id: text(step.task_id),
                           title: text(step.title),
-                        })
-                      }
-                    >
-                      {t.task}
-                    </Button>
-                  )}
-                  {!!step.result && (
-                          <p>{text(record(step.result).note)}</p>
-                        )}
-                        {!!step.can_record_result && (
-                    <ResultForm run={run} step={step} />
-                  )}
+                        })}
+                      >
+                        {t.task}
+                      </Button>
+                    )}
+                    {!!step.can_record_result && <ResultForm run={run} step={step} />}
+                  </div>}
+                  {!!step.result && <p>{text(record(step.result).note)}</p>}
                 </div>
               ))}
             </div>
@@ -490,9 +487,12 @@ function RunCancel({ run }: { run: Row }) {
   });
   return (
     <>
-      <Button disabled={mutation.isPending} onClick={() => mutation.mutate()}>
-        {t.stopRun}
-      </Button>
+      <ContextMenu label={text(run.title)} actions={[{
+        id: "stop", label: t.stopRun, danger: true, confirm: true,
+        disabled: mutation.isPending, run: () => mutation.mutate(),
+      }]}>
+        <div className="row" role="group" tabIndex={-1}><ContextMenuButton /></div>
+      </ContextMenu>
       <Failure error={mutation.error} />
     </>
   );

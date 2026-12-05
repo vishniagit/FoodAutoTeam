@@ -187,13 +187,12 @@ test("live: templates CRUD, reply preview and each marketplace dry run", async (
   const original = (
     await (await context.request.get(`${origin}/api/v3/me`)).json()
   ).prefs as Prefs;
-  const code = `p11_${Date.now()}`;
+  let code = "";
   let templateVersion = 0;
   try {
     await enter(page);
     await tab(page, f.templates);
     await page.getByRole("button", { name: f.create, exact: true }).click();
-    await page.getByLabel(f.code, { exact: true }).fill(code);
     await page
       .getByLabel(f.templateTitle, { exact: true })
       .fill("Проверка P11");
@@ -206,7 +205,8 @@ test("live: templates CRUD, reply preview and each marketplace dry run", async (
       await (
         await context.request.get(`${origin}/api/v3/feedback/templates`)
       ).json()
-    ).items.find((v: { code: string }) => v.code === code);
+    ).items.find((v: { title: string }) => v.title === "Проверка P11");
+    code = saved.code;
     templateVersion = saved.version;
     const card = page
       .locator(".card")
@@ -327,7 +327,7 @@ test("live: templates CRUD, reply preview and each marketplace dry run", async (
       page.getByText(f.dryRun, { exact: true }).first(),
     ).toBeVisible();
   } finally {
-    if (templateVersion)
+    if (code && templateVersion)
       await context.request.delete(
         `${origin}/api/v3/feedback/templates/${code}`,
         { headers: { Origin: origin }, data: { version: templateVersion } },

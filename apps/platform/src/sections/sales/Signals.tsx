@@ -193,7 +193,7 @@ export default function Signals({ filters, me,
                     cell: ({ row: { original: r } }) => (
                         <span>
                           <MarketplaceTag market={r.provider} /> ·{" "}
-                          {r.external_sku}
+                          {t.article} {r.external_sku}
                         </span>
                       ),
                     },
@@ -243,8 +243,8 @@ export default function Signals({ filters, me,
                           <Button
                             size="compact"
                             disabled={!item.can_create}
-                            title={`${t.accept} / ${t.task}`}
-                            aria-label={`${t.accept} / ${t.task}: ${item.name}`}
+                            title={t.acceptCreatesTask}
+                            aria-label={`${t.accept}: ${item.name}`}
                             onClick={() => setEdit(item)}
                           >
                             {t.accept}
@@ -377,7 +377,7 @@ function CreateDecision({
   return (
     <Dialog
       open
-      title={t.kind}
+      title={t.task}
       description={item.name}
       onOpenChange={(open) => !open && close()}
     >
@@ -390,7 +390,7 @@ function CreateDecision({
       >
         <p className="muted small">{t.acceptCreatesTask}</p>
         <Select
-          label={t.kind}
+          label={t.decisionType}
           value={kind}
           onChange={(v) => setKind(v as Create["kind"])}
           options={[...t.kinds]}
@@ -424,7 +424,7 @@ function CreateDecision({
           type="submit"
           disabled={action.busy || note.trim().length < 3}
         >
-          {t.accept} / {t.task}
+          {t.accept}
         </Button>
       </form>
     </Dialog>

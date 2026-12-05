@@ -1,7 +1,6 @@
 import TaskRules from "./TaskRules";
 import Automations from "../automation/Automations";
-import { k10 } from "../automation/copy";
-import { tt as taskCopy } from "../tasks/tools-copy";
+import { DryRunBanner } from "../../ui/DataWarning";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -37,6 +36,7 @@ export default function Autopilot({
     queryFn: ({ signal }) => result(api.GET("/v3/autopilot/rules", { signal })),
     staleTime: 60_000,
   });
+  const liveWrites = me.live_writes;
   const allRules = rules.data?.items ?? [];
   const matchingRules = linkedRule && !showAllRules
     ? allRules.filter(rule => `${rule.provider}:${rule.kind}` === linkedRule)
@@ -44,6 +44,7 @@ export default function Autopilot({
   const visibleRules = matchingRules.length ? matchingRules : allRules;
   return (
     <div className="autopilot stack dashboard-gap" data-autopilot={tab}>
+      <DryRunBanner liveWrites={liveWrites} />
       <Tabs
         label={t.title}
         value={tab}
@@ -53,18 +54,18 @@ export default function Autopilot({
             value,
             label: t[value],
           })),
-          { value: "task-rules", label: taskCopy.rules },
-          { value: "automations", label: k10.automations },
+          { value: "task-rules", label: t.taskRules },
+          { value: "automations", label: t.automations },
         ]}
       />
-      {tab === "automations" ? <Automations me={me} /> : tab === "task-rules" ? (
-        <TaskRules />
+      {tab === "automations" ? <><p className="muted">{t.automationsHint}</p><Automations me={me} /></> : tab === "task-rules" ? (
+        <><p className="muted">{t.taskRulesHint}</p><TaskRules /></>
       ) : tab === "rules" ? (
         <>
           <Toolbar>
             <p className="muted">{t.hint}</p>
             <Button onClick={() => void rules.refetch()}>{t.refresh}</Button>
-            {matchingRules.length > 0 && <Button onClick={() => setShowAllRules(true)}>{t.rules}</Button>}
+            {matchingRules.length > 0 && <Button onClick={() => setShowAllRules(true)}>{t.allMarketplaceRules}</Button>}
             {rules.data?.can_configure && (
               <Button variant="primary" onClick={() => setEditing("new")}>
                 {t.newRule}
@@ -83,6 +84,7 @@ export default function Autopilot({
       ) : (
         <Decisions
           key={tab}
+          liveWrites={liveWrites}
           journal={tab === "journal"}
           rules={rules.data?.items ?? []}
           canDecide={rules.data?.can_decide ?? false}

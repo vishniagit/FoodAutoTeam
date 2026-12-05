@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { DryRunBanner } from "../../ui/DataWarning";
+import { sales } from "../sales/copy";
 import { useScreenState } from "../../experience/Navigation";
 import type { Me } from "../../shell/model";
 import { Tabs } from "../../ui/ContentTabs";
@@ -29,8 +31,20 @@ export function useMarketingTab(me: Me) {
 export default function Marketing({ me, campaigns, tab, setTab }: {
   me: Me; campaigns: ReactNode; tab: Tab; setTab: (tab: Tab) => void;
 }) {
-  if (!me.permissions.includes("marketing.read")) return campaigns;
-  return <MarketingTabs me={me} campaigns={campaigns} tab={tab} setTab={setTab} />;
+  return <>
+    <nav aria-label={m.breadcrumb} className="m19-breadcrumb">
+      <a href="/sales?tab=overview">{sales.title}</a>
+      <span aria-hidden="true">›</span>
+      <a href="/sales?tab=ads">{m.title}</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">{m[tab]}</span>
+    </nav>
+    <h2 className="m19-heading">{m[tab]}</h2>
+    {tab === "campaigns" && <DryRunBanner liveWrites={me.live_writes} />}
+    {me.permissions.includes("marketing.read")
+      ? <MarketingTabs me={me} campaigns={campaigns} tab={tab} setTab={setTab} />
+      : campaigns}
+  </>;
 }
 
 function MarketingTabs({ me, campaigns, tab, setTab }: {

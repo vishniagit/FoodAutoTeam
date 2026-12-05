@@ -4,7 +4,9 @@ import { displayFilters, useDisplaySettings } from "../settings/display-model";
 import { useExplain } from "../../explain/context";
 import { fixedPeriod, type ExplainRequest } from "../../explain/model";
 import { attentionTitle } from "../../ui/Attention";
-import { SourceFreshness } from "../../explain/SourceFreshness";
+import { SalesFreshness, SalesGaps, missingDates } from "./DataQuality";
+import { Term } from "../../help/Term";
+import { formatPct } from "../../lib/format";
 import { useBlockProjection } from "../../experience/block-context";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { OverflowActions } from "../../ui/OverflowActions";
@@ -117,8 +119,7 @@ export default function Sales({
   };
   return (
     <div className="p5-sales stack dashboard-gap">
-      {salesAccess && <SourceFreshness kinds={tab === "prices" ? ["prices"] : tab === "elasticity" ? ["sales", "prices"] : ["sales"]}
-        providers={filters.provider && filters.provider !== "all" ? [filters.provider] : undefined} />}
+      {salesAccess && tab !== "ads" && <SalesFreshness prices={tab === "prices" || tab === "elasticity"} sales={tab !== "prices"} provider={filters.provider} />}
       <div className="p5-tabs">
         <Tabs
           afterList={showSalesFilters ? <>
@@ -274,20 +275,22 @@ function Overview({
                       title: attentionTitle(data.current[key].attention),
                     } : undefined}
                     value={
+                      key === "buyout_rate" && numeric(data.current[key]) === null ? t.noData :
                       <Value
                         value={data.current[key]}
                         currency={["revenue", "average_price"].includes(key)}
                         percent={["drr", "buyout_rate"].includes(key)}
                       />
                     }
-                    change={numeric(data.delta_pct[key])}
+                    change={["drr", "buyout_rate"].includes(key) ? undefined : numeric(data.delta_pct[key])}
                     hint={
                       <>
                         {key === "revenue" && <RevenueBasis basis="accrual" />}
+                        {key === "drr" && <><Term id="drr">{t.formula}</Term> · </>}
                         {provisional && ["revenue", "units", "orders", "returns"].includes(key) && (
                           <span className="muted">{provisionalLabel} · </span>
                         )}
-                        {filters.compare === "none" ? (
+                        {key === "buyout_rate" && numeric(data.current[key]) === null ? t.buyoutMissing : filters.compare === "none" ? (
                           t.noComparison
                         ) : (
                           <>
@@ -295,12 +298,13 @@ function Overview({
                               title={data.delta_pct[key]?.reason ?? undefined}
                             >
                               {t.absolute}:{" "}
-                              <Value
+                              {["drr", "buyout_rate"].includes(key) && numeric(data.delta[key]) !== null
+                                ? formatPct(numeric(data.delta[key])).replace(" %", " п.п.") : <Value
                                 value={data.delta[key]}
                                 currency={["revenue", "average_price"].includes(
                                   key,
                                 )}
-                              />
+                              />}
                             </span>
                           </>
                         )}
@@ -325,6 +329,7 @@ function Overview({
               }
             >
               <ProvisionalDays points={data.daily} />
+              {daily && <SalesGaps days={missingDates(daily.labels, daily.series)} />}
               {daily && (
                 <Chart
                   id="sales.daily"

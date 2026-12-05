@@ -1,3 +1,4 @@
+import { DryRunBanner } from "../../ui/DataWarning";
 import { SourceFreshness } from "../../explain/SourceFreshness";
 import { AttentionFilter } from "../../explain/AttentionFilter";
 import { effectiveRoles } from "../../shell/model";
@@ -145,6 +146,8 @@ export default function Feedback({
     setInspected(remaining.find((row) => !row.answered) ?? null);
   };
   const selectedReady = readyReplies(selected, replies);
+  const unanswered = rows.filter(row => !row.answered).slice(0, 100);
+  const withoutDraft = selected.filter(row => !replies[row.id]?.text || replies[row.id].version !== row.version);
   return (
     <BlockMenu kind="table">
       <ScreenLayout page={`feedback:${tab}`} className="stack p11-feedback">
@@ -168,6 +171,7 @@ export default function Feedback({
         <Templates canWrite={canWrite} />
       ) : (
         <>
+          <DryRunBanner liveWrites={me.live_writes} />
           <FilterBar
               search={
                 <Input
@@ -251,42 +255,27 @@ export default function Feedback({
 
           </FilterBar>
 
+          {canWrite && <div className="stack">
+            <ul className="stack p11-workflow" role="list">
+              <li>{f.selectStep}</li>
+              <li>{f.prepareStep}</li>
+              <li>{f.reviewStep}</li>
+            </ul>
+            <p className="muted">{f.batchLimit} {f.wbRules} <a className="p11-help-link" href="/help?section=feedback#feedback-feed">{f.wbHelp}</a></p>
+          </div>}
           {!canWrite && <p className="section-note">{f.readonly}</p>}
             {canWrite && (
             <Toolbar>
-              <Button
-                busy={queue.running}
-                disabled={
-                  queue.running ||
-                  !rows.some((r) => r.kind === "review" && !r.answered)
-                }
-                onClick={() => void queue.start(
-                    rows
-                      .filter((r) => r.kind === "review" && !r.answered)
-                      .slice(0, 50),
-                  )
-                }
-              >
-                {f.aiUnanswered(
-                  Math.min(
-                    50,
-                    rows.filter((r) => r.kind === "review" && !r.answered)
-                      .length,
-                  ),
-                )}
-              </Button>
               <Checkbox
                 label={f.selectAll}
                 showLabel
                 checked={
-                  rows.some((r) => !r.answered) &&
-                  rows
-                    .filter((r) => !r.answered)
-                    .every((r) => selected.some((s) => s.id === r.id))
+                  unanswered.length > 0 &&
+                  unanswered.every(row => selected.some(item => item.id === row.id))
                 }
                 onChange={(v) =>
                   setSelected(
-                    v ? rows.filter((r) => !r.answered).slice(0, 100) : [],
+                    v ? unanswered : [],
                   )
                 }
               />
@@ -304,14 +293,16 @@ export default function Feedback({
                 icon={<Sparkles size={16} />}
                   busy={queue.running}
                   disabled={
-                    !selected.length || selected.length > 50 || queue.running
+                    !withoutDraft.length || queue.running
                   }
-                  onClick={() => void queue.start(selected.slice(0, 50))}
+                  title={!selected.length ? f.needSelection : undefined}
+                  onClick={() => void queue.start(withoutDraft.slice(0, 50))}
               >
                 {f.aiBatch}
               </Button>
               <Button
                 disabled={!canConfirm || !selectedReady || prepare.isPending}
+                title={!canConfirm ? f.needConfirmation : !selected.length ? f.needSelection : !selectedReady ? f.reviewFirst : undefined}
                 onClick={() => prepare.mutate(selected)}
               >
                 {f.prepareBatch}
@@ -458,6 +449,7 @@ export default function Feedback({
         <ActionPreview
           key={`${prepared.items[0]?.id}:${prepared.items[0]?.version}`}
           created={prepared}
+          liveWrites={me.live_writes}
           open={previewOpen}
           close={() => setPreviewOpen(false)}
           canConfirm={canConfirm}

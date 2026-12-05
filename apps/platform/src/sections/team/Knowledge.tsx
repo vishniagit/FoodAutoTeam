@@ -29,6 +29,7 @@ import {
 import { t } from "../settings/p18-copy";
 import { toggleValue } from "../settings/p18-model";
 import { teamKey } from "./model";
+import { t as teamCopy } from "./copy";
 import "../settings/p18.css";
 type Article =
   components["schemas"]["apps__api__domains__knowledge__CreateInput"];
@@ -146,6 +147,7 @@ export default function Knowledge({ id, me }: { id?: string; me: Me }) {
             title={blockTitle(t.knowledge, layoutCopy.details)}
           >
             <Card title={t.knowledge}>
+          {!!list.data?.length && !identity && <p className="muted">{teamCopy.chooseArticle}</p>}
           {list.data?.length
             ? list.data
                 .filter(

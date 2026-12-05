@@ -1,3 +1,5 @@
+import { t as queueCopy } from "./copy";
+import { delta } from "../../lib/format";
 import { f3 as t, decisionLabels } from "./f3-copy";
 import { actionFields, type Attribute } from "../../ui/ActionFields";
 const labels: Record<string, string> = decisionLabels;
@@ -59,6 +61,29 @@ function display(value: unknown, field: string): string {
   if (field === "discount") return `${value}%`;
   return String(value);
 }
+export function decisionAmounts(kind: string, preview: Record<string, unknown>) {
+  const key = kind === "price" ? "price" : kind === "ads_cluster_bid" ? "bid" : undefined;
+  if (!key) return;
+  const amount = (side: unknown) => {
+    const value = object(side)[key];
+    return (typeof value === "number" || (typeof value === "string" && value.trim()))
+      && Number.isFinite(Number(value)) ? Number(value) : null;
+  };
+  const before = amount(preview.before);
+  const after = amount(preview.after);
+  return {
+    before: before === null ? null : display(before, "price"),
+    after: after === null ? null : display(after, "price"),
+    change: before && after !== null ? delta((after - before) / before * 100) : null,
+  };
+}
+
+export function confirmLabel(items: readonly { kind: string }[]) {
+  if (items.length && items.every(item => item.kind === "price")) return queueCopy.confirmPrices(items.length);
+  if (items.length && items.every(item => item.kind === "ads_cluster_bid")) return queueCopy.confirmBids(items.length);
+  return queueCopy.confirmSelection(items.length);
+}
+
 export function decisionDiff(
   before: unknown,
   after: unknown,

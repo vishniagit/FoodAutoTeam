@@ -2,7 +2,7 @@ import { ExplainValue } from "../../explain/ExplainValue";
 import { countRequest } from "../../explain/operational";
 import { AttentionFilter } from "../../explain/AttentionFilter";
 import { decisionResult } from "./decision-result";
-import { decisionName } from "./decision-preview";
+import { confirmLabel, decisionAmounts, decisionName } from "./decision-preview";
 import { f3 } from "./f3-copy";
 import { useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -24,12 +24,14 @@ import { canConfirm, origin, queryKey, selectedActions, type Kind, type Provider
 import { ActionInspector, SignalTasks } from "./ActionInspector";
 
 export function Decisions({
+  liveWrites,
   journal,
   rules,
   canDecide,
   canRead,
   select,
 }: {
+  liveWrites?: boolean;
   journal: boolean;
   rules: Rule[];
   canDecide: boolean;
@@ -108,6 +110,7 @@ export function Decisions({
             rules={rules}
             canDecide={canDecide}
             journal={journal}
+            liveWrites={liveWrites}
           />
         </>
       )}
@@ -117,6 +120,7 @@ export function Decisions({
 }
 
 function DecisionList({
+  liveWrites,
   filters,
   rules,
   canDecide,
@@ -130,6 +134,7 @@ function DecisionList({
   };
   rules: Rule[];
   canDecide: boolean;
+  liveWrites?: boolean;
   journal: boolean;
 }) {
   const phone = usePhoneLayout();
@@ -177,6 +182,12 @@ function DecisionList({
     <ExplainValue request={countRequest("work_queue", { view: "decisions", record_id: item.id })} attention={item.attention}>
       {t.statuses[item.status]}
     </ExplainValue>
+    {journal && (item.status === "failed" || item.status === "verify_failed") && (
+      <div className="small">
+        <p>{item.error || t.noFailureReason}</p>
+        <p className="muted">{t.failureNext}</p>
+      </div>
+    )}
     {item.status === "deferred" && item.deferred_until && (
       <div>{t.deferredUntil} <DateValue value={item.deferred_until} /></div>
     )}
@@ -190,6 +201,19 @@ function DecisionList({
     {id: "rule", header: t.ruleFilter, cell: ({row}) => rules.find(rule => rule.id === origin(row.original))?.name ?? t.manual},
     {id: "status", header: t.status, cell: ({row}) => statusBadge(row.original)},
   ];
+  const moneyColumns = [
+    { id: "before", label: t.beforeAmount },
+    { id: "after", label: t.afterAmount },
+    { id: "change", label: t.amountChange },
+  ] as const;
+  const showAmounts = !journal && items.some(({ kind }) => kind === "price" || kind === "ads_cluster_bid");
+  const amountCell = (item: Decision, key: typeof moneyColumns[number]["id"]) => {
+    const amounts = decisionAmounts(item.kind, item.preview);
+    return amounts?.[key] ?? <span title={!amounts ? t.noAmountChange : key === "change" ? t.percentMissing : t.amountMissing}>—</span>;
+  };
+  if (showAmounts) phoneColumns.splice(3, 0, ...moneyColumns.map(({ id, label }): ColumnDef<Decision> => ({
+    id, header: label, meta: { numeric: true }, cell: ({ row }) => amountCell(row.original, id),
+  })));
   if (!journal && canDecide) phoneColumns.unshift({id: "select", header: t.select, cell: ({row}) => selectionControl(row.original)});
   const chosen = selectedActions(items, selected);
   const decide = useMutation({
@@ -243,6 +267,8 @@ function DecisionList({
       aside={<Button onClick={() => void query.refetch()}>{t.refresh}</Button>}
     >
       <State query={query} />
+      {showAmounts && items.some(item => item.kind === "price" && item.provider === "wb") && <p className="muted">{t.wbPriceBasis}</p>}
+      {showAmounts && items.some(item => item.kind === "ads_cluster_bid") && <p className="muted">{t.bidUnit}</p>}
       <AttentionFilter count={query.data?.pages[0]?.attention_total} only={onlyAttention}
         onChange={(only) => { setSelected([]); setOnlyAttention(only); }} />
       {!journal &&
@@ -281,9 +307,10 @@ function DecisionList({
                 decide.isPending ||
                 chosen.some((item) => !canConfirm(item))
               }
+              title={!chosen.length ? t.selectToConfirm : undefined}
               onClick={() => decide.mutate("confirm")}
             >
-              {t.confirm}
+              {chosen.length ? confirmLabel(chosen) : t.confirm}
             </Button>
             {chosen.length > 0 && chosen.every(item => item.can_cancel === true) && <Button
               disabled={!chosen.length || decide.isPending}
@@ -297,7 +324,7 @@ function DecisionList({
       {decide.error && <p role="alert">{t.partial}</p>}
       {query.data &&
         (items.length ? (
-          phone ? <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="autopilot.autopilot.1" data={items} columns={phoneColumns} caption={journal ? t.journal : t.queue}
+          phone ? <DataTable defaultVisible={ids => ids} tableId="autopilot.autopilot.1" data={items} columns={phoneColumns} caption={journal ? t.journal : t.queue}
             onOpen={item => setInspect(item.id)} actions={rowActions} /> : <Table
             label={journal ? t.journal : t.queue}
             headings={[
@@ -305,6 +332,7 @@ function DecisionList({
               t.subject,
               t.provider,
               t.kind,
+              ...(showAmounts ? moneyColumns.map(({ label }) => label) : []),
               t.ruleFilter,
               t.status,
               t.actions,
@@ -327,6 +355,7 @@ function DecisionList({
                   </th>
                   <td>{t.providers[item.provider]}</td>
                   <td>{t.kinds[item.kind as Kind]}</td>
+                  {showAmounts && moneyColumns.map(({ id }) => <td key={id} className="numeric">{amountCell(item, id)}</td>)}
                   <td>
                     {rules.find((r) => r.id === origin(item))?.name ?? t.manual}
                   </td>
@@ -336,7 +365,7 @@ function DecisionList({
                   <td>
                     <div className="autopilot-rule-actions">
                       <Button size="compact" onClick={() => setInspect(item.id)}>
-                        {journal ? t.journal : t.open}
+                        {journal ? t.details : t.open}
                       </Button>
                       <ContextMenuButton />
                     </div>
@@ -359,6 +388,7 @@ function DecisionList({
       {inspect && (
         <ActionInspector
           id={inspect}
+          liveWrites={liveWrites}
           canDecide={canDecide}
           close={() => setInspect(null)}
         />

@@ -1,3 +1,5 @@
+import { Term } from "../../help/Term";
+import { date } from "../../lib/format";
 import type { ReactNode } from "react";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { ExplainValue } from "../../explain/ExplainValue";
@@ -11,7 +13,7 @@ import { result } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import { Card, Select, EmptyState, Skeleton } from "../../ui/primitives";
 import { DataTable } from "../../ui/data";
-import { a7 } from "../insights/analyses-copy";
+import { a7, analysisPlain } from "../insights/analyses-copy";
 import { sales as t } from "./copy";
 import { providerName, type Filters } from "./model";
 import Chart from "./Chart";
@@ -43,7 +45,8 @@ export function Elasticity({ filters }: { filters: Filters }) {
       <QueryState query={query} />
       {query.data && (
         <>
-          <p className="muted">{query.data.reason}</p>
+          <p className="muted">{analysisPlain.elasticity.question}. {query.data.reason ?? a7.elasticityMethod} <Term id="elasticity" /></p>
+          <p className="muted">{date(query.data.period.since)} — {date(query.data.period.until)}</p>
           {item && <PriceAdvice key={item.id} sku={item.id} />}
           <Select
             label={t.product}
@@ -106,7 +109,7 @@ export function Elasticity({ filters }: { filters: Filters }) {
                 ]}
               />
             ) : (
-              <EmptyState title={a7.unavailable} reason={query.data.reason} />
+              <EmptyState title={a7.unavailable} reason={a7.elasticityNoData} />
             )}
           </Card>
           </ScreenBlock>
@@ -127,7 +130,7 @@ export function Elasticity({ filters }: { filters: Filters }) {
                 caption={a7.priceUnits}
                 data={points}
                 columns={[
-                  { accessorKey: "day", header: t.period },
+                  { accessorKey: "day", header: t.date, cell: ({ row }) => date(row.original.day) },
                   {
                     accessorKey: "price",
                     header: a7.buyerPrice,
@@ -198,11 +201,12 @@ export function Buyouts({ filters }: { filters: Filters }) {
       ),
   });
   const attention = useAttentionFilter(query.data?.items ?? [], (row) => !!row.attention);
+  const ranked = attention.rows.filter(row => row.buyout != null || row.returns_rate != null).slice(0, 5);
   return (<Card title={a7.buyouts}>
       <QueryState query={query} />
       {query.data && (
         <>
-          <p className="muted">{query.data.reason}</p>
+          <p className="muted">{a7.buyoutFormula}</p>
           <AttentionFilter {...attention.controls} />
           <div className="row">
             {query.data.providers.map((p) => (
@@ -214,10 +218,10 @@ export function Buyouts({ filters }: { filters: Filters }) {
               </span>
             ))}
           </div>
-          <DataTable
+          {ranked.length ? <DataTable
             tableId="sales.buyouts"
             caption={a7.buyouts}
-            data={attention.rows.slice(0, 5)}
+            data={ranked}
             columns={[
               { accessorKey: "name", header: t.product },
               {
@@ -237,7 +241,7 @@ export function Buyouts({ filters }: { filters: Filters }) {
                 </ExplainValue>,
               },
             ]}
-          />
+          /> : <p className="muted">{a7.noBuyoutByProduct}</p>}
         </>
       )}
     </Card>);

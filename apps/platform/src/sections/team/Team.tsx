@@ -206,15 +206,15 @@ function People({
           },
           {
             id: "load",
-            header: t15.load,
+            header: t.workloadRatio,
             cell: ({ row }: { row: { original: Person } }) => (
               <div
                 className="t15-load"
-                title={`${t15.median}: ${row.original.team_median ?? 0}`}
+                title={row.original.team_median == null ? t.noTypicalLoad : `${t.typicalTasks}: ${row.original.team_median}`}
               >
                 <span>
                   {row.original.load_ratio == null
-                    ? t15.noMedian
+                    ? t.noTypicalLoad
                     : `${row.original.load_ratio} ×`}
                 </span>
                 <progress
@@ -289,18 +289,15 @@ function People({
               />
               <Kpi
                 label={t.open}
-                hint={t.visible}
                 value={<ExplainValue request={count()}>{query.data.open_tasks}</ExplainValue>}
               />
               <Kpi
                 label={t.overdue}
-                hint={t.visible}
                 value={<ExplainValue request={count({ overdue: true })}>{query.data.overdue}</ExplainValue>}
               />
               <Kpi
                 label={t.unassigned}
                 value={<ExplainValue request={count({ unassigned: true })}>{query.data.unassigned}</ExplainValue>}
-                hint={t.visible}
               />
             </div>
           </ScreenBlock>
@@ -308,7 +305,7 @@ function People({
             <Card title={workload ? t.tabs.workload : t.tabs.people}>
               <p className="small muted">
                 {workload
-                  ? t.visible + " · " + "Перетащите задачу на сотрудника"
+                  ? t.visible + ". " + t.reassignTask
                   : t.visible}
               </p>
               <AttentionFilter {...filtered.controls} />

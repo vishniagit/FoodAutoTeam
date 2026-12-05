@@ -36,7 +36,8 @@
   white-space: normal;
 }
 @container (max-width: 860px) {
-  .autopilot-decision-list > .p12-table :is(th, td):is(:nth-child(3), :nth-child(5)) {
+  .autopilot-decision-list > .p12-table :is(th, td):nth-child(3),
+  .autopilot-decision-list > .p12-table :is(th, td):nth-last-child(3) {
     display: none;
   }
 }

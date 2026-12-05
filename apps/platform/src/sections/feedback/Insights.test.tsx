@@ -4,12 +4,17 @@ import type { Me } from "../../shell/model";
 
 const state = vi.hoisted(() => ({
   chartLoaded: vi.fn(),
+  ratingsLoaded: vi.fn(),
   data: undefined as unknown,
 }));
 vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<typeof import("@tanstack/react-query")>()),
   useQuery: () => ({ data: state.data, isPending: !state.data, error: null }),
 }));
+vi.mock("./RatingTrend", () => {
+  state.ratingsLoaded();
+  return { default: () => <div data-testid="loaded-ratings" /> };
+});
 vi.mock("../../ui/Chart", () => {
   state.chartLoaded();
   return { default: () => <div data-testid="loaded-chart" /> };
@@ -20,6 +25,7 @@ test("feedback loading renders before the chart module is requested", async () =
   const me = { prefs: {}, roles: ["head"] } as Me;
   const view = render(<Insights me={me} />);
   expect(state.chartLoaded).not.toHaveBeenCalled();
+  expect(state.ratingsLoaded).not.toHaveBeenCalled();
   state.data = {
     providers: [
       {
@@ -36,7 +42,9 @@ test("feedback loading renders before the chart module is requested", async () =
   };
   view.rerender(<Insights me={me} />);
   await waitFor(() =>
-    expect(screen.getAllByTestId("loaded-chart")).toHaveLength(2),
+    expect(screen.getByTestId("loaded-chart")).toBeTruthy(),
   );
+  expect(await screen.findByTestId("loaded-ratings")).toBeTruthy();
   expect(state.chartLoaded).toHaveBeenCalledOnce();
+  expect(state.ratingsLoaded).toHaveBeenCalledOnce();
 }, 30_000);

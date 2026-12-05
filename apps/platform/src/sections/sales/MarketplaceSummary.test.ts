@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   change,
+  pointChange,
   dailyValues,
   days,
   rankProducts,
@@ -46,4 +47,9 @@ describe("H18 marketplace summary", () => {
     expect(change(110, undefined)).toBeNull();
     expect(rubles(-1234)).toMatch(/^−1\s234 ₽$/);
   });
+});
+
+it("reports a difference in percentage points when the earlier share is zero", () => {
+  expect(pointChange(0.7, 0)).toBe("+0,7 п.п.");
+  expect(pointChange(1, 1.7)).toBe("−0,7 п.п.");
 });

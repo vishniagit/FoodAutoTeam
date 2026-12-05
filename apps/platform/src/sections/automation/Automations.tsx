@@ -102,7 +102,7 @@ export default function Automations({ me }: { me: Me }) {
           <div className="k10-rule-title">
             <strong>{rule.name}</strong>
             <Switch
-              label={`${t.active}: ${rule.name}`}
+              label={rule.active ? t.active : t.inactive}
               checked={rule.active}
               disabled={toggle.isPending}
               onChange={() => toggle.mutate(rule)}
@@ -129,7 +129,7 @@ export default function Automations({ me }: { me: Me }) {
             </span>
           </div>
           <p className={rule.last_error ? "k10-error" : "muted"}>
-            {t.lastError}: {rule.last_error || t.noError}
+            {rule.last_error ? `${t.lastError}: ${rule.last_error}` : t.noError}
           </p>
           <div className="k10-actions">
             <Button

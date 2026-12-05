@@ -165,9 +165,8 @@ def elasticity(db, user, window, provider='all', *, sku_id=None):
     min_steps = calc_settings.get(db, tenant, 'insights.elasticity_steps')
     chosen_weeks = calc_settings.get(db, tenant, 'channels.effect_weeks', provider)
     side_weeks = calc_settings.get(db, tenant, 'channels.effect_side', provider)
-    sides = 'Две недели до / две после' if side_weeks == 2 else f'Недель до и после: {side_weeks}'
-    reason = (f'Наблюдаемая связь цены и продаж. {sides}; контроль — выручка площадки. '
-              f'Для медианы нужно ценовых ступеней: {min_steps}; история до {chosen_weeks} недель.')
+    reason = (f'Сравниваем продажи за {side_weeks} нед. до и после изменения цены за последние {chosen_weeks} нед. '
+              f'Для оценки нужно хотя бы {min_steps} изменений цены. Рядом показываем изменение выручки площадки за те же недели.')
     data, start = price.weekly(db, tenant, window.until, weeks=chosen_weeks, sku_id=sku_id, active_only=True,
                               provider=provider if sku_id else 'all')
     if not data:
@@ -203,7 +202,7 @@ def elasticity(db, user, window, provider='all', *, sku_id=None):
         if not sku: continue
         items.append(dict(id=sku_id, name=sku.name, code=sku.code, provider=p, steps=len(steps),
                           elasticity=wire(median(steps)) if len(steps) >= min_steps else None,
-                          confidence='Наблюдаемая связь' if len(steps) >= min_steps else f'Мало данных: минимум {min_steps}', points=points))
+                          confidence='Достаточно для оценки' if len(steps) >= min_steps else f'Мало данных. Нужно изменений цены — {min_steps}', points=points))
     return dict(period=window, items=items, reason=reason)
 
 

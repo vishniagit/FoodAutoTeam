@@ -1,7 +1,8 @@
+import { DataWarning } from "../../ui/DataWarning";
 import { date } from "../../lib/format";
 import { providerName } from "./model";
 
-export const provisionalLabel = "Данные дополняются";
+export const provisionalLabel = "Последние дни ещё загружаются";
 
 export function ProvisionalDays({ points }: {
   points: readonly { day: string; provider: string; provisional?: boolean }[];
@@ -13,7 +14,8 @@ export function ProvisionalDays({ points }: {
     bounds.set(provider, [day < first ? day : first, day > last ? day : last]);
   }
   if (!bounds.size) return null;
-  return <p className="muted">{provisionalLabel} {Array.from(bounds, ([provider, [first, last]]) =>
+  return <DataWarning title={provisionalLabel} impact={<>{Array.from(bounds, ([provider, [first, last]]) =>
     `${provider === "all" ? "по площадкам" : providerName(provider)} · ${date(first)}${first === last ? "" : ` – ${date(last)}`}`,
-  ).join(", ")}</p>;
+  ).join(", ")}. Значения за эти дни могут измениться.</>}
+    action={<>Проверьте итог после загрузки. <a href="/settings?tab=integrations">Статус загрузки</a></>} />;
 }

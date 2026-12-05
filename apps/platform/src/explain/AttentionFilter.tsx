@@ -13,6 +13,7 @@ export function AttentionFilter({
       {count !== undefined && <Badge tone="warning">{t.count(count)}</Badge>}
       <label><input type="checkbox" checked={only} onChange={(event) => onChange(event.target.checked)} />{t.only}</label>
       <span className="explain-attention-legend">
+        {t.legend}
         <AttentionMark level="serious">{t.serious}</AttentionMark>
         <AttentionMark level="critical">{t.critical}</AttentionMark>
       </span>

@@ -1,3 +1,6 @@
+import { DryRunBanner } from "../../ui/DataWarning";
+import { DateValue } from "../../ui/Operations";
+import { decisionName, confirmLabel } from "../autopilot/decision-preview";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { useExplain } from "../../explain/context";
@@ -28,6 +31,7 @@ import { DataTable } from "../../ui/data";
 import { date } from "../../lib/format";
 import { sales as t } from "./copy";
 import Chart from "./Chart";
+import { SalesGaps } from "./DataQuality";
 import { numeric, providerName, actionPayload, type Filters } from "./model";
 import { Value, Missing } from "./shared";
 import Competition from "./Competition";
@@ -83,6 +87,7 @@ export default function Prices({ filters, me, tabs }: { filters: Filters; me: Me
   const filtered = useAttentionFilter(data?.items ?? [], (row) => !!row.attention);
   return (
     <ScreenLayout page={`sales:prices:${tab}`} className="stack dashboard-gap">
+      <DryRunBanner liveWrites={me.live_writes} />
       <Tabs
         label={t.prices}
         value={tab}
@@ -113,29 +118,31 @@ export default function Prices({ filters, me, tabs }: { filters: Filters; me: Me
           <QueryState query={query} />
           {data && (
             <>
-              <p className="p5-note">{data.snapshot_reason}</p>
+              <p className="p5-note">{data.computed_at && <>{t.pricesCalculated} <DateValue value={data.computed_at} time zone="Europe/Moscow" />. </>}{t.pricePeriod}</p>
               <ScreenBlock
                 id="details"
                 title={blockTitle(t.prices, layoutCopy.details)}
               >
                 <Card title={t.prices}>
+                {data.items.some(row => numeric(row.buyer_price) === null) && <SalesGaps details={t.priceGaps} />}
                 <Chart
                   id="sales.prices"
-                  label={t.prices}
+                  label={t.buyerChart}
                   type="bar"
+                  valueLabels="all"
                   labels={data.items.map(
                     (r) => `${r.name} · ${providerName(r.provider)}`,
                   )}
                   pointIds={data.items.map((r) => r.offer_id)}
                   pointAttention={(point) => data.items.find((row) => row.offer_id === point.pointId)?.attention}
                   onPointClick={(point) => {
-                    const payload = request("price", point.pointId);
+                    const payload = request("buyer_price", point.pointId);
                     if (payload) explain?.(payload);
                   }}
-                  values={data.items.map((r) => numeric(r.price))}
+                  values={data.items.map((r) => numeric(r.buyer_price))}
                   unit={t.rubles}
                   aggregation="none"
-                  basis={data.snapshot_reason ?? undefined}
+                  basis={t.buyerChartSource}
                 />
                 <AttentionFilter {...filtered.controls} />
                 {data.items.length ? (
@@ -571,7 +578,7 @@ function Queue({ filters, canWrite }: { filters: Filters; canWrite: boolean }) {
       .flatMap((page) => page.items)
       .filter((r) => ["price", "promo_join"].includes(r.kind)) ?? [];
   return (
-    <Card title={t.queue}>
+    <Card title={t.queue} aside={<a href="/autopilot?tab=queue">{t.queueAutopilot}</a>}>
       <QueryState query={query} />
       {mutation.isError && <p role="alert">{t.failed}</p>}
       {rows.map((row) => {
@@ -585,7 +592,7 @@ function Queue({ filters, canWrite }: { filters: Filters; canWrite: boolean }) {
           >
             <div className="row-between">
               <strong>
-                {row.subject} · {providerName(row.provider)}
+                {decisionName(row.preview, row.subject)} · {providerName(row.provider)}
               </strong>
               <Badge tone={row.status === "dry_run_ok" ? "info" : "neutral"}>
                 {t.statuses[row.status]}
@@ -604,7 +611,7 @@ function Queue({ filters, canWrite }: { filters: Filters; canWrite: boolean }) {
                   disabled={mutation.isPending || errors.length > 0}
                   onClick={() => mutation.mutate({ row, cancel: false })}
                 >
-                  {t.confirm}
+                  {confirmLabel([row])}
                 </Button>
               )}
               {row.can_cancel === true && (

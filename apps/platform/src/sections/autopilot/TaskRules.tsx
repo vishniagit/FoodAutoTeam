@@ -1,3 +1,4 @@
+import { t as autopilot } from "./copy";
 import { f3 } from "./f3-copy";
 import { ToolSelect as Select } from "../tasks/ToolSelect";
 import { useState } from "react";
@@ -40,14 +41,14 @@ export default function TaskRules() {
   const headings = [t.name, t.role, f3.workdays, f3.open, f3.overdue, f3.unassigned, t.created, t.checked];
   if (query.data?.can_configure) headings.push(t.actions);
   return (
-    <Card title={t.rules} className="p16-rules">
+    <Card title={autopilot.taskRules} className="p16-rules">
       <State query={query} />
       <Failure error={run.error} />
       {calendar.data?.version === 0 && <p role="status">{f3.calendar}</p>}
       {query.data && (
         <TableRows
           tableId="autopilot.task-rules"
-          caption={t.rules}
+          caption={autopilot.taskRules}
           headings={headings}
           columnKinds={["longtext", "text", "number", "number", "number", "number", "number", "date", "actions"]}
           defaultVisible={headings.map((_, index) => index)}
@@ -55,9 +56,9 @@ export default function TaskRules() {
           {query.data.items.map((r) => (
             <tr key={r.code}>
               <th scope="row">
-                {r.code} · {r.name}
+                {r.name}
                 <small>{t.modes[r.mode]}</small>
-                {r.hints.map((hint) => (
+                {r.hints.filter(hint => hint !== "off").map((hint) => (
                   <small key={hint}>
                     {f3.hints[hint as keyof typeof f3.hints]}
                   </small>
@@ -80,11 +81,12 @@ export default function TaskRules() {
               <td>{r.unassigned}</td>
               <td>{r.created}</td>
               <td>
-                <DateValue value={r.last_run_at} time />
+                <DateValue value={r.last_run_at} time zone="Europe/Moscow" />
               </td>
               {query.data.can_configure && (
                 <td>
                   <div className="row p16-wrap">
+                    <span title={r.mode === "disabled" ? f3.enableToRun : !r.version ? f3.saveToRun : undefined}>
                     <Button
                       disabled={
                         run.isPending || !r.version || r.mode === "disabled"
@@ -93,6 +95,7 @@ export default function TaskRules() {
                     >
                       {f3.run}
                     </Button>
+                    </span>
                     <Button onClick={() => setEditing(r)}>{t.edit}</Button>
                     <Button onClick={() => setHistory(r.code)}>
                       {t.history}
@@ -184,7 +187,7 @@ function Editor({
       }}
     >
       <p>
-        {rule.code} · {rule.name}
+        {rule.name}
       </p>
       <Select
         label={t.mode}
@@ -287,7 +290,7 @@ function History({ code, people }: { code: string; people: Data["people"] }) {
         <ul>
           {query.data.items.map((r) => (
             <li key={r.id}>
-              <DateValue value={r.at} time /> · {r.actor}
+              <DateValue value={r.at} time zone="Europe/Moscow" /> · {r.actor}
               <p>{t.modes[String(r.detail.mode)] ?? t.empty}</p>
               <p>
                 {t.executor}:{" "}

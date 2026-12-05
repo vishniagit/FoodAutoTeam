@@ -20,6 +20,8 @@ import {
 } from "../../ui/primitives";
 import { Data, response as result } from "../tables/shared";
 import { ExportButton, PrintArea, PrintButton } from "../reports/ExportPrint";
+import { DateValue } from "../../ui/Operations";
+import { FieldHelp } from "../../help/FieldHelp";
 import { date } from "../../lib/format";
 import { money, number } from "./p17-model";
 import { periodLabel } from "../../ui/PeriodPicker";
@@ -162,9 +164,12 @@ export default function MarketplaceReport({
         />
         <PrintButton disabled={!query.data} />
         {me.permissions.includes("marketplace_reports.sync") && (
-          <Button disabled={!query.data || busy} onClick={() => sync.mutate()}>
-            {t.sync}
-          </Button>
+          <span className="field-with-help">
+            <Button disabled={!query.data || busy} onClick={() => sync.mutate()}>
+              {t.sync}
+            </Button>
+            <FieldHelp title={t.sync} text={t.syncHelp} />
+          </span>
         )}
       </Toolbar>
       {jobId && (
@@ -212,13 +217,13 @@ export default function MarketplaceReport({
               {source.updated_at && (
                 <p className="muted small">
                   {t.updated}:{" "}
-                  {new Date(source.updated_at).toLocaleString("ru-RU")}
+                  <DateValue value={source.updated_at} time zone="Europe/Moscow" />
                 </p>
               )}
               {source.reason && <p role="status">{source.reason}</p>}
               {source.next_retry_at && (
                   <p>
-                    {new Date(source.next_retry_at).toLocaleString("ru-RU")}
+                    <DateValue value={source.next_retry_at} time zone="Europe/Moscow" />
                   </p>
                 )}
               {source.rows.length ? (

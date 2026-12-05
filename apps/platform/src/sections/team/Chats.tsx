@@ -1,6 +1,7 @@
 import { effectiveRoles } from "../../shell/model";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { ContextMenu, ContextMenuButton } from "../../ui/ContextMenu";
 import { p22 } from "../../i18n/p22";
 import Attachments, {
   FileAttachments,
@@ -323,7 +324,7 @@ function GroupThread({
             <strong>{text(message.author)}</strong>
             <small className="muted">
               {" "}
-              · <DateValue value={message.created_at} time />
+              · <DateValue value={message.created_at} time zone="Europe/Moscow" />
             </small>
             {!!message.reply && (
               <blockquote>
@@ -342,13 +343,12 @@ function GroupThread({
               !message.deleted &&
               (message.mine === true ||
                 effectiveRoles(me).some((r) => ["head", "admin"].includes(r))) && (
-                <Button
-                  variant="ghost"
-                  disabled={removeMessage.isPending}
-                  onClick={() => removeMessage.mutate(message)}
-                >
-                  {p22.deleteMessage}
-                </Button>
+                <ContextMenu label={t.message} actions={[{
+                  id: "delete", label: p22.deleteMessage, danger: true, confirm: true,
+                  disabled: removeMessage.isPending, run: () => removeMessage.mutate(message),
+                }]}>
+                  <span role="group" tabIndex={-1}><ContextMenuButton /></span>
+                </ContextMenu>
               )}
             {!!group.data?.data.can_send && !message.deleted && (
               <Button variant="ghost" onClick={() => setReply(message)}>
@@ -439,7 +439,7 @@ function Discussion({
               <strong>{text(m.actor_label)}</strong>
               <small>
                 {" "}
-                · <DateValue value={m.created_at} time />
+                · <DateValue value={m.created_at} time zone="Europe/Moscow" />
               </small>
               <MessageText value={text(m.text)} select={select} />
               <details>

@@ -66,7 +66,7 @@ export default function MarketingExpenses({
         <Button size="compact" variant="primary" onClick={() => setShowImport(true)}>{m.import}</Button>}>
         {target && <div className="m19-bulk"><span>{m.place(target.title)}</span>
           <Button size="compact" variant="ghost" onClick={clearSelection}>{m.remove}</Button></div>}
-        <div className="m19-search"><Input label={m.search} type="search" value={q} onChange={e => { setQ(e.target.value); setOffset(0); }} /></div>
+        <div className="m19-search"><Input label={m.search} placeholder={m.searchExample} type="search" value={q} onChange={e => { setQ(e.target.value); setOffset(0); }} /></div>
         <MarketingState loading={query.isPending} error={query.error} retry={query.refetch}>
           <DataTable data={query.data?.items ?? []} columns={columns} caption={m.expenses} tableId="sales.marketing.expenses"
             emptyState={<EmptyState title={m.empty} reason={m.emptyExpenses} />} />

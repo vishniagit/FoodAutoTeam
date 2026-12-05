@@ -75,6 +75,9 @@ def test_confirmed_reply_dry_run_and_retry_requires_new_action(client, provider,
     response = client.post('/v3/feedback/send', json={'items': [{'id': item['id'], 'version': item['version'], 'text': 'Спасибо за обращение!', 'confirmed': True}]})
     assert response.status_code == 201, response.text
     action = response.json()['items'][0]
+    assert action['preview']['live_execution'] is False
+    listed = next(row for row in client.get('/v3/actions').json()['items'] if row['id'] == action['id'])
+    assert listed['preview']['live_execution'] is False
     confirmed = client.post('/v3/actions/' + action['id'] + '/confirm', json={'version': action['version'], 'reason': 'Проверен собственный ответ покупателю'})
     assert confirmed.status_code == 200, confirmed.text
     def forbidden(*args, **kwargs):

@@ -64,6 +64,10 @@ function sum(items: (Measures | null)[]): Measures | null {
 }
 export const returnRate = (m: Measures | null) =>
   m && m.sold > 0 ? (m.returned * 100) / m.sold : null;
+export const pointChange = (current: number, previous: number) => {
+  const change = current - previous;
+  return `${change > 0 ? "+" : ""}${minus(decimal.format(change))} п.п.`;
+};
 export const change = (current: number, previous: number | undefined) =>
   previous === undefined || previous === 0
     ? null
@@ -242,11 +246,6 @@ export default function MarketplaceSummary({
           explain={request("returns_share", group.id)}
           value={percentText(rate)}
           inverse
-          change={
-            comparing && rate !== null && beforeRate !== null && beforeRate > 0
-              ? ((rate - beforeRate) * 100) / beforeRate
-              : undefined
-          }
           values={back.map((returned, index) =>
             returned !== null && sold[index]
               ? (returned * 100) / sold[index]!
@@ -259,7 +258,7 @@ export default function MarketplaceSummary({
               ? t.noComparison
               : beforeRate === null
                 ? t.noPrevious
-                : `${t.was}: ${percentText(beforeRate)}`
+                : `${comparing && rate !== null ? `${pointChange(rate, beforeRate)} (` : ""}${t.was} ${percentText(beforeRate)}${comparing && rate !== null ? ")" : ""}`
           }
         />
         <Kpi
@@ -313,9 +312,8 @@ export default function MarketplaceSummary({
         <Card
           title={t.title}
           subtitle={
-            comparing && report.previous
-              ? `${t.against} ${dateText(report.previous.period.since)} — ${dateText(report.previous.period.until)}`
-              : undefined
+            `${dateText(report.period.since)} — ${dateText(report.period.until)}${comparing && report.previous
+              ? ` · ${t.against} ${dateText(report.previous.period.since)} — ${dateText(report.previous.period.until)}` : ""}`
           }
           className="mp-summary"
         >
@@ -371,7 +369,6 @@ export default function MarketplaceSummary({
             }
             comparison={comparing ? compare : "none"}
             basis={t.basis}
-            endLabels
             hideCompactValueLabels
             initialSettings={DAILY_SETTINGS}
             series={withData.map((s) => {

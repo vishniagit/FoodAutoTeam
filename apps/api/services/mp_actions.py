@@ -70,7 +70,7 @@ def output(row, db=None, *, user=None):
             safety.display_product(db, row.tenant_id, row.subject, row.payload, row.provider, row.kind),
             'created_by_name':safety.actor_name(db,row.tenant_id,row.created_by),
             'confirmed_by_name':safety.actor_name(db,row.tenant_id,row.confirmed_by)}
-        if row.kind == 'ads_minus' or row.kind in ads_bid.ACTION_KINDS:
+        if row.kind in ('ads_minus', 'review_reply', 'question_answer', *ads_bid.ACTION_KINDS):
             from ..connectors.autopilot import enabled
             value['preview']['live_execution'] = enabled(row.provider, row.kind, row.tenant_id)
     value['preview'] = {key: data for key, data in value['preview'].items()
@@ -252,6 +252,8 @@ def list_projection(query):
     # Keep existing small feedback preview fields for batch confirmation.
     # Card bodies, built requests, responses and before/after blobs live at /{id}.
     feedback = MPAction.kind.in_(('review_reply', 'question_answer'))
+    price = MPAction.kind == 'price'
+    bid = MPAction.kind == 'ads_cluster_bid'
     return query.options(*(defer(getattr(MPAction, f)) for f in ('payload', 'preview', 'request', 'response'))).add_columns(
         MPAction.payload['autopilot'], MPAction.preview['validation_errors'],
         case((feedback, MPAction.payload['text']), else_=None),
@@ -261,12 +263,19 @@ def list_projection(query):
         MPAction.payload['source_id'].as_string(), MPAction.payload['factory']['sku_id'].as_string(),
         func.coalesce(MPAction.payload['card']['title'].as_string(), MPAction.payload['card']['name'].as_string()),
         MPAction.preview['calculated_economics_token'].as_string().is_not(None),
-        MPAction.response['bid_batch_leader'].as_string())
+        MPAction.response['bid_batch_leader'].as_string(),
+        case((price, MPAction.preview['before']['price'].as_string()),
+             (bid, MPAction.preview['before']['bid'].as_string())),
+        case((price, MPAction.preview['after']['price'].as_string()),
+             (bid, MPAction.preview['after']['bid'].as_string())),
+        case((price, MPAction.preview['before']['discount'].as_string())),
+        case((price, MPAction.preview['after']['discount'].as_string())))
 
 
 def list_output(result, db=None, *, user=None):
     (row, autopilot, errors, text, before, sku_id, external_sku, offer_id, account_id,
-     source_id, factory_id, card_title, calculated, batch_leader) = result
+     source_id, factory_id, card_title, calculated, batch_leader, before_amount, after_amount,
+     before_discount, after_discount) = result
     ids = (sku_id or factory_id, external_sku, offer_id, account_id, source_id)
     keys = {k: v for k, v in zip(('sku_id', 'external_sku', 'offer_id', 'account_id', 'source_id'), ids) if v not in (None, '')}
     fields = ('id', 'tenant_id', 'provider', 'kind', 'subject', 'status', 'error', 'batch_id',
@@ -276,6 +285,15 @@ def list_output(result, db=None, *, user=None):
     if text is not None:
         payload.update(text=text, before=before)
     preview = {'validation_errors': errors or []}
+    if row.kind in ('review_reply', 'question_answer'):
+        from ..connectors.autopilot import enabled
+        preview['live_execution'] = enabled(row.provider, row.kind, row.tenant_id)
+    if row.kind in ('price', 'ads_cluster_bid'):
+        key = 'price' if row.kind == 'price' else 'bid'
+        for side, amount, discount in (('before', before_amount, before_discount),
+                                       ('after', after_amount, after_discount)):
+            preview[side] = {field: value for field, value in ((key, amount), ('discount', discount))
+                             if value is not None}
     if calculated:
         preview['calculated_economics'] = True
     if row.kind in ads_bid.ACTION_KINDS and user is not None:

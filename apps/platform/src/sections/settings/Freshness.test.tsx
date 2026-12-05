@@ -32,7 +32,7 @@ it("labels each channel's actual provisional dates", () => {
     { provider: "ozon", day: "2026-11-25", provisional: false },
     { provider: "ozon", day: "2026-11-26", provisional: true },
   ]} />);
-  expect(screen.getByText(/Данные дополняются/).textContent).toContain("WB · 25.11.2026 – 26.11.2026, Ozon · 26.11.2026");
+  expect(screen.getByRole("status").textContent).toContain("WB · 25.11.2026 – 26.11.2026, Ozon · 26.11.2026");
 });
 
 it("shows one stale 1С state and omits the next run of disabled ads", () => {

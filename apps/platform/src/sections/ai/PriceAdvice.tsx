@@ -45,8 +45,9 @@ export default function PriceAdvice({
           void job.request("price_advice", sku);
         }}
       >
-        {ai.price}
+        {ai.calculatePrice}
       </Button>
+      <p className="muted">{ai.calculatePriceHint}</p>
       <AIState {...job} me={me} />
       {value && (
         <div className="stack">

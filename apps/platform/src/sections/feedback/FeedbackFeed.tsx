@@ -131,7 +131,7 @@ export function Feed({
                         size="compact"
                         onClick={() => open(item)}
                       >
-                        {f.open}
+                        {item.answered ? f.viewAnswer : f.open}
                       </Button>
                       {!item.answered && item.deadline && (
                         <small

@@ -3,7 +3,7 @@ import { AttentionLabel } from "../../explain/AttentionLabel";
 import { decisionResult, DecisionError } from "./decision-result";
 import { DecisionDeferral } from "./DecisionDeferral";
 import DecisionPreview from "./DecisionPreview";
-import { decisionName } from "./decision-preview";
+import { confirmLabel, decisionName } from "./decision-preview";
 import { f3 } from "./f3-copy";
 import { useState } from "react";
 import {
@@ -23,10 +23,12 @@ import { Snapshot } from "./RuleTrial";
 
 export function ActionInspector({
   id,
+  liveWrites,
   canDecide,
   close,
 }: {
   id: string;
+  liveWrites?: boolean;
   canDecide: boolean;
   close: () => void;
 }) {
@@ -99,7 +101,7 @@ export function ActionInspector({
             )}
           {item.status === "draft" && canDecide && item.preview.can_confirm !== false && (
             <>
-              <p className="muted">{f3.confirmHint}</p>
+              <p className="muted">{f3.confirmHint} {liveWrites === false ? t.confirmTrial : liveWrites === true ? t.confirmHint : null}</p>
               <Input
                 label={f3.reason}
                 value={reason}
@@ -111,7 +113,7 @@ export function ActionInspector({
                   disabled={!canConfirm(item) || decide.isPending}
                   onClick={() => decide.mutate("confirm")}
                 >
-                  {t.confirm}
+                  {confirmLabel([item])}
                 </Button>
                 {item.can_cancel === true && <Button
                   disabled={decide.isPending}
@@ -159,7 +161,7 @@ export function ActionInspector({
               <Snapshot value={query.data.readback} />
             ) : (
               <p className="muted">
-                {query.data?.readback_reason ?? t.noReadback}
+                {item.status === "dry_run_ok" ? t.dryRun : query.data?.readback_reason ?? t.noReadback}
               </p>
             )}
           </section>
@@ -171,10 +173,10 @@ export function ActionInspector({
                   <strong>
                     {event.early_return && event.action === "mp_action.draft" ? t.returnedEarly :
                       event.deferred_until && event.action === "mp_action.draft" ? t.returned :
-                        t.events[event.action as keyof typeof t.events] ?? event.action}
+                        t.events[event.action as keyof typeof t.events] ?? t.unknownEvent}
                   </strong>
                   <span>{event.actor}</span>
-                  <DateValue value={event.created_at} time />
+                  <DateValue value={event.created_at} time zone="Europe/Moscow" />
                   {event.deferred_until && <span>{t.deferredUntil} <DateValue value={event.deferred_until} /></span>}
                   {event.reason && <span>{event.reason}</span>}
                 </li>

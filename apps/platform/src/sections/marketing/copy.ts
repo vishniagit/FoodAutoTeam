@@ -1,3 +1,5 @@
+import { terms } from "../../i18n/terms";
+
 export const channelNames = {
   instagram: "Instagram", telegram: "Telegram", youtube: "YouTube", vk: "ВКонтакте",
   dzen: "Дзен", tiktok: "TikTok", seeding: "Посевы", other: "Другое",
@@ -9,13 +11,19 @@ export const formatNames = {
 export const statusNames = { planned: "В плане", agreed: "Согласовано", published: "Вышло", cancelled: "Отменено" };
 export const platformNames = { wb: "WB", ozon: "Ozon" };
 export const m = {
-  title: "Реклама", calendar: "Календарь", placements: "Размещения", creators: "Блогеры",
+  title: "Реклама", breadcrumb: "Расположение в разделе", calendar: "Календарь", placements: "Размещения", creators: "Блогеры",
   links: "Ссылки", expenses: "Расходы рекламы", campaigns: "Кампании площадок",
   calendarTitle: "Календарь рекламы", month: "Месяц", week: "Неделя", today: "Сегодня",
   previous: "Предыдущий период", next: "Следующий период",
-  plan: "План", actual: "Факт", linked: "Привязано", unlinked: "Не привязано",
+  plan: "План, ₽", actual: "Факт, ₽", linked: "Привязано", unlinked: "Не привязано",
+  budgetHelp: {
+    plan: "Плановая стоимость размещений.",
+    actual: "Оплаты из журнала расходов.",
+    linked: "Оплаты, привязанные к размещениям.",
+    unlinked: "Оплаты без размещения. Их можно привязать в расходах рекламы.",
+  },
   budgetPeriod: "Бюджет месяца", creator: "Блогер", channel: "Канал", product: "Товар", products: "Товары",
-  status: "Статус", format: "Формат", cost: "Стоимость", paid: "Оплачено", clicks: "Клики",
+  status: "Статус", format: "Формат", cost: "Стоимость", paid: "Оплачено", clicks: terms.clicks.label,
   name: "Название", profile: "Ссылка на канал", audience: "Аудитория", contact: "Контакт",
   note: "Комментарий", aliases: "Варианты написания, по одному на строку",
   archived: "В архиве", archive: "Архивировать", restore: "Вернуть из архива",
@@ -26,7 +34,7 @@ export const m = {
   choose: "Выберите", all: "Все", save: "Сохранить", loading: "Загрузка…",
   empty: "Нет данных", emptyPlacements: "За этот период размещений нет",
   emptyCreators: "Блогеры ещё не добавлены", emptyLinks: "Коротких ссылок пока нет",
-  emptyExpenses: "В журнале нет подходящих строк «Реклама»", emptyDays: "За период переходов нет",
+  emptyExpenses: "В журнале нет подходящих строк «Реклама»", emptyDays: "За период кликов нет",
   noAccess: "Нет доступа к суммам", actions: "Действия", changeStatus: "Изменить статус",
   checked: "Выбрано", selectRow: "Выбрать размещение", review: "Укажите дату выхода и товары",
   qr: "QR-код", downloadQr: "Скачать SVG", copy: "Скопировать", copied: "Ссылка скопирована", clipboardError: "Не удалось скопировать ссылку",
@@ -37,9 +45,9 @@ export const m = {
   linkChoice: "Короткая ссылка", allLinks: "Все ссылки", intervalStart: "Начало периода", intervalEnd: "Конец периода",
   attach: "Привязать", detach: "Отвязать", dismiss: "Не то", manualAttach: "Найти расход",
   linkPlacement: "Привязать к размещению", amountShare: "Сумма привязки", amount: "Сумма",
-  counterparty: "Контрагент", search: "Поиск по журналу", journal: "Открыть в журнале",
-  suggestions: "Предложения", remaining: "Остаток", plannedExpense: "Плановый расход",
-  import: "Импорт из журнала", importTitle: "Импорт из журнала за 2026 год",
+  counterparty: "Контрагент", search: "Найти оплату в журнале", searchExample: "Например, СпортПит Медиа", journal: "Открыть в журнале",
+  suggestions: "Предложения", remaining: "Не привязано, ₽", plannedExpense: "Плановый расход",
+  import: "Загрузить оплаты из журнала расходов", importTitle: "Загрузка оплат из журнала расходов",
   importDescription: "Проверьте блогеров, даты оплаты и суммы перед созданием черновиков.",
   apply: "Импортировать", importEmpty: "Новых строк для импорта нет", skipped: "Пропущено строк",
   imported: "Создано размещений", generated: "Создано ссылок", noOffers: "Нет связи с карточкой",

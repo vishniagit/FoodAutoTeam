@@ -44,7 +44,7 @@ export const charts = {
   loaded: "Весь загруженный период",
   compare: "Сравнение",
   comparisons: { none: "Без сравнения", previous: "Предыдущий период" },
-  compareBy: { total: "Итого с итого", series: "По площадкам" },
+  compareBy: { total: "Все площадки вместе", series: "По площадкам" },
   grain: "Шаг",
   grains: { day: "День", week: "Неделя", month: "Месяц" },
   breakdown: "Разрез",

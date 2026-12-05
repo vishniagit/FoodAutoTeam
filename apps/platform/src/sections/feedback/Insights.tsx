@@ -1,3 +1,4 @@
+import { DataWarning } from "../../ui/DataWarning";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { countRequest } from "../../explain/operational";
 import { SourceFreshness } from "../../explain/SourceFreshness";
@@ -14,6 +15,7 @@ import { QueryState } from "../../shell/Screens";
 import { Card, EmptyState, Kpi, Select, Toolbar,
   Skeleton,
 } from "../../ui/primitives";
+const RatingTrend = lazy(() => import("./RatingTrend"));
 const Chart = lazy(() => import("../../ui/Chart"));
 import { Context } from "../../lab/context";
 import type { Me } from "../../shell/model";
@@ -57,7 +59,8 @@ function InsightBody() {
     staleTime: 30_000,
   });
   const data = query.data;
-  const { days: dates, series } = ratingSeries(data?.providers ?? []);
+  const rated = data?.providers.filter(p => p.rating_trend.length) ?? [];
+  const { days: dates, series } = ratingSeries(rated);
   return (
     <ScreenLayout page="feedback:insights" className="stack p11-insights">
       <Toolbar>
@@ -123,17 +126,15 @@ function InsightBody() {
             title={blockTitle(f.ratingTrend, layoutCopy.details)}
           >
             <Card title={f.ratingTrend}>
+            {dates.length > 0 && <p className="muted">{f.ratingPeriod(date(dates[0]), date(dates.at(-1)!))}</p>}
+            {series.some(line => line.values.some(value => value === null)) && <DataWarning
+              title={f.incompleteRating}
+              impact={f.incompleteRatingImpact}
+              action={<a href="/feedback?tab=feed">{f.checkReviewFeed}</a>}
+            />}
             {dates.length ? (
               <Suspense fallback={<Skeleton rows={5} />}>
-                  <Chart
-                    id="feedback.ratings"
-                aggregation="none"
-                label={f.ratingTrend}
-                values={series[0]?.values ?? []}
-                labels={dates.map(date)}
-                series={series}
-                unit={f.ratingUnit}
-                  />
+                  <RatingTrend dates={dates} series={series} />
                 </Suspense>
               ) : (
               <EmptyState

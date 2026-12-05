@@ -30,6 +30,7 @@ export const explainCopy = {
   more: (value: number) => `Ещё ${value}`,
   percent: "%",
   settings: p12.settingsTabs.attention,
+  legend: "Обозначения",
   serious: "Серьёзно",
   critical: "Критично",
   enabled: "Включено",

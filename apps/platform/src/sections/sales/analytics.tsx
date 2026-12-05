@@ -1,5 +1,8 @@
+import { calculationValues, useCalculationSettings } from "../settings/calculation-model";
+import { pointChange } from "./MarketplaceSummary";
 import { ParameterLink } from "../settings/ParameterLink";
-import { calculations as parameters } from "../settings/calculation-copy";
+import { SalesGaps, missingDates } from "./DataQuality";
+import { Term } from "../../help/Term";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { SourceFreshness } from "../../explain/SourceFreshness";
 import { kpiAttention } from "../../explain/screen";
@@ -12,7 +15,7 @@ import { useState } from "react";
 import { Campaigns, useAdsDetail } from "./AdsDetail";
 import { adChange, showMoney, showNumber, showPercent } from "../ads-search/model";
 import type { components } from "../../api/schema";
-import { a7 } from "../insights/analyses-copy";
+import { a7, analysisPlain, analysisCopy } from "../insights/analyses-copy";
 import { Seasonality, Buyouts } from "./A7Analytics";
 import "../insights/analyses.css";
 import { chartDestination } from "../../experience/chart-destination";
@@ -32,7 +35,6 @@ import { Value, Missing } from "./shared";
 import Chart from "./Chart";
 import { useOverview, useTrends } from "./queries";
 import { charts as chartCopy } from "../../i18n/charts";
-import { defaults as chartDefaults } from "../../ui/chart-model";
 import { Movers, type SelectProduct } from "./Sales";
 export function Trends({
   filters,
@@ -52,12 +54,13 @@ export function Trends({
       <QueryState query={query} />
       {data && (
         <>
-          <p className="muted">{parameters.window(
+          <p className="muted">{t.trendsPeriod(
             Math.round((Date.parse(data.period.until) - Date.parse(data.period.since)) / 86_400_000) + 1,
-          )} <ParameterLink parameter="trends.analytics_days" label={t.tabs.find(tab => tab.value === "trends")!.label} /></p>
+          )} <ParameterLink parameter="trends.analytics_days" text={t.changeTrendPeriod} label={t.changeTrendPeriod} /></p>
           {!!daily?.length && timeline && <ScreenBlock id="daily" title={t.daily}>
             <Card title={t.daily}>
               <ProvisionalDays points={daily} />
+              <SalesGaps days={missingDates(timeline.labels, timeline.series)} />
               <Chart id="sales.trends.daily" label={t.daily} labels={timeline.labels.map(date)}
                 pointIds={timeline.labels} values={timeline.series[0]?.values ?? []} series={timeline.series}
                 type="line" aggregation="none" unit={t.rubles} />
@@ -178,6 +181,10 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
   });
   const data = query.data;
   const [cell, setCell] = useState("");
+  const parameters = calculationValues(useCalculationSettings().data);
+  const weeks = parameters["abc.xyz_weeks"];
+  const x = parameters["abc.x_pct"], y = parameters["abc.y_pct"];
+  const percent = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
   const attention = useAttentionFilter((data?.items ?? []).filter(
     (r) => !cell || `${r.abc}${r.xyz}` === cell,
   ), (row) => !!row.attention);
@@ -197,7 +204,9 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
             title={blockTitle(a7.matrix, layoutCopy.details)}
           >
             <Card title={a7.matrix}>
-            <p className="muted">{a7.xyzReason}</p>
+            <p className="muted"><Term id="classes" />. {analysisPlain.abc.why} {a7.xyzReason} {
+              typeof weeks === "number" && x != null && y != null ? a7.xyzLimits(weeks, percent.format(Number(x)), percent.format(Number(y))) : null
+            }</p>
             <div className="analysis-matrix">
                 {(data.xyz_matrix ?? []).map((c) => (
                   <button
@@ -209,7 +218,7 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
                     }
                   >
                     {c.abc}
-                    {c.xyz} · {c.count} · <Value value={{ value: c.share, complete: c.share != null }} interactive={false} percent />
+                    {c.xyz} · {c.count} {a7.matrixProducts} · <Value value={{ value: c.share, complete: c.share != null }} interactive={false} percent /> {a7.matrixRevenue}
                   </button>
                 ))}
               </div>
@@ -224,10 +233,9 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
           >
             <Card title={t.revenueClass}>
             <AttentionFilter {...attention.controls} />
-            <Chart
+            {items.some(row => numeric(row.revenue) !== null) ? <Chart
               id="sales.abc"
               period={[data.period.since, data.period.until]}
-              initialSettings={{ ...chartDefaults, view: "table" }}
               label={t.revenueClass}
               type="bar"
               labels={items.map((r) => r.name)}
@@ -239,7 +247,7 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
                 if (request) show?.(request);
               }}
               unit={t.rubles}
-            />
+            /> : <SalesGaps details={t.abcGaps} />}
             <DataTable
                 defaultVisible={(ids) => ids.slice(0, 7)} tableId="sales.abc"
               caption={t.revenueClass}
@@ -282,7 +290,7 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
                 },
                 {
                   accessorKey: "abc",
-                  header: t.revenueClass,
+                  header: t.class,
                   cell: ({ row }) =>
                     row.original.abc ? (
                       <ExplainValue request={explain("share", row.original.id)}>{row.original.abc}</ExplainValue>
@@ -334,7 +342,7 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
                   header: t.provider,
                   cell: ({ row }) => providerName(row.original.provider),
                 },
-                { accessorKey: "abc", header: t.revenueClass },
+                { accessorKey: "abc", header: t.class },
                 {
                   accessorKey: "count",
                   meta: { numeric: true },
@@ -385,8 +393,7 @@ export function Geo({ filters }: { filters: Filters }) {
               <Chart
                 id={`sales.geo.${key}`}
                 period={[data.period.since, data.period.until]}
-                initialSettings={{ ...chartDefaults, view: "table" }}
-                label={t[key]}
+                  label={t[key]}
                 type="bar"
                 labels={(data[key] ?? []).map((r) => r.name)}
                 values={(data[key] ?? []).map((r) => numeric(r.units))}
@@ -406,7 +413,8 @@ export function Geo({ filters }: { filters: Filters }) {
                   columns={[
                     {
                       accessorKey: "name",
-                      header: key === "warehouses" ? t.warehouses : t.region,
+                      header: key === "warehouses" ? t.warehouses : key === "countries" ? t.countries : data.provider === "wb" || data.provider === "all" ? t.wbRegion : t.region,
+                      cell: ({ row }) => <span title={row.original.name === "Не указан" ? t.regionUnknown : undefined}>{row.original.name}</span>,
                     },
                     {
                       id: "units",
@@ -537,8 +545,8 @@ export function Funnel({ filters }: { filters: Filters }) {
                   )}
                 {data.period && (
                   <p className="p5-note">
-                    {t.actualFunnel}: {date(data.period.since)} —{" "}
-                    {date(data.period.until)}
+                    {t.actualFunnel} {date(data.period.since)} —{" "}
+                    {date(data.period.until)} · {t.units}
                   </p>
                 )}
                 {data.reason &&
@@ -548,6 +556,8 @@ export function Funnel({ filters }: { filters: Filters }) {
                 {data.period_reason && (
                   <p className="p5-note">{data.period_reason}</p>
                 )}
+                {stages.some(r => numeric(r.current) !== null) && stages.some(r => numeric(r.current) === null)
+                  && <SalesGaps details={t.funnelGaps} />}
                 {stages.some((r) => numeric(r.current) !== null) ? (
                   <>
                     <Chart
@@ -591,7 +601,7 @@ export function Funnel({ filters }: { filters: Filters }) {
                             return current === null ||
                               base === null ||
                               base <= 0
-                              ? "—"
+                              ? <Missing reason={t.unknownConversion} />
                               : <ExplainValue request={request(row.original.key, stages[row.index - 1]?.key)}>
                                   {new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format((current / base) * 100) + " %"}
                                 </ExplainValue>;
@@ -661,6 +671,12 @@ const adKpiKeys = ["spend", "drr", "orders"] as const;
 const adLabel = (key: typeof adKpiKeys[number]) => key === "spend" ? t.spend : t.metrics[key];
 const adFormat = { spend: showMoney, drr: showPercent, orders: showNumber };
 
+function DrrHint({ current, previous }: { current: number | null; previous: number | null }) {
+  return <><Term id="drr">{t.formula}</Term>{
+    current !== null && previous !== null && <> · {pointChange(current, previous)}</>
+  }</>;
+}
+
 function OzonAdKpis({ summary, previous, financial }: {
   summary: components["schemas"]["AdMetrics"];
   previous?: components["schemas"]["AdMetrics"] | null;
@@ -668,7 +684,11 @@ function OzonAdKpis({ summary, previous, financial }: {
 }) {
   return <div className="kpi-grid">
     {adKpiKeys.filter(key => financial || key === "orders").map(key => <Kpi key={key}
-      label={adLabel(key)} value={adFormat[key](summary[key])} change={adChange(summary[key], previous?.[key])} />)}
+      label={adLabel(key)}
+      hint={key === "drr" ? <DrrHint current={summary.drr == null ? null : Number(summary.drr)} previous={previous?.drr == null ? null : Number(previous.drr)} /> : undefined}
+      value={adFormat[key](summary[key])}
+      change={key === "drr" ? undefined : adChange(summary[key], previous?.[key])}
+    />)}
   </div>;
 }
 
@@ -719,8 +739,9 @@ export function Ads({
         <>
           <SourceFreshness kinds={["ads", "finance"]} providers={filters.provider === "all" ? [] : [filters.provider]} />
           <AttentionFilter {...marks.controls} />
-          <Badge>{t.readOnly}</Badge>
-          <p className="muted">{a7.romiReason}</p>
+          <a className="text-link" href="/autopilot?tab=rules&rule=wb:ads_bid">{t.ratesLink}</a>
+          <p className="muted">{analysisPlain.ads.why} {a7.romiPlain}</p>
+          <details><summary>{analysisCopy.how}</summary><p>{a7.romiReason}</p></details>
           <Button aria-pressed={unprofitable}
             onClick={() => setUnprofitable((v) => !v)}
           >
@@ -732,6 +753,7 @@ export function Ads({
               <Kpi
                 key={key}
                 label={adLabel(key)}
+                hint={key === "drr" ? <DrrHint current={numeric(data.summary.drr)} previous={numeric(data.previous_summary?.drr)} /> : undefined}
                 value={
                   <Value
                     value={data.summary[key]} interactive={false}
@@ -739,7 +761,7 @@ export function Ads({
                     percent={key === "drr"}
                   />
                 }
-                change={adChange(numeric(data.summary[key]), numeric(data.previous_summary?.[key]))}
+                change={key === "drr" ? undefined : adChange(numeric(data.summary[key]), numeric(data.previous_summary?.[key]))}
                 attention={kpiAttention(data.summary[key]?.attention)}
                 explain={request(key)}
               />

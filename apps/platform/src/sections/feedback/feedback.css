@@ -163,3 +163,12 @@
   min-width: 10rem;
   overflow-wrap: anywhere;
 }
+
+.p11-workflow { list-style: none; padding: 0; }
+
+.p11-rating-plot { min-height: 16rem; }
+.p11-rating-legend { display: flex; flex-wrap: wrap; gap: 12px; padding: 0; margin: 0; list-style: none; }
+.p11-rating-legend li { display: flex; gap: 8px; align-items: center; }
+.p11-rating-legend li > span { width: .75rem; height: .75rem; border-radius: 50%; }
+
+.p11-help-link { text-decoration: underline; text-underline-offset: .15em; }

@@ -17,11 +17,13 @@ import { marketName, statusName, type Created, type Item } from "./model";
 
 export function ActionPreview({
   created,
+  liveWrites,
   open,
   close,
   canConfirm,
 }: {
   created: Created;
+  liveWrites?: boolean;
   open: boolean;
   close: () => void;
   canConfirm: boolean;
@@ -101,6 +103,8 @@ export function ActionPreview({
               <dt>{f.after}</dt>
               <dd>{String(a.payload.text ?? f.noData)}</dd>
             </dl>
+            <p>{liveWrites === false || a.preview.live_execution === false ? f.notPublished
+              : a.preview.live_execution === true ? f.publishedAfterCheck : f.waitForMode}</p>
           </Card>
         ))}
       </div>
@@ -112,7 +116,9 @@ export function ActionPreview({
       ) : (
         <Toolbar>
           <Button
-            disabled={!canConfirm || mutation.isPending}
+            disabled={!canConfirm || mutation.isPending || !created.items.length
+              || (liveWrites !== false && created.items.some(a => typeof a.preview.live_execution !== "boolean"))}
+            title={!canConfirm ? f.needConfirmation : undefined}
             onClick={() => mutation.mutate(false)}
           >
             {created.batch_id ? f.confirmBatch : f.confirm}

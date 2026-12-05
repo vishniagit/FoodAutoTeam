@@ -10,7 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../../api/client";
 const mockApi = api as unknown as Record<"GET" | "PUT" | "POST", (...args: unknown[]) => Promise<unknown>>;
 import DecisionPreview from "./DecisionPreview";
-import { decisionDiff, decisionName } from "./decision-preview";
+import { confirmLabel, decisionAmounts, decisionDiff, decisionName } from "./decision-preview";
 import { f3 } from "./f3-copy";
 import { p24 } from "../../i18n/p24";
 import { TaskBulkActions } from "../tasks/interactions";
@@ -169,4 +169,19 @@ it("shows counters and warns before saving a rule without a matching trial", asy
   fireEvent.click(screen.getByRole("button", { name: f3.saveAnyway }));
   await waitFor(() => expect(put).toHaveBeenCalledOnce());
   client.clear();
+});
+
+it("compares saved prices and bids and leaves their unknown baselines blank", () => {
+  expect(decisionAmounts("price", { before: { price: "100" }, after: { price: 105 } })).toEqual({
+    before: "100 ₽", after: "105 ₽", change: "+5,00 %",
+  });
+  expect(decisionAmounts("ads_cluster_bid", { before: { bid: "0" }, after: { bid: "50" } })).toEqual({
+    before: "0 ₽", after: "50 ₽", change: null,
+  });
+  expect(decisionAmounts("price", { before: { price: "" } })).toEqual({
+    before: null, after: null, change: null,
+  });
+  expect(decisionAmounts("review_reply", {})).toBeUndefined();
+  expect(confirmLabel([{ kind: "price" }, { kind: "price" }])).toBe("Подтвердить изменения цены (2)");
+  expect(confirmLabel([{ kind: "price" }, { kind: "ads_cluster_bid" }])).toBe("Подтвердить решения (2)");
 });

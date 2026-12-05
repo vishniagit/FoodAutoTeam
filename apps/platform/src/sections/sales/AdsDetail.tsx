@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { components } from "../../api/schema";
 import { api } from "../../api/client";
+import { terms } from "../../i18n/terms";
 import { useExplain } from "../../explain/context";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { AttentionMark, attentionTitle } from "../../ui/Attention";
@@ -53,7 +54,7 @@ function CampaignTable({ rows, provider, select, selected, period, financial }: 
           filters: {account_id: row.account_id, campaign_id: row.campaign_id}}}>{showMoney(row.spend)}</ExplainValue>
         : showMoney(row.spend)}</td>}
       <td className="numeric">{showNumber(row.clicks)}</td><td className="numeric">{showNumber(row.orders)}</td>
-      {financial && <td className="numeric">{showPercent(row.drr)}</td>}
+      {financial && <td className="numeric" title={terms.drr.help}>{showPercent(row.drr)}</td>}
       {zoneColumns.map(col => <td className="numeric" key={col.label}>
         {showPercent(row.zones.find(zone => zone.placement === col.placement)?.[col.metric])}
       </td>)}
@@ -132,7 +133,7 @@ function CampaignDetail({ campaign, period, financial, draftActor }: {
         {financial && <td className="numeric">{showMoney(row.spend)}</td>}
         <td className="numeric">{showNumber(row.clicks)}</td>
         <td className="numeric">{showNumber(row.orders)}</td>
-        {financial && <td className="numeric">{showPercent(row.drr)}</td>}
+        {financial && <td className="numeric" title={terms.drr.help}>{showPercent(row.drr)}</td>}
       </tr>)}
     </TableRows> : <EmptyState title={c.noData} reason={c.noProducts} />)}
     {isWb && product && query.data && <>

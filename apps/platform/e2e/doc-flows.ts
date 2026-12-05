@@ -225,12 +225,12 @@ export const legacyFlows: Record<string, Flow> = {
     const reviews = main(page).locator(".p11-row").filter({
       hasText: "После перевозки шов пачки разошёлся.",
     });
-    await click(button(reviews, "Открыть ответ"));
+    await click(button(reviews, "Ответить"));
     await field(dialog(page), "Ответ покупателю").fill("Спасибо за ваш отзыв!");
     await dialog(page)
       .getByRole("checkbox", { name: "Ответ проверен", exact: true })
       .check();
-    await click(button(dialog(page), "Отправить"));
+    await click(button(dialog(page), "Проверить и отправить"));
     return check(page.locator(".p11-preview"));
   },
   "feedback-template": async (page) => {
@@ -239,7 +239,7 @@ export const legacyFlows: Record<string, Flow> = {
     return check(dialog(page));
   },
   "auto-rule": async (page) => {
-    await click(button(main(page), "Создать правило"));
+    await click(button(main(page), "Создать правило для площадки"));
     const enabled = dialog(page).getByRole("switch", { name: "Включено" });
     if ((await enabled.getAttribute("aria-checked")) === "true")
       await enabled.click();
@@ -516,11 +516,11 @@ const stepFlows: Record<string, Flow> = {
     await openWork(page, "/sales?tab=elasticity&period=90d&provider=wb");
     const table = main(page).locator('[data-table-id="sales.elasticity"]');
     const estimate = table.getByRole("row").filter({ hasText: "Арахис с морской солью" });
-    await expect(estimate).toContainText("Наблюдаемая связь");
+    await expect(estimate).toContainText("Достаточно для оценки");
     return estimate;
   },
   "sales-elasticity-elasticity-missing": (page) =>
-    check(row(page, "Мало данных: минимум")),
+    check(row(page, "Мало данных. Нужно изменений цены")),
   "team-knowledge-knowledge-review": async (page) => {
     await click(button(main(page), "Приёмка и маркировка гранолы"));
     return check(main(page).getByText(/^Версия 1 · Кирилл Морозов/));
@@ -786,11 +786,11 @@ const stepFlows: Record<string, Flow> = {
     return stepFlows["ai-saved-answer-panel"](page);
   },
   "autopilot-journal-timeline": async (page) => {
-    await click(button(main(page), "Журнал"));
+    await click(button(main(page), "Подробнее"));
     return check(dialog(page));
   },
   "autopilot-journal-error-detail": async (page) => {
-    await click(button(row(page, "Ошибка"), "Журнал"));
+    await click(button(row(page, "Ошибка"), "Подробнее"));
     return check(text(dialog(page), /^Учебная ошибка/));
   },
   "autopilot-queue-preview": async (page) => {
@@ -829,7 +829,7 @@ const stepFlows: Record<string, Flow> = {
   },
   "autopilot-rules-trial": async (page) => {
     const rule = row(page, "Цены · WB");
-    await click(button(rule, "Пробный прогон"));
+    await click(button(rule, "Проверить без сохранения"));
     return check(dialog(page).getByText(/Готово к созданию|Не попадут в черновики/).first());
   },
   "autopilot-rules-exclusion": async (page) => {
@@ -1376,7 +1376,7 @@ const stepFlows: Record<string, Flow> = {
     const reviews = main(page)
       .locator(".p11-row")
       .filter({ hasText: "После перевозки шов пачки разошёлся." });
-    await click(button(reviews, "Открыть ответ"));
+    await click(button(reviews, "Ответить"));
     await field(dialog(page), "Ответ покупателю").fill(
       "Спасибо, что сообщили. Проверим упаковку партии.",
     );
@@ -1396,14 +1396,14 @@ const stepFlows: Record<string, Flow> = {
     const question = main(page)
       .locator(".p11-row")
       .filter({ hasText: "Сколько пачек арахиса в коробке?" });
-    await click(button(question, "Открыть ответ"));
+    await click(button(question, "Ответить"));
     await field(dialog(page), "Ответ покупателю").fill(
       "В коробке 12 пачек по 150 г.",
     );
     await dialog(page)
       .getByRole("checkbox", { name: "Ответ проверен", exact: true })
       .check();
-    await click(button(dialog(page), "Отправить"));
+    await click(button(dialog(page), "Проверить и отправить"));
     return check(page.locator(".p11-preview"));
   },
   "feedback-templates-form": (page) => legacyFlows["feedback-template"](page),
