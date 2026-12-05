@@ -30,6 +30,7 @@ import {
   Kpi,
   Select,
   Skeleton,
+  Tooltip,
 } from "../../ui/primitives";
 import { Inspector } from "../../ui/overlays";
 import { money } from "../../lib/format";
@@ -484,6 +485,7 @@ export default function Pnl({
                 <AttentionFilter {...filteredTotals.controls} />
                 <Table
                   tableId="finance.pnl.2"
+                  scrollOnPhone
                   columnIds={[
                     "article",
                     ...data.months.flatMap((month, i) => [
@@ -522,7 +524,7 @@ export default function Pnl({
                             </ExplainValue>
                             {t && (
                               <small className="p6-cell-status">
-                                {totalHint(t)}
+                                <Tooltip text={totalHint(t)} tapLabel={t.complete ? f.confirmed : f.preliminary} />
                               </small>
                             )}
                           </td>,

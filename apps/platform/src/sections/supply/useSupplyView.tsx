@@ -10,7 +10,7 @@ import { useAttentionFilter } from "../../explain/AttentionFilter";
 import { attentionOf } from "../../explain/model";
 import { useRegistryTableState } from "../../ui/table-preferences";
 import { a7 } from "../insights/analyses-copy";
-import { dailyDemand, lotStatus, orderQuantity } from "./model";
+import { dailyDemand, excludedAccountLabels, lotStatus, orderQuantity } from "./model";
 import { supplyRowRequest } from "./explain-row";
 import PlanBreakdown from "./PlanBreakdown";
 import { useScreenParams } from "../../experience/Navigation";
@@ -230,12 +230,23 @@ export function useSupplyView({
         product,
         {
           ...col("stock", ux.planningStock), id: "available", size: 128,
-          cell: ({ row: { original: r } }) => (
-            <>
-              <FieldHelp title={ux.planningStock} text={ux.planningStockHint} inline={<Value value={r.stock} reason={r.reason} />} />
-              {typeof r.note === "string" && <small className="p12-quantity-note">{r.note}</small>}
-            </>
-          ),
+          cell: ({ row: { original: r } }) => {
+            const excluded = excludedAccountLabels(r.excluded_accounts);
+            return (
+              <>
+                <FieldHelp title={ux.planningStock} text={ux.planningStockHint} inline={<Value value={r.stock} reason={r.reason} />} />
+                {excluded.length > 1 ? (
+                  <small className="p12-quantity-note">
+                    <Tooltip text={ux.excluding(excluded.join(", "))} tapLabel={ux.excluding(ux.accountCount(excluded.length))} />
+                  </small>
+                ) : excluded.length === 1 ? (
+                  <small className="p12-quantity-note">{ux.excluding(excluded[0])}</small>
+                ) : typeof r.note === "string" && !Array.isArray(r.excluded_accounts) && (
+                  <small className="p12-quantity-note">{r.note}</small>
+                )}
+              </>
+            );
+          },
         },
         {
           id: "lost_revenue",

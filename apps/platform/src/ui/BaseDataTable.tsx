@@ -34,6 +34,7 @@ export function BaseDataTable<T>({
   emptyState,
   columnGroups,
   wide = false,
+  scrollOnPhone = false,
 }: {
   data: T[];
   columns: ColumnDef<T>[];
@@ -59,6 +60,7 @@ export function BaseDataTable<T>({
   columnGroups?: Record<string, string>;
   /** A genuinely wide analytical table: scrolls inside itself, product column sticky. */
   wide?: boolean;
+  scrollOnPhone?: boolean;
 }) {
   const view = useDataTable({ data, columns, caption, tableId, defaultVisible, defaultWrap, onOpen, virtual: requestedVirtual, actions, rowProps, renderRow, openOnDoubleClick, manualSorting, sorting: controlledSorting, toolbar, exportable, cellProps, emptyState, columnGroups, wide });
   const {
@@ -74,7 +76,7 @@ export function BaseDataTable<T>({
         reason={msg("poprobuite_izmenit_filtry_ili_poiskovyi_zapros")}
       />,
     );
-  if (phone)
+  if (phone && !scrollOnPhone)
     return wrapper(
       renderRegistryCards<T>(view),
     );

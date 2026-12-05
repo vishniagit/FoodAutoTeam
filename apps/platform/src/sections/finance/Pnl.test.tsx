@@ -141,7 +141,10 @@ describe("P&L cells", () => {
     const total = container.querySelector('[data-total="2026-10:before_tax"]')!;
     expect(total.textContent).toContain(f.unknown);
     expect(total.textContent).not.toContain("0,00");
-    expect(total.textContent).toContain("суммы есть по 0 из 1 статей");
+    expect(total.textContent).toContain(f.preliminary);
+    expect(total.textContent).not.toContain("суммы есть по");
+    fireEvent.click(total.querySelector("button.field-help-term")!);
+    expect((await screen.findByRole("tooltip")).textContent).toContain("суммы есть по 0 из 1 статей");
   });
   it("requires a comment and sends a decimal string with the version and source proof", async () => {
     const current = month();

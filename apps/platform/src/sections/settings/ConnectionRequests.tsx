@@ -91,7 +91,7 @@ export function RequestConnection({
   const existing = stream.connection_request;
   if (!stream.id || !stream.connection_need) return null;
   return (
-    <div className="stack">
+    <div className="stack p18-connection-request">
       <p>{c.needs[stream.connection_need]}</p>
       <p>{owner?.employee ? c.ownerName(owner.employee.name) : c.missing}</p>
       {stream.connection_hint && (

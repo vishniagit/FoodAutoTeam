@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   availableTabs,
+  excludedAccountLabels,
   lotStatus,
   orderQuantity,
   remainingInLots,
@@ -16,6 +17,13 @@ describe("Закупки: доступы, срочность и неизвест
     for (const v of [null, undefined, "", " ", true, [], {}, "NaN"])
       expect(numeric(v)).toBeNull();
     expect(numeric("0")).toBe(0);
+  });
+  it("убирает префиксы площадок из названий исключённых кабинетов", () => {
+    expect(excludedAccountLabels([
+      { provider: "ozon", label: "OZON / OZON · основной кабинет" },
+      { provider: "ozon", label: "OZON" },
+      { provider: "ym", label: "Яндекс Маркет: Запасной" },
+    ])).toEqual(["Яндекс Маркет · Запасной", "Ozon", "Ozon · основной кабинет"]);
   });
   it("сортирует по сроку заказа, затем по запасу", () => {
     const data = [

@@ -1,10 +1,14 @@
 import { terms } from "../../i18n/terms";
 
 const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+const accountPlural = new Intl.PluralRules("ru-RU");
+const accountForms: Partial<Record<Intl.LDMLPluralRule, string>> = { one: "кабинет", few: "кабинета" };
 
 export const supplyUx = {
   planningStock: "На площадках с учётом наборов, шт.",
   planningStockHint: "Складской запас из кабинетов с полными продажами и свежими остатками. Включает штуки этого товара в готовых наборах. Фулфилмент показан отдельно.",
+  excluding: (label: string) => `Без учёта: ${label}`,
+  accountCount: (count: number) => `${count} ${accountForms[accountPlural.select(count)] ?? "кабинетов"}`,
   coverHelp: "Для каждого кабинета и набора: остаток ÷ средние продажи за день. В таблице — где товар закончится первым. Фулфилмент и будущие поставки в этот срок не входят.",
   coverFormula: (channel: string, stock: number, sold: number, period: number, cover: number) =>
     `${channel} · ${number.format(stock)} шт. ÷ (${number.format(sold)} шт. ÷ ${period} дней) = ${number.format(cover)} дней.`,

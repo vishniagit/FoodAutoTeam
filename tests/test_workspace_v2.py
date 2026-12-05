@@ -112,6 +112,7 @@ def test_recommendation_uses_channels_with_known_stock(client):
     assert item['estimate_quantity'] is None and not item['parameters_complete']
     assert item['lead_days'] is None and item['moq'] is None
     assert item['note']=='Без учёта WB: нет данных'
+    assert item['excluded_accounts'] == [{'provider': 'wb', 'label': 'WB'}]
     assert item['cover']['provider'] == 'ozon'
     assert item['cover']['stock'] == 5
     cover = item['cover']

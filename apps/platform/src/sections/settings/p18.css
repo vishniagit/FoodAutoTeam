@@ -89,6 +89,19 @@
   white-space: normal;
 }
 
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+  .p18-connection-request {
+    padding: var(--s1);
+  }
+
+  .p18-connection-request > .button {
+    align-self: flex-start;
+    max-inline-size: min(100%, 12rem);
+    block-size: auto;
+    white-space: normal;
+  }
+}
+
 .p18-stream-account tr[data-linked-stream] {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
