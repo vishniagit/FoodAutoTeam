@@ -246,7 +246,7 @@ def test_fix1_reconciles_audit_with_calculators_on_weekly_captures(client, engin
         line = lines[sku]
         values = evidence(stock)
         assert stock['status'] == expected
-        assert values['Запас, дн.']['value'] == line['days_stock']
+        assert values['Хватит на, дней']['value'] == line['days_stock']
         assert int(values['Срок поставки, дн.']['value']) == line['lead_days'] == 14
         assert int(values['Цель запаса, дн.']['value']) == line['target_days'] == 24
 

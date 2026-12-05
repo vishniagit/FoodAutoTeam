@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
+import { LossValue } from "./LostRevenue";
 import { Value } from "./shared";
 afterEach(cleanup);
 
@@ -45,4 +46,11 @@ it("preserves a confirmed zero in a saved stock snapshot", () => {
     />,
   );
   expect(screen.getByText("0").title).toContain("14.11.2026");
+});
+
+it("shows a missing estimate instead of zero when some marketplace cards were excluded", () => {
+  const zero = { value: "0.00", known_value: "0.00", complete: true, reason: null };
+  render(<LossValue value={{ amount: zero, units: zero, excluded_offers: 2 }} finance />);
+  expect(screen.getByRole("button", { name: "Без оценки" })).toBeDefined();
+  expect(screen.queryByText(/0,00/)).toBeNull();
 });

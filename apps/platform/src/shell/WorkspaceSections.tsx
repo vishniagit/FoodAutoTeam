@@ -128,23 +128,19 @@ export function renderSection({
           subtitle=""
           action={
             <Button onClick={() => go("/editor")}>
-              {p22.editor}
+              {p22.backToImages}
             </Button>
           }
         />
-        <Packaging me={me} />
+        <Packaging me={me} skuId={new URL(address, location.origin).searchParams.get("sku") ?? undefined} />
       </Suspense>
     ) : section === "editor" ? (
       <Suspense fallback={<SlowRequest />}>
         <Editor
           me={me}
-          action={
-            <Button
-              onClick={() => go("/editor?tab=packaging")}
-            >
-              {p22.packaging}
-            </Button>
-          }
+          action={me.permissions.includes("design.read") ? (
+            <Button onClick={() => go("/editor?tab=packaging")}>{p22.packaging}</Button>
+          ) : undefined}
         />
       </Suspense>
     ) : section === "products" ? (

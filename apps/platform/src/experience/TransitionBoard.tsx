@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Badge, Button, Select } from "../ui/primitives";
+import { ChevronDown } from "lucide-react";
+import { Menu } from "../ui/overlays";
 import { p23 as t } from "../i18n/p23";
 /** A drop proposes an existing domain action. The caller still opens its confirmation form. */
 export function TransitionBoard<T>({
@@ -12,6 +14,7 @@ export function TransitionBoard<T>({
   title,
   render,
   move,
+  movement,
 }: {
   columns: { value: string; label: string; count?: number }[];
   className?: string;
@@ -22,6 +25,7 @@ export function TransitionBoard<T>({
   title: (item: T) => string;
   render: (item: T) => ReactNode;
   move: (item: T, target: string) => Promise<string | null>;
+  movement?: { label: string; hint: string; targets: (item: T) => string[] };
 }) {
   const [drag, setDrag] = useState<T | null>(null),
     [message, announce] = useState(""),
@@ -46,7 +50,7 @@ export function TransitionBoard<T>({
   };
   return (
     <>
-      <p className="small muted">{t.dropHint}</p>
+      <p className="small muted">{movement?.hint ?? t.dropHint}</p>
       <p role="status" aria-live="polite">
         {message}
       </p>
@@ -75,31 +79,38 @@ export function TransitionBoard<T>({
             </h3>
             {items
               .filter((item) => status(item) === column.value)
-              .map((item) => (
-                <article
-                  className="kanban-item"
-                  key={id(item)}
-                  draggable={!busy}
-                  onDragStart={(e) => {
-                    setDrag(item);
-                    e.dataTransfer.setData(
-                      "application/slimteam-card",
-                      id(item),
-                    );
-                  }}
-                  onDragEnd={() => setDrag(null)}
-                >
-                  {render(item)}
-                  <fieldset disabled={busy}>
-                    <Select
-                      label={`${t.move}: ${title(item)}`}
-                      value={status(item)}
-                      options={columns}
-                      onChange={(target) => void propose(item, target)}
-                    />
-                  </fieldset>
-                </article>
-              ))}
+              .map((item) => {
+                const candidates = movement?.targets(item);
+                const targets = candidates ? columns.filter(column => candidates.includes(column.value)) : columns;
+                return (
+                  <article
+                    className="kanban-item"
+                    key={id(item)}
+                    draggable={!busy && targets.length > 0}
+                    onDragStart={(event) => {
+                      setDrag(item);
+                      event.dataTransfer.setData("application/slimteam-card", id(item));
+                    }}
+                    onDragEnd={() => setDrag(null)}
+                  >
+                    {render(item)}
+                    {movement ? (
+                      targets.length > 0 && (
+                        <Menu
+                          trigger={<Button size="compact" disabled={busy} icon={<ChevronDown size={14} />}
+                            aria-label={`${movement.label}: ${title(item)}`}>{movement.label}</Button>}
+                          items={targets.map(column => ({ label: column.label, action: () => void propose(item, column.value) }))}
+                        />
+                      )
+                    ) : (
+                      <fieldset disabled={busy}>
+                        <Select label={`${t.move}: ${title(item)}`} value={status(item)} options={columns}
+                          onChange={(target) => void propose(item, target)} />
+                      </fieldset>
+                    )}
+                  </article>
+                );
+              })}
             {drag && (
               <Button
                 disabled={busy}

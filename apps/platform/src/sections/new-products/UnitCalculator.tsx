@@ -1,3 +1,4 @@
+import { t as ideas } from "./copy";
 import { FieldHelp } from "../../help/FieldHelp";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -35,9 +36,10 @@ export default function UnitCalculator({ idea, canSave = false }: { idea?: Idea;
     queryFn: ({ signal }) => result(api.GET("/v3/new-products/unit-calculator/defaults",
       { signal, params: { query: { idea_id: idea?.id } } })),
   });
-  return <Card className="ms1-calculator" title={ms1.calculator}>
+  return <Card className="ms1-calculator" title={ideas.calcProfit}>
     <div className="stack">
-      <div><Button aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? ms1.closeCalculator : ms1.calculate}</Button></div>
+      <p className="muted">{ideas.calcInputs}</p>
+      <div><Button aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? ms1.closeCalculator : ideas.openCalculator}</Button></div>
       {open && (defaults.isPending ? <Skeleton rows={3} /> : <>
         {defaults.error && <QueryState pending={false} error={defaults.error} retry={() => void defaults.refetch()} />}
         <CalculatorForm idea={idea} canSave={canSave} seed={defaults.data} />

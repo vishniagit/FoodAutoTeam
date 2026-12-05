@@ -3,6 +3,12 @@ import { result } from "../../shell/model";
 import { record } from "../../ui/Operations";
 import type { Tab } from "./model";
 export const supplyKey = ["platform", "supply"] as const;
+export const warehouseQuery = {
+  queryKey: [...supplyKey, "warehouse"],
+  queryFn: ({ signal }: { signal: AbortSignal }) => result(api.GET("/v3/supply/warehouse", { signal })),
+  staleTime: 60_000,
+};
+
 export async function load(
   tab: Tab,
   provider: "all" | "wb" | "ozon" | "ym",

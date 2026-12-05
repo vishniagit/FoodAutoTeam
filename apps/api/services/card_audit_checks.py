@@ -492,9 +492,9 @@ class Checks:
             state, hint = 'no_data', 'Не по всем кабинетам есть свежий остаток и подтверждённая скорость продаж.'
         if not lead and target is not None:
             hint = ' '.join(filter(None, (hint, 'Срок поставки не задан.')))
-        self.add('stock', 'stock_cover', 'Запас до поставки', self.stock_href, 'Что заказать · остатки, скорость продаж, срок поставки',
+        self.add('stock', 'stock_cover', 'Запас закончится до поставки' if state == 'error' else 'Запас до поставки', self.stock_href, 'Что заказать · остатки, скорость продаж, срок поставки',
                  state=state, hint=hint,
-                 evidence=(('Запас, дн.', round(cover, 1) if cover is not None else None),
+                 evidence=(('Хватит на, дней', round(cover, 1) if cover is not None else None),
                            ('Срок поставки, дн.', lead), ('Цель запаса, дн.', target)),
                  period=s.stock_window)
 

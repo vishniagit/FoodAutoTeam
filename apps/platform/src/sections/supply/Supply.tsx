@@ -6,7 +6,10 @@ import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import Fulfillment from "./Fulfillment";
 import { f1 } from "./f1-copy";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
-import { SectionTabs } from "../../ui/SectionTabs";
+import { Tabs } from "../../ui/ContentTabs";
+import { Menu } from "../../ui/overlays";
+import { Button } from "../../ui/primitives";
+import { ChevronDown } from "lucide-react";
 import { useAddressTab, useScreenState, useScreenParams } from "../../experience/Navigation";
 import { useState } from "react";
 import { type Me, type SearchItem } from "../../shell/model";
@@ -49,13 +52,15 @@ export default function Supply({
         me.permissions.includes("catalog.read")
       ? ["conditions" as const]
       : [];
-  const allTabs = [...new Set([...allowed, ...extra])];
-  const groupOf = (value: string) => ["orders", "suppliers", "quotes", "shipments", "risks"].includes(value) ? "buying" : [
-            "conditions",
-            "parameters", "allocations", "quarantine", "issues", "disposals",
-            "lots",
-          ].includes(value)
-        ? "setup" : "daily";
+  const primary = ["replenishment", "stock", "orders", "suppliers"] as const;
+  const allTabs = [...new Set<Tab | ProcurementTab>([...primary.filter(value => allowed.includes(value)), ...allowed, ...extra])];
+  const tabLabel = (value: Tab | ProcurementTab) =>
+    value in procurementTabs ? procurementTabs[value as keyof typeof procurementTabs] : t.tabs[value as Tab];
+  const groups = [
+    { label: f1.groups.daily, values: ["marketplace", "stuck", "turnover", "lots"] },
+    { label: f1.groups.buying, values: ["shipments", "risks"] },
+    { label: f1.groups.setup, values: ["conditions", "parameters", "warehouse", "fulfillment", "quarantine", "issues"] },
+  ];
   const legacy = legacyMarketplaceTabs[params.get("tab") ?? ""];
   const [tab, setTab] = useAddressTab(allTabs, legacy ? "marketplace" : allowed[0] ?? "stock");
   const [group, setGroup] = useScreenState<MarketplaceGroup>("group", () =>
@@ -79,15 +84,32 @@ export default function Supply({
       {!allowed.includes("replenishment") && (
         <p className="muted">{t.noSupply}</p>
       )}
-      <div className="p12-tabs">
-        <SectionTabs
-          groups={Object.entries(f1.groups).map(([value, label]) => ({
-            label,
-            values: allTabs.filter((tab) => groupOf(tab) === value),
-          }))}
-          filters={
-            tab !== "fulfillment" && (
-              <Toolbar>
+      <div className="p12-tabs section-tabs p12-section-tabs">
+        <Tabs
+          afterList={
+            <>
+              <div className="section-tab-menus">
+                {groups.map(({ label, values }) => {
+                  const entries = allTabs.filter(value => values.includes(value));
+                  return entries.length > 0 && (
+                    <Menu key={label} trigger={<Button variant="ghost" icon={<ChevronDown size={16} />}>{label}</Button>}
+                      items={entries.map(value => ({
+                        label: tabLabel(value),
+                        action: () => { setTab(value, { selected: null }); setFocus(""); },
+                      }))} />
+                  );
+                })}
+              </div>
+              {tab !== "fulfillment" && (
+              <Toolbar search={<Input
+                label={t.search}
+                placeholder={t.searchPlaceholder}
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setFocus("");
+                }}
+              />}>
                 {["suppliers", "replenishment", "stock"].includes(tab) && (
                   <SavedViews
                     key={tab === "suppliers" ? "suppliers" : "supply"}
@@ -120,15 +142,6 @@ export default function Supply({
                   />
                 )}
 
-                <Input
-          label={t.search}
-          placeholder={t.searchPlaceholder}
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setFocus("");
-          }}
-        />
                 {["stock", "turnover", "replenishment", "marketplace"].includes(tab) && (
           <Select
             label={tab === "marketplace" ? u22.supply.marketplace : t.provider}
@@ -154,7 +167,8 @@ export default function Supply({
           />
         )}
               </Toolbar>
-            )
+              )}
+            </>
           }
           label={t.supply}
           value={tab}
@@ -162,12 +176,9 @@ export default function Supply({
             setTab(v as Tab | ProcurementTab, { selected: null });
             setFocus("");
           }}
-          items={allTabs.map((value) => ({
+          items={allTabs.filter(value => primary.some(item => item === value) || value === tab).map((value) => ({
             value,
-            label:
-              value in procurementTabs
-                ? procurementTabs[value as keyof typeof procurementTabs]
-                : t.tabs[value as Tab],
+            label: tabLabel(value),
             content:
               tab !== value ? undefined : value === "marketplace" ? (
                 <MarketplaceStock

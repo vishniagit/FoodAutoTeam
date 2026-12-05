@@ -70,7 +70,7 @@ export default function EditorModes({
           variant={mode === "images" ? "primary" : "secondary"}
           onClick={() => go(imagesHref(sku))}
         >
-          {imagesCopy.title}
+          {imagesCopy.tab}
         </Button>
         <Button
           aria-pressed={mode === "layout"}
@@ -86,6 +86,7 @@ export default function EditorModes({
         >
           {t.photo}
         </Button>
+        {action}
       </div>
       {/* E26: «Изображения» picks the product from its own grid; the dropdown serves the other modes. */}
       {mode !== "images" && (mode !== "photo" || !!sku) && (
@@ -118,7 +119,6 @@ export default function EditorModes({
           <Layout
             key={sku}
             me={me}
-            action={action}
             sku={sku}
             onSkuChange={changeProduct}
           />

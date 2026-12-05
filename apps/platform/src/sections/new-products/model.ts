@@ -1,6 +1,21 @@
 import type { components } from "../../api/schema";
 import { t } from "./copy";
 export type Item = components["schemas"]["NewProductItem"];
+export const pendingIdeas = (stages?: readonly { key: string; count: number }[]) =>
+  stages?.find(stage => stage.key === "committee")?.count ?? 0;
+
+export const developmentStages = ["brief", "manufacturer", "samples", "economics", "approval", "production", "receipt", "launched"];
+
+export function transitionTargets(item: Item, canWrite: boolean, canDecide: boolean) {
+  if (!canWrite) return [];
+  if (item.kind === "idea") {
+    if (item.stage === "draft") return ["committee"];
+    return item.stage === "committee" && canDecide && !item.committee_managed ? ["approved", "rejected"] : [];
+  }
+  const next = developmentStages[developmentStages.indexOf(item.stage) + 1];
+  return [...(item.stage === "brief" ? [] : ["brief"]), ...(next ? [next] : [])];
+}
+
 export type Detail = components["schemas"]["NewProductDetail"];
 export type Row = Record<string, unknown>;
 export const record = (v: unknown): Row =>
@@ -21,7 +36,7 @@ export function group<T extends { key: string }>(items: Item[], stages: T[]) {
   }));
 }
 export const dateValue = (v: unknown): string =>
-  v ? new Intl.DateTimeFormat("ru-RU").format(new Date(String(v))) : t.missing;
+  v ? new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow" }).format(new Date(String(v))) : t.missing;
 export function safeLink(v: unknown): string | undefined {
   try {
     const u = new URL(String(v));

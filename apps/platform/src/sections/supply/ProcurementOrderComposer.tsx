@@ -20,11 +20,11 @@ import { supplyKey } from "./queries";
 import { loadOrders } from "./ProcurementOrders";
 
 export const actionNames: Record<string, string> = {
-  approve: p20.copy003,
+  approve: p20.approveOrder,
   ship: p20.copy004,
   receive: p20.copy005,
   reschedule: p20.copy006,
-  cancel: p20.copy007,
+  cancel: p20.cancelOrder,
   refresh_conditions: p20.copy008,
 };
 

@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from ..models import SKU, now
+from ..models import SKU
 from ..workspace_models import PurchaseOrder, Receipt
 from ..security import db_session, require
 from ..services.audit import log
+from ..services import calc_settings, lots_v2
 from ..services.operations import claim, exception_task, owned, resolve_task
 
 router = APIRouter(tags=['inventory-quarantine'])
@@ -24,9 +25,12 @@ def quarantine_lots(user=Depends(require('procurement.read')), db=Depends(db_ses
         .join(SKU, (SKU.id == PurchaseOrder.sku_id) & (SKU.tenant_id == Receipt.tenant_id))
         .where(Receipt.tenant_id == user['tenant_id'])
         .order_by(Receipt.expires_on, Receipt.created_at, Receipt.id)).all()
+    day = lots_v2.today()
+    soon = calc_settings.get(db, user['tenant_id'], 'documents.lots_soon')
     return [{'id': lot.id, 'sku_id': sku.id, 'sku_code': sku.code, 'sku_name': sku.name,
              'lot': lot.lot, 'remaining': lot.remaining, 'expires_on': lot.expires_on,
-             'expired': lot.expires_on <= now().date(), 'quarantined': lot.quarantined,
+             'expired': lot.expires_on <= day, 'quarantined': lot.quarantined,
+             'state': lots_v2.state(lot, day, soon), 'days_left': (lot.expires_on - day).days,
              'quarantine_reason': lot.quarantine_reason, 'version': lot.version}
             for lot, sku in rows]
 
@@ -45,7 +49,7 @@ def quarantine_change(receipt_id: str, body: QuarantineInput,
     lot = owned(db, Receipt, receipt_id, user['tenant_id'])
     if lot.version != body.version:
         raise HTTPException(409, 'Партия изменилась. Обновите страницу')
-    if not body.active and lot.expires_on <= now().date():
+    if not body.active and lot.expires_on <= lots_v2.today():
         raise HTTPException(422, 'Истёкшую партию нельзя вернуть в доступный запас')
     if lot.quarantined == body.active and lot.quarantine_reason == body.reason:
         return {'id': lot.id, 'version': lot.version, 'quarantined': lot.quarantined, 'unchanged': True}

@@ -155,7 +155,7 @@ async function prepareExample(page: Page, address: string) {
     await waitForScreen(page);
   }
   if (
-    ["/new-products", "/editor"].includes(url.pathname) &&
+    url.pathname === "/editor" && !url.searchParams.has("sku") &&
     tab === "packaging"
   ) {
     await screen(page).getByRole("combobox", { name: "Выбрать товар" }).click();
@@ -782,12 +782,96 @@ if (process.env.DOC_MODE === "check") {
 
 
 if (process.env.DOC_PROFILE === "ux4" && process.env.DOC_MODE === "check") {
+  test("UXC4 — остатки партий, основание срока запаса и количество заказа", async ({ page, context }) => {
+    await signIn(context);
+    await openPage(page, "/supply?tab=lots");
+    const response = await context.request.get("/api/v3/supply/lots");
+    expect(response.ok()).toBe(true);
+    const lots = (await response.json()).data.items as { remaining: number }[];
+    const total = lots.reduce((sum, lot) => sum + lot.remaining, 0).toLocaleString("ru-RU");
+    const kpi = screen(page).locator(".kpi").filter({ hasText: "Осталось в партиях, шт." });
+    await expect(kpi).toContainText(total);
+    await expect(screen(page).getByRole("tab", { name: "Что заказать" })).toBeVisible();
+    await expect(screen(page).getByRole("tab", { name: "Заказы поставщикам" })).toBeVisible();
+    await screen(page).getByRole("tab", { name: "Что заказать" }).click();
+    await screen(page).getByRole("textbox", { name: "Поиск по названию или артикулу" }).fill("TO-152");
+    const row = screen(page).getByRole("row").filter({ hasText: "TO-152" }).first();
+    await row.scrollIntoViewIfNeeded();
+    await row.getByRole("spinbutton").fill("");
+    await expect(row.getByRole("button", { name: "Заказать", exact: true })).toBeDisabled();
+    await row.getByRole("spinbutton").fill("10008");
+    await expect(row.getByRole("button", { name: "Заказать", exact: true })).toBeEnabled();
+    await expect(row.getByRole("spinbutton")).toHaveValue("10008");
+    const columns = screen(page).getByRole("columnheader");
+    await expect(columns.filter({ hasText: "Хватит на, дней" })).toBeVisible();
+    const planResponse = await context.request.get("/api/v3/supply/replenishment");
+    expect(planResponse.ok()).toBe(true);
+    const plan = (await planResponse.json()).data.items as { code: string; days_stock: string; cover: { stock: number; sold: number; period_days: number } }[];
+    const line = plan.find(item => item.code === "TO-152")!;
+    expect(Number(line.days_stock)).toBeCloseTo(line.cover.stock * line.cover.period_days / line.cover.sold, 1);
+    const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+    await row.getByRole("button", { name: number.format(Number(line.days_stock)), exact: true }).focus();
+    await expect(page.getByRole("tooltip").first()).toContainText(`${number.format(line.cover.stock)} шт. ÷`);
+    await openPage(page, "/supply?tab=warehouse");
+    await expect(screen(page).getByRole("heading", { name: "Остатки по складам" })).toBeVisible();
+    await expect(screen(page).getByRole("heading", { name: "Ручная загрузка файла" })).toHaveCount(1);
+    await expect(screen(page).getByText(/Остатки получены.*МСК/)).toBeVisible();
+  });
+
+  test("UXC4 — карточки площадок, матрица и оценка карточки", async ({ page, context }) => {
+    await signIn(context);
+    await openPage(page, "/products?tab=matching");
+    await expect(screen(page).getByRole("heading", { name: "Карточки площадок", exact: true })).toBeVisible();
+    await expect(screen(page).getByRole("textbox", { name: "Поиск карточки площадки" })).toBeVisible();
+    await openPage(page, "/products?tab=matrix");
+    await expect(screen(page).getByRole("columnheader", { name: "Что не совпадает" })).toBeVisible();
+    await expect(screen(page).getByRole("columnheader", { name: "Внутренний ID" })).toHaveCount(0);
+    await openPage(page, "/products?tab=audit");
+    await expect(screen(page).getByRole("columnheader", { name: "Оценка карточки, из 100" })).toBeVisible();
+  });
+
+  test("UXC4 — путь идеи и одинаковый счётчик комитета", async ({ page, context }) => {
+    await signIn(context);
+    await openPage(page, "/new-products?tab=funnel");
+    await expect(screen(page).getByText("Путь идеи", { exact: true })).toBeVisible();
+    const pending = screen(page).locator(".kpi").filter({ hasText: /^Ждут решения/ }).locator(".animated-number .sr-only");
+    await expect(pending).toHaveText(/^[\d\s]+$/);
+    const count = (await pending.textContent())?.trim() ?? "";
+    await expect(screen(page).getByRole("button", { name: "Добавить идею", exact: true })).toBeVisible();
+    await openPage(page, "/new-products?tab=committee");
+    await expect(screen(page).getByText(`Ждут решения · ${count}`, { exact: true })).toBeVisible();
+    await expect(screen(page).getByRole("heading", { name: "Готовы к комитету" })).toBeVisible();
+  });
+
+  test("UXC4 — этапы фабрики и пробный режим", async ({ page, context }) => {
+    await signIn(context);
+    await openPage(page, "/factory?tab=queue");
+    await expect(screen(page).getByText("Пробный режим: на площадку ничего не отправляется", { exact: true })).toBeVisible();
+    await expect(screen(page).getByText("Результат отправки", { exact: true }).first()).toBeVisible();
+    await expect(screen(page).getByRole("textbox", { name: "Поиск в таблице: Очередь карточек" })).toHaveCount(0);
+  });
+
+  test("UXC4 — прежний адрес упаковки ведёт к редактору", async ({ page, context }) => {
+    await signIn(context);
+    await page.goto("/new-products?tab=packaging&sku=clean");
+    await expect(page).toHaveURL(/\/editor\?tab=packaging&sku=clean/);
+    await expect(screen(page).locator("[data-p22-packaging]")).toBeVisible();
+    await openPage(page, "/new-products?tab=funnel");
+    await screen(page).getByRole("link", { name: "Открыть упаковку в редакторе" }).click();
+    await expect(page).toHaveURL(/\/editor\?tab=packaging/);
+    await screen(page).getByRole("button", { name: "← К изображениям" }).click();
+    await expect(screen(page).getByRole("heading", { name: "Редактор", exact: true }).last()).toBeVisible();
+    await expect(screen(page).getByRole("button", { name: "Обработка фото", exact: true })).toBeVisible();
+  });
+}
+
+if (process.env.DOC_PROFILE === "ux4" && process.env.DOC_MODE === "check") {
   test("UX4 — переходы между матрицами и возврат к проверке месяца", async ({page, context}) => {
     await signIn(context);
     await openPage(page, "/products?tab=import");
-    await page.getByRole("link", {name: "Сверить матрицу и статусы", exact: true}).click();
-    await expect(page.getByRole("button", {name: "Сверить матрицу и статусы", exact: true})).toBeVisible();
-    await page.getByRole("link", {name: "Импорт матрицы товаров", exact: true}).click();
+    await page.getByRole("link", {name: "Проверить файл без изменений", exact: true}).click();
+    await expect(page.getByRole("button", {name: "Проверить файл без изменений", exact: true})).toBeVisible();
+    await page.getByRole("link", {name: "Загрузить и обновить товары", exact: true}).click();
     await expect(page).toHaveURL(/tab=import/);
 
     await openPage(page, "/finance?tab=close&month=2026-10");

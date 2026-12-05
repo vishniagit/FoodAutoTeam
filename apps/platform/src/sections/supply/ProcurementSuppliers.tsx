@@ -1,3 +1,6 @@
+import { FieldHelp } from "../../help/FieldHelp";
+import { p12 } from "../../i18n/p12";
+import { supplyUx as ux } from "./ux-copy";
 import { effectiveRoles } from "../../shell/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -10,7 +13,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result, type Me } from "../../shell/model";
-import { Badge, Button, Card, EmptyState, Toolbar } from "../../ui/primitives";
+import { Badge, Button, Card, EmptyState, Select, Toolbar } from "../../ui/primitives";
 import { SidePanel } from "../../ui/SidePanel";
 import { Dialog } from "../../ui/overlays";
 import {
@@ -80,10 +83,11 @@ export function ProcurementSuppliers({
   const [focus, setFocus] = useState<string | null>(() =>
       params.get("tab") === "suppliers" ? params.get("selected") : null,
     ),
-    [create, setCreate] = useState(false);
+    [create, setCreate] = useState(false),
+    [status, setStatus] = useState("all");
   const data = query.data ?? {},
     items = rows(data.items).filter((r) =>
-      [r.name, r.country]
+      (status === "all" || r.status === status) && [r.name, r.country]
         .join(" ")
         .toLocaleLowerCase("ru")
         .includes(search.toLocaleLowerCase("ru")),
@@ -98,6 +102,8 @@ export function ProcurementSuppliers({
       {query.data && (
         <>
           <Toolbar>
+            <Select label={p20.copy039} value={status} onChange={setStatus}
+              options={[{ value: "all", label: p20.copy034 }, ...Object.entries(statusLabels).map(([value, label]) => ({ value, label }))]} />
             {data.can_write === true && (
               <Button variant="primary" onClick={() => setCreate(true)}>
                 {p20.copy121}
@@ -111,12 +117,13 @@ export function ProcurementSuppliers({
               title={blockTitle(p20.copy122, layoutCopy.details)}
             >
               <Card title={p20.copy122}>
+              <p className="muted">{ux.defaultSupplierTerms}</p>
               <div className="p20-table">
                 <TableRows
                     emptyState={
                       <EmptyState
                         title={p20.copy125}
-              reason={search ? p20.copy126 : p20.copy127}
+              reason={search || status !== "all" ? p20.copy126 : p20.copy127}
                       />
                     }
                     tableId="supply.procurement.suppliers" caption={p20.copy122}
@@ -127,9 +134,9 @@ export function ProcurementSuppliers({
                         p20.copy014,
                         p20.copy039,
                         p20.copy028,
-                        p20.copy029,
-                        p20.copy030,
-                        p20.copy123,
+                        ux.defaultMinimum,
+                        ux.defaultMultiple,
+                        p12.quality,
                         p24.actions,
                       ].map((s) => (
                         <th key={s} scope="col">
@@ -184,10 +191,9 @@ export function ProcurementSuppliers({
                           <Value value={r.pack_size} />
                         </td>
                         <td>
-                          <Value
-                            value={r.quality_rating}
-                            reason={p20.copy124}
-                          />
+                          {r.quality_rating == null ? ux.noReceipts : (
+                            <FieldHelp title={p12.quality} text={p12.qualityHint} inline={<Value value={r.quality_rating} />} />
+                          )}
                         </td>
                       </ContextTableRow>
                     ))}

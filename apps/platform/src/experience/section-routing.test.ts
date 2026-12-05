@@ -37,6 +37,7 @@ it.each([
   ["/products/editor?sku=sku-1&tab=content", "/editor?sku=sku-1&mode=images"],
   ["/products/content", "/products?tab=registry"],
   ["/products/quality", "/products?tab=matching"],
+  ["/new-products?tab=packaging&sku=sku-1", "/editor?tab=packaging&sku=sku-1"],
   ["/team/workload", "/team?tab=workload"],
   ["/products?tab=quality", "/products?tab=matching"],
   ["/sales/reviews/questions", "/feedback?tab=feed&kind=question"],

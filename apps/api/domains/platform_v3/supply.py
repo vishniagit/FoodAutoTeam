@@ -105,6 +105,7 @@ def stock(provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all', user=Depends(req
 def warehouse(user=Depends(require('catalog.read')), db=Depends(db_session)):
     data = onec_stock.overview(db, user['tenant_id'])
     data['freshness'] = onec_stock.warehouse_freshness(db, user['tenant_id'])
+    data['automatic_status'] = onec_stock.freshness(db, user['tenant_id'])['status']
     return screen(detail.annotate(db, user, data, 'warehouse'))
 
 

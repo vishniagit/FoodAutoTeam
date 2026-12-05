@@ -15,6 +15,8 @@ import { DataTable } from "../../ui/data";
 import { DateValue, State, Value, numeric, record, rows, text, type Row } from "../../ui/Operations";
 import { p12 as t } from "../../i18n/p12";
 import { charts as chartCopy } from "../../i18n/charts";
+import { terms } from "../../i18n/terms";
+import { supplyUx as ux } from "./ux-copy";
 import { u22 } from "../../i18n/u22";
 import { filterRows } from "./model";
 import {
@@ -146,13 +148,13 @@ export default function MarketplaceStock({
           product,
           market,
           num("stock", c.stock),
-          num("incoming", c.incoming, c.incomingReason),
+          num("incoming", terms.marketplaceTransit.label, c.incomingReason),
           num("to_buyers", t.toBuyers, c.wbOnly),
           num("returning", t.returning, c.wbOnly),
           num("sold_mp", c.soldMp, c.wbOnly),
           num("sold_own", t.soldOwn, c.wbOnly),
           num("daily", t.daily),
-          num("days", c.days),
+          num("days", terms.stockDays.label),
           num("ship", t.ship, c.shipReason),
           {
             id: "deficit",
@@ -167,10 +169,10 @@ export default function MarketplaceStock({
             product,
             { id: "cluster", header: t.cluster, accessorFn: (r) => text(r.cluster) },
             num("available", t.available),
-            num("incoming", t.incoming),
+            num("incoming", terms.marketplaceTransit.label),
             num("share", c.share),
             num("daily", t.daily),
-            num("days", c.days),
+            num("days", terms.stockDays.label),
             num("ship", t.ship),
             {
               id: "deficit",
@@ -186,7 +188,7 @@ export default function MarketplaceStock({
             { id: "warehouse", header: t.warehouseName, accessorFn: (r) => text(r.warehouse) },
             num("available", t.available),
             num("daily", t.daily),
-            num("days", c.days),
+            num("days", terms.stockDays.label),
             {
               id: "status",
               header: t.status,
@@ -220,8 +222,10 @@ export default function MarketplaceStock({
               };
             })
             .filter((r) => r.products);
-  const totalStock = visible.reduce((n, r) => n + (numeric(r.stock ?? r.available) ?? 0), 0),
-    totalShip = visible.reduce((n, r) => n + (numeric(r.ship) ?? 0), 0);
+  const knownStock = visible.map(r => numeric(r.stock ?? r.available)).filter(n => n !== null);
+  const knownShip = visible.map(r => numeric(r.ship)).filter(n => n !== null);
+  const totalStock = knownStock.length ? knownStock.reduce((sum, n) => sum + n, 0) : null;
+  const totalShip = knownShip.length ? knownShip.reduce((sum, n) => sum + n, 0) : null;
   const note =
     group === "regions" && provider !== "ozon" && provider !== "all"
       ? c.regionsOnlyOzon
@@ -234,7 +238,7 @@ export default function MarketplaceStock({
   return (
     <ScreenLayout page="supply-marketplace" data-p12-tab="marketplace" className="stack dashboard-gap">
       <p className="muted u22-supply-note">
-        {note} {t.offerUnits}.
+        {note} {group === "warehouses" ? ux.inCount : t.offerUnits}.
         {updated && (
           <>
             {" "}
@@ -252,9 +256,9 @@ export default function MarketplaceStock({
           <ScreenBlock id="summary" title={c.summary}>
             <div className="kpi-grid">
               <Kpi label={c.rows[group]} value={<Value value={visible.length} />} hint={c.groups[group]} />
-              <Kpi label={c.stock} value={<Value value={totalStock} />} hint={t.offerUnits} />
+              <Kpi label={group === "warehouses" ? terms.marketplaceStock.label : ux.cardStock} value={<Value value={totalStock} />} hint={group === "warehouses" ? ux.inCount : t.offerUnits} />
               <Kpi
-                label={group === "warehouses" ? c.deficitPlaces : t.ship}
+                label={group === "warehouses" ? c.deficitPlaces : ux.deliveryQuantity}
                 value={
                   <Value
                     value={
@@ -264,7 +268,7 @@ export default function MarketplaceStock({
                     }
                   />
                 }
-                hint={group === "warehouses" ? c.deficitHint : c.shipReason}
+                hint={group === "warehouses" ? c.deficitHint : ux.replenishFor(group === "regions" ? regionsDays : days)}
               />
             </div>
           </ScreenBlock>
@@ -275,12 +279,13 @@ export default function MarketplaceStock({
                   <Chart
                     id={`supply.marketplace.${group}`}
                     type="bar"
+                    aggregation="none"
                     label={group === "products" && provider !== "all" ? c.topProducts : c.byGroup[group]}
                     labels={summary.map((r) => r.name)}
                     values={summary.map((r) => r.value)}
                     pointAttention={(point) => attentionOf(visible.find((row) => row.name === point.label)?.attention)}
                     unit={chartCopy.units}
-                    basis={chartCopy.stockBasis}
+                    basis={group === "warehouses" ? terms.marketplaceStock.help : t.offerUnits}
                   />
                 </Suspense>
               </Card>

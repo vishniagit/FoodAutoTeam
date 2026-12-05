@@ -13,6 +13,10 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result, type Me, type SearchItem } from "../../shell/model";
 import { Badge, Button, Card, EmptyState, Select, Toolbar } from "../../ui/primitives";
+import { p12 } from "../../i18n/p12";
+import { terms } from "../../i18n/terms";
+import { FieldHelp } from "../../help/FieldHelp";
+import { supplyUx as ux } from "./ux-copy";
 import { Dialog } from "../../ui/overlays";
 import { DateValue, Failure, State, Value, record, rows, text, type Row } from "../../ui/Operations";
 import { printHtml, saveBase64 } from "./procurement-model";
@@ -179,7 +183,7 @@ export function ProcurementOrders({
                     !Array.isArray(order.actions) ||
                     !order.actions.includes(action)
                   )
-                    return text(order.approval_blocker, p23.unavailable);
+                    return text(order.conditions_blocker, p23.unavailable);
                   setAsk({ order, action });
                   return null;
                 }}
@@ -191,28 +195,35 @@ export function ProcurementOrders({
                         {[
                           p20.copy038,
                           p20.copy039,
-                          p20.copy040,
+                          p12.expected,
                           p20.copy041,
                           p20.copy042,
-                          p20.copy043,
                           p24.actions,
+                          "",
                         ].map((label) => (
                           <th key={label} scope="col">
-                            {label}
+                            {label || <span className="sr-only">{ux.moreActions}</span>}
                           </th>
                         ))}
                       </tr>
                     </>}>
-                      {items.map((r) => (
+                      {items.map((r) => {
+                        const orderActions = Array.isArray(r.actions) ? r.actions.map(String) : [];
+                        const main = orderActions.find(action => ["approve", "refresh_conditions", "ship", "receive"].includes(action));
+                        return (
                         <ContextTableRow
                           key={text(r.id)}
                           label={text(r.sku_name)}
-                          actions={objectActions({
+                          actions={[...orderActions.filter(action => action !== main).map(action => ({
+                            id: action, label: actionNames[action], danger: action === "cancel", run: () => setAsk({ order: r, action }),
+                          })),
+                          { id: "print", label: ux.printOrder, run: () => void download(r, true) },
+                          { id: "export", label: ux.exportOrder, run: () => void download(r) },
+                          ...objectActions({
                             open: () => setFocus(r),
                             preview: () => setFocus(r),
                             href: `/supply?tab=orders&selected=${encodeURIComponent(text(r.id))}`,
                             code: text(r.id),
-                            export: () => download(r),
                             task: me.permissions.includes("tasks.write")
                               ? () =>
                                   requestObjectTask({
@@ -221,7 +232,7 @@ export function ProcurementOrders({
                                     href: `/supply?tab=orders&selected=${encodeURIComponent(text(r.id))}`,
                                   })
                               : undefined,
-                          })}
+                          })]}
                         >
                           <td>
                             <button
@@ -236,7 +247,8 @@ export function ProcurementOrders({
                           </td>
                           <td>
                             <Badge tone={r.late ? "warning" : "neutral"}>
-                              {text(r.stage)}
+                              {r.status === "draft" ? <FieldHelp title={terms.approval.label} text={ux.approvalBy}
+                                inline={terms.approval.label} /> : text(r.stage)}
                             </Badge>
                           </td>
                           <td>
@@ -254,38 +266,15 @@ export function ProcurementOrders({
                             />
                           </td>
                           <td>
-                            <div className="p20-actions">
-                              {Array.isArray(r.actions) &&
-                                r.actions.map((action) => (
-                                  <Button
-                                    key={String(action)}
-                                    size="compact"
-                                    onClick={() =>
-                                      setAsk({
-                                        order: r,
-                                        action: String(action),
-                                      })
-                                    }
-                                  >
-                                    {actionNames[String(action)]}
-                                  </Button>
-                                ))}
-                              <Button
-                                size="compact"
-                                onClick={() => void download(r, true)}
-                              >
-                                {p20.copy045}
+                            {main ? (
+                              <Button size="compact" variant="primary" onClick={() => setAsk({ order: r, action: main })}>
+                                {actionNames[main]}
                               </Button>
-                              <Button
-                                size="compact"
-                                onClick={() => void download(r)}
-                              >
-                                XLSX
-                              </Button>
-                            </div>
+                            ) : <Button size="compact" onClick={() => setFocus(r)}>{ux.openOrder}</Button>}
                           </td>
                         </ContextTableRow>
-                      ))}
+                        );
+                      })}
                   </TableRows>
                 </div>
             ) : (

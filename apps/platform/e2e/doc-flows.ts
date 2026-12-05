@@ -7,7 +7,7 @@ const work = process.env.TMPDIR!;
 const product = "Арахис печёный с паприкой";
 const chooseProduct = (page: Page) =>
   main(page).locator('[data-focus-key="product-preview:issues"]').first();
-const matrixSearch = "Поиск по коду, ID, артикулу, SKU или ШК";
+const matrixSearch = "Поиск по артикулу или штрихкоду";
 
 const button = (scope: Page | Locator, name: string | RegExp) =>
   scope.getByRole("button", { name, exact: typeof name === "string" }).first();
@@ -125,24 +125,30 @@ export const legacyFlows: Record<string, Flow> = {
     return filter;
   },
   "product-link": async (page) => {
-    await field(main(page), "Поиск предложения").fill("TO-NUT-NEW");
-    await click(button(row(page, "TO-NUT-NEW"), "Привязать"));
-    await check(field(dialog(page), "Единиц товара в предложении"));
+    await field(main(page), "Поиск карточки площадки").fill("TO-NUT-NEW");
+    await click(button(row(page, "TO-NUT-NEW"), "Привязать к товару"));
+    await check(field(dialog(page), "Единиц товара в карточке площадки"));
     await check(button(dialog(page), "Сохранить"));
     return dialog(page);
   },
   "matrix-upload": (page) => matrixPreview(page, "matrix-guide.xlsx"),
   "matrix-code": async (page) => {
     await field(main(page), matrixSearch).fill("TO-START");
-    await click(button(row(page, "TO-START"), "Сменить код"));
-    await field(dialog(page), "Код Slim Team").fill("TO-START-NEW");
+    await click(button(row(page, "TO-START"), "Действия с товаром"));
+    await click(page.getByRole("menuitem", { name: "Сменить код" }));
+    await field(dialog(page), "Артикул SlimTeam").fill("TO-START-NEW");
     await field(dialog(page), "Причина").fill("Учебная проверка");
     await check(button(dialog(page), "Сохранить"));
     return dialog(page);
   },
   "matrix-bundle": async (page) => {
     await field(main(page), matrixSearch).fill("TO-START");
-    await click(button(row(page, "TO-START"), "Изменить состав"));
+    const edit = button(row(page, "TO-START"), "Изменить состав");
+    if (await edit.isVisible()) await click(edit);
+    else {
+      await click(button(row(page, "TO-START"), "Действия с товаром"));
+      await click(page.getByRole("menuitem", { name: "Изменить состав" }));
+    }
     await check(button(dialog(page), "Добавить компонент"));
     return dialog(page);
   },
@@ -613,7 +619,10 @@ const stepFlows: Record<string, Flow> = {
     return check(row(page, "Амортизация за месяц"));
   },
   "supply-replenishment-quantity": async (page) => {
-    await click(button(row(page, "TO-151"), "Заказать"));
+    const line = row(page, "TO-151");
+    const amount = line.getByRole("spinbutton");
+    if (Number(await amount.inputValue()) <= 0) await amount.fill("120");
+    await click(button(line, "Заказать"));
     await field(dialog(page), "Цена за единицу, ₽").fill("100");
     await click(button(dialog(page), "Предпросмотр заказа"));
     return check(dialog(page).getByText(/Создать заказы/));
@@ -622,7 +631,7 @@ const stepFlows: Record<string, Flow> = {
     stepFlows["supply-replenishment-quantity"](page),
   "supply-replenishment-first-gap": async (page) => {
     await click(button(main(page), "Вид таблицы"));
-    await click(page.getByRole("checkbox", { name: /^Фулфилмент/ }));
+    await click(page.getByRole("checkbox", { name: /^Остаток на фулфилменте/ }));
     await page.keyboard.press("Escape");
     const details = row(page, "TO-153").locator(".f1-breakdown");
     await click(details.locator("summary"));
@@ -654,16 +663,20 @@ const stepFlows: Record<string, Flow> = {
   },
   "editor-packaging-project": (page) =>
     check(main(page).locator("#n11-brief")),
-  "new-products-packaging-review": (page) =>
-    stepFlows["editor-packaging-project"](page),
+  "new-products-packaging-review": async (page) => {
+    await openWork(page, "/editor?tab=packaging&sku=clean");
+    return stepFlows["editor-packaging-project"](page);
+  },
   "editor-packaging-review-ready": async (page) => {
     await click(button(main(page), /^Открыть вариант: Этикетка/));
     return check(dialog(page));
   },
-  "new-products-packaging-assets": (page) =>
-    stepFlows["editor-packaging-review-ready"](page),
+  "new-products-packaging-assets": async (page) => {
+    await openWork(page, "/editor?tab=packaging&sku=clean");
+    return stepFlows["editor-packaging-review-ready"](page);
+  },
   "new-products-funnel-create": async (page) => {
-    await click(button(main(page), "Добавить идею продукта"));
+    await click(button(main(page), "Добавить идею"));
     await field(dialog(page), "Название").fill("Овсяный батончик с облепихой");
     return check(dialog(page));
   },
@@ -687,7 +700,7 @@ const stepFlows: Record<string, Flow> = {
   },
   "new-products-launch-milestone": async (page) => {
     await stepFlows["new-products-launch-checklist"](page);
-    await click(button(dialog(page), "Подготовить SKU"));
+    await click(button(dialog(page), "Подготовить товар к запуску"));
     return check(dialog(page));
   },
   "new-products-committee-agenda": async (page) => {
@@ -1069,7 +1082,10 @@ const stepFlows: Record<string, Flow> = {
     return check(main(page).locator(".p10-export").first());
   },
   "supply-orders-reschedule-form": async (page) => {
-    await click(button(main(page), "Перенести"));
+    const order = row(page, "TO-102");
+    await check(order);
+    await order.press("Shift+F10");
+    await click(page.getByRole("menuitem", { name: "Перенести дату поставки" }));
     return check(dialog(page));
   },
   "factory-wizard-category": async (page) => {
@@ -1297,24 +1313,25 @@ const stepFlows: Record<string, Flow> = {
     await openWork(page, "/products/issues?tab=audit");
     return check(
       main(page)
-        .getByText(/^Проверено \d+ из \d+/)
+        .getByText(/Проверено \d+ из \d+/)
         .filter({ visible: true })
         .first(),
     );
   },
   "products-matching-link": async (page) => {
     const form = await legacyFlows["product-link"](page);
-    await field(form, "Единиц товара в предложении").fill("2");
+    await field(form, "Единиц товара в карточке площадки").fill("2");
     return form;
   },
   "products-matching-link-result": async (page) => {
-    await filter(page, "Показать", "Только привязанные");
-    await field(main(page), "Поиск предложения").fill("TO-151");
+    await filter(page, "Показать", "С привязанным товаром");
+    await field(main(page), "Поиск карточки площадки").fill("TO-151");
     return check(row(page, "TO-151"));
   },
   "products-matching-linked": async (page) => {
     const linked = await stepFlows["products-matching-link-result"](page);
-    await click(button(linked, "История привязок"));
+    await click(button(linked, "Действия с карточкой"));
+    await click(page.getByRole("menuitem", { name: "История привязок" }));
     return check(dialog(page));
   },
   "products-matrix-matrix-upload": (page) => matrixPreview(page, "matrix.xlsx"),

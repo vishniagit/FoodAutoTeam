@@ -6,7 +6,7 @@ import { LayoutGrid, List, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
-import { Badge, Button, Checkbox, FilterChip, Input, Select } from "../../ui/primitives";
+import { Badge, Button, Checkbox, Input, Select } from "../../ui/primitives";
 import { Popover } from "../../ui/overlays";
 import { p } from "./copy";
 import { defaultFilters, defaultView, type Filters, type View } from "./model";
@@ -94,6 +94,26 @@ export function renderRegistryToolbar({
         });
       }}
     />
+    <Button
+      size="compact"
+      icon={<List size={16} />}
+      variant={prefs.layout === "table" ? "secondary" : "ghost"}
+      onClick={() =>
+        update({ products: { ...prefs, layout: "table" } })
+      }
+    >
+      {p.table}
+    </Button>
+    <Button
+      size="compact"
+      icon={<LayoutGrid size={16} />}
+      variant={prefs.layout === "tiles" ? "secondary" : "ghost"}
+      onClick={() =>
+        update({ products: { ...prefs, layout: "tiles" } })
+      }
+    >
+      {p.tiles}
+    </Button>
       <OverflowActions>
         {" "}
         {keyboard}
@@ -170,33 +190,6 @@ export function renderRegistryToolbar({
       }
       options={s.filters}
     />
-    <FilterChip
-      active={filters.attention}
-      onClick={() => change({ attention: !filters.attention })}
-    >
-      {p.attention}
-    </FilterChip>
-    <span className="grow" />
-    <Button
-      size="compact"
-      icon={<List size={16} />}
-      variant={prefs.layout === "table" ? "secondary" : "ghost"}
-      onClick={() =>
-        update({ products: { ...prefs, layout: "table" } })
-      }
-    >
-      {p.table}
-    </Button>
-    <Button
-      size="compact"
-      icon={<LayoutGrid size={16} />}
-      variant={prefs.layout === "tiles" ? "secondary" : "ghost"}
-      onClick={() =>
-        update({ products: { ...prefs, layout: "tiles" } })
-      }
-    >
-      {p.tiles}
-    </Button>
     <Popover
       title={p.filters}
       trigger={

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   availableTabs,
+  lotStatus,
+  orderQuantity,
+  remainingInLots,
   filterRows,
   regionRows,
   stale,
@@ -76,4 +79,19 @@ describe("Закупки: доступы, срочность и неизвест
       ),
     ).toHaveLength(50);
   });
+});
+
+it("различает пустое, ноль и введённое положительное количество", () => {
+  for (const value of [undefined, "", "0", "-1", "1.5", "10000001"])
+    expect(orderQuantity({ quantity: null }, value)).toBeNull();
+  expect(orderQuantity({ quantity: 0 }, "10008")).toBe(10008);
+  expect(orderQuantity({ quantity: 24 })).toBe(24);
+  expect(orderQuantity({ quantity: 24 }, "")).toBeNull();
+});
+
+it("суммирует остатки партий независимо от статуса и применяет единые подписи", () => {
+  expect(remainingInLots([])).toBeNull();
+  expect(remainingInLots([{ remaining: 53, state: "soon" }, { remaining: 104, state: "quarantine" }])).toBe(157);
+  expect(lotStatus({ state: "soon", days_left: 24 })).toContain("24");
+  expect(lotStatus({ state: "ok", days_left: 24 })).toBe(lotStatus({ state: "soon", days_left: 24 }));
 });

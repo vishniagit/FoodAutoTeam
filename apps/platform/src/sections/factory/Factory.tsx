@@ -1,3 +1,4 @@
+import { DryRunBanner } from "../../ui/DataWarning";
 import { effectiveRoles } from "../../shell/model";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -80,6 +81,7 @@ export default function Factory({ me }: { me: Me }) {
   return (
     <div className="stack dashboard-gap p10-factory">
       {tab !== "queue" && <PageHeader title={f.title} subtitle={f.subtitle} />}
+      <DryRunBanner liveWrites={me.live_writes} />
       {tab !== "queue" && <ProductDrop accept={select} />}
       <Tabs
         value={tab}

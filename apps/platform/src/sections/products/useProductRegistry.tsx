@@ -219,8 +219,12 @@ export function useProductRegistry({
   const chosenColumns = storedColumns.length === priorDefault.length && priorDefault.every(column => storedColumns.includes(column))
     ? defaults
     : storedColumns;
-  const lossLabel = finance ? ms1.lost : ms1.lostUnits;
   const lossPeriod = pages?.[0]?.lost_revenue_period;
+  const periodDays = (period?: { since: string; until: string } | null) =>
+    period ? Math.round((Date.parse(period.until) - Date.parse(period.since)) / 86_400_000) + 1 : undefined;
+  const lossDays = periodDays(lossPeriod), revenueDays = periodDays(pages?.[0]?.period);
+  const lossLabel = lossDays ? p.lossFor(lossDays, finance) : finance ? ms1.lost : ms1.lostUnits;
+  const revenueLabel = revenueDays ? p.revenueFor(revenueDays) : p.revenue;
   const availableColumns = (Object.keys(columnNames) as Column[]).filter(
     (c) => finance || !["revenue", "change", "channels"].includes(c),
   );
@@ -381,12 +385,12 @@ export function useProductRegistry({
       size: COLUMN_SIZES[id] ?? 112,
       meta: {
         numeric: ["revenue", "change", "stock", "lost_revenue"].includes(id),
-        label: id === "lost_revenue" ? lossLabel : columnNames[id],
+        label: id === "lost_revenue" ? lossLabel : id === "revenue" ? revenueLabel : columnNames[id],
       },
       header: ["revenue", "stock", "lost_revenue"].includes(id)
         ? () => id === "lost_revenue" ? <span className="parameter-heading">
           {sortHeader(id, lossLabel)}<ParameterLink parameter="products.lost_days" label={lossLabel} />
-        </span> : sortHeader(id as Filters["sort"], columnNames[id])
+        </span> : sortHeader(id as Filters["sort"], id === "revenue" ? revenueLabel : columnNames[id])
         : columnNames[id],
       cell: ({ row: { original: r } }) =>
         id === "revenue" ? (

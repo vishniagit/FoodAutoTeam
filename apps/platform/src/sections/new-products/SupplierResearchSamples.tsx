@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { t as ideas } from "./copy";
 import { pp3 as t } from "../../i18n/pp3";
 import { date, formatMoney } from "../../lib/format";
 import { Dialog } from "../../ui/overlays";
@@ -62,6 +63,7 @@ export function SampleRequestDialog({ entry, briefId, close }: { entry: Selectio
 export function SupplierResearchSampleList() {
   const listing = useQuery({ queryKey: samplesKey, queryFn: () => result(api.GET(`${root}/samples`)), retry: false });
   return <Card title={t.ideaSamples}>
+    <p className="muted">{ideas.ideaSamples}</p>
     <State pending={listing.isPending} error={listing.error} retry={() => void listing.refetch()} />
     {listing.data && (listing.data.length ? <ul className="stack pp3-samples">
       {listing.data.map((sample) => <li key={sample.id}>

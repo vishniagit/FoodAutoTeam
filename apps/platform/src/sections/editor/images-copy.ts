@@ -1,7 +1,8 @@
 export type CardKind = "hero" | "features" | "lifestyle";
 
 export const imagesCopy = {
-  title: "Изображения",
+  title: "Редактор",
+  tab: "Новое изображение",
   subtitle: "Создайте картинку или измените фото товара с помощью ИИ.",
   homeSubtitle:
     "Создайте изображение для карточки с нуля, измените фото товара или сделайте варианты.",
@@ -65,7 +66,7 @@ export const imagesCopy = {
   save: "Сохранить в товар",
   saveShort: "В товар",
   saved: "Сохранено в товар",
-  savedShort: "В товаре",
+  savedShort: "Фото в карточке",
   photo: "Открыть в PhotoCraft",
   variant: "Сделать ещё вариант",
   repeat: "Повторить",
@@ -102,9 +103,9 @@ export const imagesCopy = {
   noProducts: "Товары не найдены",
   resetFilters: "Сбросить фильтры",
   needs: "Нет изображений",
-  inProduct: (n: number) => `В товаре: ${n}`,
+  inProduct: (n: number) => `Фото в карточке: ${n}`,
   generated: "Генерация",
-  noGeneration: "Генераций нет",
+  noGeneration: "Ещё не создавали с ИИ",
   recentTitle: "Последние изображения",
   recentEmpty: "Изображения ещё не создавали.",
   recentAction: "Выбрать товар",

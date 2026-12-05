@@ -56,7 +56,7 @@ export const sectionTabs = {
     "source",
   ],
   team: ["people", "workload", "processes", "knowledge", "chats"],
-  "new-products": ["funnel", "research", "packaging", "samples", "launch", "committee"],
+  "new-products": ["funnel", "research", "samples", "launch", "committee"],
   settings: [
     "profile",
     "import",
@@ -91,6 +91,7 @@ const aliases: Record<
   "insights/proposals": { tab: "analyses" },
   "products/content": { tab: "registry" },
   "products/quality": { tab: "matching" },
+  "new-products/packaging": { section: "editor", tab: "packaging" },
   "sales/reviews": { section: "feedback", tab: "feed" },
   "sales/reviews/insights": { section: "feedback", tab: "insights" },
   "sales/reviews/questions": {

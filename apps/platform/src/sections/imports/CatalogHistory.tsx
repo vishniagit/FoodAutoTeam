@@ -31,7 +31,7 @@ export default function CatalogHistory() {
               t.importedAt,
               t.importedRows,
               t.states.new,
-              t.states.changed,
+              t.historyChanged,
             ]}
           >
             {query.data.items.map((row) => (

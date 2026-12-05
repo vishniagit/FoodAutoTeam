@@ -2,7 +2,7 @@ import { SourceFreshness } from "../../explain/SourceFreshness";
 import { AttentionLabel } from "../../explain/AttentionLabel";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { countRequest } from "../../explain/operational";
-import { AttentionFilter } from "../../explain/AttentionFilter";
+import { useRegistryTableState } from "../../ui/table-preferences";
 import {
   readFilters,
   filterAddress,
@@ -33,7 +33,7 @@ import {
   Tooltip,
   PageHeader,
 } from "../../ui/primitives";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "./request";
@@ -290,6 +290,10 @@ export default function Actions({
   created?: Action[];
 }) {
   const [id, setId] = useState<string | null>(null);
+  const { state, save } = useRegistryTableState("factory.actions.1");
+  useEffect(() => {
+    if (state.search) save({ search: "" });
+  }, [state.search, save]);
   const params = useScreenParams();
   const experience = useExperience();
   const filters = readFilters(params);
@@ -379,8 +383,6 @@ export default function Actions({
           </ExplainValue>
         </span>)}
       </div>
-      <AttentionFilter count={query.data?.attention_total} only={filters.only_attention}
-        onChange={(only_attention) => change({ only_attention })} />
       <SourceFreshness kinds={["content"]} providers={filters.provider ? [filters.provider] : undefined} />
       <div className="factory-queue-counts" aria-label={f.queueMarket}>
         {f.markets.map((m) => (
@@ -397,7 +399,7 @@ export default function Actions({
           Number(!!filters.stage) +
           Number(!!filters.provider) +
           Number(!!filters.assignee) +
-          Number(filters.has_issues)
+          Number(filters.has_issues || filters.only_attention)
         }
         search={
           <form
@@ -408,7 +410,7 @@ export default function Actions({
             }}
           >
             <Input
-              label={f.search}
+              label={t.productSearch}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -419,8 +421,8 @@ export default function Actions({
           <label className="factory-queue-check">
             <Checkbox
               label={t.onlyIssues}
-              checked={filters.has_issues}
-              onChange={(value) => change({ has_issues: value })}
+              checked={filters.has_issues || filters.only_attention}
+              onChange={(value) => change({ has_issues: value, only_attention: false })}
             />
             <span>{t.onlyIssues}</span>
           </label>
@@ -516,6 +518,10 @@ export default function Actions({
                   <span className="small muted">
                     {item.sku_code ?? missing(t.noCode)}
                   </span>
+                  {item.provider && <small className="muted">
+                    {item.action_id ? item.stage === "status" ? t.actionResult : t.actionDraft
+                      : t.marketplaceReference(item.id.split(":").at(-1) ?? "")}
+                  </small>}
                 </div>
               ),
             },

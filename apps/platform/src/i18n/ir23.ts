@@ -17,6 +17,7 @@ export const ir23 = {
   open: "Показать",
   shown: "Показано",
   model: "Модель",
+  checkSources: (count: number) => `Проверьте источники · найдено: ${count}`,
   verdict: { go: "Стоит запускать", check: "Проверить", no: "Не стоит" } as Record<string, string>,
   verdictTitle: "Вывод",
   nextSteps: "Следующие шаги",

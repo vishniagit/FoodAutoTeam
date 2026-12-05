@@ -1,3 +1,7 @@
+import { FieldHelp } from "../../help/FieldHelp";
+import { terms } from "../../i18n/terms";
+import { supplyUx as ux } from "./ux-copy";
+import { lotStatus } from "./model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { TableRows } from "../../ui/TableRows";
@@ -181,6 +185,7 @@ export default function ProcurementOperations({
               title={blockTitle(procurementTabs[tab], layoutCopy.details)}
             >
               <Card title={procurementTabs[tab]}>
+              {["conditions", "parameters"].includes(tab) && <p className="muted">{ux.productTerms}</p>}
               <div className="p20-table">
                 <TableRows
                     emptyState={
@@ -193,13 +198,7 @@ export default function ProcurementOperations({
                     headings={
                       <>
                         <tr>
-                      {[
-                        p20.copy223,
-                        p20.copy224,
-                        p20.copy225,
-                        p20.copy040,
-                        p20.copy043,
-                      ].map((label) => (
+                      {ux.operationHeadings[tab].map((label) => (
                         <th key={label} scope="col">
                           {label}
                         </th>
@@ -214,8 +213,7 @@ export default function ProcurementOperations({
                           <strong title={text(r.sku_name ?? r.name)}>
                             {text(r.sku_name ?? r.name)}
                           </strong>
-                          <small>{text(r.sku_code ?? r.code, "")}</small>
-                          {Boolean(r.lot) && <div>{text(r.lot)}</div>}
+                          <small>{ux.article} {text(r.sku_code ?? r.code, "")}</small>
                         </td>
                         <td>
                           {tab === "conditions" ? (
@@ -237,29 +235,20 @@ export default function ProcurementOperations({
                                 : r.accepted_final
                                   ? p20.copy232
                                   : number(r.sent_units) > 0
-                                    ? p20.copy004
+                                    ? terms.marketplaceTransit.label
                                     : p20.copy233}
                             </>
                           ) : tab === "quarantine" ? (
-                            <Badge
-                              tone={
-                                r.quarantined || r.expired
-                                  ? "warning"
-                                  : "success"
-                              }
-                            >
-                              {r.expired
-                                ? p20.copy234
-                                : r.quarantined
-                                  ? p20.copy235
-                                  : p20.copy236}
-                            </Badge>
-                          ) : tab === "parameters" ? (
                             <>
-                              {text(r.supplier_name, p20.copy237)} {p20.copy238}
-                              <Value value={r.moq} /> {p20.copy239}
-                              <Value value={r.pack_units} />
+                              <small>{ux.batch} {text(r.lot)}</small>
+                              <Badge tone={r.quarantined || r.expired || r.state === "soon" ? "warning" : "neutral"}>
+                                {lotStatus(r)}
+                              </Badge>
                             </>
+                          ) : tab === "parameters" ? (
+                            r.supplier_name ? text(r.supplier_name) : <span>{ux.unassignedImpact}</span>
+                          ) : tab === "risks" ? (
+                            <span>{ux.risk(r.risk_reason)}<small>{text(r.supplier_name)}</small></span>
                           ) : (
                             text(
                               r.supplier_name ??
@@ -291,6 +280,11 @@ export default function ProcurementOperations({
                             />
                           )}
                         </td>
+                        {["parameters", "conditions"].includes(tab) && (
+                          <td>{r.pack_units == null ? <Value value={null} reason={ux.unassignedImpact} /> : (
+                            <FieldHelp title={terms.orderMultiple.label} text={terms.orderMultiple.help} inline={<Value value={r.pack_units} />} />
+                          )}</td>
+                        )}
                         <td>
                           <DateValue
                             value={

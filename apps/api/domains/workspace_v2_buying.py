@@ -95,8 +95,16 @@ def supply_line(p,basis):
         return provider.upper()+(' / '+channel.get('account',key[:8]) if multiple else '')
     missing=sorted(source_label(k) for k in planning_channels if k not in usable)
     units=sum(c['units'] for c in usable.values());stock=sum(c['stock'] for c in usable.values()) if usable else None
-    covers=supply_cover(usable,velocity_days).values()
-    days=min(covers).quantize(Decimal('.1')) if covers else None
+    covers = supply_cover(usable, velocity_days)
+    limiting_key = min(covers, key=covers.__getitem__) if covers else None
+    days = covers[limiting_key].quantize(Decimal('.1')) if limiting_key is not None else None
+    cover = None
+    if limiting_key is not None:
+        channel = usable[limiting_key]
+        cover = {'provider': channel.get('provider', limiting_key),
+                 'account': channel.get('account'), 'bundle': bool(channel.get('bundle_component')),
+                 'stock': channel['stock'],
+                 'sold': channel['units'], 'period_days': velocity_days}
     enough=bool(usable) and bool(units) and not missing and all(Decimal(c['stock'])*velocity_days>=Decimal(c['units'])*threshold for c in usable.values())
     reason=None
     # Loaded sales show none and the stock reports list no rows: the marketplaces
@@ -114,7 +122,7 @@ def supply_line(p,basis):
     if len(basis)<6 and parameters and needed and parameters.shelf_life_days is not None and units and Decimal(stock or 0)+needed>Decimal(units)*parameters.shelf_life_days/velocity_days:
         reason='MOQ и запас превышают прогноз продаж до окончания срока годности';needed=None
     estimate=0 if enough else needed
-    line={**{k:p[k] for k in ('id','code','name','version')},'stock':stock,'days_stock':str(days) if days is not None else None,
+    line={**{k:p[k] for k in ('id','code','name','version')},'stock':stock,'days_stock':str(days) if days is not None else None,'cover':cover,
         'quantity':estimate if not missing_parameters else None,'estimate_quantity':estimate,
         'parameter_version':parameters.version if parameters else None,
         'parameters_complete':not missing_parameters,'missing_parameters':missing_parameters,

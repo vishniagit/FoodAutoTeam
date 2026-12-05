@@ -1,7 +1,9 @@
+import { terms } from "./terms";
+
 const states: Record<string, string> = {
   draft: "Черновик",
-  review: "На согласовании",
-  pending: "Ожидает решения",
+  review: terms.approval.label,
+  pending: terms.approval.label,
   approved: "Согласован",
   rejected: "Отклонён",
   signed: "Подписан",
@@ -16,7 +18,7 @@ const states: Record<string, string> = {
   invalidated: "Требует нового согласования",
   cancelled: "Отменён",
   received: "Принят",
-  in_transit: "В пути",
+  in_transit: terms.supplierTransit.label,
   updated: "Обновлён",
   discovery_import: "Добавлен из исследования",
   finalized: "Зафиксирована",

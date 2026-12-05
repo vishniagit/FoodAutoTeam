@@ -1,3 +1,4 @@
+import { FieldHelp } from "../../help/FieldHelp";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, AlertTriangle, CheckCircle2, CircleHelp, Settings2 } from "lucide-react";
@@ -24,11 +25,11 @@ const statusIcon = { ok: CheckCircle2, warning: AlertTriangle, error: AlertCircl
 const evidenceNumber = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 8 });
 const periodLabel = (since: string, until: string) => since === until ? date(since) : `${date(since)} – ${date(until)}`;
 
-function WindowPicker({ days, setDays }: { days?: number; setDays: (days?: number) => void }) {
+function WindowPicker({ days, setDays, period }: { days?: number; period?: { since: string; until: string }; setDays: (days?: number) => void }) {
   const allowed = days !== undefined && !windows.includes(days) ? [...windows, days].sort((a, b) => a - b) : windows;
   return <Select label={t.period} value={days === undefined ? "default" : String(days)}
     onChange={value => setDays(value === "default" ? undefined : Number(value))}
-    options={[{ value: "default", label: t.defaultDays }, ...allowed.map(value => ({ value: String(value), label: t.days(value) }))]} />;
+    options={[{ value: "default", label: t.defaultDays(days === undefined && period ? Math.round((Date.parse(period.until) - Date.parse(period.since)) / 86_400_000) + 1 : undefined) }, ...allowed.map(value => ({ value: String(value), label: t.days(value) }))]} />;
 }
 
 function Evidence({ item }: { item: AuditItem }) {
@@ -102,7 +103,7 @@ export function ProductAudit({ id, me }: { id: string; me: Me }) {
     .map(item => item.group))];
   return <section className="card-audit stack" aria-label={t.tab}>
     <div className="card-audit-filters">
-      <WindowPicker days={days} setDays={setDays} />
+      <WindowPicker days={days} period={audit?.period} setDays={setDays} />
       {allowed.length > 1 && <Select label={t.provider} value={selected} onChange={setProvider}
         options={[{ value: "all", label: t.allProviders }, ...marketOptions.filter(option => allowed.includes(option.value))]} />}
       {audit && <p className="muted">{periodLabel(audit.period.since, audit.period.until)}</p>}
@@ -112,7 +113,7 @@ export function ProductAudit({ id, me }: { id: string; me: Me }) {
     {audit && summary && !audit.reason && <>
       <div className="kpi-grid card-audit-kpis">
         <Kpi label={t.score} value={summary.score === null ? t.noData : `${summary.score} / 100`}
-          explain={auditExplanation(audit, "score")} hint={t.coverage(summary.checked, summary.no_data)} />
+          explain={auditExplanation(audit, "score")} hint={t.scoreHint} note={t.coverage(summary.checked, summary.no_data)} />
         <Kpi label={t.errors} value={summary.errors} />
         <Kpi label={t.warnings} value={summary.warnings} />
         {audit.finance_visible && <Kpi label={t.impact}
@@ -178,7 +179,7 @@ export function AuditRegistry({ me }: { me: Me }) {
     <Select key="sort" label={t.sort} value={sort} onChange={value => reset(setSort, value)}
       options={[...(finance ? [{ value: "impact", label: t.impactSort }] : []),
         { value: "score", label: t.scoreSort }, { value: "score-desc", label: t.scoreDesc }]} />,
-    <WindowPicker key="days" days={days} setDays={value => reset(setDays, value)} />,
+    <WindowPicker key="days" days={days} period={data?.period} setDays={value => reset(setDays, value)} />,
     <Checkbox key="errors" label={t.onlyErrors} checked={errors} onChange={value => reset(setErrors, value)} showLabel />,
   ];
   const active = [provider !== "all", category !== "all", group !== "all", days !== undefined, errors].filter(Boolean).length;
@@ -196,11 +197,13 @@ export function AuditRegistry({ me }: { me: Me }) {
             object={{ id: row.sku_id, kind: "product", title: row.name }}>
             {row.name}</DrillLink><small className="card-audit-code">{row.sku_code}</small></td>
           <td><MarketplaceTag market={row.provider} /></td>
-          <td>{row.summary.score ?? t.noData}
-            {row.summary.low_coverage && <small className="card-audit-code">{t.lowCoverage}</small>}</td>
+          <td>
+            {row.summary.score === null ? t.noData : <FieldHelp title={t.score} text={t.scoreHint} inline={`${row.summary.score} / 100`} />}
+            {row.summary.low_coverage && <small className="card-audit-code">{t.lowCoverage} · {t.coverage(row.summary.checked, row.summary.no_data)}</small>}
+          </td>
           <td>{row.summary.checked ? row.summary.errors : t.noData}</td>
           <td>{row.main_issue ?? (row.summary.checked ? t.noIssues : t.noData)}</td>
-          {data.finance_visible && <td>{row.summary.impact_rub === null ? t.noData : money(Number(row.summary.impact_rub))}</td>}
+          {data.finance_visible && <td>{row.summary.impact_rub === null ? <FieldHelp title={t.impact} text={t.absentImpact} inline={t.noData} /> : money(Number(row.summary.impact_rub))}</td>}
         </tr>)}
       </TableRows> : <EmptyState title={t.noData} reason={t.empty} />}
       {(offset > 0 || data.next_offset !== null) && <div className="card-audit-actions">
