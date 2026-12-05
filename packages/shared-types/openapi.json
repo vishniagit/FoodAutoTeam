@@ -24717,6 +24717,64 @@
         }
       }
     },
+    "/v3/factory/categories/{category_id}/load": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "card-factory"
+        ],
+        "summary": "Load Category",
+        "description": "Queue the category's characteristics for the catalog worker. Nothing is sent to the cabinet.",
+        "operationId": "load_category_v3_factory_categories__category_id__load_post",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/factory/queue": {
       "get": {
         "tags": [
@@ -55557,6 +55615,16 @@
               }
             ],
             "title": "Reason"
+          },
+          "loading": {
+            "type": "boolean",
+            "title": "Loading",
+            "default": false
+          },
+          "can_load": {
+            "type": "boolean",
+            "title": "Can Load",
+            "default": false
           },
           "attributes": {
             "items": {

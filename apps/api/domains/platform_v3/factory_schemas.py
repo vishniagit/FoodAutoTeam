@@ -63,6 +63,8 @@ class Attribute(BaseModel):
 class CategoryDetail(CategoryRef):
     complete: bool
     reason: str | None
+    loading: bool = False
+    can_load: bool = False
     attributes: list[Attribute]
 
 

@@ -3,11 +3,13 @@
 No connector is instantiated here. Incomplete snapshots fail closed on update.
 """
 import copy
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import select
-from ..models import Task
+from sqlalchemy.orm import aliased
+from ..models import Task, now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact
 from ..mp_action_models import MPCategory, MPAttribute, MPAttributeValue, MPAction
 from ..workspace_v2_models import WorkspaceProductDetail
@@ -15,8 +17,11 @@ from ..connectors.mp_actions import action_type, media_url, clean
 from ..domains.platform_v3.factory_schemas import CardForm
 from . import content_v2, mp_catalog, mp_actions, platform_products as products
 from .platform_core import authorize
+from .pagination import utc
 
 MISSING = 'Справочник категории не загружен — проверка обязательных полей неполная'
+LOADING = 'Характеристики категории загружаются с площадки. Страница обновится сама, обычно в течение часа'
+RETRY_AFTER = timedelta(hours=1)
 LIMITS = {'wb': (60, 2000), 'ozon': (500, 6000), 'ym': (256, 6000)}
 # https://seller.wildberries.ru/instructions/ru/ru/material/item-photo-rules
 # https://docs.ozon.ru/global/products/requirements/media/image-requirements/
@@ -47,6 +52,12 @@ def dictionary(attribute):
 def categories(db, user, provider, q=''):
     access(user)
     query = select(MPCategory).where(MPCategory.tenant_id == user['tenant_id'], MPCategory.provider == provider)
+    if provider != 'wb':
+        # Ozon and Yandex Market take cards only in the last level of their
+        # trees. WB stores subjects alone: their parents are a separate id space.
+        child = aliased(MPCategory)
+        query = query.where(~select(child.id).where(child.tenant_id == MPCategory.tenant_id, child.provider == MPCategory.provider,
+                                                    child.parent_id == MPCategory.external_id).exists())
     if q: query = query.where(MPCategory.name.ilike('%'+q+'%'))
     rows = list(db.scalars(query.order_by(MPCategory.name, MPCategory.external_id).limit(100)))
     return {'items': [{'id': r.external_id, 'name': r.name, 'source': r.data.get('source', 'marketplace')} for r in rows],
@@ -60,8 +71,15 @@ def category_detail(db, user, provider, identity):
     attrs = list(db.scalars(select(MPAttribute).where(MPAttribute.tenant_id == user['tenant_id'], MPAttribute.provider == provider,
         MPAttribute.category_id == identity).order_by(MPAttribute.external_id))) if row else []
     complete = bool(row and row.attributes_loaded and all(not dictionary(a) or a.values_loaded for a in attrs))
-    return {'id': identity, 'name': row.name if row else identity, 'source': row.data.get('source', 'marketplace') if row else 'missing',
-            'complete': complete, 'reason': None if complete else MISSING,
+    data = row.data if row else {}
+    source = data.get('source', 'marketplace') if row else 'missing'
+    loading = bool(not complete and (data.get('refresh_requested') or data.get('values_requested')))
+    failure = None if complete or loading else data.get('attributes_reason') or data.get('values_reason')
+    failed_at = data.get('failed_at')
+    retry = not failure or not failed_at or utc(datetime.fromisoformat(failed_at)) + RETRY_AFTER <= now()
+    return {'id': identity, 'name': row.name if row else identity, 'source': source,
+            'complete': complete, 'reason': None if complete else LOADING if loading else failure or MISSING,
+            'loading': loading, 'can_load': bool(row and source == 'marketplace' and not complete and not loading and retry and mp_catalog.enabled()),
             'attributes': [{'id': a.external_id, 'name': a.name, 'required': a.required,
                 'type': 'numeric' if a.data.get('charcType') == 4 else str(a.data.get('type', 'text')).lower(),
                 'dictionary': dictionary(a), 'values_loaded': a.values_loaded,
@@ -69,6 +87,18 @@ def category_detail(db, user, provider, identity):
                     MPAttributeValue.tenant_id == user['tenant_id'], MPAttributeValue.provider == provider,
                     MPAttributeValue.category_id == identity, MPAttributeValue.attribute_id == a.external_id).order_by(MPAttributeValue.external_id))]}
                 for a in attrs]}
+
+
+def load_category(db, user, provider, identity):
+    """Ask the worker for the category's characteristics and their allowed values."""
+    access(user)
+    if not mp_catalog.enabled():
+        raise HTTPException(409, 'Загрузка справочников площадок выключена')
+    try:
+        mp_catalog.request_category(db, user, provider, identity, values=True)
+    except ValueError:
+        raise HTTPException(404, 'Категория не найдена в справочнике площадки')
+    return category_detail(db, user, provider, identity)
 
 
 def snapshots(db, user, sku):

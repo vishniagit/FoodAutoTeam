@@ -83,6 +83,28 @@ def validate_card(provider, category, card, *, db, tenant):
     return {'valid': not errors, 'errors': errors}
 
 
+# WB publishes value dictionaries only for these characteristics.
+WB_DIRECTORIES = {'Цвет': 'colors', 'Пол': 'kinds', 'Сезон': 'seasons', 'Страна производства': 'countries', 'Ставка НДС': 'vat'}
+FAILED = 'Площадка не отдала справочник категории. Попробуйте позже или выберите другую категорию'
+
+
+def enabled():
+    return os.getenv('MP_CATALOG_SYNC_ENABLED', '').lower() == 'true'
+
+
+def has_values(provider, raw):
+    """Whether the marketplace keeps a list of allowed values for this attribute."""
+    if provider == 'wb':
+        return raw.get('name') in WB_DIRECTORIES
+    if provider == 'ozon':
+        return bool(raw.get('dictionary_id'))
+    return str(raw.get('type', '')).upper() == 'ENUM'
+
+
+def ym_values(parameter):
+    return parameter.get('constraints', {}).get('enumValues', parameter.get('values', [])) if isinstance(parameter, dict) else []
+
+
 def request_category(db, user, provider, category, *, values=False):
     """P10 requests lazy loading by category. Worker remains off by default."""
     from .mp_actions import access
@@ -90,7 +112,9 @@ def request_category(db, user, provider, category, *, values=False):
     row = db.scalar(select(MPCategory).where(MPCategory.tenant_id == user['tenant_id'], MPCategory.provider == provider, MPCategory.external_id == str(category)))
     if row is None:
         raise ValueError('Нет данных о категории')
-    row.data = {**row.data, 'refresh_requested': True, 'values_requested': bool(values)}
+    data = {k: v for k, v in row.data.items() if k not in ('attributes_reason', 'values_reason', 'failed_at')}
+    row.data = {**data, 'refresh_requested': bool(data.get('refresh_requested')) or not row.attributes_loaded,
+                'values_requested': bool(data.get('values_requested')) or bool(values)}
     log(db, user, 'mp_catalog.requested', {'provider': provider, 'category': str(category), 'values': values})
     db.commit()
 
@@ -144,8 +168,7 @@ def spec(provider, stage, category=None, attribute=None, cursor=None):
         if stage == 'attributes':
             if not str(category.external_id).isdigit(): raise ValueError('Неверный предмет WB')
             return 'https://content-api.wildberries.ru', 'GET', '/content/v2/object/charcs/' + category.external_id, {}
-        directories = {'Цвет': 'colors', 'Пол': 'kinds', 'Сезон': 'seasons', 'Страна производства': 'countries', 'Ставка НДС': 'vat'}
-        directory = directories.get(attribute.name)
+        directory = WB_DIRECTORIES.get(attribute.name)
         if directory is None:
             raise ValueError('WB не публикует универсальный словарь для этого атрибута')
         return 'https://content-api.wildberries.ru', 'GET', '/content/v2/directory/' + directory, {}
@@ -196,25 +219,34 @@ def store_attributes(db, tenant, provider, category, data):
         raise ValueError('Нет списка атрибутов')
     for r in raw:
         identity = str(r.get('charcID') if provider == 'wb' else r.get('id'))
+        # Free-text and numeric attributes have nothing to load; Yandex
+        # Market sends the allowed values in this same answer.
         upsert(db, MPAttribute, tenant, provider, {'category_id': category.external_id, 'external_id': identity},
-            {'name': r.get('name', ''), 'required': bool(r.get('required', r.get('is_required', False))), 'data': clean(r), 'values_loaded': False})
+            {'name': r.get('name', ''), 'required': bool(r.get('required', r.get('is_required', False))), 'data': clean(r),
+             'values_loaded': provider == 'ym' or not has_values(provider, r)})
+        if provider == 'ym':
+            for value in ym_values(r):
+                put_value(db, tenant, provider, category, identity, value)
     category.attributes_loaded = True
     category.data = {**category.data, 'refresh_requested': False}
+
+
+def put_value(db, tenant, provider, category, attribute_id, r):
+    identity = str(r.get('id', r.get('value'))) if isinstance(r, dict) else str(r)
+    value = str(r.get('value', r.get('name', ''))) if isinstance(r, dict) else str(r)
+    upsert(db, MPAttributeValue, tenant, provider,
+        {'category_id': category.external_id, 'attribute_id': attribute_id, 'external_id': identity}, {'value': value})
 
 
 def store_values(db, tenant, provider, category, attribute, data):
     rows = data.get('data') if provider == 'wb' else data.get('result')
     if provider == 'ym':
         parameters = rows.get('parameters', []) if isinstance(rows, dict) else []
-        parameter = next((r for r in parameters if str(r.get('id')) == attribute.external_id), {})
-        rows = parameter.get('constraints', {}).get('enumValues', parameter.get('values', []))
+        rows = ym_values(next((r for r in parameters if str(r.get('id')) == attribute.external_id), {}))
     if not isinstance(rows, list):
         raise ValueError('Нет списка значений')
     for r in rows:
-        identity = str(r.get('id', r.get('value'))) if isinstance(r, dict) else str(r)
-        value = str(r.get('value', r.get('name', ''))) if isinstance(r, dict) else str(r)
-        upsert(db, MPAttributeValue, tenant, provider,
-            {'category_id': category.external_id, 'attribute_id': attribute.external_id, 'external_id': identity}, {'value': value})
+        put_value(db, tenant, provider, category, attribute.external_id, r)
     more = bool(data.get('has_next')) if provider == 'ozon' else False
     if more and not rows:
         raise ValueError('Курсор справочника не продвигается')
@@ -223,7 +255,7 @@ def store_values(db, tenant, provider, category, attribute, data):
 
 
 def tick(engine, *, transport=None, at=None):
-    if os.getenv('MP_CATALOG_SYNC_ENABLED', '').lower() != 'true':
+    if not enabled():
         return {'status': 'disabled', 'external_requests': 0}
     tenant, at = configured_tenant(), at or now()
     results = {}
@@ -289,9 +321,15 @@ def tick(engine, *, transport=None, at=None):
                 if delay:
                     lane.next_at = at + timedelta(seconds=max(delay, interval(provider, 'catalog')))
                     extend_cooldown(db, provider, tenant, lane.next_at)
-                # Unsupported dictionaries are surfaced, not repeatedly requested.
-                if stage == 'values' and isinstance(error, ValueError):
-                    category.data = {**category.data, 'values_requested': False, 'values_reason': 'Для этого атрибута нет документированного справочника значений'}
+                elif stage == 'categories':
+                    # A tree that keeps failing is asked for again in an hour, not every cycle.
+                    lane.next_at = at + timedelta(seconds=max(3600, interval(provider, 'catalog')))
+                elif stage == 'attributes':
+                    # Refused requests are surfaced, not repeated: the next request comes from a person.
+                    category.data = {**category.data, 'refresh_requested': False, 'attributes_reason': FAILED, 'failed_at': at.isoformat()}
+                else:
+                    reason = 'Для этого атрибута нет документированного справочника значений' if isinstance(error, ValueError) else FAILED
+                    category.data = {**category.data, 'values_requested': False, 'values_reason': reason, 'failed_at': at.isoformat()}
                 log(db, {'id': 'system:mp-catalog', 'tenant_id': tenant}, 'mp_catalog.failed',
                     {'provider': provider, 'stage': stage, 'error': type(error).__name__})
                 results[provider] = 'failed'
