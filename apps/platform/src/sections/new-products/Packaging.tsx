@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { effectiveRoles } from "../../shell/model";
 import { AiProgress, aiPhase } from "../../ui/AiProgress";
 import { u22 } from "../../i18n/u22";
@@ -238,6 +239,7 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
     },
   });
   const canWrite = me.permissions.includes("design.write");
+  const ai = useAIAvailability("card_images", t.generate, canWrite && available.data?.codex_available === true);
   function update(next: Partial<Brief>) {
     setForm({ ...form, ...next, custom_prompt: "" });
     setBrief(undefined);
@@ -438,7 +440,7 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
                     variant="primary"
                     busy={generate.isPending}
                     disabled={
-                      generate.isPending || !available.data?.codex_available
+                      generate.isPending || !available.data?.codex_available || !ai.available
                     }
                     onClick={() => generate.mutate()}
                   >
@@ -446,6 +448,7 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
                   </Button>
                 </>
               )}
+              <AIAvailabilityNotice availability={ai} />
               {available.data && !available.data.codex_available && (
                 <p className="muted">
                   {effectiveRoles(me).includes("admin")
@@ -494,7 +497,7 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
                 label={record(job.data.run).state === "running" ? u22.ai.packaging : undefined}
                 error={text(record(job.data.run).error, "")}
                 expected={u22.ai.typicalImages}
-                onRetry={run.isPending ? undefined : () => run.mutate()}
+                onRetry={run.isPending || !ai.available ? undefined : () => run.mutate()}
               />
             ) : (
               <p role="status">

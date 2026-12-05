@@ -3,12 +3,12 @@ from datetime import datetime
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field
-from sqlalchemy import select, func
+from sqlalchemy import select
 from ...ai_job_models import AIJob
 from ...ai_models import AIBudget, AIMonthLedger
 from ...models import Audit
-from ...security import actor, db_session, require
-from ...services import ai_jobs, block_ai, price_advice, price_preview_v2
+from ...security import actor, db_session, effective_roles, permissions, require
+from ...services import ai_global, ai_jobs, block_ai, price_advice, price_preview_v2
 from ...services.audit import log
 from .ops_common import private_response
 
@@ -48,34 +48,65 @@ class Availability(block_ai.Strict):
     enabled: bool
     available: bool
     reason: str | None
+    reason_code: Literal['global_off', 'task_off', 'budget', 'daily_limit'] | None
 
 
 @router.get('/ai/availability', response_model=Availability)
-def availability(task_code: TaskCode, user=Depends(actor), db=Depends(db_session)):
+def availability(task_code: str = Query(min_length=1, max_length=60), user=Depends(actor), db=Depends(db_session)):
     from ...models import now
-    from ...security import permissions
     from ...services.ai_gateway import scopes, user_key, units
-    from datetime import timedelta
-    task = ai_jobs.spec(task_code)
-    if not ai_jobs.authorized(task, user): raise HTTPException(403, 'Нет права на ИИ-задачу')
-    config = ai_jobs.route(db, user['tenant_id'], task)
-    if config is None or not config.enabled:
-        return {'enabled': False, 'available': False, 'reason': 'нет данных: ИИ-функция выключена в настройках ИИ'}
+    tenant = user['tenant_id']
+    rights = permissions(user)
+    if task_code == ai_global.ASSISTANT_TASK:
+        authorized = 'team.write' in rights and bool({'admin', 'head'} & effective_roles(user))
+    elif task_code == ai_global.DISCOVERY_TASK:
+        authorized = 'ideas.write' in rights
+    else:
+        authorized = ai_jobs.authorized(ai_jobs.spec(task_code), user)
+    if not authorized:
+        raise HTTPException(403, 'Нет права на ИИ-задачу')
+    if not ai_global.is_enabled(db, tenant):
+        return Availability(enabled=False, available=False, reason=ai_global.OFF, reason_code='global_off')
+    if task_code == ai_global.ASSISTANT_TASK:
+        from ...services.assistant import readiness
+        config, problems = readiness(db, tenant)
+        return Availability(enabled=config['enabled'], available=not problems, reason=' '.join(problems) or None,
+                            reason_code='task_off' if not config['enabled'] else None)
+    if task_code == ai_global.DISCOVERY_TASK:
+        from decimal import Decimal
+        from ...services.discovery import configuration_present
+        settings = configuration_present(db, user)
+        if not (settings['enabled'] and settings['configured']):
+            return Availability(enabled=False, available=False, reason='ИИ-поиск выключен в настройках', reason_code='task_off')
+        used = settings['usage']
+        if used['runs'] >= settings['monthly_runs'] or Decimal(used['reserved']) + Decimal(settings['run_reserve']) > Decimal(settings['monthly_budget']):
+            return Availability(enabled=True, available=False, reason='Месячный лимит исследований исчерпан', reason_code='budget')
+        return Availability(enabled=True, available=True, reason=None, reason_code=None)
+    if task_code == 'card_images':
+        from ...services.codex_runner import enabled as images_ready
+        enabled = images_ready()
+    else:
+        config = ai_jobs.route(db, tenant, ai_jobs.spec(task_code))
+        enabled = bool(config and config.enabled)
+        if task_code in ai_jobs.supplier_offer_ai.TASKS:
+            enabled = enabled and config.region == 'local'
+    if not enabled:
+        return Availability(enabled=False, available=False, reason='ИИ-функция выключена в настройках ИИ', reason_code='task_off')
     for scope, key in scopes(task_code, user_key(user['id'])):
-        budget = db.scalar(select(AIBudget).where(AIBudget.tenant_id == user['tenant_id'], AIBudget.scope == scope, AIBudget.scope_key == key))
-        ledger = db.scalar(select(AIMonthLedger).where(AIMonthLedger.tenant_id == user['tenant_id'], AIMonthLedger.scope == scope,
+        budget = db.scalar(select(AIBudget).where(AIBudget.tenant_id == tenant, AIBudget.scope == scope, AIBudget.scope_key == key))
+        ledger = db.scalar(select(AIMonthLedger).where(AIMonthLedger.tenant_id == tenant, AIMonthLedger.scope == scope,
             AIMonthLedger.scope_key == key, AIMonthLedger.month == now().strftime('%Y-%m')))
         spent = ledger.spent_units + ledger.reserved_units if ledger else 0
         if budget and spent + units(ai_jobs.ESTIMATE) > budget.monthly_limit_units:
-            return {'enabled': True, 'available': False, 'reason': 'нет данных: месячный бюджет ИИ исчерпан. Обратитесь к администратору'}
-    used = db.scalar(select(func.count()).select_from(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.created_at >= now()-timedelta(days=1)))
-    if used >= ai_jobs.daily_limit():
-        return {'enabled': True, 'available': False, 'reason': 'нет данных: достигнут суточный лимит ИИ. Попробуйте завтра'}
-    return {'enabled': True, 'available': True, 'reason': None}
+            return Availability(enabled=True, available=False, reason='Месячный бюджет ИИ исчерпан. Обратитесь к администратору', reason_code='budget')
+    if ai_jobs.daily_used(db, tenant) >= ai_jobs.daily_limit():
+        return Availability(enabled=True, available=False, reason='Достигнут суточный лимит ИИ. Попробуйте завтра', reason_code='daily_limit')
+    return Availability(enabled=True, available=True, reason=None, reason_code=None)
 
 
 @router.post('/ai/block-context', response_model=ContextResult, status_code=201)
 def block_context(body: block_ai.Context, user=Depends(require('reports.read')), db=Depends(db_session)):
+    ai_global.require_enabled(db, user['tenant_id'])
     result = block_ai.save(db, user, body)
     db.commit()
     return result

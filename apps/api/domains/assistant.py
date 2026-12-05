@@ -15,6 +15,7 @@ from ..models import now
 from ..security import db_session, require
 from ..services import assistant as service
 from ..services.ai_gateway import GatewayRequest, amount, digest, reserve, settle, units, user_key
+from ..services import ai_global
 from ..services.audit import log
 from .knowledge import readable_rows
 
@@ -136,6 +137,7 @@ def pending(response, call_id):
 @router.post('/ask')
 async def ask(body: AskInput, request: Request, response: Response, user=Depends(admin), db=Depends(db_session)):
     tenant = user['tenant_id']
+    ai_global.require_enabled(db, tenant)
     service.purge(db, tenant); db.commit()
     question = service.scrub(body.question.strip())
     if len(question) < 2: raise HTTPException(422, 'Введите вопрос')
@@ -180,6 +182,12 @@ async def ask(body: AskInput, request: Request, response: Response, user=Depends
 
 async def finish(app, user, call_id, conversation_id, question, page, history, sections, price, headers):
     """Ask the model and store the exchange. Failures are settled on the AI call, where the poll reads them."""
+    with Session(app.state.engine) as db:
+        if not ai_global.is_enabled(db, user['tenant_id']):
+            settle(db, user['tenant_id'], call_id, Decimal(0), 'failed', failure_code='global_off')
+            log(db, user, 'assistant.failed', {'call_id': call_id, 'failure': 'global_off'})
+            db.commit()
+            raise HTTPException(409, ai_global.OFF)
     started = time.monotonic()
     text, trace, spent_in, spent_out, outcome, failure = await service.answer(question, history, page, sections, price, app, headers)
     latency, spent = int((time.monotonic() - started) * 1000), service.cost(price, spent_in, spent_out)

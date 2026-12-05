@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { effectiveRoles } from "../../shell/model";
 import { AiProgress, aiPhase } from "../../ui/AiProgress";
 import { u22 } from "../../i18n/u22";
@@ -10,7 +11,7 @@ import { history, type Format } from "./model";
 import Publications from "./Publications";
 import { useEditorWorkspace } from "./useEditorWorkspace";
 
-export function renderEditorOutput({
+export function EditorOutput({
   sku,
   me,
   setState,
@@ -48,6 +49,7 @@ export function renderEditorOutput({
 }: Pick<ReturnType<typeof useEditorWorkspace>,
   "sku" | "me" | "setState" | "setSelected" | "project" | "setProject" | "title" | "setTitle" | "brief" | "setBrief" | "busy" | "comment" | "setComment" | "revision" | "setRevision" | "exportFormat" | "setExportFormat" | "encoding" | "setEncoding" | "quality" | "setQuality" | "setJobId" | "applied" | "setApplied" | "workspace" | "job" | "readonly" | "accept" | "dirty" | "mutate" | "save" | "addPhoto" | "download"
 > & { workspaceData: NonNullable<ReturnType<typeof useEditorWorkspace>["workspace"]["data"]> }) {
+  const availability = useAIAvailability("card_images", e.generate, !readonly && workspaceData.can_generate);
   return (
     <div className="p10b-bottom">
       <Card title={e.export}>
@@ -118,7 +120,7 @@ export function renderEditorOutput({
             disabled={
               readonly ||
               busy ||
-              !workspaceData.can_generate ||
+              !workspaceData.can_generate || !availability.available ||
               !workspaceData.runner_ready ||
               ["queued", "running"].includes(job.data?.status ?? "")
             }
@@ -140,6 +142,7 @@ export function renderEditorOutput({
           >
             {e.generate}
           </Button>
+          <AIAvailabilityNotice availability={availability} />
           {job.data && (
             <AiProgress
               phase={aiPhase(job.data.status)}

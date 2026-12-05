@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { t } from "../src/sections/settings/p18-copy";
 import { shell as shell } from "../src/i18n/shell";
 import { p12 } from "../src/i18n/p12";
+import { aiSettings as a } from "../src/i18n/terms";
 const origin = "http://127.0.0.1:13120";
 const evidence = resolve("../../docs/platform/reports/P18-evidence");
 mkdirSync(evidence, { recursive: true });
@@ -116,9 +117,9 @@ for (const role of ["head", "manager", "designer"] as const) {
       page.getByRole("heading", { name: t.telegram, exact: true }),
     ).toHaveCount(role === "head" ? 1 : 0);
     await settings(page, "ai");
-    await expect(page.getByText(t.adminOnly, { exact: true })).toBeVisible();
+    await expect(page.getByText(a.adminOnly, { exact: true })).toBeVisible();
     await expect(
-      page.getByRole("button", { name: t.newPrompt, exact: true }),
+      page.getByRole("button", { name: a.newRequest, exact: true }),
     ).toHaveCount(0);
     await page.goto("/team");
     await page.getByRole("tab", { name: t.knowledge, exact: true }).click();
@@ -377,29 +378,28 @@ test("admin: budget CAS, task switch, prompt versions and local contract", async
     .click();
   let dialog = page.getByRole("dialog");
   await choose(page, t.scope, t.scopes.task);
-  await dialog.getByLabel(t.scopeKey, { exact: true }).fill("p18_budget");
+  await choose(page, a.taskType, "Сводка дня");
   await dialog.getByLabel(t.limit, { exact: true }).fill("123.4567");
   await dialog.getByRole("button", { name: t.save, exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(
-    page.getByRole("row").filter({ hasText: "p18_budget" }),
+    page.getByRole("row").filter({ hasText: "Сводка дня" }),
   ).toBeVisible();
-  const task = page.getByRole("switch").first();
+  const task = page.getByRole("article", { name: "Сводка дня" }).getByRole("switch");
   if (await task.isChecked()) await task.click();
-  await page.getByRole("button", { name: t.newPrompt, exact: true }).click();
+  await page.getByRole("button", { name: a.newRequest, exact: true }).click();
   dialog = page.getByRole("dialog");
-  await dialog.getByLabel(t.code, { exact: true }).fill("p18_browser_prompt");
-  await dialog.getByLabel(t.name, { exact: true }).fill("Промпт P18");
-  await dialog.getByRole("combobox", { name: t.taskCode, exact: true }).click();
+  await dialog.getByLabel(t.name, { exact: true }).fill("Текст запроса P18");
+  await dialog.getByRole("combobox", { name: a.taskType, exact: true }).click();
   await page.getByRole("option").first().click();
   await dialog
-    .getByLabel(t.promptText, { exact: true })
+    .getByLabel(a.requestText, { exact: true })
     .fill("Обобщи только подтверждённые данные источника.");
   await dialog.getByRole("button", { name: t.create, exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await page
     .getByRole("row")
-    .filter({ hasText: "Промпт P18" })
+    .filter({ hasText: "Текст запроса P18" })
     .getByRole("button", { name: t.history, exact: true })
     .click();
   dialog = page.getByRole("dialog");
@@ -410,8 +410,8 @@ test("admin: budget CAS, task switch, prompt versions and local contract", async
   ).toBeEnabled();
   await dialog.getByRole("button", { name: t.activate, exact: true }).click();
   await dialog
-    .getByLabel(t.promptText, { exact: true })
-    .fill("Новый промпт P18: только подтверждённые данные источника.");
+    .getByLabel(a.requestText, { exact: true })
+    .fill("Новый текст запроса P18: только подтверждённые данные источника.");
   await dialog.getByRole("button", { name: t.newVersion, exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await page.screenshot({ path: `${evidence}/admin-ai-1440.png` });
@@ -530,7 +530,7 @@ test("admin: AI settings axe in light and dark at every density", async ({
       await prefs(context, theme, density);
       await settings(page, "ai");
       await expect(
-        page.getByRole("button", { name: t.newPrompt, exact: true }),
+        page.getByRole("button", { name: a.newRequest, exact: true }),
       ).toBeVisible();
       const violations = (await new AxeBuilder({ page }).analyze()).violations;
       expect(violations).toEqual([]);

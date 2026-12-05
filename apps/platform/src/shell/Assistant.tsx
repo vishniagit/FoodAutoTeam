@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../ui/AIAvailability";
 import { effectiveRoles } from "./model";
 import { v6 } from "../i18n/v6";
 import { useEffect, useRef, useState } from "react";
@@ -130,6 +131,7 @@ function Chat({
   close: () => void;
   description: string;
 }) {
+  const availability = useAIAvailability("system_assistant", t.assistant, open);
   const client = useQueryClient();
   const [selected, setSelected] = useState("");
   const [question, setQuestion] = useState("");
@@ -395,7 +397,7 @@ function Chat({
         )}
         {status.data && (
           <div className="small muted assistant-status" role="status">
-            {status.data.available !== true && (
+            {availability.available && status.data.available !== true && (
               <p>
                 {t.unavailable}:{" "}
                 {(Array.isArray(status.data.problems)
@@ -480,13 +482,14 @@ function Chat({
             </Button>
           ))}
         </div>
+        <AIAvailabilityNotice availability={availability} />
         <form
           onSubmit={(event) => {
             event.preventDefault();
             if (
               !busy &&
               question.trim().length >= 2 &&
-              status.data?.available === true
+              availability.available && status.data?.available === true
             )
               ask.mutate();
           }}
@@ -523,7 +526,7 @@ function Chat({
               disabled={
                 busy ||
                 question.trim().length < 2 ||
-                status.data?.available !== true
+                !availability.available || status.data?.available !== true
               }
             >
               {t.send}

@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { AiProgress, aiPhase } from "../../ui/AiProgress";
 import { u22 } from "../../i18n/u22";
 import { Sparkles } from "lucide-react";
@@ -7,7 +8,7 @@ import { f } from "./copy";
 import { statusName } from "./model";
 import { useFactoryWizard } from "./useFactoryWizard";
 
-export function renderContentStep({
+export function FactoryContentStep({
   product,
   dirty,
   provider,
@@ -32,6 +33,8 @@ export function renderContentStep({
 }: Pick<ReturnType<typeof useFactoryWizard>,
   "product" | "dirty" | "provider" | "step" | "categorySearch" | "setCategorySearch" | "job" | "setJob" | "form" | "canWrite" | "patch" | "categories" | "category" | "aiStarted" | "ai" | "status" | "latest" | "pending" | "hint" | "chooseCategory" | "apply"
 >) {
+  const categoryAI = useAIAvailability("card_category", f.aiCategory, canWrite && step === 1);
+  const contentAI = useAIAvailability("card_content", f.ai, canWrite && step === 1);
   return (
     step === 1 && (
       <>
@@ -243,7 +246,7 @@ export function renderContentStep({
           <Button
             icon={<Sparkles size={16} />}
             busy={!!pending && job?.job.task_code === "card_category"}
-            disabled={!canWrite || !!pending}
+            disabled={!canWrite || !!pending || !categoryAI.available}
             onClick={() => ai.mutate(true)}
           >
             {f.aiCategory}
@@ -252,13 +255,15 @@ export function renderContentStep({
             icon={<Sparkles size={16} />}
             busy={!!pending && job?.job.task_code !== "card_category"}
             disabled={
-              !canWrite || !!pending || !category.data?.complete
+              !canWrite || !!pending || !category.data?.complete || !contentAI.available
             }
             onClick={() => ai.mutate(false)}
           >
             {f.ai}
           </Button>
         </div>
+        <AIAvailabilityNotice availability={categoryAI} />
+        {categoryAI.message !== contentAI.message && <AIAvailabilityNotice availability={contentAI} />}
         <p className="small muted">{f.aiHint}</p>
         {ai.isPending && <AiProgress phase="starting" />}
         {latest && (
@@ -270,7 +275,8 @@ export function renderContentStep({
               label={statusName(latest.status)}
               error={latest.error}
               expected={u22.ai.typical}
-              onRetry={canWrite ? () => ai.mutate(latest.task_code === "card_category") : undefined}
+              onRetry={canWrite && (latest.task_code === "card_category" ? categoryAI.available : contentAI.available)
+                ? () => ai.mutate(latest.task_code === "card_category") : undefined}
             />
             {latest.result && (
               <>

@@ -16,7 +16,7 @@ describe("Настройки: права и формы", () => {
     expect(tabs).toContain("profile");
     expect(tabs).toContain("notifications");
     expect(tabs).not.toContain("system");
-    expect(tabs).not.toContain("ai");
+    expect(tabs).toContain("ai");
     expect(tabs).not.toContain("users");
     expect(tabs).not.toContain("audit");
     expect(tabs).not.toContain("automation");

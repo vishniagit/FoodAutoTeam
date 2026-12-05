@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { u22 } from "../../i18n/u22";
 import { useEffect, useRef } from "react";
 import { api } from "../../api/client";
@@ -16,6 +17,7 @@ export default function ExpenseAI({
   me: Me;
   ready: () => void;
 }) {
+  const availability = useAIAvailability("expense_classify", t.classify);
   const job = useAIJob<Job>(
     (value) => value.status,
     (value) => value.error,
@@ -31,7 +33,7 @@ export default function ExpenseAI({
     <div className="stack">
       <Button
         busy={job.busy}
-        disabled={job.busy}
+        disabled={job.busy || !availability.available}
         onClick={() =>
           void job.run(
             (signal) =>
@@ -53,7 +55,8 @@ export default function ExpenseAI({
       >
         {t.classify}
       </Button>
-      <AIState {...job} me={me} expected={u22.ai.typicalLong} />
+      <AIAvailabilityNotice availability={availability} />
+      <AIState {...job} retry={availability.available ? job.retry : undefined} me={me} expected={u22.ai.typicalLong} />
       {job.data?.status === "done" && (
         <p role="status">
           {t.ready} · {job.data.proposals}

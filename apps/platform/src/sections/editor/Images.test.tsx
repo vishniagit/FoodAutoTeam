@@ -25,7 +25,9 @@ function serve(overrides: Record<string, Reply> = {}) {
     const key = Object.keys(overrides).find((k) => path.endsWith(k));
     const data = key
       ? overrides[key]
-      : path.endsWith("status")
+      : path.endsWith("/availability")
+        ? { enabled: true, available: true, reason: null, reason_code: null }
+        : path.endsWith("status")
         ? { can_write: true, runner_ready: true, reason: null }
         : path.includes("factory/products")
           ? { id: "sku-1", code: "1201", name: "Батончик" }

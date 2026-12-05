@@ -45,13 +45,52 @@ export const terms = {
 export type TermId = keyof typeof terms;
 
 /** One wording for any AI feature that is switched off: what is off, who can switch it on and where. */
-export function aiDisabled(feature: string) {
+export function aiDisabled(feature: string, global = false) {
   return {
-    title: `${feature} выключена.`,
-    action: "Включить её может администратор в разделе «Настройки → ИИ».",
+    title: global ? `ИИ выключен в настройках. Функция «${feature}» недоступна.` : `Функция «${feature}» выключена в настройках.`,
+    action: "Включить ИИ может администратор.",
+    link: "Настройки → ИИ",
     href: "/settings?tab=ai",
   };
 }
+
+export const aiSettings = {
+  title: "Настройки ИИ",
+  globalOn: "ИИ-функции: включены",
+  globalOff: "ИИ-функции: выключены",
+  pause: "Выключить ИИ",
+  resume: "Включить ИИ",
+  pauseConfirm: (count: number) => `Будет выключено функций: ${count}. При включении ИИ восстановится прежний набор.`,
+  resumeConfirm: (count: number) => `Будет восстановлено функций: ${count}.`,
+  enabled: "Включено",
+  disabled: "Выключено",
+  notConfigured: "Не настроено: включите и задайте бюджет",
+  imageRunner: "Генерация изображений управляется настройками сервера и общим переключателем ИИ.",
+  managedSeparately: "У функции свои настройки. Общий переключатель также приостанавливает её.",
+  paused: "Сначала включите ИИ целиком.",
+  unchanged: "Изменений пока не было",
+  changed: "Последнее изменение",
+  actor: "Администратор",
+  monthBudget: "Бюджет на месяц",
+  monthSpent: "Расход за месяц",
+  estimatedMonthSpent: "Оценка расхода за месяц",
+  noBudget: "Бюджет не задан",
+  budgetTarget: "К чему относится бюджет",
+  editBudget: "Изменить бюджет",
+  configureBudget: "Задать бюджет",
+  slots: "Одновременно ИИ-задач",
+  dailyLimit: "Лимит ИИ-задач в сутки",
+  readOnly: "Меняет администратор",
+  retries: "Повторов",
+  taskType: "Вид задачи",
+  unknownTask: "Другая ИИ-задача",
+  adminOnly: "Включать ИИ-функции, задавать лимиты и тексты запросов к ИИ может администратор. Обратитесь к нему.",
+  requests: "Тексты запросов к ИИ",
+  newRequest: "Создать текст запроса",
+  requestText: "Текст запроса к ИИ",
+  checking: "Проверяем доступность ИИ…",
+  unavailable: "Не удалось проверить доступность ИИ.",
+} as const;
 
 export const forbiddenCopy = {
   "снимок": /(?<![а-яё])сним(?:ок|к[а-яё]+)(?![а-яё])/giu,

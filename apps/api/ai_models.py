@@ -1,5 +1,6 @@
+from datetime import datetime
 from decimal import Decimal
-from sqlalchemy import BigInteger, Boolean, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy import JSON, BigInteger, Boolean, DateTime, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from .models import Base, Entity
 
@@ -16,6 +17,17 @@ class AIRouteConfig(Entity, Base):
     timeout_seconds:Mapped[Decimal]=mapped_column(Numeric(5,2),default=Decimal('1'))
     retries:Mapped[int]=mapped_column(Integer,default=0)
     version:Mapped[int]=mapped_column(Integer,default=1)
+
+
+class AIGlobalSettings(Base):
+    __tablename__ = 'ai_global_settings'
+    tenant_id: Mapped[str] = mapped_column(String, primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    saved_task_codes: Mapped[list[str]] = mapped_column(JSON, default=list)
+    saved_route_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    version: Mapped[int] = mapped_column(Integer, default=0)
+    updated_by: Mapped[str | None] = mapped_column(String)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AIBudget(Entity, Base):

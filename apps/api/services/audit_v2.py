@@ -6,6 +6,7 @@ from sqlalchemy import select
 from ..models import Audit
 from ..workspace_models import Employee
 from ..security import ROLES
+from . import ai_global, ai_jobs
 from .sku_lifecycle import REASONS as SKU_STATUS_REASONS
 
 AREAS = {'tasks': 'Задачи', 'products': 'Товары', 'sales': 'Продажи', 'supply': 'Закупки и склад', 'finance': 'Финансы', 'team': 'Команда', 'system': 'Система'}
@@ -15,6 +16,9 @@ PREFIX = [('task', 'tasks'), ('approval', 'tasks'), ('process', 'team'), ('emplo
           ('review', 'sales'), ('sales', 'sales'), ('price', 'sales'), ('marketplace_report', 'sales'), ('ads', 'sales'), ('promo', 'sales'),
           ('catalog', 'products'), ('assortment', 'products'), ('product', 'products'), ('design', 'products'), ('content', 'products'), ('quality', 'products'), ('idea', 'products')]
 WORDS = {
+    'ai.global_disabled': 'Выключил все ИИ-функции',
+    'ai.global_enabled': 'Восстановил ИИ-функции',
+    'ai.task_configured': 'Изменил состояние ИИ-функции',
     'platform.prefs.updated': 'Изменены настройки отображения',
     'modules.visibility_updated': 'Изменил видимость модулей',
     'wb_finance.report_imported': 'Загрузил полный отчёт WB из файла',
@@ -69,6 +73,15 @@ def facts(detail):
     return out
 
 
+def ai_facts(action, detail):
+    if action == ai_global.TASK_CONFIGURED:
+        codes = [detail.get('task_code')]
+    else:
+        codes = detail.get('task_codes', [])
+    return [ai_jobs.TASKS[code].label if code in ai_jobs.TASKS else ai_global.OTHER_TASK_LABELS.get(code, 'Другая ИИ-функция')
+            for code in codes]
+
+
 def listing(db, user, people_only=True, area_key=None, days=30, q=None, before=None):
     tenant = user['tenant_id']
     people = {e.subject: e.name for e in db.scalars(select(Employee).where(Employee.tenant_id == tenant, Employee.subject.is_not(None)))}
@@ -94,8 +107,11 @@ def listing(db, user, people_only=True, area_key=None, days=30, q=None, before=N
             if row.action == 'catalog.restored':
                 text = {'archived': 'Вернул товар из архива', 'paused': 'Вернул товар с паузы'}.get(
                     detail.get('from') if isinstance(detail.get('from'), str) else None, text)
+        changes_ai = row.action in (ai_global.TASK_CONFIGURED, ai_global.ENABLED, ai_global.DISABLED)
+        if row.action == ai_global.TASK_CONFIGURED:
+            text = 'Включил ИИ-функцию' if detail.get('enabled') else 'Выключил ИИ-функцию'
         item = {'id': row.id, 'at': row.created_at.replace(tzinfo=row.created_at.tzinfo or timezone.utc).isoformat(), 'who': name, 'person': person,
-                'action': row.action, 'text': text, 'area': a, 'area_name': AREAS[a], 'facts': facts(detail)}
+                'action': row.action, 'text': text, 'area': a, 'area_name': AREAS[a], 'facts': ai_facts(row.action, detail) if changes_ai else facts(detail)}
         if words and not all(w in (name+' '+text+' '+' '.join(item['facts'])+' '+row.action).casefold() for w in words): continue
         items.append(item)
         if len(items) >= 100: break

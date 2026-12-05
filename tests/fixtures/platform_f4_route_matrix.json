@@ -1512,6 +1512,13 @@
     ],
     "handler": "apps.api.domains.ai_gateway.overview"
   },
+  "GET /v3/settings/ai/global": {
+    "actor": true,
+    "permissions": [
+      "notifications.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.admin_knowledge.ai_global"
+  },
   "GET /v3/settings/ai/prompts": {
     "actor": true,
     "permissions": [
@@ -1546,7 +1553,7 @@
   "GET /v3/settings/ai/tasks": {
     "actor": true,
     "permissions": [
-      "team.write"
+      "notifications.read"
     ],
     "handler": "apps.api.domains.platform_v3.admin_knowledge.ai_tasks"
   },
@@ -4652,6 +4659,13 @@
       "team.write"
     ],
     "handler": "apps.api.domains.ai_gateway.budget_save"
+  },
+  "PUT /v3/settings/ai/global": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.admin_knowledge.set_ai_global"
   },
   "PUT /v3/settings/ai/tasks/{task_code}": {
     "actor": true,

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { api } from "../../api/client";
 import { Button, Switch } from "../../ui/primitives";
 import { t24 } from "../../i18n/t24";
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { tableKey, type Detail } from "./model";
 import { response } from "./shared";
 
@@ -31,6 +32,7 @@ export default function SourceBar({ table, writable }: { table: Detail; writable
   const binding = (table.binding ?? {}) as Binding;
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const availability = useAIAvailability("table_ai_cell", t24.source.autoRun, writable && binding.target === "source_sync");
   if (binding.target !== "source_sync") return null;
   const refreshAll = () => client.invalidateQueries({ queryKey: [...tableKey, table.id] });
   async function refresh() {
@@ -93,12 +95,13 @@ export default function SourceBar({ table, writable }: { table: Detail; writable
             <Switch
               label={t24.source.autoRun}
               checked={!!binding.auto_run}
-              disabled={busy}
+              disabled={busy || (!binding.auto_run && !availability.available)}
               onChange={(auto_run) => void change({ auto_run })}
             />
           </span>
         </div>
       )}
+      <AIAvailabilityNotice availability={availability} />
       {binding.last_error && (
         <p className="small" role="note">
           {t24.source.error}: {binding.last_error}

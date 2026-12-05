@@ -1,6 +1,7 @@
-import { DataWarning } from "../../ui/DataWarning";
-import { p12 } from "../../i18n/p12";
-import { effectiveRoles } from "../../shell/model";
+import {
+  AIAvailabilityNotice,
+  useAIAvailability,
+} from "../../ui/AIAvailability";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Me } from "../../shell/model";
@@ -17,16 +18,7 @@ export default function DaySummary({ me }: { me: Me }) {
     timeZone: "Europe/Moscow",
   }).format(new Date());
   const job = useDraft();
-  const availability = useQuery({
-    queryKey: ["platform", "ai", "availability", me.id, "day_summary"],
-    queryFn: () =>
-      aiResponse(
-        api.GET("/v3/ai/availability", {
-          params: { query: { task_code: "day_summary" } },
-        }),
-      ),
-    retry: false,
-  });
+  const availability = useAIAvailability("day_summary", ai.summary);
   const latest = useQuery({
     queryKey: ["platform", "ai", "day", me.id, day],
     queryFn: () =>
@@ -43,16 +35,18 @@ export default function DaySummary({ me }: { me: Me }) {
   });
   const data = job.data ?? latest.data?.job;
   // A run started elsewhere (another tab, the morning schedule) is shown too.
-  const pendingLatest = !job.busy && !job.data && ["queued", "running"].includes(latest.data?.job?.status ?? "");
-  const disabled = availability.data?.enabled === false;
+  const pendingLatest =
+    !job.busy &&
+    !job.data &&
+    ["queued", "running"].includes(latest.data?.job?.status ?? "");
   const value = data?.status === "done" ? data.result : null;
   return (
     <Card
       title={ai.summary}
       aside={
-        !disabled && <Button
+        <Button
           busy={job.busy || pendingLatest}
-          disabled={job.busy || pendingLatest || availability.data?.available === false}
+          disabled={job.busy || pendingLatest || !availability.available}
           onClick={() => void job.request("day_summary", day)}
         >
           {ai.refresh}
@@ -61,7 +55,8 @@ export default function DaySummary({ me }: { me: Me }) {
     >
       <AIState
         {...job}
-        error={job.error || latest.error || availability.error}
+        retry={availability.available ? job.retry : undefined}
+        error={job.error || latest.error}
         me={me}
       />
       {pendingLatest && (
@@ -71,11 +66,7 @@ export default function DaySummary({ me }: { me: Me }) {
           expected={u22.ai.typical}
         />
       )}
-      {disabled && <DataWarning title={ai.summaryDisabled} impact={ai.summaryDisabledImpact} action={
-        effectiveRoles(me).includes("admin") && me.permissions.includes("notifications.read")
-          ? <a href="/settings?tab=ai">{p12.settings} → {p12.settingsTabs.ai}</a>
-          : <>{ai.askAdmin} <a href="/help?section=home#home-overview">{ai.summaryHelp}</a></>
-      } />}
+      <AIAvailabilityNotice availability={availability} />
       {value ? (
         <div className="stack">
           <p>{text(value.headline)}</p>
@@ -87,11 +78,9 @@ export default function DaySummary({ me }: { me: Me }) {
           <p>{text(value.first_step)}</p>
         </div>
       ) : (
-        !disabled && !job.busy && !pendingLatest && (
-          <p className="muted">
-            {availability.data?.reason || data?.error || ai.empty}
-          </p>
-        )
+        availability.available &&
+        !job.busy &&
+        !pendingLatest && <p className="muted">{data?.error || ai.empty}</p>
       )}
     </Card>
   );

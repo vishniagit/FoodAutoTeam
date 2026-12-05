@@ -7,7 +7,7 @@ import { useEditorWorkspace } from "./useEditorWorkspace";
 import { renderEditorActions } from "./EditorActions";
 import { renderLayers } from "./EditorLayers";
 import { renderLayerProperties } from "./EditorProperties";
-import { renderEditorOutput } from "./EditorOutput";
+import { EditorOutput } from "./EditorOutput";
 
 export function Workspace({
   sku,
@@ -79,7 +79,7 @@ export function Workspace({
         </div>
         {renderLayerProperties( { ...view, workspaceData: workspace.data})}
       </div>
-      {renderEditorOutput( { ...view, workspaceData: workspace.data})}
+      <EditorOutput {...view} workspaceData={workspace.data} />
     </div>
   );
 }

@@ -16,7 +16,7 @@ from ..models import SKU
 from ..security import db_session, require, demo_enabled
 from ..workspace_models import BrandPreset, DesignAsset, DesignProject
 from ..services import packaging_ai as provider
-from ..services import codex_design, codex_runner, brand_card
+from ..services import ai_global, codex_design, codex_runner, brand_card
 from ..services.audit import log
 from ..services.design_revisions import capture_transition
 from ..services.operations import owned
@@ -208,7 +208,7 @@ def codex_view(db, user, value):
 
 
 def autorun(db, user, value):
-    if codex_runner.enabled() and codex_view(db, user, value)['status'] == 'waiting_for_codex':
+    if ai_global.is_enabled(db, user['tenant_id']) and codex_runner.enabled() and codex_view(db, user, value)['status'] == 'waiting_for_codex':
         codex_runner.start(user['tenant_id'], value['request_id'], user)
 
 
@@ -229,6 +229,7 @@ def codex_request(body: GenerationInput, user=Depends(require('design.write')), 
 
 def create_codex_request(body, user, db, *, platform_editor=False):
     """Shared immutable request/autorun pipeline; HTTP facades authorize callers."""
+    ai_global.require_enabled(db, user['tenant_id'])
     _, assets, prompt, _ = prepare(db, user, body)
     brief_text(body, prompt)
     try:
@@ -268,6 +269,7 @@ def create_codex_request(body, user, db, *, platform_editor=False):
 @router.post('/codex/requests/{request_id}/run')
 def codex_run(request_id: UUID, user=Depends(require('design.write')), db=Depends(db_session)):
     codex_allowed(user)
+    ai_global.require_enabled(db, user['tenant_id'])
     if not codex_runner.enabled():
         raise HTTPException(503, 'Автоматический запуск Codex не настроен на сервере')
     value = codex_design.read(user['tenant_id'], request_id)

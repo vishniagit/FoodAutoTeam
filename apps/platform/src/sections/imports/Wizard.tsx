@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { useState, type ReactNode } from "react";
 import { AiProgress, aiPhase } from "../../ui/AiProgress";
 import { u22 } from "../../i18n/u22";
@@ -64,6 +65,7 @@ export default function Wizard({
   initialTarget?: Target;
   fileNote?: ReactNode;
 }) {
+  const availability = useAIAvailability("import_mapping", t.ai, !!initialTarget || !!me.id);
   const [step, setStep] = useState(0),
     [file, setFile] = useState<File>(),
     [source, setSource] = useState<Source>();
@@ -386,6 +388,7 @@ export default function Wizard({
         <>
           <Card title={t.steps[2]}>
             <FormSection>
+              <AIAvailabilityNotice availability={availability} />
               <p>{t.aiHint}</p>
               {inspection.template && (
                 <p>
@@ -395,7 +398,7 @@ export default function Wizard({
               <div className="x14-actions">
                 <Button
                   busy={!!jobId && ["queued", "running"].includes(job.data?.status ?? "queued")}
-                  disabled={busy || !columns.some((c) => !c.field)}
+                  disabled={busy || !availability.available || !columns.some((c) => !c.field)}
                   onClick={() =>
                     void run(async () => {
                       const data = await response(

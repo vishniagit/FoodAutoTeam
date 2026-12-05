@@ -12,12 +12,14 @@ from ..supplier_research_models import DISCOVERY_STATUS
 from ..discovery_models import DiscoveryPolicy, DiscoverySearch, DiscoveryCandidate, SavedDiscovery
 from ..workspace_models import Employee
 from ..security import permissions
+from . import ai_global
 from .audit import log
 from .discovery_contracts import Brief
 from .discovery_provider import ProviderError, configuration, kind as provider_kind, provider as default_provider
 from .operations import owned
 
 ERRORS = {'provider_not_configured': 'Настройте ключ, организацию и тарифы поискового провайдера.',
+    'global_off': ai_global.OFF,
     'search_paused': 'ИИ-поиск выключен администратором.', 'actor_access_changed': 'Права инициатора изменились; нужен новый запуск с актуальным доступом.',
     'provider_access': 'Провайдер отклонил доступ. Проверьте права ключа.', 'provider_rate_limit': 'Достигнут лимит провайдера. Сохранённые результаты доступны.',
     'provider_unavailable': 'Поисковый провайдер временно недоступен.', 'run_budget_too_small': 'Резерв запуска меньше оценки стоимости запроса.',
@@ -52,6 +54,7 @@ def configuration_present(db, user):
 
 
 def enqueue(db, user, brief, key):
+    ai_global.require_enabled(db, user['tenant_id'])
     payload = brief.model_dump(exclude_none=True) if isinstance(brief, Brief) else Brief.model_validate(brief).model_dump(exclude_none=True)
     if payload.get('basis_id'):
         from .discovery_selection import basis
@@ -164,6 +167,7 @@ def tick(engine, provider_factory=default_provider):
     sources, candidates, code, provider = [], [], '', None
     try:
         with Session(engine) as db:
+            if not ai_global.is_enabled(db, tenant): raise ProviderError('global_off')
             current = policy(db, tenant)
             if not current or not current.enabled: raise ProviderError('search_paused')
             from .access_policy_runtime import resolve
@@ -179,6 +183,7 @@ def tick(engine, provider_factory=default_provider):
                 DiscoverySearch.status == 'running').values(sources=sources, progress='Проверяем сведения и сравниваем кандидатов')).rowcount
             db.commit()
             if not changed: return result
+            if not ai_global.is_enabled(db, tenant): raise ProviderError('global_off')
         candidates = provider.extract(brief, sources) if sources else []
         if sources and not candidates: code = 'invalid_extraction'
     except Exception as error:

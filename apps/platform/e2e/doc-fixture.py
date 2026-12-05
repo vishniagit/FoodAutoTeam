@@ -17,11 +17,13 @@ work = Path(os.environ["TMPDIR"]).resolve()
 shop_profile = os.getenv("DOC_PROFILE") == "shop"
 ux4_profile = os.getenv("DOC_PROFILE") == "ux4"
 err_profile = os.getenv("DOC_PROFILE") == "err"
+aig_profile = os.getenv("DOC_PROFILE") == "aig"
 api_port, preview_port = {
     "docs": (13297, 13296),
     "err": (13297, 13296),
     "shop": (13299, 13298),
     "ux4": (13303, 13302),
+    "aig": (13311, 13310),
 }[os.getenv("DOC_PROFILE", "docs")]
 work_prefix = os.environ["DOC_WORK_PREFIX"] + "-"
 if work.parent != Path("/tmp") or not work.name.startswith(work_prefix):
@@ -1240,6 +1242,22 @@ def run():
         seed_content(db, products, photos)
         seed_site(db)
         seed_reports(db)
+        if aig_profile:
+            from apps.api.ai_job_models import AIJob
+            from apps.api.ai_models import AIBudget, AIMonthLedger, AIRouteConfig
+            from apps.api.services.anomalies import month_shift
+            for code in ("block_explain", "anomaly_explain", "day_summary", "review_reply"):
+                db.add(AIRouteConfig(tenant_id=TENANT, task_code=code, data_class="internal", provider="local_fixture",
+                                     model="fixture", region="local", enabled=True, timeout_seconds=74, retries=2))
+            db.add(row(AIBudget, scope="task", scope_key="block_explain", monthly_limit=12, monthly_limit_units=120000))
+            db.add(row(AIMonthLedger, scope="task", scope_key="block_explain", month=now().strftime("%Y-%m"), spent_units=12345))
+            db.add(row(AIJob, id="doc-admin-job-explain", task_code="block_explain", subject_type="block", subject_id="fixture",
+                       requested_by="local:doc-admin", roles=["admin"], idempotency_key="doc-admin-job-explain",
+                       status="done", finished_at=AT))
+            for offset, amount in ((-3, 10_000), (-2, 10_000), (-1, 10_000), (0, 40_000)):
+                month = month_shift((TODAY - timedelta(days=1)).replace(day=1), offset)
+                db.add(row(OpexEntry, day=month, period=month, amount=amount, category="Аренда учебного склада",
+                           category_code="aig_fixture_rent", created_by=HEAD))
         checked_at = now()
         for code, status, detail in (
             ("local_backup", "ok", "Последняя локальная копия проверена."),

@@ -6,7 +6,7 @@ import { Photo } from "../products/shared";
 import { f } from "./copy";
 import { initial, marketName, providers, type Form, type Product, type Provider } from "./model";
 import { useFactoryWizard } from "./useFactoryWizard";
-import { renderContentStep } from "./FactoryContentStep";
+import { FactoryContentStep } from "./FactoryContentStep";
 import { renderImagesStep } from "./FactoryImagesStep";
 import { renderValidationStep, renderPublicationStep } from "./FactoryPublicationSteps";
 import { renderMarketPreviews } from "./FactoryPreviews";
@@ -117,7 +117,7 @@ export function Wizard({
                 }))}
               />
             )}
-            {renderContentStep(view)}
+            <FactoryContentStep {...view} />
             {renderImagesStep(view)}
             {renderValidationStep(view)}
             {renderPublicationStep(view)}

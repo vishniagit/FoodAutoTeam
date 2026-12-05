@@ -1,3 +1,4 @@
+import { useAIAvailability } from "./AIAvailability";
 import {
   cloneElement,
   lazy,
@@ -47,6 +48,25 @@ import { BlockMenuPanel } from "./BlockMenuPanel";
 import "./BlockMenu.css";
 import { blockText, PIN_LIMIT, samePin, togglePin } from "../experience/blocks";
 const Task = lazy(() => import("./BlockMenuTask"));
+function BlockAIAction({ run }: { run: () => void }) {
+  const availability = useAIAvailability("block_explain", t.ai);
+  return (
+    <>
+      <Menu.Item className="menu-item" disabled={!availability.available} onSelect={run}>
+        <Sparkles size={16} aria-hidden="true" />
+        <span>{t.ai}</span>
+      </Menu.Item>
+      {availability.settings ? (
+        <Menu.Item asChild className="menu-item">
+          <a href={availability.settings.href}>{availability.message} {availability.settings.link}</a>
+        </Menu.Item>
+      ) : availability.show ? (
+        <Menu.Item className="menu-item" disabled>{availability.message}</Menu.Item>
+      ) : null}
+    </>
+  );
+}
+
 const BlockAI = lazy(() => import("../sections/ai/BlockAI"));
 import type { BlockContext } from "../sections/ai/draft";
 export type BlockMenuProps = {
@@ -473,7 +493,9 @@ export function BlockMenu({
           {groups.map((group, index) => (
             <Menu.Group key={index}>
               {index > 0 && <Menu.Separator className="block-menu-separator" />}
-              {group.map((action) => (
+              {group.map((action) => action.run === ai ? (
+                <BlockAIAction key={action.label} run={() => run(action.run)} />
+              ) : (
                 <Menu.Item
                   className="menu-item"
                   key={action.label}

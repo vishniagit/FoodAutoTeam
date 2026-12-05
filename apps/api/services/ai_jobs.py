@@ -21,6 +21,7 @@ from ..ai_job_models import AIJob
 from ..ai_models import AIBudget, AIRouteConfig
 from ..models import SKU, now
 from ..security import permissions
+from . import ai_global
 from .ai_gateway import Gateway, GatewayRequest, units, user_key
 from .operations import owned
 from .supplier_research_contracts import TASK as SUPPLIER_TASK, TIMEOUT as SUPPLIER_TIMEOUT
@@ -43,6 +44,11 @@ BANNED = ('лечит', 'лекарств', 'без аллергенов', '100%
 
 def daily_limit():
     return int(os.getenv('AI_JOBS_DAILY_LIMIT', '200'))
+
+
+def daily_used(db, tenant):
+    return db.scalar(select(func.count()).select_from(AIJob).where(
+        AIJob.tenant_id == tenant, AIJob.created_at >= now() - timedelta(days=1)))
 
 
 def numbers_in(text):
@@ -252,7 +258,7 @@ from . import import_mapping
 TASKS = {
     'import_mapping': TaskSpec('import_mapping', 'Сопоставление колонок импорта', '', 'import', 'internal',
                                'import_mapping.v1', import_mapping.ImportMapping, import_mapping.source, import_mapping.prompt, import_mapping.check, personal=True),
-    'block_explain': TaskSpec('block_explain', 'Спросить ИИ об этом блоке', 'reports.read', 'block', 'internal',
+    'block_explain': TaskSpec('block_explain', 'Объяснение блока («Почему?»)', 'reports.read', 'block', 'internal',
                               'block_explain.v1', block_ai.Explanation, block_ai.source, block_ai.prompt, personal=True),
     'anomaly_explain': TaskSpec('anomaly_explain', 'Объяснение резких скачков и падений', 'reports.read', 'day', 'internal',
                                 'anomaly_explain.v1', block_ai.Explanation, anomalies.source, anomalies.prompt, personal=True),
@@ -346,6 +352,7 @@ def enqueue(db, user, task_code, subject_id, key, *, supplier_workflow=False):
     if task_code in {SUPPLIER_TASK, *supplier_offer_ai.TASKS} and not supplier_workflow:
         raise HTTPException(422, 'Запускайте задачу из карточки идеи')
     if not authorized(task, user): raise HTTPException(403, 'Недостаточно прав для этой ИИ-задачи')
+    ai_global.require_enabled(db, user['tenant_id'])
     config = route(db, user['tenant_id'], task)
     if task_code == 'card_images':
         from .codex_runner import enabled
@@ -360,8 +367,7 @@ def enqueue(db, user, task_code, subject_id, key, *, supplier_workflow=False):
                                             AIJob.subject_id == subject_id, AIJob.status.in_(('queued', 'running')),
                                             *([AIJob.requested_by == user['id']] if task.personal else [])))
     if pending: return pending
-    since = now() - timedelta(days=1)
-    if db.scalar(select(func.count()).select_from(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.created_at >= since)) >= daily_limit():
+    if daily_used(db, user['tenant_id']) >= daily_limit():
         raise HTTPException(429, 'Достигнут суточный лимит ИИ-запросов организации. Попробуйте завтра')
     for scope, scope_key in (('tenant', '*'), ('task', task_code), ('user', user_key(user['id']))):
         ensure_budget(db, user['tenant_id'], scope, scope_key)
@@ -643,6 +649,8 @@ async def system_draft(session_factory, providers, tenant, task_code, subject_id
     A finished draft for this subject is reused, so a retry later the same morning does not ask the model again."""
     task = spec(task_code)
     with session_factory() as db:
+        if not ai_global.is_enabled(db, tenant):
+            return None
         config = route(db, tenant, task)
         if config is None or not config.enabled: return None
         done = db.scalar(select(AIJob).where(AIJob.tenant_id == tenant, AIJob.task_code == task_code, AIJob.subject_id == subject_id,

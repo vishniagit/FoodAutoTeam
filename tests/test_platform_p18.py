@@ -52,7 +52,8 @@ READS = [
     ('/settings/telegram', 'team.write'), ('/settings/telegram/presets', 'team.write'),
     ('/settings/telegram/history', 'team.write'), ('/settings/telegram/bot', 'team.write'),
     ('/team/knowledge/roles', 'team.write'), ('/team/knowledge/manage', 'team.write'),
-    ('/settings/ai/admin', 'admin'), ('/settings/ai/tasks', 'admin'),
+    ('/settings/ai/admin', 'admin'), ('/settings/ai/tasks', 'notifications.read'),
+    ('/settings/ai/global', 'notifications.read'),
     ('/settings/ai/prompts', 'admin'), ('/settings/ai/prompts/tasks', 'admin'),
     ('/quick-create/expense-options', 'finance.read'),
 ]
@@ -325,3 +326,88 @@ def test_quick_create_product_core_reservations_and_expense_idempotency(client, 
     assert client.post('/v3/quick-create/expense', json=body).status_code == 403
     role(client)
     assert client.post('/v3/quick-create/expense', json={**body, 'id': str(uuid4()), 'category_code': 'salary', 'kind': 'salary'}).status_code == 403
+
+
+def test_ai_global_pause_restores_routes_and_audits_changes(client, engine, monkeypatch):
+    from decimal import Decimal
+    from apps.api.ai_models import AIBudget, AIMonthLedger, AIRouteConfig
+    from apps.api.connectors import codex_cli
+    from apps.api.services import codex_runner
+
+    employee(engine)
+    role(client, 'admin')
+    monkeypatch.setattr(codex_cli, 'binary', lambda: '/bin/true')
+    monkeypatch.setattr(codex_runner, 'enabled', lambda: True)
+    global_url = '/v3/settings/ai/global'
+    tasks_url = '/v3/settings/ai/tasks'
+    availability_url = '/v3/ai/availability'
+    with Session(engine) as db:
+        db.add_all([
+            AIRouteConfig(tenant_id='pa1', task_code='block_explain', data_class='internal',
+                          enabled=True, timeout_seconds=Decimal('74.50'), retries=3, provider='local_fixture', model='custom'),
+            AIRouteConfig(tenant_id='pa1', task_code='block_explain', data_class='public', enabled=False),
+            AIRouteConfig(tenant_id='pa1', task_code='day_summary', data_class='internal', enabled=False),
+            AIRouteConfig(tenant_id='other', task_code='day_summary', data_class='internal', enabled=True),
+            AIBudget(tenant_id='pa1', scope='task', scope_key='block_explain', monthly_limit=12, monthly_limit_units=120000),
+            AIMonthLedger(tenant_id='pa1', scope='task', scope_key='block_explain', month=now().strftime('%Y-%m'), spent_units=12345),
+        ])
+        db.commit()
+        original = db.scalar(select(AIRouteConfig).where(AIRouteConfig.tenant_id == 'pa1', AIRouteConfig.enabled.is_(True)))
+        route_id, updated_at = original.id, original.updated_at
+
+    initial = client.get(global_url).json()
+    assert initial == {'enabled': True, 'version': 0, 'saved_task_codes': [], 'changed_by': None, 'changed_at': None}
+    paused = client.put(global_url, json={'enabled': False, 'version': 0})
+    assert paused.status_code == 200, paused.text
+    assert paused.json()['saved_task_codes'] == ['block_explain', 'card_images']
+    assert paused.json()['changed_by'] == 'Тестовый сотрудник'
+    assert client.put(global_url, json={'enabled': True, 'version': 0}).json()['detail'] == 'Настройки изменились. Обновите страницу'
+    assert client.put(tasks_url + '/day_summary', json={'enabled': True, 'version': 1}).json()['detail'].startswith('ИИ выключен в настройках')
+    for code in ('block_explain', 'day_summary', 'card_images', 'system_assistant', 'supplier_discovery'):
+        availability = client.get(availability_url, params={'task_code': code})
+        assert availability.status_code == 200, availability.text
+        assert availability.json()['reason_code'] == 'global_off'
+        assert not availability.json()['available'] and not availability.json()['enabled']
+    for path, body in [
+        ('/v3/ai/jobs', {'task_code': 'day_summary', 'subject_id': 'today', 'idempotency_key': 'aig-paused'}),
+        ('/v3/ai/block-context', {'block_id': 'aig', 'title': 'AIG', 'period': 'Сегодня', 'filters': {}, 'values': '111'}),
+    ]:
+        assert client.post(path, json=body).status_code == 409
+    with Session(engine) as db:
+        assert db.get(AIRouteConfig, route_id).updated_at == updated_at
+        assert not db.get(AIRouteConfig, route_id).enabled
+        assert db.scalar(select(AIRouteConfig).where(AIRouteConfig.tenant_id == 'other')).enabled
+    role(client, 'marketplace_manager')
+    states = client.get(tasks_url).json()
+    assert not states['configurable'] and states['global'] == paused.json()
+    task = next(item for item in states['tasks'] if item['code'] == 'block_explain')
+    assert task['changed_by'] == 'Тестовый сотрудник' and task['changed_at']
+    assert Decimal(task['monthly_budget']) == Decimal(12)
+    assert Decimal(task['monthly_spent']) == Decimal('1.2345')
+    assert client.put(global_url, json={'enabled': True, 'version': 1}).status_code == 403
+    assert client.put(tasks_url + '/block_explain', json={'enabled': True, 'version': 2}).status_code == 403
+    role(client, 'admin')
+    restored = client.put(global_url, json={'enabled': True, 'version': 1})
+    assert restored.status_code == 200, restored.text
+    assert restored.json()['saved_task_codes'] == []
+    assert client.put(global_url, json={'enabled': True, 'version': 2}).json()['version'] == 2
+    with Session(engine) as db:
+        current = db.get(AIRouteConfig, route_id)
+        assert current.enabled and current.version == 3 and current.updated_at == updated_at
+        assert db.scalar(select(AIRouteConfig).where(AIRouteConfig.tenant_id == 'pa1', AIRouteConfig.data_class == 'public')).enabled is False
+        assert db.scalar(select(AIRouteConfig).where(AIRouteConfig.tenant_id == 'pa1', AIRouteConfig.task_code == 'day_summary')).enabled is False
+        changes = list(db.scalars(select(Audit).where(Audit.action.in_(['ai.global_disabled', 'ai.global_enabled'])).order_by(Audit.created_at)))
+        assert [change.action for change in changes] == ['ai.global_disabled', 'ai.global_enabled']
+        assert all(change.actor == 'person' and change.detail['task_codes'] == ['block_explain', 'card_images'] for change in changes)
+    assert client.put(tasks_url + '/block_explain', json={'enabled': False, 'version': 3}).status_code == 200
+    assert client.get(availability_url, params={'task_code': 'block_explain'}).json()['reason_code'] == 'task_off'
+    assert client.put(tasks_url + '/block_explain', json={'enabled': True, 'version': 4}).status_code == 200
+    assert client.get(availability_url, params={'task_code': 'block_explain'}).json()['available']
+    audit = client.get('/v3/settings/audit', params={'q': 'Выключил все ИИ-функции'}).json()
+    assert audit['items'][0]['who'] == 'Тестовый сотрудник'
+    assert 'Объяснение блока («Почему?»)' in audit['items'][0]['facts']
+    monkeypatch.setenv('AI_JOBS_DAILY_LIMIT', '0')
+    assert client.get(availability_url, params={'task_code': 'block_explain'}).json()['reason_code'] == 'daily_limit'
+    with Session(engine) as db:
+        current = db.get(AIRouteConfig, route_id)
+        assert (current.provider, current.model, current.timeout_seconds, current.retries) == ('local_fixture', 'custom', Decimal('74.50'), 3)

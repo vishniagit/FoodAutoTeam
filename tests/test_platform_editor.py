@@ -16,7 +16,7 @@ from apps.api.workspace_v2_models import WorkspaceProductDetail
 from apps.api.workspace_models import BrandPreset, DesignAsset, DesignProject, Employee
 from apps.api.design_revision_models import DesignProjectRevision as Revision
 from apps.api.ai_job_models import AIJob
-from apps.api.ai_models import AIRouteConfig, AIBudget, AIMonthLedger
+from apps.api.ai_models import AIGlobalSettings, AIRouteConfig, AIBudget, AIMonthLedger
 from apps.api.published_media_models import PublishedMedia
 from apps.api.access_policy_models import AccessPolicy, AccessPolicyEvidence
 from apps.api.security import actor
@@ -37,7 +37,7 @@ DOC = {'schema_version': 1, 'format': 'wb', 'background': '#edf3eb', 'template':
 @pytest.fixture
 def setup(tmp_path, monkeypatch):
     engine = create_engine('sqlite:///' + str(tmp_path / 'editor.db'), connect_args={'check_same_thread': False})
-    Base.metadata.create_all(engine, tables=[m.__table__ for m in (SKU, Audit, BrandPreset, DesignAsset, DesignProject, Revision, Employee, AIJob, AIRouteConfig, AIBudget, AIMonthLedger, AccessPolicy, AccessPolicyEvidence, PublishedMedia, WorkspaceProductDetail, RolePolicy)])
+    Base.metadata.create_all(engine, tables=[m.__table__ for m in (SKU, Audit, BrandPreset, DesignAsset, DesignProject, Revision, Employee, AIJob, AIGlobalSettings, AIRouteConfig, AIBudget, AIMonthLedger, AccessPolicy, AccessPolicyEvidence, PublishedMedia, WorkspaceProductDetail, RolePolicy)])
     with Session(engine) as db:
         for tenant in ('one', 'two'):
             db.add(SKU(id='sku-' + tenant, tenant_id=tenant, code=tenant, name='Тестовый продукт', category='Еда', brand='', price=0, cost=0, stock=0))

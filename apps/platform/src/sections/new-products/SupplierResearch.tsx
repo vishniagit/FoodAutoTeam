@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { useScreenState } from "../../experience/Navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -83,7 +84,8 @@ export function SupplierResearch({ ideaId, me, linkedRun }: { ideaId: string; me
   const eligible = data && ["committee", "approved"].includes(data.idea_stage);
   const current = latest?.idea_version === data?.idea_version ? latest : undefined;
   const confirmed = data?.briefs.find((entry) => entry.idea_version === data.idea_version && entry.status === "confirmed");
-  const canStart = Boolean(eligible && confirmed && data?.quota.can_start);
+  const availability = useAIAvailability("supplier_deep_research", t.find, canEdit && section === "research");
+  const canStart = availability.available && Boolean(eligible && confirmed && data?.quota.can_start);
   const confirm = useMutation({
     mutationFn: (draft: SupplierBrief) => result(api.POST("/v3/supplier-research/briefs/{identity}/confirm", {
       params: { path: { identity: draft.id } }, body: { expected_revision: draft.revision },
@@ -148,8 +150,9 @@ export function SupplierResearch({ ideaId, me, linkedRun }: { ideaId: string; me
               </Button>
               <span className="muted">{t.quota(data.quota.remaining, data.quota.daily_limit)}</span>
             </div>
+            <AIAvailabilityNotice availability={availability} />
             {!active && (!eligible || !confirmed) && <p className="muted">{t.eligibility}</p>}
-            {!active && data.quota.reason && <p className="muted">{data.quota.reason}</p>}
+            {!active && availability.available && data.quota.reason && <p className="muted">{data.quota.reason}</p>}
             {progress && <AiProgress
               phase={aiPhase(progress.status)} since={progress.started_at ?? progress.created_at}
               label={progress.status === "running" ? t.running : progress.status === "queued" ? t.queued : t.failure}

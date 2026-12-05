@@ -12,7 +12,7 @@ from ..security import permissions
 from ..domains import packaging_ai as core
 from ..domains.design import serialize_design_write
 from ..domains.platform_v3 import editor_schemas as s
-from . import codex_design, codex_runner, platform_editor, ai_jobs
+from . import ai_global, codex_design, codex_runner, platform_editor, ai_jobs
 from .platform_editor import PUBLISHABLE_ACTIONS
 from .ai_gateway import lock_budgets, user_key, units
 from .audit import log
@@ -144,6 +144,7 @@ def history(db, user, sku_id=None, limit=4):
 
 
 def create(db, user, body):
+    ai_global.require_enabled(db, user['tenant_id'])
     sku = owned(db, SKU, body.sku_id, user['tenant_id'])
     identity = uuid5(NAMESPACE_URL, 'slimteam:editor:images:' + user['tenant_id'] + ':' + body.idempotency_key)
     try:

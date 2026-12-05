@@ -39,6 +39,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   experienceState.current = null;
 });
+vi.mock("./AIAvailability", () => ({ useAIAvailability: () => ({ available: true }) }));
 const experienceState = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock("../sections/ai/BlockAI", () => ({ default: ({ context }: { context: unknown }) => <output data-testid="block-ai">{JSON.stringify(context)}</output> }));
 vi.mock("../experience/context", () => ({

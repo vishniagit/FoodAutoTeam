@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { DryRunBanner } from "../../ui/DataWarning";
 import { SourceFreshness } from "../../explain/SourceFreshness";
 import { AttentionFilter } from "../../explain/AttentionFilter";
@@ -148,6 +149,11 @@ export default function Feedback({
   const selectedReady = readyReplies(selected, replies);
   const unanswered = rows.filter(row => !row.answered).slice(0, 100);
   const withoutDraft = selected.filter(row => !replies[row.id]?.text || replies[row.id].version !== row.version);
+  const review = useAIAvailability("review_reply", f.aiReview,
+    canWrite && tab === "feed" && withoutDraft.slice(0, 50).some((item) => item.kind !== "question"));
+  const question = useAIAvailability("question_answer", f.aiQuestion,
+    canWrite && tab === "feed" && withoutDraft.slice(0, 50).some((item) => item.kind === "question"));
+  const batchAvailable = !review.show && !question.show;
   return (
     <BlockMenu kind="table">
       <ScreenLayout page={`feedback:${tab}`} className="stack p11-feedback">
@@ -263,6 +269,8 @@ export default function Feedback({
             </ul>
             <p className="muted">{f.batchLimit} {f.wbRules} <a className="p11-help-link" href="/help?section=feedback#feedback-feed">{f.wbHelp}</a></p>
           </div>}
+          <AIAvailabilityNotice availability={review} />
+          <AIAvailabilityNotice availability={question} />
           {!canWrite && <p className="section-note">{f.readonly}</p>}
             {canWrite && (
             <Toolbar>
@@ -293,7 +301,7 @@ export default function Feedback({
                 icon={<Sparkles size={16} />}
                   busy={queue.running}
                   disabled={
-                    !withoutDraft.length || queue.running
+                    !withoutDraft.length || queue.running || !batchAvailable
                   }
                   title={!selected.length ? f.needSelection : undefined}
                   onClick={() => void queue.start(withoutDraft.slice(0, 50))}

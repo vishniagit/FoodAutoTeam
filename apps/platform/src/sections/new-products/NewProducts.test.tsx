@@ -23,10 +23,10 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 beforeEach(() => {
-  (api.GET as unknown as import("vitest").Mock).mockResolvedValue({
-    data: { data: { products: [], suppliers: [] } },
+  (api.GET as unknown as import("vitest").Mock).mockImplementation(async (path: string) => ({
+    data: path.endsWith("/availability") ? { available: true } : { data: { products: [], suppliers: [] } },
     response: new Response(),
-  } as never);
+  }));
   (api.POST as unknown as import("vitest").Mock).mockResolvedValue({
     data: { data: { id: "created" } },
     response: new Response(),
@@ -50,6 +50,8 @@ function form() {
 }
 it("creates an idea from entered prices and fees, leaving unknown market factors empty", async () => {
   const close = form();
+  const research = screen.getByRole("checkbox", { name: /Сразу исследовать рынок/ });
+  await waitFor(() => expect(research.getAttribute("data-state")).toBe("checked"));
   fireEvent.change(screen.getByLabelText(t.name), {
     target: { value: "Ягодная гранола" },
   });

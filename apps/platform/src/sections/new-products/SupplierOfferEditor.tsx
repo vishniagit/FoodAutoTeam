@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -35,6 +36,8 @@ export function OfferRevision({ offer, me, active, aiEnabled, linkedJob, refresh
 }) {
   const editable = active && offer.status === "draft" && canManageOffers(me);
   const finance = canReviewOfferFinance(me);
+  const canExtract = editable && Boolean(offer.document?.lines.length);
+  const availability = useAIAvailability("supplier_quote_extract", t.aiQuote, canExtract);
   const [jobId, setJobId] = useState(linkedJob);
   const job = useOfferJob(jobId);
   const path = { identity: offer.id };
@@ -53,9 +56,10 @@ export function OfferRevision({ offer, me, active, aiEnabled, linkedJob, refresh
       {offer.confirmed_at && <span className="muted">{date(offer.confirmed_at)}</span>}
     </div>
     <OfferDocument offer={offer} editable={editable} refresh={refresh} />
-    {editable && aiEnabled && Boolean(offer.document?.lines.length) && <div className="pp1-actions">
-      <Button onClick={() => extract.mutate()} disabled={extract.isPending ||
+    {canExtract && <div className="pp1-actions">
+      <Button onClick={() => extract.mutate()} disabled={!aiEnabled || !availability.available || extract.isPending ||
         job.data?.status === "queued" || job.data?.status === "running"}>{t.aiQuote}</Button>
+      <AIAvailabilityNotice availability={availability} />
       <JobStatus job={job} />
       <MutationIssue error={extract.error} />
     </div>}

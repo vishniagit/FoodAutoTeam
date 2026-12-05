@@ -7833,6 +7833,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/settings/ai/global": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ai Global */
+        get: operations["ai_global_v3_settings_ai_global_get"];
+        /** Set Ai Global */
+        put: operations["set_ai_global_v3_settings_ai_global_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/supply/warehouse/file": {
         parameters: {
             query?: never;
@@ -25874,12 +25892,72 @@ export interface components {
              */
             reason: string;
         };
-        /** AITaskSettings */
-        AITaskSettings: {
+        /** TaskSettingsStatus */
+        TaskSettingsStatus: {
+            /** Provider */
+            provider: string;
+            /** Provider Ready */
+            provider_ready: boolean;
+            /** Daily Limit */
+            daily_limit: number;
+            /** Used Today */
+            used_today: number;
+            /** Configurable */
+            configurable: boolean;
+            /** Tasks */
+            tasks: components["schemas"]["TaskState"][];
+            /** Active Task Count */
+            active_task_count: number;
+            global: components["schemas"]["GlobalSettings"];
+        };
+        /** TaskState */
+        TaskState: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
             /** Enabled */
             enabled: boolean;
             /** Version */
             version: number;
+            /** Can Request */
+            can_request: boolean;
+            /** Changed By */
+            changed_by: string | null;
+            /** Changed At */
+            changed_at: string | null;
+            /** Monthly Budget */
+            monthly_budget: string | null;
+            /** Monthly Spent */
+            monthly_spent: string;
+            /** Managed Separately */
+            managed_separately: boolean;
+        };
+        /** TaskSettings */
+        TaskSettings: {
+            /** Enabled */
+            enabled: boolean;
+            /** Version */
+            version: number;
+        };
+        /** GlobalSettings */
+        GlobalSettings: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Version
+             * @default 0
+             */
+            version: number;
+            /** Changed By */
+            changed_by?: string | null;
+            /** Changed At */
+            changed_at?: string | null;
+            /** Saved Task Codes */
+            saved_task_codes?: string[];
         };
         /** WarehouseFile */
         WarehouseFile: {
@@ -30435,6 +30513,8 @@ export interface components {
             available: boolean;
             /** Reason */
             reason: string | null;
+            /** Reason Code */
+            reason_code: ("global_off" | "task_off" | "budget" | "daily_limit") | null;
         };
         /** Context */
         Context: {
@@ -51327,9 +51407,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskSettingsStatus"];
                 };
             };
         };
@@ -51345,7 +51423,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AITaskSettings"];
+                "application/json": components["schemas"]["TaskSettings"];
             };
         };
         responses: {
@@ -51358,6 +51436,59 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ai_global_v3_settings_ai_global_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlobalSettings"];
+                };
+            };
+        };
+    };
+    set_ai_global_v3_settings_ai_global_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlobalSettings"];
                 };
             };
             /** @description Validation Error */
@@ -59421,7 +59552,7 @@ export interface operations {
     availability_v3_ai_availability_get: {
         parameters: {
             query: {
-                task_code: "block_explain" | "anomaly_explain" | "article_suggest" | "price_advice" | "day_summary" | "weekly_comment" | "import_mapping";
+                task_code: string;
             };
             header?: never;
             path?: never;

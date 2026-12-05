@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Search } from "lucide-react";
@@ -341,7 +342,8 @@ export function IdeaMarketResearch({ ideaId, me }: { ideaId: string; me: Me }) {
   const latest = data?.runs?.[0] ?? null;
   const quota = data?.quota;
   const write = me.permissions.includes("ideas.write");
-  const canStart = !!quota?.available && !active && !start.isPending;
+  const availability = useAIAvailability("idea_market_research", ir23.title, write);
+  const canStart = availability.available && !!quota?.available && !active && !start.isPending;
   return (
     <Card
       title={ir23.title}
@@ -361,13 +363,14 @@ export function IdeaMarketResearch({ ideaId, me }: { ideaId: string; me: Me }) {
       }
     >
       <div className="ir23-card" data-ir23-idea>
+        <AIAvailabilityNotice availability={availability} />
         {!data?.current && <p className="muted small">{ir23.hint}</p>}
         {quota && write && <p className={`small ${quota.reason ? "ir23-warn" : "muted"}`}>{quotaLine(quota)}</p>}
         <QueryState pending={query.isPending} error={query.error ?? start.error} retry={() => { start.reset(); void query.refetch(); }} />
         {start.isPending && <AiProgress phase="starting" expected={ir23.expected} />}
         {active && <Progress run={active} />}
         {!active && latest?.status === "failed" && (!data?.current || data.current.id !== latest.id) && (
-          <Progress run={latest} onRetry={write && quota?.available ? () => start.mutate() : undefined} />
+          <Progress run={latest} onRetry={write && availability.available && quota?.available ? () => start.mutate() : undefined} />
         )}
         {data && !data.runs.length && !active && <p className="muted">{ir23.none}</p>}
         {data?.current?.report && <MarketReportView run={data.current} />}
@@ -437,12 +440,14 @@ export function MarketResearchPanel({
   });
   const write = me.permissions.includes("ideas.write");
   const quota = data?.quota;
+  const availability = useAIAvailability("idea_market_research", ir23.title, write);
   const tracked = data?.recent?.find((r) => r.id === started) ?? data?.recent?.find(isActive) ?? null;
   return (
     <section className="card ir23-panel" aria-labelledby="ir23-panel-title" data-ir23-panel>
       <div className="stack ir23-panel-text">
         <h3 id="ir23-panel-title">{ir23.panelTitle}</h3>
         <p className="muted">{ir23.panelHint}</p>
+        <AIAvailabilityNotice availability={availability} />
         {quota && write && <p className={`small ${quota.reason ? "ir23-warn" : "muted"}`}>{quotaLine(quota)}</p>}
       </div>
       <QueryState pending={query.isPending} error={query.error ?? start.error} retry={() => { start.reset(); void query.refetch(); }} />
@@ -464,7 +469,7 @@ export function MarketResearchPanel({
                 variant="primary"
                 icon={<Search size={16} />}
                 busy={start.isPending}
-                disabled={!chosen || !quota?.available || start.isPending}
+                disabled={!chosen || !availability.available || !quota?.available || start.isPending}
                 title={quota?.reason ?? undefined}
                 onClick={() => start.mutate(chosen)}
               >

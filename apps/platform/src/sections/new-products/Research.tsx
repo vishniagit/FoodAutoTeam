@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { AiProgress, aiPhase } from "../../ui/AiProgress";
 import { u22 } from "../../i18n/u22";
@@ -60,6 +61,7 @@ export default function Research({
     [selected, setSelected] = useState("");
   const [builder, setBuilder] = useState(false),
     [manual, setManual] = useState(false);
+  const ai = useAIAvailability("supplier_discovery", ir23.discoveryTitle, me.permissions.includes("ideas.write") && builder);
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const query = useQuery({
     queryKey: [...key, "discovery", offset],
@@ -196,11 +198,12 @@ export default function Research({
                 title={blockTitle(t.search, layoutCopy.details)}
               >
                 <Card title={t.search}>
+                <AIAvailabilityNotice availability={ai} />
                 <form
                   className="stack"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    start.mutate();
+                    if (ai.available) start.mutate();
                   }}
                 >
                   <Input
@@ -264,7 +267,7 @@ export default function Research({
                       variant="primary"
                       busy={start.isPending}
                       disabled={
-                        start.isPending ||
+                        start.isPending || !ai.available ||
                         !settings.enabled ||
                         !settings.configured
                       }
@@ -385,7 +388,7 @@ export default function Research({
                   detail={str(detail.data.progress, "") || undefined}
                   error={str(detail.data.error, "") || str(detail.data.progress, "")}
                   expected={u22.research.typical}
-                  onRetry={write ? () => start.mutate(record(detail.data.brief) as Brief) : undefined}
+                  onRetry={write && ai.available ? () => start.mutate(record(detail.data.brief) as Brief) : undefined}
                 />
               ) : (
                 <p role="status">{str(detail.data.progress)}</p>

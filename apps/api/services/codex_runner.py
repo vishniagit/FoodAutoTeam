@@ -142,7 +142,7 @@ def main(tenant, request_id):
     from ..domains.packaging_ai import GenerationInput, launch_prefix, save_generated, saved, prepare, codex_request_allowed
     from ..security import enabled_actor
     from .report_summary import fresh_user
-    from . import packaging_ai as provider
+    from . import ai_global, packaging_ai as provider
     run = read_run(tenant, request_id) or {}
     user = run.get('user')
     lock = codex_design.directory(tenant).parent / '.codex-runner.lock'
@@ -159,6 +159,7 @@ def main(tenant, request_id):
             with Session(engine) as db:
                 user = fresh_user(db, user) if value.get('platform_editor') is True else enabled_actor(db, user)
                 codex_request_allowed(user, value)
+                ai_global.require_enabled(db, tenant)
                 if saved(db, tenant, launch_prefix(body)):
                     write_run(tenant, request_id, {**run, 'state': 'done', 'pid': os.getpid(), 'finished_at': time.time()})
                     return

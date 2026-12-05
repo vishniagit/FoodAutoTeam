@@ -65,6 +65,7 @@ if (process.env.DOC_PROFILE === "shop") {
   localChanges.add("/api/v3/settings/site/clients");
   localChanges.add("/api/v3/settings/site/shop/products");
 }
+if (process.env.DOC_PROFILE === "aig") localChanges.add("/api/v3/settings/ai/global");
 
 async function signIn(context: BrowserContext, role = "head") {
   await context.route("**/*", (route) => {
@@ -1030,9 +1031,9 @@ test("UXC1 — отключённая сводка и назначение по�
   await signIn(context);
   await openPage(page, "/home");
   const summary = page.locator("section").filter({ has: page.getByRole("heading", { name: "Сводка дня", exact: true }) }).last();
-  await expect(summary.getByText("Сводка дня выключена.")).toBeVisible();
-  await expect(summary.getByRole("button", { name: "Обновить" })).toHaveCount(0);
-  await expect(summary.getByText(/Включить её может администратор/)).toBeVisible();
+  await expect(summary.getByText(/Функция «Сводка дня» выключена в настройках/)).toBeVisible();
+  await expect(summary.getByRole("button", { name: "Обновить" })).toBeDisabled();
+  await expect(summary.getByRole("link", { name: "Настройки → ИИ" })).toHaveAttribute("href", "/settings?tab=ai");
   await expect(page.getByRole("link", { name: "Параметры расчётов → Порог отклонения продаж" })).toBeVisible();
 });
 
@@ -1110,3 +1111,114 @@ test("UXC3 — оперативные итоги совпадают с разб�
   expect(dailyAccrual).toBe(kopecks(overview.current.revenue.value));
   console.log(`Учебный WB за 01–21.11.2026, коп.: выручка ${kopecks(wb.totals.sales_amount)}, возвраты ${kopecks(wb.totals.returns_amount)}, без возвратов ${kopecks(wb.totals.net_amount)}, начисления ${dailyAccrual}`);
 });
+
+if (process.env.DOC_PROFILE === "aig" && process.env.DOC_MODE === "check") {
+  const settings = "/settings?tab=ai";
+  const save = async (page: Page, name: string) => {
+    const directory = process.env.DOC_AIG_EVIDENCE;
+    if (!directory) return;
+    mkdirSync(directory, { recursive: true });
+    await page.screenshot({ path: join(directory, `${name}.png`), animations: "disabled" });
+  };
+  if (process.env.DOC_AIG_BEFORE === "1") {
+    test("AIG · вкладка до изменений", async ({ page, context }) => {
+      await signIn(context, "admin");
+      await openPage(page, settings);
+      await expect(screen(page).getByText("Слотов", { exact: true })).toBeVisible();
+      await save(page, "settings-before-1440-light");
+    });
+  } else {
+    for (const [width, height] of [[1440, 900], [390, 844]]) {
+      for (const theme of ["light", "dark"] as const) {
+        test(`AIG · пауза, восстановление и доступность · ${width} ${theme}`, async ({ page, context }) => {
+          await page.setViewportSize({ width, height });
+          await signIn(context, "admin");
+          const errors = monitor(page);
+          const me = await (await context.request.get(origin + "/api/v3/me")).json();
+          const preferences = await context.request.put(origin + "/api/v3/me/prefs", {
+            headers: { Origin: origin }, data: { ...me.prefs, theme },
+          });
+          expect(preferences.ok()).toBe(true);
+          await openPage(page, settings);
+          await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+          const enabled = screen(page).getByRole("switch", { name: "ИИ-функции: включены" });
+          const disabled = screen(page).getByRole("switch", { name: "ИИ-функции: выключены" });
+          await expect(enabled).toBeChecked();
+          const main = screen(page);
+          await expect(main.getByText("Бюджет на месяц").first()).toBeVisible();
+          await expect(main.getByText("block_explain", { exact: true })).toHaveCount(0);
+          await enabled.click();
+          const confirmation = page.getByRole("dialog", { name: "Выключить ИИ" });
+          await expect(confirmation.getByText(/Будет выключено функций: 4/)).toBeVisible();
+          await confirmation.getByRole("button", { name: "Выключить ИИ" }).click();
+          await expect(disabled).toBeVisible();
+          await expect(main.getByText(/Последнее изменение · Олег Савельев/).first()).toBeVisible();
+          const accessibility = await new AxeBuilder({ page }).include(".p18-card")
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+          expect(accessibility.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
+          await save(page, `settings-paused-${width}-${theme}`);
+          try {
+            await openPage(page, "/home");
+            const summary = page.locator('[data-block="ai-summary"]');
+            const why = page.getByRole("button", { name: "Почему?", exact: true }).first();
+            await expect(summary.getByRole("button", { name: "Обновить" })).toBeDisabled();
+            await expect(summary.getByText(/ИИ выключен в настройках/)).toBeVisible();
+            await expect(summary.getByRole("link", { name: "Настройки → ИИ" })).toHaveAttribute("href", settings);
+            await expect(why).toBeDisabled();
+            const anomalies = page.locator('[data-block="anomalies"]');
+            await expect(anomalies.getByText(/ИИ выключен в настройках/)).toBeVisible();
+            if (width === 1440 && theme === "light") {
+              await anomalies.scrollIntoViewIfNeeded();
+              await save(page, "home-paused-1440-light");
+              await anomalies.getByRole("button", { name: /Действия блока/ }).first().click();
+              const menu = page.getByRole("menu");
+              await expect(menu.getByRole("menuitem", { name: "Спросить ИИ об этом блоке" })).toBeDisabled();
+              await expect(menu.getByRole("menuitem", { name: /ИИ выключен в настройках/ })).toHaveAttribute("href", settings);
+              await save(page, "block-menu-paused-1440-light");
+            }
+            await openPage(page, "/feedback?tab=feed&kind=review");
+            const review = main.locator(".p11-row").filter({ hasText: "После перевозки шов пачки разошёлся." });
+            await review.getByRole("button", { name: "Ответить" }).click();
+            const reply = page.getByRole("dialog");
+            const draft = reply.getByRole("button", { name: "Черновик ИИ", exact: true });
+            await expect(draft).toBeDisabled();
+            await expect(reply.getByText(/ИИ выключен в настройках/)).toBeVisible();
+            await expect(reply.getByRole("textbox", { name: "Ответ покупателю" })).toBeEditable();
+            if (width === 1440 && theme === "light") await save(page, "review-paused-1440-light");
+          } finally {
+            await openPage(page, settings);
+            await disabled.click();
+            const restore = page.getByRole("dialog", { name: "Включить ИИ" });
+            await expect(restore.getByText(/Будет восстановлено функций: 4/)).toBeVisible();
+            await restore.getByRole("button", { name: "Включить ИИ" }).click();
+            await expect(enabled).toBeChecked();
+          }
+          if (width === 1440 && theme === "light") await save(page, "settings-restored-1440-light");
+          await openPage(page, "/home");
+          await expect(page.locator('[data-block="ai-summary"]').getByRole("button", { name: "Обновить" })).toBeEnabled();
+          await expect(page.getByRole("button", { name: "Почему?", exact: true }).first()).toBeEnabled();
+          await openPage(page, "/feedback?tab=feed&kind=review");
+          await main.locator(".p11-row").filter({ hasText: "После перевозки шов пачки разошёлся." })
+            .getByRole("button", { name: "Ответить" }).click();
+          await expect(page.getByRole("dialog").getByRole("button", { name: "Черновик ИИ", exact: true })).toBeEnabled();
+          expect(errors).toEqual([]);
+        });
+      }
+    }
+    test("AIG · менеджер видит настройки ИИ и бюджеты без переключателей", async ({ page, context }) => {
+      await signIn(context, "manager");
+      await openPage(page, settings);
+      const main = screen(page);
+      await expect(main.getByRole("heading", { name: "Настройки ИИ" })).toBeVisible();
+      await expect(main.getByText(/Включать ИИ-функции, задавать лимиты/)).toBeVisible();
+      await expect(main.getByText("Бюджет на месяц").first()).toBeVisible();
+      await expect(main.getByRole("switch")).toHaveCount(0);
+      await expect(main.getByRole("button", { name: "Задать бюджет" })).toHaveCount(0);
+      const state = await (await context.request.get(origin + "/api/v3/settings/ai/global")).json();
+      const update = await context.request.put(origin + "/api/v3/settings/ai/global", {
+        headers: { Origin: origin }, data: { enabled: !state.enabled, version: state.version },
+      });
+      expect(update.status()).toBe(403);
+    });
+  }
+}

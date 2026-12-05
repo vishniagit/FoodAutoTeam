@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { effectiveRoles } from "../../shell/model";
 import { a9 } from "../../i18n/a9";
 import { AIError, AIState, aiResponse } from "../ai-data/job";
@@ -12,7 +13,7 @@ import { t24 } from "../../i18n/t24";
 import AIConfirmation from "../reports/AIConfirmation";
 import { useTableContent } from "./useTableContent";
 
-export function renderAiTools({
+export function TableAiTools({
   me,
   id,
   writable,
@@ -40,9 +41,11 @@ export function renderAiTools({
 }: Pick<ReturnType<typeof useTableContent>,
   "me" | "id" | "writable" | "action" | "fresh" | "filters" | "sorts" | "selected" | "setAiColumn" | "aiSelection" | "setAiSelection" | "aiScope" | "setAiScope" | "launch" | "aiEstimate" | "setAiEstimate" | "runs" | "runItems" | "aiColumns" | "aiKey" | "aiRule" | "aiInputs" | "launchRuns" | "launchFinished"
 >) {
+  const availability = useAIAvailability("table_ai_cell", t.ai, writable && aiColumns.length > 0);
   return (
     writable && aiColumns.length > 0 && (
       <div className="stack a9-ai-tools" role="group" aria-label={t.ai}>
+        <AIAvailabilityNotice availability={availability} />
         {aiRule && (
           <p className="t24-rule small" data-coach="rule">
             <strong>
@@ -68,7 +71,7 @@ export function renderAiTools({
             className={fresh && !aiEstimate && !launch ? "t24-highlight" : undefined}
             title={t24.ai.sampleHint}
             busy={action.busy && aiSelection?.scope === "sample"}
-            disabled={action.busy}
+            disabled={action.busy || !availability.available}
             onClick={() => {
               const body = { column: aiKey, all_empty: false, scope: "sample" as const, filters, sorts };
               setAiSelection(body);
@@ -98,7 +101,7 @@ export function renderAiTools({
           <Button
             busy={action.busy && aiSelection?.scope !== "sample"}
             disabled={
-              action.busy || (aiScope === "selected" && !selected.length)
+              action.busy || !availability.available || (aiScope === "selected" && !selected.length)
             }
             onClick={() => {
               const body = {
@@ -182,7 +185,7 @@ export function renderAiTools({
   );
 }
 
-export function renderAiConfirmation({
+export function TableAiConfirmation({
   me,
   id,
   client,
@@ -195,12 +198,14 @@ export function renderAiConfirmation({
 }: Pick<ReturnType<typeof useTableContent>,
   "me" | "id" | "client" | "action" | "aiSelection" | "setLaunch" | "aiEstimate" | "setAiEstimate" | "aiKey"
 >) {
+  const availability = useAIAvailability("table_ai_cell", t.ai, !!aiEstimate);
   return (
     aiEstimate && (
       <AIConfirmation
-        estimate={aiEstimate}
+        estimate={{ ...aiEstimate, ready: aiEstimate.ready && availability.available }}
         help={
           <>
+            <AIAvailabilityNotice availability={availability} />
             <AIState
               me={me}
               error={

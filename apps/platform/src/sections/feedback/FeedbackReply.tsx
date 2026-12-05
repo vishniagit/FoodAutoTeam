@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { system } from "../../i18n/system";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -54,6 +55,8 @@ export function ReplyEditor({
   busy: boolean;
   progress?: QueueEntry;
 }) {
+  const availability = useAIAvailability(item.kind === "question" ? "question_answer" : "review_reply",
+    item.kind === "question" ? f.aiQuestion : f.aiReview, canWrite && !item.answered);
   const [template, setTemplate] = useState("none");
   const latest = useQuery({
     queryKey: ["platform", "feedback", "latest", item.id],
@@ -96,18 +99,19 @@ export function ReplyEditor({
           <Button
             icon={<Sparkles size={16} />}
             busy={!!progress && ["queued", "running", "starting", "waiting"].includes(progress.status)}
-            disabled={busy}
+            disabled={busy || !availability.available}
             onClick={generate}
           >
             {f.ai}
           </Button>
+          <AIAvailabilityNotice availability={availability} />
           {progress && (
             ["queued", "running", "starting", "waiting", "failed"].includes(progress.status) ? (
               <AiProgress
                 phase={progress.status === "failed" ? "error" : progress.status === "running" ? "running" : "queued"}
                 label={progress.status === "failed" ? undefined : `${f.ai}: ${statusName(progress.status)}`}
                 error={progress.error}
-                onRetry={generate}
+                onRetry={availability.available ? generate : undefined}
                 expected={u22.ai.typical}
               />
             ) : (

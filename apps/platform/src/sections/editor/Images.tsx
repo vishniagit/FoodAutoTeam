@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { useEffect, useRef, useState } from "react";
 import { AiProgress, aiPhase } from "../../ui/AiProgress";
 import { u22 } from "../../i18n/u22";
@@ -44,6 +45,7 @@ function ProductImages({ me, sku }: { me: Me; sku: string }) {
     params = useScreenParams(),
     client = useQueryClient();
   const writable = me.permissions.includes("content.write");
+  const ai = useAIAvailability("card_images", t.generate, writable);
   const requested = params.get("kind");
   const [mode, setMode] = useState<Request["mode"]>("create"),
     [prompt, setPrompt] = useState(() =>
@@ -166,7 +168,7 @@ function ProductImages({ me, sku }: { me: Me; sku: string }) {
     if (item) adopt(item);
   };
   async function generate() {
-    if (!writable || pending.current || running) return;
+    if (!writable || !ai.available || pending.current || running) return;
     pending.current = true;
     setTask("generate");
     setError("");
@@ -262,6 +264,7 @@ function ProductImages({ me, sku }: { me: Me; sku: string }) {
     ? `${product.data.code} · ${product.data.name}`
     : t.subtitle;
   const disabled =
+    !ai.available ||
     !availability.data?.runner_ready ||
     busy ||
     running ||
@@ -421,7 +424,8 @@ function ProductImages({ me, sku }: { me: Me; sku: string }) {
                   </Button>
                 </p>
               )}
-              {availability.data?.reason && (
+              <AIAvailabilityNotice availability={ai} />
+              {ai.available && availability.data?.reason && (
                 <p role="status" className="e26-line">
                   <span>{availability.data.reason}</span>
                   <Button
@@ -485,7 +489,7 @@ function ProductImages({ me, sku }: { me: Me; sku: string }) {
                 }
                 error={current.error || current.message}
                 expected={u22.ai.typicalImages}
-                onRetry={writable ? variant : undefined}
+                onRetry={writable && ai.available ? variant : undefined}
               />
             )}
             <div

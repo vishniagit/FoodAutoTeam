@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { displayFilters, useDisplaySettings } from "../settings/display-model";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
@@ -240,6 +241,7 @@ function Metrics({ items, title,
   );
 }
 function Explain({ sku, filters }: { sku: string; filters: Filters }) {
+  const availability = useAIAvailability("change_explain", t.explain);
   const client = useQueryClient();
   const [job, setJob] = useState<string>();
   const estimate = useQuery({
@@ -303,12 +305,13 @@ function Explain({ sku, filters }: { sku: string; filters: Filters }) {
         <p className="muted">
           {t.estimate}: {amount(estimate.data?.estimated_cost, t.budgetUnit)}
         </p>
-        {estimate.data?.reason && <p>{estimate.data.reason}</p>}
+        <AIAvailabilityNotice availability={availability} />
+        {availability.available && estimate.data?.reason && <p>{estimate.data.reason}</p>}
         <Button
           onClick={() => ask.mutate()}
           busy={ask.isPending || ["queued", "running"].includes(latest?.status ?? "")}
           disabled={
-            !estimate.data?.ready ||
+            !availability.available || !estimate.data?.ready ||
             ask.isPending ||
             ["queued", "running"].includes(latest?.status ?? "")
           }
@@ -317,7 +320,7 @@ function Explain({ sku, filters }: { sku: string; filters: Filters }) {
         </Button>
         {ask.isPending && <AiProgress phase="starting" />}
         {ask.isError && (
-          <AiProgress phase="error" error={t.failed} onRetry={() => ask.mutate()} />
+          <AiProgress phase="error" error={t.failed} onRetry={availability.available ? () => ask.mutate() : undefined} />
         )}
         {latest && (
           <>
@@ -327,7 +330,7 @@ function Explain({ sku, filters }: { sku: string; filters: Filters }) {
                 since={latest.created_at}
                 expected={u22.ai.typical}
                 error={latest.error}
-                onRetry={() => ask.mutate()}
+                onRetry={availability.available ? () => ask.mutate() : undefined}
               />
             ) : (
               <p>

@@ -782,7 +782,7 @@ const stepFlows: Record<string, Flow> = {
   "settings-telegram-link-result": (page) =>
     check(text(main(page), "Чат не привязан")),
   "settings-ai-route-result": (page) =>
-    check(main(page).locator(".ai-function").first()),
+    check(main(page).getByRole("article", { name: "Объяснение блока («Почему?»)" })),
   "settings-automation-rule-result": async (page) => {
     await click(main(page).getByRole("tab", { name: "Журнал", exact: true }));
     return check(row(page, "Проверка без публикации завершена"));
@@ -1188,9 +1188,8 @@ const stepFlows: Record<string, Flow> = {
   "ai-disabled-state": async (page) => {
     await openWork(page, "/home");
     return check(
-      main(page)
-        .getByText(/ИИ-функция выключена в настройках/)
-        .first(),
+      main(page).locator('[data-block="ask"]').getByRole("status")
+        .filter({ hasText: /выключена в настройках/ }),
     );
   },
   "tables-system-copy": async (page) => {
@@ -1433,9 +1432,9 @@ const stepFlows: Record<string, Flow> = {
     return identity;
   },
   "settings-ai-result": async (page) => {
-    const job = row(page, "block_explain");
-    await check(job.getByText("Завершена", { exact: true }));
-    return job;
+    const queue = main(page).getByRole("table", { name: "Очередь задач" });
+    await check(queue.getByRole("rowheader", { name: /Объяснение блока/ }).first());
+    return queue;
   },
   "guide-marketplace-morning-attention": async (page) => {
     if (await button(main(page), /^Фильтры/).isVisible())

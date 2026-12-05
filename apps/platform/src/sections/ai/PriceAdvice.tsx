@@ -9,6 +9,7 @@ import { AIState, aiResponse } from "../ai-data/job";
 import { useDraft } from "./draft";
 import { strings } from "./Explanation";
 import { ai } from "./copy";
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 export default function PriceAdvice({
   sku,
   me: supplied,
@@ -19,6 +20,8 @@ export default function PriceAdvice({
   const experience = useExperience();
   const me = supplied ?? experience?.me;
   const job = useDraft();
+  const canRequest = !!me?.permissions.includes("catalog.write") && me.permissions.includes("finance.read");
+  const availability = useAIAvailability("price_advice", ai.price, canRequest);
   const apply = useMutation({
     mutationFn: () =>
       aiResponse(
@@ -28,18 +31,13 @@ export default function PriceAdvice({
         }),
       ),
   });
-  if (
-    !me ||
-    !me.permissions.includes("catalog.write") ||
-    !me.permissions.includes("finance.read")
-  )
-    return null;
+  if (!me || !canRequest) return null;
   const value = job.data?.status === "done" ? job.data.result : null;
   return (
     <Card title={ai.price}>
       <Button
         busy={job.busy}
-        disabled={job.busy}
+        disabled={job.busy || !availability.available}
         onClick={() => {
           apply.reset();
           void job.request("price_advice", sku);
@@ -47,8 +45,9 @@ export default function PriceAdvice({
       >
         {ai.calculatePrice}
       </Button>
+      <AIAvailabilityNotice availability={availability} />
       <p className="muted">{ai.calculatePriceHint}</p>
-      <AIState {...job} me={me} />
+      <AIState {...job} retry={availability.available ? job.retry : undefined} me={me} />
       {value && (
         <div className="stack">
           <p>

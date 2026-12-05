@@ -10,6 +10,7 @@ import PriceAdvice from "./PriceAdvice";
 import Anomalies from "./Anomalies";
 import AIAdmin from "../settings/AIAdmin";
 import { ai } from "./copy";
+import { aiDisabled, aiSettings as a } from "../../i18n/terms";
 
 const mocks = vi.hoisted(() => ({
   GET: vi.fn<
@@ -33,6 +34,7 @@ const ok = (data: unknown) => ({
   data,
   response: new Response(null, { status: 200 }),
 });
+const available = { enabled: true, available: true, reason: null, reason_code: null };
 const done = (result: unknown) => ({
   id: "job",
   status: "done",
@@ -50,7 +52,7 @@ function mount(element: React.ReactNode) {
 }
 beforeEach(() => {
   HTMLElement.prototype.scrollIntoView = vi.fn();
-  mocks.GET.mockResolvedValue(ok({ job: null }) as never);
+  mocks.GET.mockImplementation(async (path) => ok(path.endsWith("/availability") ? available : { job: null }) as never);
 });
 afterEach(() => {
   cleanup();
@@ -109,7 +111,9 @@ it("shows the disabled route and the budget error", async () => {
     response: new Response(null, { status: 409 }),
   } as never);
   mount(<PriceAdvice sku="sku" me={me} />);
-  await userEvent.click(screen.getByRole("button", { name: ai.calculatePrice }));
+  const calculate = screen.getByRole<HTMLButtonElement>("button", { name: ai.calculatePrice });
+  await waitFor(() => expect(calculate.disabled).toBe(false));
+  await userEvent.click(calculate);
   const alert = await screen.findByRole("alert");
   // U22: the shared AI progress shows the error with a retry next to it.
   expect(alert.textContent).toContain("Месячный бюджет ИИ исчерпан");
@@ -133,7 +137,9 @@ it("shows a price draft and creates a human task only after Apply", async () => 
       ) as never,
   );
   mount(<PriceAdvice sku="sku" me={me} />);
-  await userEvent.click(screen.getByRole("button", { name: ai.calculatePrice }));
+  const calculate = screen.getByRole<HTMLButtonElement>("button", { name: ai.calculatePrice });
+  await waitFor(() => expect(calculate.disabled).toBe(false));
+  await userEvent.click(calculate);
   await screen.findByText("Подтверждённая маржа");
   expect(mocks.POST).toHaveBeenCalledTimes(1);
   await userEvent.click(screen.getByRole("button", { name: ai.apply }));
@@ -162,23 +168,26 @@ it("refreshes the day summary and shows its three facts", async () => {
 });
 
 it.each([
-  { enabled: false, reason: "нет данных: ИИ-функция выключена в настройках ИИ" },
-  { enabled: true, reason: "нет данных: месячный бюджет ИИ исчерпан" },
-])("explains day-summary unavailability before requesting a model", async ({ enabled, reason }) => {
+  { reason_code: "task_off", label: aiDisabled(ai.summary).title },
+  { reason_code: "global_off", label: aiDisabled(ai.summary, true).title },
+  { reason_code: "budget", label: "Месячный бюджет ИИ исчерпан" },
+  { reason_code: "daily_limit", label: "Достигнут суточный лимит ИИ" },
+])("explains $reason_code before requesting a day summary", async ({ reason_code, label }) => {
   mocks.GET.mockImplementation(async (path) =>
-    ok(path.endsWith("/availability") ? { enabled, available: false, reason } : { job: null }),
+    ok(path.endsWith("/availability") ? { enabled: false, available: false, reason: label, reason_code } : { job: null }),
   );
   mount(<DaySummary me={me} />);
-  await screen.findByText(enabled ? reason : ai.summaryDisabled);
-  const refresh = screen.queryByRole<HTMLButtonElement>("button", { name: ai.refresh });
-  expect(refresh?.disabled ?? !enabled).toBe(true);
-  if (!enabled) expect(refresh).toBeNull();
+  await screen.findByText(label, { exact: false });
+  const refresh = screen.getByRole<HTMLButtonElement>("button", { name: ai.refresh });
+  expect(refresh.disabled).toBe(true);
+  if (reason_code.endsWith("_off")) expect(screen.getByRole("link", { name: "Настройки → ИИ" }).getAttribute("href")).toBe("/settings?tab=ai");
+  await userEvent.click(refresh);
   expect(mocks.POST).not.toHaveBeenCalled();
 });
 
 it("opens anomalies and asks for an explanation without changing business data", async () => {
-  mocks.GET.mockResolvedValue(
-    ok({
+  mocks.GET.mockImplementation(async (path) =>
+    ok(path.endsWith("/availability") ? available : {
       items: [
         {
           kind: "sales",
@@ -207,7 +216,9 @@ it("opens anomalies and asks for an explanation without changing business data",
   mount(<Anomalies me={me} go={go} />);
   await userEvent.click(await screen.findByRole("button", { name: ai.open }));
   expect(go).toHaveBeenCalledWith("/sales");
-  await userEvent.click(screen.getByRole("button", { name: ai.why }));
+  const why = screen.getByRole<HTMLButtonElement>("button", { name: ai.why });
+  await waitFor(() => expect(why.disabled).toBe(false));
+  await userEvent.click(why);
   await screen.findByText("Причина неизвестна");
   expect(mocks.POST).toHaveBeenCalledTimes(1);
 });
@@ -264,9 +275,14 @@ it("shows names for budget users and task limit and spend together", async () =>
             }
           : path.endsWith("/tasks")
             ? {
+                configurable: true,
+                active_task_count: 1,
+                global: { enabled: true, version: 0 },
                 tasks: [
                   {
                     code: "day_summary",
+                    monthly_budget: "50",
+                    monthly_spent: "5",
                     label: ai.summary,
                     version: 1,
                     enabled: true,
@@ -279,5 +295,40 @@ it("shows names for budget users and task limit and spend together", async () =>
   mount(<AIAdmin />);
   await screen.findByText("Руководитель");
   expect(screen.queryByText("a".repeat(64))).toBeNull();
-  expect(screen.getByText(ai.limit)).toBeTruthy();
+  expect(screen.getByText(a.monthBudget)).toBeTruthy();
+});
+
+
+it("confirms a global switch and refreshes the availability of the mounted action", async () => {
+  let enabled = true;
+  mocks.GET.mockImplementation(async (path) => ok(path.endsWith("/tasks") ? {
+    configurable: true,
+    active_task_count: enabled ? 1 : 0,
+    global: { enabled, version: enabled ? 0 : 1, saved_task_codes: enabled ? [] : ["day_summary"] },
+    tasks: [],
+  } : path.endsWith("/availability") ? enabled ? available : {
+    enabled: false, available: false, reason_code: "global_off", reason: "ИИ выключен в настройках",
+  } : path.endsWith("/prompts") ? [] : {}) as never);
+  mocks.PUT.mockImplementation(async () => { enabled = false; return ok({ enabled, version: 1 }); });
+  mount(<><AIAdmin /><DaySummary me={me} /></>);
+  await userEvent.click(await screen.findByRole("switch", { name: a.globalOn }));
+  await screen.findByText(a.pauseConfirm(1));
+  expect(mocks.PUT).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: a.pause }));
+  expect(mocks.PUT).toHaveBeenCalledWith("/v3/settings/ai/global", { body: { enabled: false, version: 0 } });
+  await screen.findByRole("switch", { name: a.globalOff });
+  await screen.findByText(aiDisabled(ai.summary, true).title, { exact: false });
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: ai.refresh }).disabled).toBe(true);
+});
+
+it("shows the global state and monthly figures without loading admin-only queries for observers", async () => {
+  mocks.GET.mockResolvedValue(ok({ configurable: false, active_task_count: 1, global: { enabled: true },
+    tasks: [{ code: "day_summary", label: ai.summary, enabled: true, version: 1, monthly_budget: "20", monthly_spent: "4" }],
+  }));
+  mount(<AIAdmin editable={false} />);
+  await screen.findByText(a.adminOnly);
+  expect(screen.getByText(a.globalOn)).toBeTruthy();
+  expect(screen.getByText(a.monthSpent)).toBeTruthy();
+  expect(screen.queryAllByRole("switch")).toHaveLength(0);
+  expect(mocks.GET.mock.calls.map(([path]) => path)).toEqual(["/v3/settings/ai/tasks"]);
 });

@@ -60,6 +60,7 @@ def present(db, job):
 
 
 def run_sync(sessions, job_id):
+    from . import ai_global
     with sessions() as db:
         job = db.get(AIJob, job_id)
         user = {'id': job.requested_by, 'tenant_id': job.tenant_id, 'roles': job.roles, 'demo': False}
@@ -91,6 +92,7 @@ def run_sync(sessions, job_id):
                 job = db.get(AIJob, job_id)
                 if job.status != 'running':
                     return
+                ai_global.require_enabled(db, tenant)
                 if not codex_runner.enabled():
                     raise HTTPException(503, 'Раннер изображений Codex недоступен')
                 facts = source(db, user, subject)
@@ -126,11 +128,13 @@ def run_sync(sessions, job_id):
                 notify(db, job)
                 db.commit()
             codex_runner.write_run(tenant, request_id, {'state': 'done', 'pid': os.getpid(), 'finished_at': time.time()})
-    except Exception:
+    except Exception as error:
         # Provider errors may contain internal paths or prompts; do not return them.
+        message = (ai_global.OFF if isinstance(error, HTTPException) and error.detail == ai_global.OFF else
+                   'Codex не создал изображение. Проверьте доступность раннера и повторите вручную.')
         with sessions() as db:
             job = db.get(AIJob, job_id)
-            job.status, job.error, job.finished_at, job.lease_until = 'failed', 'Codex не создал изображение. Проверьте доступность раннера и повторите вручную.', now(), None
+            job.status, job.error, job.finished_at, job.lease_until = 'failed', message, now(), None
             log(db, user, 'editor.image_failed', {'job_id': job.id})
             from .platform_jobs import notify
             notify(db, job)

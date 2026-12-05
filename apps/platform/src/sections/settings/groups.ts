@@ -39,9 +39,9 @@ export const settingsGroups = [
     ["task-types", t.settingsTaskTypes, allowed("tasks.read")],
     ["assortment-committee", t.settingsTabs["assortment-committee"], any(allowed("committee.manage"), allowed("settings.write"))],
     ["automation", t.settingsTabs.automation, allowed("automation.write")],
+    ["ai", t.settingsTabs.ai, allowed("notifications.read")],
   ] },
   { title: t.groups.service, visible: administrator, tabs: [
-    ["ai", t.settingsTabs.ai, allowed("notifications.read")],
     ["system", t.settingsTabs.system, any(allowed("system_health.read"), allowed("audit.read"))],
   ] },
 ] as const satisfies readonly { title: string; visible?: Check; tabs: readonly (readonly [string, string, Check?])[] }[];

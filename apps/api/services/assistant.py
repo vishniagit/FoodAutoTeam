@@ -387,6 +387,7 @@ async def answer_codex(question, history, page, sections, app, headers, complete
 
 
 FAILURES = {
+    'global_off': 'ИИ выключен в настройках. Сначала включите ИИ целиком',
     'codex_missing': 'На сервере не найден Codex CLI.',
     'codex_timeout': 'Codex не ответил за 2,5 минуты. Повторите вопрос или сузьте его.',
     'codex_failed': 'Codex не смог ответить. Проверьте, что на сервере выполнен вход в Codex.',

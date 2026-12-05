@@ -16,6 +16,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field,field_validator
 from sqlalchemy import select, update
 from ..ai_models import AIRouteConfig,AIBudget,AIMonthLedger,AICall,AIBudgetAlert
+from . import ai_global
 from ..models import Notification,now
 from .ai_policy import numbers_from_source, foreign_numbers,Route,permitted_route
 from .supplier_research_contracts import TASK as SUPPLIER_TASK
@@ -219,7 +220,10 @@ class Gateway:
     async def invoke(self,user,request:GatewayRequest,schema:type[BaseModel]):
         if schema.model_config.get('extra')!='forbid':raise ValueError('Ответ должен использовать строгую схему extra=forbid')
         schema_hash=digest(schema.model_json_schema())
-        with self.sessions() as db:config=route_config(db,user['tenant_id'],request.task_code,request.data_class)
+        with self.sessions() as db:
+            if not ai_global.is_enabled(db, user['tenant_id']):
+                raise PermissionError(ai_global.OFF)
+            config=route_config(db,user['tenant_id'],request.task_code,request.data_class)
         permitted_route(Route(config['provider'],config['region'],config['enabled']),request.data_class)
         supplier_web = request.task_code == SUPPLIER_TASK
         if supplier_web and (config['provider'], config['region'], request.data_class) != ('codex', 'foreign', 'public'):
@@ -255,6 +259,8 @@ class Gateway:
             if allowance<=0:failure='insufficient_attempt_reserve';break
             try:
                 with self.sessions() as db:
+                    if not ai_global.is_enabled(db, user['tenant_id']):
+                        failure='global_off';break
                     fresh=route_config(db,user['tenant_id'],request.task_code,request.data_class)
                 if fresh!=config:failure='route_changed';break
                 attempt_request=request.model_copy(update={'estimated_cost':allowance})

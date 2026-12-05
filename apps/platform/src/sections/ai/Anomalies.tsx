@@ -16,6 +16,7 @@ import BlockMenuTask from "../../ui/BlockMenuTask";
 import { ai } from "./copy";
 import { anomalyCopy, describeAnomaly } from "./anomaly-model";
 import { AttentionMark, attentionProps } from "../../ui/Attention";
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import "./ai.css";
 export default function Anomalies({
   me,
@@ -36,6 +37,7 @@ export default function Anomalies({
     ...snapshotRefresh,
   });
   const job = useDraft();
+  const availability = useAIAvailability("anomaly_explain", ai.anomalies, !!query.data?.items.length);
   const [open, setOpen] = useState(false);
   const [task, setTask] = useState<string>();
   const day = new Intl.DateTimeFormat("en-CA", {
@@ -70,6 +72,7 @@ export default function Anomalies({
         <DrillLink href="/settings?tab=calculations&parameter=insights.anomaly_z" title={anomalyCopy.openThreshold} />
       )}
       {query.data?.reason && <p className="muted">{query.data.reason}</p>}
+      <AIAvailabilityNotice availability={availability} />
       <ul className="block-list ai-anomalies">
         {query.data?.items.slice(0, compact ? 5 : 20).map((item, i) => {
           // U22 text + F21 (V20 №03) layout: product name on up to two lines, what happened
@@ -92,6 +95,7 @@ export default function Anomalies({
                 <Button
                   size="compact"
                   busy={job.busy && open}
+                  disabled={job.busy || !availability.available}
                   onClick={() => {
                     setOpen(true);
                     void job.request("anomaly_explain", day);
@@ -118,7 +122,7 @@ export default function Anomalies({
         title={ai.why}
         description={anomalyCopy.whyHint}
       >
-        <AIState {...job} me={me} />
+        <AIState {...job} retry={availability.available ? job.retry : undefined} me={me} />
         {job.data?.status === "done" && job.data.result && (
           <Explanation
             value={job.data.result}

@@ -840,6 +840,7 @@
         "apps/api/prompt_models.py",
         "apps/api/services/ai_codex.py",
         "apps/api/services/ai_gateway.py",
+        "apps/api/services/ai_global.py",
         "apps/api/services/ai_jobs.py",
         "apps/api/services/ai_policy.py",
         "apps/api/services/ai_table_*.py",
@@ -905,6 +906,7 @@
       "public": [
         "apps/api/domains/platform_v3/tables.py",
         "apps/api/services/ai_gateway.py",
+        "apps/api/services/ai_global.py",
         "apps/api/services/ai_jobs.py",
         "apps/api/services/ai_table_costs.py",
         "apps/api/services/ai_table_sources.py",
@@ -1632,6 +1634,7 @@
         "apps/platform/src/i18n/p12.ts",
         "apps/platform/src/i18n/x14.ts",
         "apps/platform/src/ui/Operations.tsx",
+        "apps/platform/src/ui/AIAvailability.tsx",
         "apps/platform/src/ui/ContextMenu.tsx",
         "apps/platform/src/ui/DataWarning.tsx",
         "apps/platform/src/lib/format.ts",

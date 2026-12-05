@@ -330,11 +330,13 @@ export function Checkbox({
 
 export function Switch({
   label,
+  ariaLabel = label,
   checked,
   onChange,
   disabled,
 }: {
   label: string;
+  ariaLabel?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
@@ -343,7 +345,7 @@ export function Switch({
     <label className="switch-label">
       <Toggle.Root
         className="switch"
-        aria-label={label}
+        aria-label={ariaLabel}
         checked={checked}
         onCheckedChange={onChange}
         disabled={disabled}

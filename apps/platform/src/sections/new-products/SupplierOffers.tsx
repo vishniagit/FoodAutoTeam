@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -129,6 +130,7 @@ function RequestDetails({ rfq, briefId, list, me, linkedOffer, linkedJob }: {
   const cacheKey = queryKey(briefId);
   const manage = canManageOffers(me);
   const active = rfq.status !== "closed" && rfq.status !== "cancelled";
+  const availability = useAIAvailability("supplier_rfq_draft", t.aiLetter, active && manage);
   const [offerId, setOfferId] = useState(linkedOffer ?? "");
   const [editingEvent, setEditingEvent] = useState<EventInput["kind"] | null>(null);
   const [jobId, setJobId] = useState(linkedOffer ? null : linkedJob);
@@ -179,13 +181,13 @@ function RequestDetails({ rfq, briefId, list, me, linkedOffer, linkedJob }: {
             setCopyState(t.copied);
           } catch { setCopyState(t.copyError); }
         }}>{t.copy}</Button>
-        {active && manage && list.ai_draft && <Button disabled={busy}
+        {active && manage && <Button disabled={busy || (!aiLetter && (!list.ai_draft || !availability.available))}
           onClick={() => aiLetter ? setUsingAi(false) : draft.mutate()}>{aiLetter ? t.template : t.aiLetter}</Button>}
       </div>
       {copyState && <p role="status">{copyState}</p>}
       <JobStatus job={job} />
       <MutationIssue error={draft.error} />
-      {manage && !list.ai_draft && <p className="muted">{t.aiDisabled}</p>}
+      <AIAvailabilityNotice availability={availability} />
     </details>
     <section className="pp1-group" aria-label={t.events}>
       <h3>{t.events}</h3>

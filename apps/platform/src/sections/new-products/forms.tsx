@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { useState, type FormEvent } from "react";
 import { u22 } from "../../i18n/u22";
 import { ir23 } from "../../i18n/ir23";
@@ -54,6 +55,7 @@ export default function Forms({
   const [confirmed, setConfirmed] = useState(false);
   const [order, setOrder] = useState(str(d.order_id, ""));
   const [channel, setChannel] = useState("WB");
+  const availability = useAIAvailability("idea_market_research", ir23.title, mode === "idea");
   const [researchNow, setResearchNow] = useState(true);
   const client = useQueryClient();
   const [requestKey] = useState(() => crypto.randomUUID());
@@ -256,7 +258,7 @@ export default function Forms({
     },
     onSuccess: async (created) => {
       const idea = mode === "idea" && created && "data" in created ? (created.data as Row) : null;
-      if (idea && researchNow) {
+      if (idea && researchNow && availability.available) {
         // IR23: the research starts right away; a failure keeps the saved idea and says why.
         try {
           await result(
@@ -479,7 +481,8 @@ export default function Forms({
         )}
         {mode === "idea" && (
           <div className="stack ir23-research-now">
-            <Checkbox label={ir23.researchNow} checked={researchNow} onChange={setResearchNow} showLabel />
+            <Checkbox label={ir23.researchNow} checked={researchNow && availability.available} disabled={!availability.available} onChange={setResearchNow} showLabel />
+            <AIAvailabilityNotice availability={availability} />
             <small className="muted">{ir23.researchNowHint}</small>
           </div>
         )}

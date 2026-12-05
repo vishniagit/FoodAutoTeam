@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import "./ask.css";
 import { usePhoneLayout } from "../../ui/usePhoneLayout";
 import { useState } from "react";
@@ -30,6 +31,7 @@ export default function AskData({
 }) {
   const phone = usePhoneLayout();
   const owner = viewerKey(me);
+  const availability = useAIAvailability("nl_report_query", t.ask);
   const [question, setQuestion] = useState(() =>
     compact ? "" : (new URLSearchParams(location.search).get("ask") ?? ""),
   );
@@ -69,7 +71,7 @@ export default function AskData({
   });
   function submit() {
     const text = question.trim();
-    if (!text || job.busy) return;
+    if (!text || job.busy || !availability.available) return;
     setRecent(remember(owner, text));
     void job.run(
       (signal) =>
@@ -106,12 +108,13 @@ export default function AskData({
               required
               onChange={(e) => setQuestion(e.target.value)}
             />
-            <Button variant="primary" busy={job.busy} disabled={job.busy || !question.trim()}>
+            <Button variant="primary" busy={job.busy} disabled={job.busy || !question.trim() || !availability.available}>
               {t.ask}
             </Button>
           </Toolbar>
         </form>
-        <AIState {...job} me={me} />
+        <AIAvailabilityNotice availability={availability} />
+        <AIState {...job} retry={availability.available ? job.retry : undefined} me={me} />
         {!compact && !!recent.length && (
           <details>
             <summary>{t.history}</summary>

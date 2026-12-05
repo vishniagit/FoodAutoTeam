@@ -1,3 +1,4 @@
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 import { effectiveRoles } from "../../shell/model";
 import { AiProgress, aiPhase } from "../../ui/AiProgress";
 import { u22 } from "../../i18n/u22";
@@ -41,6 +42,7 @@ export default function Automation({
     components["schemas"]["AIEstimate"] | null
   >(null);
   const action = useAction(reportKey);
+  const availability = useAIAvailability("report_summary", r.summary);
   const history = useQuery({
     queryKey: [...reportKey, document.id, "summaries"],
     queryFn: () =>
@@ -65,7 +67,7 @@ export default function Automation({
           <Button
             busy={action.busy || (!!summary && ["queued", "running"].includes(summary.status))}
             disabled={
-              dirty ||
+              dirty || !availability.available ||
               action.busy ||
               (!!summary && ["queued", "running"].includes(summary.status))
             }
@@ -88,11 +90,13 @@ export default function Automation({
               <Button onClick={() => setSchedule(true)}>{r.schedule}</Button>
             )}
         </div>
+        <AIAvailabilityNotice availability={availability} />
         <State query={history} />
         {action.error && <p role="alert">{action.error}</p>}
         {estimate && (
           <AIConfirmation
-            estimate={estimate}
+            estimate={{ ...estimate, ready: estimate.ready && availability.available }}
+            help={<AIAvailabilityNotice availability={availability} />}
             title={r.confirmSummary}
             close={() => setEstimate(null)}
             busy={action.busy}

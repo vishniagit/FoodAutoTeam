@@ -357,9 +357,10 @@ def next_day():
 
 
 def require_route(db, user):
-    from . import ai_jobs
+    from . import ai_global, ai_jobs
     task = ai_jobs.spec(TASK)
     if not ai_jobs.authorized(task, user): raise HTTPException(403, 'Недостаточно прав для этой ИИ-задачи')
+    ai_global.require_enabled(db, user['tenant_id'])
     config = ai_jobs.route(db, user['tenant_id'], task)
     if config is None or not config.enabled: raise HTTPException(409, 'ИИ-функция выключена. Включите её в настройках ИИ')
 

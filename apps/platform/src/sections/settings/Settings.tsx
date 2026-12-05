@@ -48,6 +48,7 @@ import {
   Status,
   Table,
   Value,
+  numeric,
   text,
 } from "../../ui/Operations";
 import {
@@ -68,10 +69,10 @@ import { Freshness } from "./Freshness";
 import TelegramReport from "./TelegramReport";
 import SystemDiagnostics from "./SystemDiagnostics";
 import { PlatformHealth } from "./PlatformHealth";
-import AIAdmin from "./AIAdmin";
+import AIAdmin, { useAISettingsTasks } from "./AIAdmin";
+import { aiSettings as a } from "../../i18n/terms";
 import SiteSettings from "./SiteSettings";
 import { isAdmin } from "./p18-model";
-import { t as p18 } from "./p18-copy";
 import "../supply/supply.css";
 import CommitteeSettings from "./CommitteeSettings";
 
@@ -799,23 +800,26 @@ function AI({ me }: { me: Me }) {
     staleTime: 10_000,
   });
   const data = query.data;
+  const tasks = useAISettingsTasks();
+  const taskLabels = new Map(tasks.data?.tasks.map((task) => [task.code, task.label]));
   return (
     <>
-      <State query={query} />
-      {data && (
-        <>
+      <AIAdmin editable={isAdmin(me)} limits={data && (
           <div className="kpi-grid">
             <Kpi
-              hint={t.readOnly}
-              label={t.slots}
+              hint={a.readOnly}
+              label={a.slots}
               value={<Value value={data.slots} />}
             />
             <Kpi
-              hint={t.readOnly}
-              label={t.dailyLimit}
+              hint={a.readOnly}
+              label={a.dailyLimit}
               value={<Value value={data.daily_limit} />}
             />
           </div>
+      )} />
+      <State query={query} />
+      {data && (
           <Card
             title={t.queue}
             aside={
@@ -826,27 +830,27 @@ function AI({ me }: { me: Me }) {
               <Table
                 label={t.queue}
                 headings={[
-                  t.taskCode,
+                  a.taskType,
                   t.status,
                   t.created,
                   t.finished,
-                  t.attempts,
+                  a.retries,
                 ]}
               >
                 {data.queue.map((r) => (
                   <tr key={text(r.id)}>
-                    <th scope="row">{text(r.task_code)}</th>
+                    <th scope="row">{taskLabels.get(text(r.task_code, "")) ?? a.unknownTask}</th>
                     <td>
                       <Status value={r.status} />
                     </td>
                     <td>
-                      <DateValue value={r.created_at} time />
+                      <DateValue value={r.created_at} time zone="Europe/Moscow" />
                     </td>
                     <td>
-                      <DateValue value={r.finished_at} />
+                      <DateValue value={r.finished_at} time zone="Europe/Moscow" />
                     </td>
                     <td>
-                      <Value value={r.attempts} />
+                      <Value value={Math.max(0, (numeric(r.attempts) ?? 0) - 1)} />
                     </td>
                   </tr>
                 ))}
@@ -855,8 +859,6 @@ function AI({ me }: { me: Me }) {
               <EmptyState title={t.empty} reason={t.queue} />
             )}
           </Card>
-          {isAdmin(me) ? <AIAdmin /> : <p className="muted">{p18.adminOnly}</p>}
-        </>
       )}
     </>
   );

@@ -130,6 +130,7 @@ POST_V60_TABLES.add('marketplace_promo_items')
 PLATFORM_TABLES.add('platform_calc_settings')
 PLATFORM_TABLES.add('platform_integration_owners')
 PLATFORM_TABLES.add('platform_system_health')
+PLATFORM_TABLES.add('ai_global_settings')
 POST_V60_TABLES.add('platform_calc_settings')
 
 MX_TABLES = {'sku_code_aliases', 'catalog_matrix_previews', 'catalog_matrix_batches'}

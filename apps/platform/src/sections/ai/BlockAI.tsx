@@ -9,6 +9,7 @@ import { useAIJob } from "../ai-data/job";
 import type { Job, BlockContext } from "./draft";
 import Explanation from "./Explanation";
 import { ai } from "./copy";
+import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability";
 export default function BlockAI({
   context,
   me,
@@ -24,6 +25,7 @@ export default function BlockAI({
     (v) => v.status,
     (v) => v.error,
   );
+  const availability = useAIAvailability("block_explain", ai.ask);
   const [question, setQuestion] = useState("");
   const [task, setTask] = useState<string>();
   const request = () =>
@@ -56,15 +58,21 @@ export default function BlockAI({
     );
   // A panel opening is one explicit user request; later questions use the button.
   const initialRequest = useRef(request);
+  const started = useRef(false);
   useEffect(() => {
-    const timer = setTimeout(() => void initialRequest.current(), 0);
+    if (!availability.available || started.current) return;
+    const timer = setTimeout(() => {
+      started.current = true;
+      void initialRequest.current();
+    }, 0);
     return () => clearTimeout(timer);
-  }, []);
+  }, [availability.available]);
   return (
     <>
       <SidePanel open close={close} title={ai.ask} description={context.title}>
         <div className="stack">
-          <AIState {...job} me={me} />
+          <AIAvailabilityNotice availability={availability} />
+          <AIState {...job} retry={availability.available ? job.retry : undefined} me={me} />
           {job.data?.status === "done" && job.data.result && (
             <Explanation
               value={job.data.result}
@@ -77,7 +85,7 @@ export default function BlockAI({
             className="stack"
             onSubmit={(e) => {
               e.preventDefault();
-              void request();
+              if (availability.available && !job.busy && question.trim()) void request();
             }}
           >
             <Input
@@ -86,7 +94,7 @@ export default function BlockAI({
               onChange={(e) => setQuestion(e.target.value)}
               maxLength={500}
             />
-            <Button type="submit" busy={job.busy} disabled={job.busy || !question.trim()}>
+            <Button type="submit" busy={job.busy} disabled={job.busy || !question.trim() || !availability.available}>
               {ai.clarify}
             </Button>
           </form>

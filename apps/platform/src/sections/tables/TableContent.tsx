@@ -17,7 +17,7 @@ import CoachMarks from "./CoachMarks";
 import { useWorkspace } from "./useWorkspace";
 import { useTableContent } from "./useTableContent";
 import { renderTableToolbar } from "./TableToolbar";
-import { renderAiTools, renderAiConfirmation } from "./TableAiTools";
+import { TableAiTools, TableAiConfirmation } from "./TableAiTools";
 import { renderTableFilters } from "./TableFilters";
 import { renderTableData } from "./TableData";
 import { renderTableHistory } from "./TableHistory";
@@ -68,7 +68,7 @@ export function Content({
         {!workspace.narrow && layoutTools}
         <SourceBar table={table} writable={writable} />
         {writable && template && aiColumns.length > 0 && <CoachMarks root={screen} />}
-        {renderAiTools(screenState)}
+        <TableAiTools {...screenState} />
         {mobileTools && (
           <Dialog
             open
@@ -145,7 +145,7 @@ export function Content({
             await client.invalidateQueries({ queryKey: [...tableKey, id] });
           }}
         />
-        {renderAiConfirmation(screenState)}
+        <TableAiConfirmation {...screenState} />
         {aiColumns.length > 0 && (
           <AIReview
             columns={table.columns}

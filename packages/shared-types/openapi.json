@@ -28376,9 +28376,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Ai Tasks V3 Settings Ai Tasks Get"
+                  "$ref": "#/components/schemas/TaskSettingsStatus"
                 }
               }
             }
@@ -28410,7 +28408,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AITaskSettings"
+                "$ref": "#/components/schemas/TaskSettings"
               }
             }
           }
@@ -28424,6 +28422,68 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Configure Task V3 Settings Ai Tasks  Task Code  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/ai/global": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "Ai Global",
+        "operationId": "ai_global_v3_settings_ai_global_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "Set Ai Global",
+        "operationId": "set_ai_global_v3_settings_ai_global_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalSettings"
                 }
               }
             }
@@ -40582,16 +40642,9 @@
             "in": "query",
             "required": true,
             "schema": {
-              "enum": [
-                "block_explain",
-                "anomaly_explain",
-                "article_suggest",
-                "price_advice",
-                "day_summary",
-                "weekly_comment",
-                "import_mapping"
-              ],
               "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
               "title": "Task Code"
             }
           }
@@ -47812,7 +47865,139 @@
         ],
         "title": "AISettings"
       },
-      "AITaskSettings": {
+      "TaskSettingsStatus": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "provider_ready": {
+            "type": "boolean",
+            "title": "Provider Ready"
+          },
+          "daily_limit": {
+            "type": "integer",
+            "title": "Daily Limit"
+          },
+          "used_today": {
+            "type": "integer",
+            "title": "Used Today"
+          },
+          "configurable": {
+            "type": "boolean",
+            "title": "Configurable"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskState"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "active_task_count": {
+            "type": "integer",
+            "title": "Active Task Count"
+          },
+          "global": {
+            "$ref": "#/components/schemas/GlobalSettings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "provider_ready",
+          "daily_limit",
+          "used_today",
+          "configurable",
+          "tasks",
+          "active_task_count",
+          "global"
+        ],
+        "title": "TaskSettingsStatus"
+      },
+      "TaskState": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "can_request": {
+            "type": "boolean",
+            "title": "Can Request"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed At"
+          },
+          "monthly_budget": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Budget"
+          },
+          "monthly_spent": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Monthly Spent"
+          },
+          "managed_separately": {
+            "type": "boolean",
+            "title": "Managed Separately"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "enabled",
+          "version",
+          "can_request",
+          "changed_by",
+          "changed_at",
+          "monthly_budget",
+          "monthly_spent",
+          "managed_separately"
+        ],
+        "title": "TaskState"
+      },
+      "TaskSettings": {
         "properties": {
           "enabled": {
             "type": "boolean",
@@ -47830,7 +48015,53 @@
           "enabled",
           "version"
         ],
-        "title": "AITaskSettings"
+        "title": "TaskSettings"
+      },
+      "GlobalSettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "default": 0
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed At"
+          },
+          "saved_task_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Saved Task Codes"
+          }
+        },
+        "type": "object",
+        "title": "GlobalSettings"
       },
       "AcceptSuggestions": {
         "properties": {
@@ -51316,6 +51547,23 @@
               }
             ],
             "title": "Reason"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "global_off",
+                  "task_off",
+                  "budget",
+                  "daily_limit"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
           }
         },
         "additionalProperties": false,
@@ -51323,7 +51571,8 @@
         "required": [
           "enabled",
           "available",
-          "reason"
+          "reason",
+          "reason_code"
         ],
         "title": "Availability"
       },
