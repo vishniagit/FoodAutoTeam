@@ -131,6 +131,22 @@ def test_source_outage_retried_by_the_job_is_not_a_worker_failure(client,monkeyp
         due();assert service.tick(app.state.engine)['failed']==1
 
 
+
+def test_request_limit_does_not_count_toward_the_outage_threshold(client,monkeypatch):
+    from apps.api.connectors.http import RateLimitError,TransientError
+    account=setup(client,monkeypatch)['ozon'];job_id=capture(client,account,'sales',DAY,DAY+timedelta(days=2))
+    with Session(app.state.engine) as db:db.get(Job,job_id).attempts=1;db.commit()
+    async def limited(*args,**kwargs):
+        error=RateLimitError('retry_limit_exceeded',429);error.retry_after=1;raise error
+    with patch.object(service,'fetch_page',limited):
+        due();assert service.tick(app.state.engine)=={'processed':1,'failed':0,'deferred':1}
+    with Session(app.state.engine) as db:
+        job=db.get(Job,job_id);assert job.status=='retry' and job.attempts==1
+    async def down(*args,**kwargs):raise TransientError('source_unavailable',500)
+    with patch.object(service,'fetch_page',down):
+        # 500 after a 429: the second outage, still retried by the job itself.
+        due();assert service.tick(app.state.engine)=={'processed':1,'failed':0,'deferred':0,'retried':1}
+
 def test_s13_flags_streams_with_errors_and_streams_gone_quiet(client,monkeypatch):
     accounts=setup(client,monkeypatch)
     from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule

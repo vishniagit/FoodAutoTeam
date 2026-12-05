@@ -5,6 +5,7 @@ resend; a new schedule tick never backfills historical occurrences. Callers
 must not invoke this module to preview a report.
 """
 from datetime import datetime, timezone
+import logging
 import os
 from uuid import NAMESPACE_URL, uuid5
 
@@ -16,6 +17,7 @@ from ..calculation_models import CalculationRecord as Record
 from ..models import Audit, now
 from . import telegram_report as tg, telegram_report_settings as config
 
+LOGGER=logging.getLogger(__name__)
 ACTION='telegram.weekly_report_sent'
 
 
@@ -147,6 +149,22 @@ def run_configured(engine,tenant,*,at=None,until_override=None,manual=False):
             result(db,tenant,delivery,status,error);db.commit()
             response[status if status!='sent' else 'sent']+=1
     return {**response,'status':'complete'}
+
+
+def system_alert(tenant, text):
+    """Opt-in (SYSTEM_HEALTH_TELEGRAM=true) copy of a platform health alert to the report chats."""
+    if os.getenv('SYSTEM_HEALTH_TELEGRAM', '').strip().lower() != 'true':
+        return 0
+    token = config.secret_values().get('TELEGRAM_BOT_TOKEN', '')
+    sent = 0
+    for target in (config.destinations(tenant).values() if token else ()):
+        try:
+            tg.call(token, 'sendMessage', {**tg.destination(target), 'text': text[:4000], 'link_preview_options': {'is_disabled': True}})
+            sent += 1
+        except (tg.TelegramError, OSError) as error:
+            # Status only: the token is part of the request URL.
+            LOGGER.warning('System health Telegram alert failed: %s', getattr(error, 'status', type(error).__name__))
+    return sent
 
 
 def tick(engine):

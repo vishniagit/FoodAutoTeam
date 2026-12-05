@@ -23,7 +23,7 @@ from apps.api.services.autopilot_worker import tick as autopilot_tick
 from apps.api.services.autopilot_deferral import tick as autopilot_deferral_tick
 from apps.api.services.mp_action_worker import tick as mp_actions_tick
 from apps.api.services.mp_catalog import tick as mp_catalog_tick
-from apps.api.services.telegram_report_delivery import tick as telegram_report_tick
+from apps.api.services.telegram_report_delivery import tick as telegram_report_tick, system_alert
 from apps.api.services.telegram_report_bot import tick as telegram_menu_tick
 from apps.api.services.onec_stock import freshness_tick as onec_freshness_tick
 from apps.api.services.pnl_validation import tick as financial_validation_tick
@@ -31,6 +31,12 @@ from apps.api.services.platform_snapshots import tick as platform_snapshots_tick
 from apps.api.services.automations import tick as automations_tick
 from apps.api.services.anomalies import tick as anomalies_tick
 from apps.api.services.system_health import tick as system_health_tick
+from apps.api.services.finance_sources import failing_sources
+
+
+def system_health_stage(engine):
+    # Composition root: health (core) gets the finance probe and the Telegram copy injected.
+    return system_health_tick(engine, finance_probe=failing_sources, notify=system_alert)
 
 
 def run_cycle(engine):
@@ -51,7 +57,7 @@ def run_cycle(engine):
         ('mp_actions', mp_actions_tick), ('mp_catalog', mp_catalog_tick),
         ('telegram_menu', telegram_menu_tick), ('onec_freshness', onec_freshness_tick),
         ('financial_validation', financial_validation_tick), ('marketing', marketing_tick), ('committee', committee_tick), ('anomalies', anomalies_tick), ('automations', automations_tick),
-        ('system_health', system_health_tick),
+        ('system_health', system_health_stage),
     ):
         if stage == 'platform_snapshots' and os.getenv('PLATFORM_SNAPSHOTS_IN_SHARED_WORKER', 'false').lower() != 'true':
             results[stage] = {'status': 'dedicated_service'}
