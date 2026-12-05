@@ -122,9 +122,36 @@ export function useFactoryWizard({
           }),
         ),
       staleTime: 60_000,
+      // Characteristics arrive from the marketplace in the background.
+      refetchInterval: (query: { state: { data?: { loading?: boolean } } }) =>
+        query.state.data?.loading ? 60_000 : false,
     })),
   });
   const category = categoryQueries[providers.indexOf(provider)];
+  const requested = useRef(new Set<string>());
+  const loadCategory = useMutation({
+    mutationFn: ({ p, id }: { p: Provider; id: string }) =>
+      result(
+        api.POST("/v3/factory/categories/{category_id}/load", {
+          params: { path: { category_id: id }, query: { provider: p } },
+        }),
+      ),
+    onSuccess: (data, { p, id }) =>
+      client.setQueryData(["platform", "factory", "category", p, id], data),
+  });
+  const { mutate: requestCategory } = loadCategory;
+  useEffect(() => {
+    // Picking a category whose characteristics are not loaded yet asks the
+    // worker for them once; nothing is sent to the cabinet.
+    if (!canWrite) return;
+    providers.forEach((p, index) => {
+      const data = categoryQueries[index].data;
+      const key = p + ":" + (data?.id ?? "");
+      if (!data?.can_load || requested.current.has(key)) return;
+      requested.current.add(key);
+      requestCategory({ p, id: data.id });
+    });
+  }, [canWrite, categoryQueries, requestCategory]);
   const [aiStarted, setAiStarted] = useState<number | null>(null);
   const ai = useMutation({
     mutationFn: async (categoryOnly: boolean) => {

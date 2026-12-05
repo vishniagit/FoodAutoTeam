@@ -131,6 +131,40 @@ def test_missing_catalog_is_incomplete_and_tenant_scoped(seeded):
     assert seeded.get('/v3/factory/categories/900001?provider=wb').json()['complete'] is False
 
 
+
+def test_category_load_queues_characteristics_and_lists_only_leaves(seeded, monkeypatch):
+    monkeypatch.delenv('MP_CATALOG_SYNC_ENABLED', raising=False)
+    with Session(seeded.app.state.engine) as db:
+        db.add(MPCategory(tenant_id='test', provider='ozon', external_id='10', name='Напитки', data={'source': 'marketplace'}))
+        db.add(MPCategory(tenant_id='test', provider='ozon', external_id='10:11', parent_id='10', name='Чай',
+                          data={'source': 'marketplace', 'description_category_id': 10, 'type_id': 11}))
+        db.commit()
+    ids = [r['id'] for r in seeded.get('/v3/factory/categories?provider=ozon').json()['items']]
+    assert '10:11' in ids and '10' not in ids  # Ozon takes cards only in a product type
+    detail = seeded.get('/v3/factory/categories/10:11?provider=ozon').json()
+    assert detail['complete'] is False and detail['loading'] is False and detail['can_load'] is False
+    assert seeded.post('/v3/factory/categories/10:11/load?provider=ozon').status_code == 409
+    monkeypatch.setenv('MP_CATALOG_SYNC_ENABLED', 'true')
+    assert seeded.get('/v3/factory/categories/10:11?provider=ozon').json()['can_load'] is True
+    # A test dictionary is never replaced by a request to the marketplace.
+    assert seeded.get('/v3/factory/categories/900001?provider=wb').json()['can_load'] is False
+    response = seeded.post('/v3/factory/categories/10:11/load?provider=ozon')
+    assert response.status_code == 202
+    body = response.json()
+    assert body['loading'] is True and body['can_load'] is False and 'загружаются' in body['reason']
+    assert seeded.post('/v3/factory/categories/10:11/load?provider=ozon').status_code == 202
+    assert seeded.post('/v3/factory/categories/nope/load?provider=ozon').status_code == 404
+    with Session(seeded.app.state.engine) as db:
+        row = db.scalar(select(MPCategory).where(MPCategory.provider == 'ozon', MPCategory.external_id == '10:11'))
+        assert row.data['refresh_requested'] and row.data['values_requested']
+        assert db.scalar(select(Audit).where(Audit.action == 'mp_catalog.requested'))
+        # A refused request shows its reason and is offered again an hour later.
+        row.data = {**row.data, 'refresh_requested': False, 'values_requested': False,
+                    'attributes_reason': 'Площадка не отдала справочник', 'failed_at': now().isoformat()}
+        db.commit()
+    detail = seeded.get('/v3/factory/categories/10:11?provider=ozon').json()
+    assert detail['reason'] == 'Площадка не отдала справочник' and detail['can_load'] is False
+
 @pytest.mark.parametrize('provider', ['wb', 'ozon', 'ym'])
 def test_create_validate_confirm_and_forced_fixture_dry_run(seeded, monkeypatch, provider):
     seeded.app.state.user.update(id='designer', roles=['designer'])

@@ -6697,6 +6697,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/factory/categories/{category_id}/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load Category
+         * @description Queue the category's characteristics for the catalog worker. Nothing is sent to the cabinet.
+         */
+        post: operations["load_category_v3_factory_categories__category_id__load_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/factory/queue": {
         parameters: {
             query?: never;
@@ -23234,6 +23254,16 @@ export interface components {
             complete: boolean;
             /** Reason */
             reason: string | null;
+            /**
+             * Loading
+             * @default false
+             */
+            loading: boolean;
+            /**
+             * Can Load
+             * @default false
+             */
+            can_load: boolean;
             /** Attributes */
             attributes: components["schemas"]["Attribute"][];
         };
@@ -49050,6 +49080,39 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_category_v3_factory_categories__category_id__load_post: {
+        parameters: {
+            query: {
+                provider: "wb" | "ozon" | "ym";
+            };
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };

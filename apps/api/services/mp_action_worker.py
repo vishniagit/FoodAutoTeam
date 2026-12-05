@@ -86,9 +86,13 @@ def reserve_request(db, provider, kind, tenant, at):
         raise ExecutionError('account_missing')
     group = request_group(kind)
     groups = (group, *wb_peers(group)) if provider == 'wb' else (group,)
+    # The account gap is the one the sync uses between any two requests. The
+    # pace of the request group is kept on its streams below and on the lane:
+    # holding the whole account for a half-hour content pace would stop
+    # orders, stocks and reviews for that long.
     reserved = db.execute(update(MarketplaceAccount).where(MarketplaceAccount.id == account.id,
         or_(MarketplaceAccount.next_request_at.is_(None), MarketplaceAccount.next_request_at <= at))
-        .values(next_request_at=at + timedelta(seconds=max(interval(provider, kind), 61 if provider == 'wb' else 1)))
+        .values(next_request_at=at + timedelta(seconds=61 if provider == 'wb' else 1))
         .execution_options(synchronize_session=False)).rowcount
     if not reserved:
         return False

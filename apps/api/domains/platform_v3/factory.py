@@ -26,6 +26,12 @@ def category(category_id: str, provider: Provider, user=Depends(actor), db=Depen
     return service.category_detail(db, user, provider, category_id)
 
 
+@router.post('/categories/{category_id}/load', response_model=CategoryDetail, status_code=202)
+def load_category(category_id: str, provider: Provider, user=Depends(actor), db=Depends(db_session)):
+    """Queue the category's characteristics for the catalog worker. Nothing is sent to the cabinet."""
+    return service.load_category(db, user, provider, category_id)
+
+
 @router.get('/queue', response_model=FactoryQueue)
 def queue(stage: Stage | None = None, provider: Provider | None = None, source: Literal['attention', 'design'] | None = None,
           assignee: str | None = Query(None, max_length=100), has_issues: bool | None = None,

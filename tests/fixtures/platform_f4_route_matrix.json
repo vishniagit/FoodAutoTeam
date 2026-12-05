@@ -353,6 +353,11 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.factory.category"
   },
+  "POST /v3/factory/categories/{category_id}/load": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.factory.load_category"
+  },
   "GET /v3/factory/jobs/{job_id}": {
     "actor": true,
     "permissions": [],
