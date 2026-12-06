@@ -64,12 +64,15 @@ function readManifest() {
 export function NavIcon({
   id,
   size = 20,
+  appearance = "outline",
 }: {
   id: string;
   size?: 20 | 24 | 28;
+  appearance?: "outline" | "illustrated";
 }) {
   const [manifest, setManifest] = useState<Record<string, Entry>>({});
   useEffect(() => {
+    if (appearance !== "illustrated") return;
     let active = true;
     void readManifest().then((data) => {
       if (active) setManifest(data);
@@ -77,8 +80,8 @@ export function NavIcon({
     return () => {
       active = false;
     };
-  }, []);
-  const entry = manifest[id];
+  }, [appearance]);
+  const entry = appearance === "illustrated" ? manifest[id] : undefined;
   const [failed, setFailed] = useState("");
   const [loaded, setLoaded] = useState("");
   const src = entry && localAsset(entry.src) ? entry.src : "";
@@ -86,6 +89,7 @@ export function NavIcon({
   return (
     <span
       className="nav-icon"
+      data-appearance={appearance}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >

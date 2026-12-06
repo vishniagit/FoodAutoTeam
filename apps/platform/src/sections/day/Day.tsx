@@ -253,10 +253,12 @@ export default function Day({
                 attention={kpiAttention(day.lost_revenue.total.attention)}
                 value={<LossValue value={day.lost_revenue.total} finance marked={false} />} />
               {!!day.lost_revenue.items?.length && <Card title={ms1.top}>
-                <ul className="p3-list">
+                <ul className="p3-list day-loss-list">
                   {day.lost_revenue.items.map(row => <li key={row.id}>
                     <DrillLink href={`/products/${encodeURIComponent(row.id)}`} title={row.name} />
-                    <LossValue value={row} finance request={lossRequest(day.lost_revenue?.period, { sku: row.id })} />
+                    <div className="day-loss-value">
+                      <LossValue value={row} finance request={lossRequest(day.lost_revenue?.period, { sku: row.id })} />
+                    </div>
                   </li>)}
                 </ul>
               </Card>}

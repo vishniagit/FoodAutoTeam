@@ -1,0 +1,287 @@
+/* UI refinement: use the existing semantic palette, spacing, typography and motion
+   tokens. Loaded after shell styles. Surface depth must never hide status or focus. */
+:root {
+  --elevation-control: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 1px 2px rgb(20 24 32 / 0.08);
+  --elevation-card: 0 1px 2px rgb(20 24 32 / 0.04), 0 4px 16px rgb(20 24 32 / 0.05);
+  --elevation-raised: 0 2px 6px rgb(20 24 32 / 0.08), 0 8px 24px rgb(20 24 32 / 0.09);
+}
+:root[data-theme="dark"] {
+  --elevation-control: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 3px rgb(0 0 0 / 0.18);
+  --elevation-card: 0 1px 3px rgb(0 0 0 / 0.16), 0 6px 20px rgb(0 0 0 / 0.14);
+  --elevation-raised: 0 2px 8px rgb(0 0 0 / 0.24), 0 12px 28px rgb(0 0 0 / 0.24);
+}
+
+/* Low, layered shadows; stronger depth only on raised surfaces. */
+:root .live-shell :is(.card, .section-card, .product-tile, .p31-board-card):not([data-attention]) {
+  box-shadow: var(--elevation-card);
+}
+:root .live-shell .card .card:not([data-attention]) {
+  box-shadow: none;
+}
+:root .live-shell .card[data-attention] {
+  box-shadow: inset 3px 0 0 var(--danger), var(--elevation-card);
+}
+:root .live-shell .card[data-attention="serious"] {
+  box-shadow: inset 3px 0 0 var(--serious), var(--elevation-card);
+}
+
+/* One button system, including compact actions in registry cells. */
+:root .live-shell .button {
+  transition: background-color var(--fast) var(--ease),
+    color var(--fast) var(--ease), border-color var(--fast) var(--ease),
+    box-shadow var(--normal) var(--ease), transform var(--normal) var(--press-ease);
+}
+:root .live-shell .button:is(.primary, .secondary, .danger):not(:disabled, [aria-disabled="true"]) {
+  box-shadow: var(--elevation-control);
+}
+:root .live-shell .button.secondary {
+  border-color: var(--border);
+}
+:root .live-shell .button:is(:disabled, [aria-disabled="true"]) {
+  box-shadow: none;
+  cursor: not-allowed;
+}
+:root .live-shell .data-table .col-actions .button {
+  min-height: var(--control);
+  max-inline-size: 100%;
+  border-radius: var(--radius-control);
+}
+@media (hover: hover) {
+  :root .live-shell .button:is(.primary, .secondary, .danger):hover:not(:disabled, [aria-disabled="true"]) {
+    box-shadow: var(--elevation-raised);
+  }
+}
+
+/* Outline icon family and a non-overlapping bookmark toggle. */
+:root .live-shell .sidebar .nav-item > .nav-icon {
+  color: currentColor;
+  flex: 0 0 auto;
+}
+:root .live-shell .sidebar .nav-item {
+  transition: background-color var(--fast) var(--ease),
+    color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+:root .live-shell .sidebar .nav-item:is(.active, [aria-current="page"]) > .nav-icon {
+  color: var(--accent);
+}
+:root .live-shell:not(.collapsed) .live-nav-row {
+  gap: var(--s1);
+}
+:root .live-shell .live-nav-row > .nav-pin {
+  position: static;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  opacity: 0.6;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+}
+:root .live-shell .live-nav-row > .nav-pin:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  opacity: 1;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+:root .live-shell .nav-pin[aria-pressed="true"] > svg {
+  fill: var(--accent-soft);
+  stroke-width: 2.25;
+}
+:root .live-shell .sidebar-bottom > .nav-collapse {
+  justify-content: flex-start;
+  color: var(--muted);
+  padding-inline: var(--s3);
+  border-radius: var(--radius-control);
+}
+:root .live-shell.collapsed .sidebar-bottom > .nav-collapse {
+  justify-content: center;
+  padding-inline: 0;
+}
+:root .live-shell .sidebar-bottom > .nav-collapse:hover {
+  color: var(--accent);
+  background: var(--surface-hover);
+}
+
+/* Page actions: the layout control remains the trailing, right-aligned action.
+   Keep the existing portal and help trigger intact. */
+:root .live-shell .page-header-actions > [data-layout-slot]:not(:empty) {
+  display: flex;
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+  max-inline-size: 100%;
+}
+:root .live-shell .page-header-actions > [data-layout-slot]:empty {
+  display: none;
+}
+@container page-content (max-width: 56rem) {
+  :root .live-shell .page-header-actions {
+    align-self: stretch;
+    inline-size: 100%;
+    justify-content: flex-start;
+    gap: var(--s3);
+  }
+}
+@media (max-width: 767px) {
+  :root .live-shell .page-header-actions {
+    align-self: stretch;
+    inline-size: 100%;
+  }
+}
+
+/* Numeric values and semantic severity are separate visual elements.
+   Table cells keep their existing compact, accessible icon-only treatment. */
+:root .live-shell .explain-marked {
+  justify-content: flex-start;
+  column-gap: var(--s2);
+  row-gap: var(--s1);
+  padding-inline: 0;
+  background: transparent;
+}
+:root .live-shell .explain-marked > .attention-mark {
+  padding: var(--s1) var(--s2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+:root .live-shell .data-table td .explain-marked > .attention-mark {
+  padding: 0;
+  background: transparent;
+}
+:root .live-shell .day-loss-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s2);
+  padding-block: var(--s3);
+  border-block-end: 1px solid var(--border);
+}
+:root .live-shell .day-loss-list > li:last-child {
+  border-block-end: 0;
+}
+:root .live-shell .day-loss-value {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep label/control pairs intact and separate neighbouring filter groups. */
+@media (min-width: 768px) {
+  :root .live-shell .filter-bar {
+    column-gap: var(--s4);
+    row-gap: var(--s3);
+    align-items: center;
+  }
+  :root .live-shell .filter-bar-fields {
+    column-gap: var(--s4);
+    row-gap: var(--s3);
+    align-items: center;
+  }
+  :root .live-shell .filter-bar-fields .select-field {
+    gap: var(--s2);
+  }
+  :root .live-shell .filter-bar-search {
+    min-inline-size: min(100%, 12rem);
+  }
+}
+
+/* Sync-source cards: name/status, two timestamps, a separate error and actions. */
+:root .live-shell .sync-source-list {
+  gap: var(--s4);
+  padding: 0;
+}
+:root .live-shell .sync-source {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s4);
+  box-shadow: var(--elevation-card);
+}
+:root .live-shell .sync-source-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+:root .live-shell .sync-source-heading h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+:root .live-shell .sync-source-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--s3) var(--s4);
+  margin: 0;
+}
+:root .live-shell .sync-source-details > div {
+  display: grid;
+  align-content: start;
+  gap: var(--s1);
+  min-width: 0;
+}
+:root .live-shell .sync-source-details dt {
+  color: var(--muted);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+}
+:root .live-shell .sync-source-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+:root .live-shell .sync-source-error {
+  grid-column: 1 / -1;
+  padding-block-start: var(--s2);
+  border-block-start: 1px solid var(--border);
+}
+:root .live-shell .sync-source-error[data-failed="true"] dd {
+  color: var(--danger);
+}
+:root .live-shell .sync-source-actions {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  padding-block-start: var(--s2);
+  border-block-start: 1px solid var(--border);
+}
+:root .live-shell .sync-source-actions .button {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+/* Micro-interactions: never animate layout or demand motion from the user. */
+@media (prefers-reduced-motion: no-preference) {
+  :root .live-shell :is(.nav-icon, .nav-pin > svg, .nav-collapse > svg) {
+    transition: color var(--fast) var(--ease),
+      fill var(--fast) var(--ease), transform var(--normal) var(--press-ease);
+  }
+  :root .live-shell .nav-pin[aria-pressed="true"] > svg {
+    transform: scale(1.08);
+  }
+  :root .live-shell .nav-pin:active > svg,
+  :root .live-shell .nav-collapse:active > svg {
+    transform: scale(0.9);
+  }
+  :root .live-shell .sync-source {
+    animation: refinement-enter var(--panel) var(--ease) both;
+  }
+  @keyframes refinement-enter {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .live-shell :is(.button, .nav-item, .nav-icon, .nav-pin > svg, .nav-collapse > svg, .sync-source) {
+    transition: none;
+    animation: none;
+  }
+  :root .live-shell .button:active:not(:disabled) {
+    transform: none;
+  }
+}
