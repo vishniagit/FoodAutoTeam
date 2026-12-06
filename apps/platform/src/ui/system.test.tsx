@@ -192,10 +192,10 @@ it("renders readable task sources and rejects implementation identifiers in DOM"
     /[a-z]+_[a-z_]+|[\da-f]{8}-[\da-f]{4}-[\da-f-]{20,}/i,
   );
 });
-it("reserves marketplace colors when opening an older saved profile", () => {
-  for (const accent of ["blue", "violet", "pink", "orange", "indigo"])
-    expect(displayAccent(accent)).toBe("graphite");
-  expect(displayAccent("teal")).toBe("teal");
+it("accepts the eight personal accents and rejects unknown values", () => {
+  for (const accent of ["graphite", "green", "teal", "blue", "indigo", "violet", "pink", "orange"])
+    expect(displayAccent(accent)).toBe(accent);
+  expect(displayAccent("unknown")).toBe("graphite");
 });
 it("H18: phone cards show ten rows, then «Показать ещё (N)»; long text keeps its full value", () => {
   vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));

@@ -1,3 +1,4 @@
+@import "./palette-refinement.tokens.css";
 /* D11: shared application typography, shapes and materials. */
 body {
   font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line)
@@ -84,7 +85,7 @@ textarea {
   color: var(--background);
 }
 :root .button.primary:active:not(:disabled) {
-  background: var(--accent-10, var(--accent-hover));
+  background: var(--accent-hover);
 }
 :root .button.size-compact {
   min-height: var(--control-compact);

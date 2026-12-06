@@ -4,7 +4,7 @@ import { p23 } from "../i18n/p23";
 import { adSearchCopy } from "../sections/ads-search/copy";
 import { Fragment } from "react";
 import { Link } from "@tanstack/react-router";
-import { Search, PanelLeftClose, PanelLeftOpen, Pin, ChevronDown } from "lucide-react";
+import { Search, ChevronsLeft, ChevronsRight, Bookmark, ChevronDown } from "lucide-react";
 import { shell as s } from "../i18n/shell";
 import { Button, IconButton, Avatar } from "../ui/primitives";
 import { Popover } from "../ui/overlays";
@@ -108,9 +108,11 @@ export function renderSidebar({
                     {!me.prefs.collapsed && (
                       <IconButton
                         label={`${v6.unpin}: ${pin.title || s.sections[pin.section as Section]}`}
+                        className="nav-pin"
+                        aria-pressed={true}
                         onClick={() => togglePin(pin)}
                       >
-                        <Pin size={14} />
+                        <Bookmark size={16} aria-hidden="true" />
                       </IconButton>
                     )}
                   </div>
@@ -169,6 +171,8 @@ export function renderSidebar({
                       {!me.prefs.collapsed && (
                         <IconButton
                           label={`${pins.some((p) => p.id === id) ? v6.unpin : v6.pin}: ${s.sections[id]}`}
+                          className="nav-pin"
+                          aria-pressed={pins.some((p) => p.id === id)}
                           onClick={() =>
                             togglePin({
                               id,
@@ -178,7 +182,7 @@ export function renderSidebar({
                             })
                           }
                         >
-                          <Pin size={14} />
+                          <Bookmark size={16} aria-hidden="true" />
                         </IconButton>
                       )}
                     </div>
@@ -231,13 +235,16 @@ export function renderSidebar({
           )}
           <Button
             variant="ghost"
+            className="nav-collapse"
             aria-label={me.prefs.collapsed ? s.expand : s.collapse}
+            aria-expanded={!me.prefs.collapsed}
+            title={me.prefs.collapsed ? s.expand : s.collapse}
             onClick={() => update({ collapsed: !me.prefs.collapsed })}
           >
             {me.prefs.collapsed ? (
-              <PanelLeftOpen size={18} />
+              <ChevronsRight size={18} aria-hidden="true" />
             ) : (
-              <PanelLeftClose size={18} />
+              <ChevronsLeft size={18} aria-hidden="true" />
             )}
             {!me.prefs.collapsed && s.collapse}
           </Button>

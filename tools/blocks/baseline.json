@@ -3912,7 +3912,6 @@
     ["apps/platform/src/shell/useWorkspaceShell.tsx", "apps/platform/src/i18n/shell.ts"],
     ["apps/platform/src/shell/useWorkspaceShell.tsx", "apps/platform/src/i18n/v6.ts"],
     ["apps/platform/src/shell/useWorkspaceShell.tsx", "apps/platform/src/sections/tasks/model.ts"],
-    ["apps/platform/src/shell/useWorkspaceShell.tsx", "apps/platform/src/ui/safe-accents.ts"],
     ["apps/platform/src/ui/ApprovalComments.tsx", "apps/platform/src/shell/model.ts"],
     ["apps/platform/src/ui/Attachments.tsx", "apps/platform/src/shell/model.ts"],
     ["apps/platform/src/ui/BlockMenu.tsx", "apps/platform/src/sections/ai/BlockAI.tsx"],

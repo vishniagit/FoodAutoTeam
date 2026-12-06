@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result, type Me } from "../../shell/model";
-import { Button, Card, Checkbox, Badge } from "../../ui/primitives";
+import { Button, Card, Checkbox, Badge, type Tone } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
 import {
   Failure,
@@ -33,6 +33,17 @@ import { monthLabel } from "../finance/model";
 export const syncKey = ["platform", "synchronizations"];
 const label = (value: unknown) =>
   t.states[text(value) as keyof typeof t.states] ?? text(value);
+function sourceTone(status: unknown): Tone {
+  switch (text(status)) {
+    case "failed": return "danger";
+    case "needs_review":
+    case "needs_initial_review": return "warning";
+    case "running":
+    case "queued": return "info";
+    case "ready": return "success";
+    default: return "neutral";
+  }
+}
 export default function Synchronizations({ me }: { me: Me }) {
   const client = useQueryClient();
   const query = useQuery({
@@ -67,31 +78,35 @@ export default function Synchronizations({ me }: { me: Me }) {
         <Failure error={sync.error} />
         {sync.isSuccess && <p role="status">{t.queued}</p>}
         {query.data && !rows(query.data.items).length && <DataWarning title={settingsCopy.noSources} impact={settingsCopy.noSourcesImpact} action={<>{settingsCopy.askSource} <a href="/help?section=settings#settings-synchronizations">{settingsCopy.sourceHelp}</a></>} />}
-        <div className="ff-list">
+        <div className="ff-list sync-source-list">
           {rows(query.data?.items).map((row) => (
-            <article className="ff-decision" key={text(row.id)}>
-              <h3>{text(row.name)}</h3>
-              <Badge>{label(row.status)}</Badge>
-              <dl>
-                <dt>{t.success}</dt>
-                <dd>
-                  <UnitSyncTime value={row.last_success_at} />
-                </dd>
-                <dt>{t.next}</dt>
-                <dd>
-                  <UnitSyncTime value={row.next_run_at} />
-                </dd>
-                <dt>{t.error}</dt>
-                <dd>
-                  {t.errors[
-                    text(row.last_error_code) as keyof typeof t.errors
-                  ] ??
-                    (row.last_error_code
-                      ? t.errors.source_processing_failed
-                      : "—")}
-                </dd>
+            <article className="ff-decision sync-source" key={text(row.id)}>
+              <div className="sync-source-heading">
+                <h3>{text(row.name)}</h3>
+                <Badge tone={sourceTone(row.status)}>{label(row.status)}</Badge>
+              </div>
+              <dl className="sync-source-details">
+                <div>
+                  <dt>{t.success}</dt>
+                  <dd><UnitSyncTime value={row.last_success_at} /></dd>
+                </div>
+                <div>
+                  <dt>{t.next}</dt>
+                  <dd><UnitSyncTime value={row.next_run_at} /></dd>
+                </div>
+                <div className="sync-source-error" data-failed={!!row.last_error_code}>
+                  <dt>{t.error}</dt>
+                  <dd>
+                    {t.errors[
+                      text(row.last_error_code) as keyof typeof t.errors
+                    ] ??
+                      (row.last_error_code
+                        ? t.errors.source_processing_failed
+                        : "—")}
+                  </dd>
+                </div>
               </dl>
-              <div className="row p12-wrap">
+              <div className="row p12-wrap sync-source-actions">
                 {me.permissions.includes("finance.write") &&
                   row.can_review === true && (
                     <Button

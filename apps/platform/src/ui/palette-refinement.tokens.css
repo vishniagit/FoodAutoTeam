@@ -1,0 +1,6 @@
+/* Keep the generated scale intact. The light orange accent uses step 11 for
+   readable text/controls rather than step 9 used by the hero swatch. */
+:root[data-accent="orange"]:not([data-theme="dark"]) {
+  --on-accent: var(--background);
+  --accent-hover: var(--accent-12);
+}

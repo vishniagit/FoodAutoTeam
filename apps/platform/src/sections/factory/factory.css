@@ -174,23 +174,45 @@
   align-items: center;
   gap: 8px;
 }
+/* Issue labels contain actionable information, so never truncate them. */
 .factory-queue-issues {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  max-width: 260px;
+  align-items: flex-start;
+  gap: var(--s1);
+  min-width: 0;
+  max-width: 100%;
 }
-.factory-queue-issues .badge {
-  max-width: 180px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  display: block;
+.factory-queue-issues > span {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+:root .live-shell .factory-queue-issues .badge {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--s1);
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  text-align: start;
+  border-radius: var(--radius-compact);
 }
 .factory-queue-issues .badge > svg {
-  display: inline-block;
-  vertical-align: text-bottom;
-  margin-inline-end: 4px;
+  flex: 0 0 auto;
+}
+/* Explicit table density/wrap preferences must not hide an issue message. */
+:root .live-shell .data-table .data-table-cell:has(.factory-queue-issues) {
+  display: block;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
 }
 .factory-queue .product-thumb {
   width: 40px;

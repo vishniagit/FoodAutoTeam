@@ -20,6 +20,7 @@ import "./shell.css";
 import "./mobile.css";
 import { InteractionHost } from "../ui/InteractionHost";
 import "./v6.css";
+import "./refinement.css";
 import { Workspace } from "./WorkspaceShell";
 
 export default function LiveApp() {

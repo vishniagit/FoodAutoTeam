@@ -23,9 +23,9 @@ it("keeps lucide when a G6 file is missing, fades a local srcset in, and recover
   vi.stubGlobal("fetch", fetcher);
   const { container } = render(
     <>
-      <NavIcon id="tasks" />
-      <NavIcon id="products" size={24} />
-      <NavIcon id="help" />
+      <NavIcon id="tasks" appearance="illustrated" />
+      <NavIcon id="products" size={24} appearance="illustrated" />
+      <NavIcon id="help" appearance="illustrated" />
     </>,
   );
   await waitFor(() => expect(container.querySelector("img")).not.toBeNull());
@@ -42,4 +42,14 @@ it("keeps lucide when a G6 file is missing, fades a local srcset in, and recover
   expect(container.querySelector("img")).toBeNull();
   expect(container.querySelectorAll("svg")).toHaveLength(3);
   expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+it("uses the consistent local outline icon by default without requesting a manifest", () => {
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  const { container } = render(<NavIcon id="home" />);
+  expect(container.querySelector(".nav-icon")?.getAttribute("data-appearance")).toBe("outline");
+  expect(container.querySelector("svg")).not.toBeNull();
+  expect(container.querySelector("img")).toBeNull();
+  expect(fetcher).not.toHaveBeenCalled();
 });

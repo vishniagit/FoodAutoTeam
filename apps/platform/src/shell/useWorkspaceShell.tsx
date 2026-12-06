@@ -1,7 +1,6 @@
 import type { Task } from "../sections/tasks/model";
 import { v6 } from "../i18n/v6";
 import { navPins, type NavPin } from "./nav-prefs";
-import { safeAccents, displayAccent } from "../ui/safe-accents";
 import { p23 } from "../i18n/p23";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +9,7 @@ import { toast } from "sonner";
 import { api } from "../api/client";
 import { shell as s } from "../i18n/shell";
 import { copy3 } from "../i18n/iteration3";
-import { Button, Select, Switch } from "../ui/primitives";
+import { AccentOptions, Button, Select, Switch } from "../ui/primitives";
 import { useJobs } from "./JobQueue";
 import { useLiveEvents } from "./events";
 import { usePrefs } from "./preferences";
@@ -202,28 +201,7 @@ export function useWorkspaceShell({
           onChange={(theme) => update({ theme: theme as Prefs["theme"] })}
         />
       </div>
-      <fieldset className="accent-picker">
-        <legend>{copy3.accent}</legend>
-        <div className="accent-options">
-          {Object.entries(copy3.accents)
-            .filter(([id]) => safeAccents.has(id))
-            .map(([id, label]) => (
-              <button
-                className="accent-option"
-                key={id}
-                type="button"
-                aria-pressed={displayAccent(me.prefs.accent) === id}
-                onClick={() => update({ accent: id as Prefs["accent"] })}
-              >
-                <span
-                  className={`accent-swatch swatch-${id}`}
-                  aria-hidden="true"
-                />
-                <span>{label}</span>
-              </button>
-            ))}
-        </div>
-      </fieldset>
+      <AccentOptions value={me.prefs.accent} onChange={(accent) => update({ accent })} />
       <div className="field">
         <span>{copy3.density}</span>
         <Select

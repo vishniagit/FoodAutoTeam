@@ -13,10 +13,10 @@ import { Breadcrumbs, ScrollMemory } from "../experience/Navigation";
 import { SectionHelp } from "../help/Help";
 import { p23 } from "../i18n/p23";
 import { Suspense } from "react";
-import { Search, Sparkles, PanelLeftOpen, PanelRightOpen, Layers, Pin, Ellipsis } from "lucide-react";
+import { Search, Sparkles, PanelLeftOpen, PanelRightOpen, Layers, Pin, Ellipsis, Palette } from "lucide-react";
 import { shell as s } from "../i18n/shell";
-import { Button, IconButton, PageHeader, Skeleton } from "../ui/primitives";
-import { Dialog, Inspector } from "../ui/overlays";
+import { AccentOptions, accentPaletteTitle, Button, IconButton, PageHeader, Skeleton } from "../ui/primitives";
+import { Dialog, Inspector, Popover } from "../ui/overlays";
 import { JobQueuePanel } from "./JobQueue";
 import { jobCopy } from "./jobs-model";
 import { SkipLink } from "./SkipLink";
@@ -131,44 +131,60 @@ export function Workspace({
                     <Pin size={16} />
                   </IconButton>
                 )}
-              {connection === "connected" && (
-                <span className="connection" role="status">{s.connected}</span>
-              )}
-              <Button
-                aria-label={jobs.data ? jobCopy.badge(jobs.data.active) : `${s.queue}: ${s.noData}`}
-                title={s.queue}
-                onClick={() => setQueue(true)}
-              >
-                <Layers size={16} />
-                {jobs.data ? jobs.data.active : s.noData}
-              </Button>
-              {canNotice && (
-                <Notifications
-                  subject={me.id}
-                  connection={connection}
-                  open={notifications}
-                  setOpen={(value) => {
-                    setNotifications(value);
-                    if (value) setDock(false);
+              <div className="workspace-tools">
+                <span className="connection workspace-connection" data-connection={connection}
+                  role="status" title={s[connection]}>
+                  <span className="workspace-connection-dot" aria-hidden="true" />
+                  <span className="workspace-connection-label">{s[connection]}</span>
+                </span>
+                <Popover title={accentPaletteTitle} contentClassName="workspace-palette-popover"
+                  trigger={
+                    <Button variant="ghost" size="icon" className="workspace-palette-trigger"
+                      aria-label={accentPaletteTitle} title={accentPaletteTitle}>
+                      <Palette size={18} aria-hidden="true" />
+                    </Button>
+                  }>
+                  <AccentOptions value={me.prefs.accent} onChange={(accent) => update({ accent })} />
+                </Popover>
+                <Button
+                  className="workspace-queue"
+                  aria-expanded={queue}
+                  aria-label={jobs.data ? jobCopy.badge(jobs.data.active) : `${s.queue}: ${s.noData}`}
+                  title={s.queue}
+                  onClick={() => setQueue(true)}
+                >
+                  <Layers size={18} aria-hidden="true" />
+                  <span className="workspace-count">{jobs.data ? jobs.data.active : s.noData}</span>
+                </Button>
+                {canNotice && (
+                  <Notifications
+                    subject={me.id}
+                    connection={connection}
+                    open={notifications}
+                    setOpen={(value) => {
+                      setNotifications(value);
+                      if (value) setDock(false);
+                    }}
+                    go={go}
+                    quiet={
+                      dock || !!selected || queue || command || mobile || create
+                    }
+                  />
+                )}
+                <Button
+                  variant="primary"
+                  aria-expanded={dock}
+                  aria-label={s.assistant}
+                  className="ai-toggle workspace-assistant"
+                  onClick={() => {
+                    setDock((value) => !value);
+                    setNotifications(false);
                   }}
-                  go={go}
-                  quiet={
-                    dock || !!selected || queue || command || mobile || create
-                  }
-                />
-              )}
-              <Button
-                aria-expanded={dock}
-                aria-label={s.assistant}
-                className="ai-toggle"
-                onClick={() => {
-                  setDock((value) => !value);
-                  setNotifications(false);
-                }}
-              >
-                <Sparkles size={16} />
-                {s.assistant}
-              </Button>
+                >
+                  <Sparkles size={18} aria-hidden="true" />
+                  <span className="workspace-assistant-label">{s.assistant}</span>
+                </Button>
+              </div>
             </header>
             {connection === "offline" && (
               <div className="connection-banner" role="status">
