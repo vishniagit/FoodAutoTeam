@@ -143,7 +143,7 @@ export default function Tables({
 
           return (
             <li key={table.id}>
-              <Card blockMenu={{
+              <Card className="p89-table-card" blockMenu={{
                 title: table.name,
                 actions: [
                   { label: t.openTable, run: () => open(table) },
@@ -170,6 +170,7 @@ export default function Tables({
                     </span>
                   </button>
                 </div>
+                <div className="p89-table-card-meta">
                 <Badge>
                   {systemTable ? t.system : table.owner === me.id ? t.own : t.shared}
                 </Badge>
@@ -199,6 +200,7 @@ export default function Tables({
                     {t24.copy}
                   </Button>
                 )}
+                </div>
               </Card>
             </li>
           );

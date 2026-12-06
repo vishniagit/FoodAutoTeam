@@ -17,9 +17,11 @@ import {
   MessageSquare,
   CircleHelp,
   Circle,
+  Search,
+  TrendingUp,
 } from "lucide-react";
 import { shell } from "../i18n/shell";
-export type NavId = keyof typeof shell.sections | "help";
+export type NavId = keyof typeof shell.sections | "help" | "seo";
 const fallback = {
   home: House,
   tasks: CheckSquare,
@@ -29,7 +31,8 @@ const fallback = {
   settings: Settings,
   team: Users,
   supply: Truck,
-  insights: Lightbulb,
+  insights: TrendingUp,
+  seo: Search,
   "new-products": Lightbulb,
   autopilot: Zap,
   tables: Table2,

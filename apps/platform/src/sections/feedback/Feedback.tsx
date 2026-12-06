@@ -35,6 +35,7 @@ import Insights from "./Insights";
 import Templates from "./Templates";
 import "./feedback.css";
 import { Feed } from "./FeedbackFeed";
+import { FeedbackWorkflow } from "./FeedbackWorkflow";
 import { ReplyEditor } from "./FeedbackReply";
 import { ActionPreview, Actions } from "./FeedbackActions";
 
@@ -261,14 +262,7 @@ export default function Feedback({
 
           </FilterBar>
 
-          {canWrite && <div className="stack">
-            <ul className="stack p11-workflow" role="list">
-              <li>{f.selectStep}</li>
-              <li>{f.prepareStep}</li>
-              <li>{f.reviewStep}</li>
-            </ul>
-            <p className="muted">{f.batchLimit} {f.wbRules} <a className="p11-help-link" href="/help?section=feedback#feedback-feed">{f.wbHelp}</a></p>
-          </div>}
+          {canWrite && <FeedbackWorkflow selected={selected.length} missing={withoutDraft.length} />}
           <AIAvailabilityNotice availability={review} />
           <AIAvailabilityNotice availability={question} />
           {!canWrite && <p className="section-note">{f.readonly}</p>}

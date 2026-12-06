@@ -277,7 +277,7 @@ export function Workspace({
                   setMobile(false);
                 }}
               >
-                <NavIcon id={id} />
+                <NavIcon appearance="outline" id={id} />
                 <span>{s.sections[id]}</span>
               </button>
             ))}
@@ -368,14 +368,14 @@ export function Workspace({
                           setMobile(false);
                         }}
                       >
-                        <NavIcon id={id} />
+                        <NavIcon appearance="outline" id={id} />
                         {s.sections[id]}
                       </Button>
                       {id === "insights" && me.permissions.includes("sales.read") && (
                         <Button className={`nav-item ${view.seoSelected ? "active" : ""}`}
                           aria-current={view.seoSelected ? "page" : undefined}
                           onClick={() => { go("/insights?tab=seo"); setMobile(false); }}>
-                          <Search size={18} />
+                          <NavIcon id="seo" appearance="outline" />
                           {adSearchCopy.seo}
                         </Button>
                       )}
@@ -391,14 +391,14 @@ export function Workspace({
                 setMobile(false);
               }}
             >
-              <NavIcon id="help" />
+              <NavIcon appearance="outline" id="help" />
               {p23.help}
             </Button>
             {sections.includes("settings") && (
               <Button className={`nav-item ${section === "settings" ? "active" : ""}`}
                 aria-current={section === "settings" ? "page" : undefined}
                 onClick={() => { go("/settings"); setMobile(false); }}>
-                <NavIcon id="settings" />
+                <NavIcon appearance="outline" id="settings" />
                 {s.sections.settings}
               </Button>
             )}

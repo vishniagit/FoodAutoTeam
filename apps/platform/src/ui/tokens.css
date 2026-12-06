@@ -195,7 +195,7 @@
   --material-filter: saturate(180%) blur(20px);
   --shadow: 0 2px 6px rgb(20 24 32 / 0.08), 0 8px 24px rgb(20 24 32 / 0.08);
   --shadow-segment: 0 1px 3px rgb(20 24 32 / 0.14);
-  --shadow-card: none;
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.72), 0 2px 6px rgb(20 24 32 / 0.055), 0 8px 24px rgb(20 24 32 / 0.065);
   --shadow-raised: var(--shadow);
   --shadow-overlay:
     0 8px 24px rgb(20 24 32 / 0.1), 0 24px 64px rgb(20 24 32 / 0.14);
@@ -290,6 +290,7 @@
   --ym-soft: var(--mp-ym-soft);
   --shadow: 0 4px 16px rgb(0 0 0 / 0.32);
   --shadow-segment: 0 1px 4px rgb(0 0 0 / 0.36);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.045), 0 2px 8px rgb(0 0 0 / 0.25), 0 10px 24px rgb(0 0 0 / 0.19);
   --shadow-overlay: 0 12px 48px rgb(0 0 0 / 0.4);
   --scrim: rgb(5 7 12 / 0.64);
 }
