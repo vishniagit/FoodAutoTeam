@@ -975,7 +975,7 @@ if (process.env.DOC_PROFILE === "ux4" && process.env.DOC_MODE === "check") {
     await expect(unreconciled.getByText(/^Ждём деньги/)).toHaveCount(0);
     const scrollport = main.locator('[data-table-id="finance.readouts.4"] .table-scroll');
     await expect.poll(() => scrollport.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-    await expect(main.getByText("Поступления из банка в платформу не загружаются")).toHaveCount(0);
+    await expect(main.getByText("Банковская выписка ещё не загружена")).toBeVisible();
     const payouts = await (await context.request.get(`${origin}/api/v3/finance/payouts`)).json();
     const reconciliation = await (await context.request.get(`${origin}/api/v3/finance/advanced/payouts`)).json();
     expect(reconciliation.items).toEqual(payouts.items);
@@ -987,9 +987,9 @@ if (process.env.DOC_PROFILE === "ux4" && process.env.DOC_MODE === "check") {
     await page.route("**/api/v3/finance/payouts", (route) =>
       route.fulfill({ json: { ...payouts, banks: [], bank_data_missing: true } }));
     await openPage(page, "/finance?tab=payouts");
-    await expect(main.getByText("Поступления из банка в платформу не загружаются")).toBeVisible();
+    await expect(main.getByText("Банковская выписка ещё не загружена")).toBeVisible();
     await expect(main.getByRole("link", { name: /Добавить счёт и загрузить выписку/ }))
-      .toHaveAttribute("href", "/finance?tab=expenses&expenseTab=imports");
+      .toHaveAttribute("href", "/finance?tab=expenses&expenseTab=imports#bank-statements");
   });
 
   test("LOG1 — пропавший план и пустая карточка набора", async ({ page, context }) => {

@@ -1,6 +1,9 @@
 .p3-day {
   min-width: 0;
 }
+.p3-day [role="status"] a {
+  text-decoration: underline;
+}
 .p3-day .dashboard-main {
   align-items: start;
 }

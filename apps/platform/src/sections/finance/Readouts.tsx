@@ -1,5 +1,6 @@
 import { ExplainValue } from "../../explain/ExplainValue";
 import { payoutCopy, payoutTotals, PayoutBankWarning, PayoutReceived, Unreconciled } from "./PayoutStatus";
+import { bank } from "../../i18n/bank";
 import { attentionOf, monthPeriod } from "../../explain/model";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { AttentionIcon } from "../../ui/Attention";
@@ -569,6 +570,11 @@ export function Payouts() {
                       >
                         {text(r.state_name)}
                       </Badge>
+                      {list(r.suggestions).some((item) => item.bank_review) && (
+                        <div className="small">
+                          <DrillLink href={`/finance?tab=reconciliation&provider=${text(r.provider)}`} title={bank.review} />
+                        </div>
+                      )}
                       {r.state === "waiting" && Number(r.open_amount) > 0 && (
                         <div className="small">{f.waiting} <Value value={r.open_amount} /></div>
                       )}

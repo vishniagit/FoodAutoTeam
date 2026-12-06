@@ -8,7 +8,7 @@ from statistics import median_low
 from sqlalchemy import select
 
 from ..opex_models import CashAccount, OpexEntry
-from . import calc_settings, cash_ledger, payout_register_v2, payouts_v2, yandex_payments
+from . import bank_payouts, calc_settings, cash_ledger, payout_register_v2, payouts_v2, yandex_payments
 from .platform_finance_cache import finance_cached
 from .pnl import money
 
@@ -57,10 +57,11 @@ def _market_rows(db, user, bank_rows):
             'complete': not conflict, 'without': [], 'received': None if conflict else money(received),
             'difference': money(received - amount) if received and not conflict else None,
             'state': state, 'state_name': name, 'reconcile_ref': order['fact'].id,
+            'expected_version': order['fact'].revision,
             'reason': 'Суммы строк одного поручения не совпадают' if conflict else None,
             'receipt_ids': order['receipt_ids'],
             'receipts': [{'on': str(entry.day), 'amount': money(entry.amount), 'bank_account': entry.account,
-                          'document': 'Запись журнала'} for entry in receipts],
+                          'document': entry.links.get('bank_payout_method', 'Запись журнала')} for entry in receipts],
             'suggestions': suggestions[order['fact'].id],
         })
     return rows
@@ -84,19 +85,23 @@ def _delays(db, tenant, rows):
     return result
 
 
-def _listing(db, user):
-    result = payout_register_v2.listing(db, user)
+def _listing(db, user, *, bank_reviews=True):
+    result = payout_register_v2.listing(db, user) if bank_reviews else payout_register_v2._listing(db, user)
     tenant = user['tenant_id']
     today = date.fromisoformat(result['today'])
     grace = calc_settings.get(db, tenant, 'channels.payout_grace_days')
     mapping = json.loads(calc_settings.get(db, tenant, 'channels.payout_cash_accounts'))
     accounts = dict(db.execute(select(CashAccount.code, CashAccount.name).where(
         CashAccount.tenant_id == tenant, CashAccount.code != 'manual')).all())
+    bank_data_missing = not db.scalar(select(CashAccount.id).where(
+        CashAccount.tenant_id == tenant, CashAccount.bank_number.is_not(None),
+        CashAccount.statement_through.is_not(None)).limit(1))
     bank_rows = list(db.scalars(cash_ledger.visible_query(db, user).where(
         OpexEntry.kind == 'marketplace_income', OpexEntry.direction == 'in',
         OpexEntry.planned.is_(False), OpexEntry.review.is_(False))))
     rows = [*result['items'], *_market_rows(db, user, bank_rows)]
     delays = _delays(db, tenant, rows)
+    statement_ids = {entry.id for entry in bank_rows if entry.source.get('bank_provider')}
     for row in rows:
         planned_day = date.fromisoformat(row['until']) + timedelta(days=delays[row['provider']])
         row['expected_on'] = str(planned_day)
@@ -105,7 +110,15 @@ def _listing(db, user):
         row['cash_account'] = account if account in accounts else None
         row['cash_account_name'] = accounts.get(account)
         if row['state'] == 'waiting' and today > planned_day + timedelta(days=grace):
-            row.update(state=UNRECONCILED, state_name=UNRECONCILED_NAME)
+            row.update(state=UNRECONCILED, state_name=UNRECONCILED_NAME if bank_data_missing else 'Не сверено: не найдено сопоставление')
+        # Statement suggestions use the actual receiving account and payment
+        # window. Legacy ledger suggestions retain their original rules.
+        row['suggestions'] = [item for item in row['suggestions'] if item['id'] not in statement_ids]
+    if bank_reviews:
+        bank_payouts.reading(db, user, rows, bank_rows, accounts)
+        for row in rows:
+            for receipt in row['receipts']:
+                receipt['bank_account'] = accounts.get(receipt['bank_account'], receipt['bank_account'])
     rows.sort(key=lambda row: (row['since'], row['key']), reverse=True)
     waiting = [row for row in rows if row['state'] == 'waiting']
     unreconciled = [row for row in rows if row['state'] == UNRECONCILED]
@@ -115,7 +128,7 @@ def _listing(db, user):
         'unreconciled_amount': money(sum(Decimal(row['open_amount']) for row in unreconciled)),
         'unreconciled_since': min((row['expected_on'] for row in unreconciled), default=None),
         'mismatch': sum(row['state'] in ('mismatch', 'conflict') for row in rows),
-    }, 'bank_data_missing': not accounts and not result['banks'] and not bank_rows,
+    }, 'bank_data_missing': bank_data_missing,
         'reason': None if rows else 'Нет загруженных расчётных периодов и банковских поручений площадок',
         'market_operations': yandex_payments.recent_operations(db, tenant)}
 

@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .parameter_schemas import ParameterToken
 
-Target = Literal['products', 'costs', 'cash', 'warehouse', 'tables', 'procurement']
+Target = Literal['products', 'costs', 'cash', 'warehouse', 'tables', 'procurement', 'bank_statement']
 DictionaryKind = Literal['cash', 'brands', 'categories']
 
 

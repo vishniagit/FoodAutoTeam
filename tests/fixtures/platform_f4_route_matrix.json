@@ -6078,5 +6078,40 @@
       "notifications.read"
     ],
     "handler": "apps.api.domains.platform_v3.external_access.set_push_quiet"
+  },
+  "GET /v3/finance/bank-accounts": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.bank_statements.bank_accounts"
+  },
+  "PATCH /v3/finance/bank-accounts/{code}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.bank_statements.edit_bank_account"
+  },
+  "POST /v3/finance/bank-accounts": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.bank_statements.create_bank_account"
+  },
+  "POST /v3/finance/bank-statements/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.bank_statements.preview_bank_statement"
+  },
+  "POST /v3/finance/bank-statements/{identity}/apply": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.bank_statements.apply_bank_statement"
   }
 }

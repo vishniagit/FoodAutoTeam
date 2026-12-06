@@ -19,9 +19,11 @@ from .operations import claim
 from ..domains.platform_v3.import_schemas import ColumnTransform
 
 RIGHTS = {'products': 'catalog.write', 'costs': 'finance.write', 'cash': 'finance.write',
-          'warehouse': 'procurement.write', 'tables': 'tables.write', 'procurement': 'procurement.write'}
+          'warehouse': 'procurement.write', 'tables': 'tables.write', 'procurement': 'procurement.write',
+          'bank_statement': 'finance.write'}
 LABELS = {'products': 'Товары', 'costs': 'Себестоимость', 'cash': 'Расходы и ДДС',
-          'warehouse': 'Остатки склада', 'tables': 'ИИ-таблица', 'procurement': 'Параметры закупок'}
+          'warehouse': 'Остатки склада', 'tables': 'ИИ-таблица', 'procurement': 'Параметры закупок',
+          'bank_statement': 'Банковская выписка'}
 
 
 def field(key, label, kind='text', required=False, aliases=(), dictionary=None):
@@ -60,6 +62,18 @@ def fields(target):
         return [field('sku', 'Артикул', required=True, aliases=['sku', 'код', 'номенклатура артикул']),
                 field('warehouse', 'Склад', required=True), field('name', 'Наименование'),
                 field('quantity', 'Остаток', 'number', True, ['количество', 'остаток шт'])]
+    if target == 'bank_statement':
+        return [
+            field('date', 'Дата операции', 'date', True, ['дата', 'дата платежа']),
+            field('amount', 'Сумма', 'number', True, ['сумма операции', 'сумма платежа']),
+            field('account', 'Счёт компании', required=True, aliases=['номер счёта', 'расчётный счёт']),
+            field('number', 'Номер документа', required=True, aliases=['номер операции', 'номер платежа']),
+            field('counterparty', 'Контрагент', required=True, aliases=['наименование контрагента']),
+            field('direction', 'Направление', aliases=['приход расход', 'тип операции']),
+            field('inn', 'ИНН контрагента', aliases=['инн']),
+            field('counter_account', 'Счёт контрагента', aliases=['номер счёта контрагента']),
+            field('purpose', 'Назначение платежа', aliases=['назначение', 'комментарий']),
+        ]
     if target == 'tables':
         return [field('sku', 'Артикул', aliases=['sku', 'код']), field('name', 'Название', aliases=['наименование']),
                 field('amount', 'Сумма', 'number'), field('date', 'Дата', 'date'),
@@ -90,6 +104,7 @@ def source(body):
         except UnicodeDecodeError:
             try: text = data.decode('cp1251'); encoding = 'cp1251'
             except UnicodeDecodeError: raise HTTPException(422, 'CSV должен быть в UTF-8 или Windows-1251') from None
+        if not text.strip(): raise HTTPException(422, 'В CSV нет данных')
         try: delimiter = csv.Sniffer().sniff(text[:65536], delimiters=';,\t').delimiter
         except csv.Error: delimiter = ';' if ';' in text.splitlines()[0] else ','
         output = io.StringIO(); writer = csv.writer(output, delimiter=';')
@@ -183,6 +198,10 @@ def inspect(db, user, body):
     template = match_template(items, data['signature'], body.target)
     candidates = [k for k,v in RIGHTS.items() if v in permissions(user)]
     target = body.target or (template['target'] if template else max(candidates, key=lambda k: sum(bool(m['field']) for m in heuristic(data['columns'], k)) if k != 'tables' else 0, default=None))
+    if target == 'bank_statement':
+        from .bank_statements import private_columns
+        data['columns'] = private_columns(data['columns'])
+        data['signature'] = signature(column['label'] for column in data['columns'])
     return {k:v for k,v in data.items() if k not in ('rows','formulas')} | dict(suggested_target=target,
         mapping=heuristic(data['columns'], target, template) if target else [], template=template['name'] if template else None, row_count=len(data['rows']))
 
@@ -263,6 +282,8 @@ def normalize(db, user, body):
             except (ValueError, InvalidOperation, OverflowError):
                 errors.append(dict(row=n, column=c.column, reason='Неверное значение: '+spec['label']))
         rows.append(row)
+    if body.target == 'bank_statement':
+        return '', errors, [], rows, data['sheet'], [line for line, _ in data['rows']]
     if len(rows) > reader.MAX_ROWS: raise HTTPException(422, 'Слишком много строк')
     order = [c.field for c in mapped]
     if body.target == 'procurement':
@@ -311,6 +332,21 @@ def normalize(db, user, body):
 
 def preview(db, user, body):
     content, errors, unknown, rows, title, order = normalize(db, user, body)
+    if body.target == 'bank_statement':
+        from . import bank_statements
+        result = bank_statements.preview_tabular(db, user, body.content, zip(order, rows), errors, title)
+        display = [dict(row=row['line'], status={'new': 'new', 'existing': 'unchanged', 'unclear': 'errors'}[row['status']],
+                        reasons=[row['reason']] if row.get('reason') else [],
+                        values={label: row.get(key) for key, label in (
+                            ('day', 'Дата операции'), ('amount', 'Сумма, ₽'), ('account', 'Счёт компании'),
+                            ('number', 'Номер документа'), ('counterparty', 'Контрагент'),
+                            ('counter_account', 'Счёт контрагента'))})
+                   for row in result['rows']]
+        display_errors = [dict(row=row['line'], reason=row['reason']) for row in result['rows'] if row.get('reason')]
+        return dict(target=body.target, filename='bank-statement', content='', destination={}, preview=result,
+                    rows=display, errors=display_errors, dictionary_values=[],
+                    can_apply=not result['applied'] and bool(result['new'] or result['existing']),
+                    history=bank_statements.HREF)
     filename = 'normalized-'+hashlib.sha256(body.filename.encode()).hexdigest()[:12]+'.xlsx'
     result, destination, display = {}, {}, []
     if body.target == 'procurement':

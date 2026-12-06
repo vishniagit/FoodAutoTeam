@@ -7,10 +7,11 @@ confirms an amount or creates a monthly form.
 from datetime import date, timedelta
 from sqlalchemy import func, select
 from ..opex_models import CashImport, OpexEntry
+from .cash_ledger import workbook_imports
 
 
 def bank_cutoff(db, tenant, as_of):
-    latest = db.scalar(select(CashImport).where(CashImport.tenant_id == tenant, CashImport.applied.is_(True))
+    latest = db.scalar(workbook_imports(tenant).where(CashImport.applied.is_(True))
                        .order_by(CashImport.created_at.desc(), CashImport.id.desc()).limit(1))
     days = []
     if latest:

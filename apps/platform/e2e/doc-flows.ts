@@ -1097,8 +1097,7 @@ const stepFlows: Record<string, Flow> = {
       main(page).getByRole("tab", { name: "Импорт и источники", exact: true }),
     );
     await main(page)
-      .locator('input[type="file"]')
-      .first()
+      .getByLabel("Файл XLSX или CSV", { exact: true })
       .setInputFiles(join(work, "statement.xlsx"));
     await click(button(main(page), "Проверить файл"));
     const preview = page.getByRole("dialog", {

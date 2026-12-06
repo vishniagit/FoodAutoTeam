@@ -42,8 +42,8 @@ describe("F2: период и денежные решения", () => {
   });
   it("показывает путь к выписке при отсутствии банка", () => {
     const view = render(<PayoutBankWarning missing />);
-    expect(screen.getByRole("status").textContent).toContain("Сверка выплат по банковским данным пока невозможна");
-    expect(screen.getByRole("link").getAttribute("href")).toBe("/finance?tab=expenses&expenseTab=imports");
+    expect(screen.getByRole("status").textContent).toContain("Ожидаемые выплаты пока не подтверждены банковскими операциями из выписки");
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/finance?tab=expenses&expenseTab=imports#bank-statements");
     view.rerender(<PayoutBankWarning missing={false} />);
     expect(screen.queryByRole("status")).toBeNull();
   });

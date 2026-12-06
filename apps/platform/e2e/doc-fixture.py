@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT))
 work = Path(os.environ["TMPDIR"]).resolve()
 shop_profile = os.getenv("DOC_PROFILE") == "shop"
 ux4_profile = os.getenv("DOC_PROFILE") == "ux4"
+bank1_profile = os.getenv("DOC_WORK_PREFIX") == "codex-BANK1-browser"
 err_profile = os.getenv("DOC_PROFILE") == "err"
 aig_profile = os.getenv("DOC_PROFILE") == "aig"
 api_port, preview_port = {
@@ -872,7 +873,7 @@ def seed_money(db):
                            created_by=HEAD))
             if code in amounts:
                 db.add(row(PnlBudgetLine, month_id=book.id, code=code, amount=amounts[code]*11//10, created_by=HEAD))
-        if offset in (1, 3):
+        if offset in (1, 3) and not (bank1_profile and month == date(2026, 11, 1)):
             db.flush()
             report = pnl.snapshot(pnl.report(db, actor, key))
             report["status"] = "closed"
@@ -913,6 +914,35 @@ def seed_source_review(db):
     source.latest_run_id = run.id
     selected = {item["id"] for item in preview["rows"] if item["selected_default"]}
     review.apply_rows(db, actor, source, preview["rows"], selected, automatic=True)
+
+
+def seed_bank1(db):
+    exercise = Path(__file__).with_name("fixtures") / "bank1-statement.txt"
+    from apps.api.services.bank_statement_reader import read
+    _, issues, sections = read(exercise.read_bytes())
+    assert not issues and len(sections) == 2
+    primary_number = next(iter(sections))
+    main = db.scalar(select(CashAccount).where(CashAccount.tenant_id == TENANT, CashAccount.code == "main"))
+    main.bank_number, main.bank_name, main.bank_bic, main.is_primary = primary_number, "Учебный банк", "000000001", True
+    db.add(row(OpexEntry, account=main.code, day=date(2026, 11, 18), period=date(2026, 11, 1),
+               direction="out", amount=Decimal("270.50"), category="Услуги", category_code="services",
+               kind="opex", counterparty="Учебный подрядчик", created_by=HEAD,
+               source_key="doc-bank1-tonya", source={"document": "doc-tonya"}))
+    for provider, kind, amounts in (
+        ("wb", "sales", (("2026-10-26", "101.11"), ("2026-11-02", "200.10"), ("2026-11-09", "300.15"))),
+        ("ozon", "finance", (("2026-11-01", "400.30"), ("2026-11-16", "540.00"))),
+    ):
+        account = f"doc-bank1-{provider}"
+        db.add(row(MarketplaceAccount, id=account, provider=provider, account_key="bank1",
+                   label=f"{provider.upper()} · Учебная сверка", secret_ref="fixture"))
+        db.add(row(MarketplaceJob, id=f"doc-bank1-{kind}", account_id=account, stream_id=f"doc-bank1-stream-{kind}",
+                   kind=kind, status="done", since=date(2026, 10, 26), until=date(2026, 11, 30), next_attempt_at=AT))
+        for day, amount in amounts:
+            raw = {"forPay": amount} if provider == "wb" else {"total_amount": {"amount": amount}}
+            add_fact(db, account, kind, account+day, "bank1", date.fromisoformat(day), "sale",
+                     amount=Decimal(amount), quantity=1, raw=raw)
+    add_fact(db, "ym", "payments", "doc-bank1-ym", "", date(2026, 11, 18), "payment", amount=Decimal("600.40"),
+             raw={"bankOrderId": "BANK1-YM", "bankOrderDate": "2026-11-18", "bankSum": "600.40"})
 
 
 def seed_committee(db):
@@ -1300,6 +1330,8 @@ def run():
         seed_money(db)
         if ux4_profile:
             seed_source_review(db)
+        if bank1_profile:
+            seed_bank1(db)
         seed_content(db, products, photos)
         seed_site(db)
         seed_reports(db)

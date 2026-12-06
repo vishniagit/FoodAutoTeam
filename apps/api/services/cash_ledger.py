@@ -168,7 +168,12 @@ def statement_key(account, day, direction, amount):
     return (account, str(day), direction, format(Decimal(amount).quantize(Decimal('.01')), 'f'))
 
 
-def match_statement(db, tenant, operations):
+def workbook_imports(tenant):
+    return select(CashImport).where(CashImport.tenant_id == tenant,
+        CashImport.snapshot['bank_statement']['document'].as_string().is_(None))
+
+
+def match_statement(db, tenant, operations, *, bank=False):
     """Recognize already imported bank payments independently of file, sheet and line.
 
     The owner re-uploads an updated workbook: rows get inserted, the file gets a new
@@ -181,6 +186,8 @@ def match_statement(db, tenant, operations):
         if not (entry.source or {}).get('document'): continue
         existing[statement_key(entry.account, entry.day, entry.direction, entry.amount)].append(entry)
         by_source[entry.source_key]=entry
+        if bank and entry.source.get('bank_source_key'):
+            by_source[entry.source['bank_source_key']] = entry
     groups=defaultdict(list)
     for operation in operations:
         if not operation.get('paid_on'): continue
@@ -194,6 +201,8 @@ def match_statement(db, tenant, operations):
     def signature(value):return (normalize(value.get('counterparty','')),normalize(value.get('note','')))
     def pair(operation,entry):
         operation['existing_id']=entry.id;matched[entry.id]=operation['source_key'];used.add(entry.id)
+        if bank:
+            return
         original=(entry.source or {}).get('imported_values') or {'period':str(entry.period) if entry.period else None,
             'category':entry.category,'counterparty':entry.counterparty,'note':entry.note}
         from .cash_rules import operation_label
@@ -211,6 +220,26 @@ def match_statement(db, tenant, operations):
             if entry is not None and entry.id not in used:pair(operation,entry)
         remaining=[operation for operation in candidates if not operation.get('existing_id')]
         available=[entry for entry in existing[key] if entry.id not in used]
+        if bank:
+            factual = [entry for entry in available if not entry.planned]
+            for operation in list(remaining):
+                number = operation['source']['bank_number']
+                same_document = [entry for entry in factual if entry.source.get('bank_number') == number]
+                peers = [item for item in remaining if item['source']['bank_number'] == number]
+                if same_document and len(same_document) == len(peers):
+                    for item, entry in zip(peers, same_document):
+                        pair(item, entry)
+                        remaining.remove(item)
+                        factual.remove(entry)
+                elif same_document:
+                    issue(operation, 'ambiguous_statement_match')
+                    remaining.remove(operation)
+            # A different document number from a previous bank import is a
+            # distinct payment. The owner workbook has no bank document number.
+            available = [entry for entry in factual if not entry.source.get('bank_source_key')]
+            if not available and any(entry.planned for entry in existing[key]):
+                for operation in remaining:
+                    issue(operation, 'payment_confirmation_required')
         for operation in list(remaining):
             strong=[entry for entry in available if signature({'counterparty':entry.counterparty,'note':entry.note})==signature(operation)]
             peers=[item for item in remaining if signature(item)==signature(operation)]
@@ -281,6 +310,7 @@ def undated_summary(operations):
 
 def apply_import(db, user, row, version):
     ledger_lock(db,user['tenant_id'])
+    if row.snapshot.get('bank_statement'): raise HTTPException(404, 'Импорт не найден')
     if row.version != version: raise HTTPException(409, 'Предпросмотр изменился — обновите')
     if row.applied: return {'id': row.id, 'unchanged': True, 'created': 0}
     from .pnl_period_lock import assert_month_open
@@ -399,7 +429,7 @@ def pending_import(db, tenant, since, until):
     Only the newest applied import of each source document is considered.
     """
     newest, rows_by_batch = {}, {}
-    for batch in db.scalars(select(CashImport).where(CashImport.tenant_id == tenant, CashImport.applied.is_(True)).order_by(CashImport.created_at)):
+    for batch in db.scalars(workbook_imports(tenant).where(CashImport.applied.is_(True)).order_by(CashImport.created_at)):
         cached = _PENDING_CACHE.get((batch.id, batch.version))
         if cached is None:
             operations = batch.snapshot.get('operations', [])
@@ -471,7 +501,7 @@ def _cashflow(db, user, since, until, *, forecast_on=None, payouts=()):
     # Aggregates include private payments without disclosing their rows or names.
     rows = list(db.scalars(select(Entry).where(Entry.tenant_id == user['tenant_id'], Entry.deleted_at.is_(None))))
     incomplete = defaultdict(int)
-    for batch in db.scalars(select(CashImport).where(CashImport.tenant_id == user['tenant_id'], CashImport.applied.is_(True))):
+    for batch in db.scalars(workbook_imports(user['tenant_id']).where(CashImport.applied.is_(True))):
         for issue in batch.snapshot.get('issues', []):
             if issue.get('account'): incomplete[issue['account']] += 1
         for mismatch in batch.snapshot.get('balances', []):

@@ -125,8 +125,12 @@ def build_preview(db, source, parsed):
     balance_coordinates = {(item.get('account'),item.get('sheet'),item.get('line')) for item in parsed.get('balances', [])}
 
     matching = defaultdict(list)
+    bank_movements = defaultdict(list)
     for entry in own_entries:
         matching[(entry.planned, operation_key(existing_operation(entry)))].append(entry)
+    for entry in entries:
+        if (entry.source or {}).get('bank_source_key') and not entry.planned:
+            bank_movements[cash.statement_key(entry.account, entry.day, entry.direction, entry.amount)].append(entry)
     months = list(db.scalars(select(PnlMonth).where(PnlMonth.tenant_id == source.tenant_id).with_for_update()))
     closed = {str(month.month)[:7] for month in months if month.status=='closed'}
     from .expense_requests import allocated_payment_amounts
@@ -190,6 +194,13 @@ def build_preview(db, source, parsed):
                     if len(candidates) == 1: target = candidates[0]
                     elif candidates: ambiguous = True
                 if target is None and not ambiguous:
+                    bank_key = cash.statement_key(operation['account'], operation['paid_on'], operation['direction'], operation['amount'])
+                    statement = [entry for entry in bank_movements[bank_key] if entry.id not in used_targets] if not same_kind_key[0] else []
+                    if len(statement) == 1 and not statement[0].deleted_at:
+                        target = statement[0]
+                    elif statement:
+                        ambiguous = True
+                if target is None and not ambiguous:
                     manual = [entry for entry in entries if entry.id not in used_targets
                               and (entry.planned, operation_key(existing_operation(entry))) == same_kind_key]
                     if len(manual) == 1: target = manual[0]; ambiguous = True
@@ -221,6 +232,11 @@ def build_preview(db, source, parsed):
             action, reason, can_apply = 'conflict', 'portal_removed', False
         elif ambiguous:
             action, reason, can_apply = 'conflict', 'ambiguous_identity', False
+        elif target_type == 'operation' and target is not None and (target.source or {}).get('bank_source_key'):
+            if not binding or value == binding.last_source:
+                action = 'unchanged'
+            else:
+                action, reason, can_apply = 'conflict', 'manual_changed', False
         elif before is not None:
             if before == value:
                 action = 'unchanged'

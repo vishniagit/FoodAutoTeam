@@ -580,11 +580,12 @@ class MyDay(SnapshotState):
 class MyDayInput(BaseModel):
     key: Literal[
         'overdue_tasks', 'task_approvals', 'expense_review', 'source_review', 'missing_costs',
-        'month_close', 'expense_approvals', 'order_approvals', 'procurement_parameters',
+        'month_close', 'expense_approvals', 'order_approvals', 'procurement_parameters', 'bank_statement_stale',
         'fulfillment_articles', 'unanswered_feedback', 'autopilot_queue', 'unlinked_cards',
     ]
     count: int = Field(gt=0)
     href: str
+    detail: str | None = None
 
 
 class MyDayInputs(BaseModel):

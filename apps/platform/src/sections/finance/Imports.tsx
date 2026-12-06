@@ -1,4 +1,5 @@
 import { ImportLaunch } from "../imports/Wizard";
+import BankStatements from "./BankStatements";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -64,6 +65,7 @@ export default function Imports({
   const write = me.permissions.includes("finance.write");
   return (
     <>
+      <BankStatements writable={write} />
       <Card title={t.imports}>
         <p className="muted">{t.importHint}</p>
         {write && (

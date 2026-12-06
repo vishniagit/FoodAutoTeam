@@ -156,6 +156,8 @@ PLATFORM_COLUMNS = {
     ('tasks', 'approval_state'),
     ('workspace_signal_rules', 'assignee_id'), ('onec_stock_settings', 'notification_role'),
     ('cash_recurring', 'active'), ('cash_recurring', 'counterparty'),
+    ('cash_accounts', 'bank_name'), ('cash_accounts', 'bank_number'), ('cash_accounts', 'bank_bic'),
+    ('cash_accounts', 'currency'), ('cash_accounts', 'is_primary'), ('cash_accounts', 'statement_through'),
     ('tasks', 'due_at'),  # P31: nullable for tasks without a deadline
     ('onec_stock_settings', 'excluded_warehouses'), ('product_links', 'unit_factor'),
     ('skus', 'is_component'), ('notifications', 'subject'),
@@ -191,6 +193,7 @@ def not_platform_object(obj, name, kind, reflected, compare_to):
     table = name if kind == 'table' else getattr(getattr(obj, 'table', None), 'name', None)
     if kind == 'column' and (table, name) in PLATFORM_COLUMNS: return False
     if kind == 'index' and name in PLATFORM_INDEXES: return False
+    if kind == 'unique_constraint' and table == 'cash_accounts' and name == 'uq_cash_account_bank_number': return False
     return table not in (PLATFORM_TABLES | SA_TABLES | SHOP_TABLES)
 
 

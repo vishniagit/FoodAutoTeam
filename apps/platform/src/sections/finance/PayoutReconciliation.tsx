@@ -24,6 +24,7 @@ import { DrillLink, useScreenParams } from "../../experience/Navigation";
 import { f } from "./copy";
 import { date } from "../../lib/format";
 import { payoutCopy, PayoutBankWarning, PayoutReceived, Unreconciled } from "./PayoutStatus";
+import { bank } from "../../i18n/bank";
 export default function PayoutReconciliation({ me }: { me: Me }) {
   const query = useQuery({
     queryKey: key("payouts"),
@@ -112,9 +113,8 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
             </Table>
               </ScreenBlock>
             )}
-          {writeAllowed(me) &&
-            !["matched", "accepted", "conflict"].includes(text(row.state)) && (
-              <Matches row={row} />
+          {!["matched", "accepted", "conflict"].includes(text(row.state)) && (
+              <Matches row={row} writable={writeAllowed(me)} />
             )}
           {writeAllowed(me) && row.basis !== "bank_order" &&
             !["matched", "accepted"].includes(text(row.state)) && (
@@ -259,7 +259,7 @@ function Receipt({ row, onSaved }: { row: Data; onSaved: () => void }) {
   );
 }
 
-function Matches({ row }: { row: Data }) {
+function Matches({ row, writable }: { row: Data; writable: boolean }) {
   const attempt = useAttempt();
   const match = useWrite((item: Data) =>
     response(
@@ -272,19 +272,20 @@ function Matches({ row }: { row: Data }) {
           operation_version: Number(item.version),
           request_key: attempt(item),
           ...(typeof item.expected_version === "number" ? { expected_version: item.expected_version } : {}),
+          ...(Array.isArray(item.periods) ? { periods: item.periods.map(String) } : {}),
         },
       }),
     ),
   );
-  const items = list(row.suggestions);
+  const items = list(row.suggestions).filter((item) => writable || item.bank_review);
   return (
     items.length > 0 && (
       <div className="stack">
-        <p>{f2.suggestions}</p>
+        <p>{items.some((item) => item.bank_review) ? bank.review : f2.suggestions}</p>
         {items.map((item) => (
-          <div className="row-between" key={text(item.id)}>
+          <div className="row-between" key={`${text(item.id)}-${Array.isArray(item.periods) ? item.periods.join(",") : ""}`}>
             <span>
-              {date(text(item.received_on))} · {text(item.account)} ·{" "}
+              {date(text(item.received_on))} · {text(item.account_name, text(item.account))} ·{" "}
               <Value value={item.amount} />
               <span>
                 {" "}
@@ -292,15 +293,18 @@ function Matches({ row }: { row: Data }) {
               </span>
               <span>
                 {" "}
-                · {f2.difference}: <Value value={item.difference} />
+                · {item.bank_review && Number(item.difference) !== 0 ? bank.amountMismatch : f2.difference}: <Value value={item.difference} />
               </span>
+              {Array.isArray(item.periods) && (
+                <span> · {item.periods.length} периода, {date(text(row.since))} — {date(text(item.group_until))}</span>
+              )}
             </span>
-            <Button
+            {writable && <Button
               disabled={match.isPending}
               onClick={() => match.mutate(item)}
             >
-              {f2.match}
-            </Button>
+              {Array.isArray(item.periods) ? "Подтвердить за несколько периодов" : f2.match}
+            </Button>}
           </div>
         ))}
         <Failure error={match.error} />

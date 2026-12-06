@@ -56,7 +56,7 @@ def import_preview(db, user, body):
 
 def import_detail(db, user, identity):
     row = db.scalar(select(CashImport).where(CashImport.tenant_id == user['tenant_id'], CashImport.id == identity))
-    if row is None:
+    if row is None or row.snapshot.get('bank_statement'):
         raise HTTPException(404, 'Импорт не найден')
     result = cash_ledger.preview_summary(db, user, row)
     # Bank evidence can contain payroll even when its article is unclassified.
