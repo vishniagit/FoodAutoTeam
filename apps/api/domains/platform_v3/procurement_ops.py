@@ -20,11 +20,13 @@ from ...domains import (
     suppliers_parameters, supply, supply_risk,
 )
 from ...models import SKU
-from ...security import actor, db_session, permissions
+from ...security import actor, db_session, permissions, require
 from ...services import shipment_plans as shipments, supplier_sku_conditions as conditions
 from ...services.access_scope_guard import context_for_actor, sku_predicates
 from ...services.audit import log
 from ...workspace_models import Supplier
+from . import parameter_schemas as parameters
+from ...services import batch_procurement_parameters as parameter_batch
 from .ops_common import private_response, whole_assortment
 
 Data = dict[str, JsonValue]
@@ -213,3 +215,28 @@ _facade(supply.router, '', '',
                    if isinstance(route, APIRoute) and route.path not in
                    ('/inventory/lots', '/inventory/plan', '/inventory/issues')),
         list_paths=('/inventory/lots', '/inventory/issues'))
+
+
+@router.get('/parameters/workspace', response_model=parameters.ParameterWorkspace)
+def parameter_workspace(user=Depends(require('procurement.read')), db=Depends(db_session)):
+    return parameter_batch.Workspace(db, user).listing()
+
+
+@router.post('/parameters/bulk/preview', response_model=parameters.ParameterPreview)
+def preview_parameters(body: parameters.ParameterIntent, user=Depends(require('procurement.write')), db=Depends(db_session)):
+    return parameter_batch.preview(parameter_batch.Workspace(db, user).edits(body))
+
+
+@router.post('/parameters/bulk/apply', response_model=parameters.ParameterApplied)
+def apply_parameters(body: parameters.ApplyParameters, user=Depends(require('procurement.write')), db=Depends(db_session)):
+    intent = body.intent
+    identities = [item.sku_id for item in intent.items] if intent.mode == 'selected' else None
+    workspace = parameter_batch.Workspace(db, user, lock=True, identities=identities)
+    try:
+        plans = workspace.edits(intent)
+    except HTTPException as error:
+        if error.status_code == 422:
+            parameter_batch.conflict([row.code for row in body.expected])
+        raise
+    parameter_batch.check_preview(plans, body.expected)
+    return parameter_batch.persist(db, user, plans, origin=intent.mode)

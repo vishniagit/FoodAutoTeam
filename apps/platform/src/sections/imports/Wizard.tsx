@@ -2,7 +2,10 @@ import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability
 import { useState, type ReactNode } from "react";
 import { AiProgress, aiPhase } from "../../ui/AiProgress";
 import { u22 } from "../../i18n/u22";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError, result } from "../../api/result";
+import { quickInput } from "../../i18n/in1-copy";
+import { ParameterConflict } from "../../ui/QuickInputActions";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { type Me } from "../../shell/model";
@@ -65,6 +68,7 @@ export default function Wizard({
   initialTarget?: Target;
   fileNote?: ReactNode;
 }) {
+  const client = useQueryClient();
   const availability = useAIAvailability("import_mapping", t.ai, !!initialTarget || !!me.id);
   const [step, setStep] = useState(0),
     [file, setFile] = useState<File>(),
@@ -90,6 +94,7 @@ export default function Wizard({
     queryKey: ["platform", "imports", "catalog"],
     queryFn: () => response(api.GET("/v3/imports/catalog")),
   });
+  const mayUseInitial = initialTarget && catalog.data?.targets.some(({ key }) => key === initialTarget);
   const fields =
     catalog.data?.targets.find((x) => x.key === target)?.fields ?? [];
   const job = useQuery({
@@ -156,7 +161,7 @@ export default function Wizard({
     };
     const data = await response(
       api.POST("/v3/imports/inspect", {
-        body: { ...input, target: nextTarget ?? initialTarget },
+        body: { ...input, target: nextTarget ?? (mayUseInitial ? initialTarget : undefined) },
       }),
     );
     setSource({ ...input, sheet: data.sheet, header_row: data.header_row });
@@ -237,6 +242,10 @@ export default function Wizard({
           body: { version: Number(data.preview.version) },
         }),
       );
+    else if (target === "procurement")
+      await result(api.POST("/v3/imports/procurement/apply", {
+        body: { ...body(), target: "procurement", expected: (data.preview as components["schemas"]["ParameterPreview"]).expected },
+      }));
     else if (target === "warehouse")
       await response(
         api.POST("/v3/supply/warehouse/file", {
@@ -259,6 +268,9 @@ export default function Wizard({
           },
         }),
       );
+    void client.invalidateQueries({ queryKey: ["platform", "myday", "inputs"] });
+    if (target === "costs" || target === "procurement")
+      void client.invalidateQueries({ queryKey: ["platform", target === "costs" ? "finance" : "supply"] });
     setStep(4);
   }
   async function saveTemplate() {
@@ -299,7 +311,7 @@ export default function Wizard({
         ))}
       </nav>
       <State query={catalog} />
-      <Failure error={error} />
+      {target === "procurement" ? <ParameterConflict error={error} /> : <Failure error={error} />}
       {catalog.data?.targets.length === 0 && <p>{t.noAccess}</p>}
       {step === 0 && (
         <Card title={t.steps[0]}>
@@ -318,6 +330,7 @@ export default function Wizard({
               }}
             />
             {fileNote}
+            {target === "procurement" && mayUseInitial && <p>{quickInput.procurementFile}</p>}
             <Button
               variant="primary"
               disabled={!file || busy || !catalog.data?.targets.length}
@@ -587,12 +600,12 @@ export default function Wizard({
               </FormSection>
             </Card>
           )}
-          {!complete(columns, fields) && <p role="status">{t.missing}</p>}
+          {!complete(columns, fields, target) && <p role="status">{target === "procurement" ? quickInput.procurementMapping : t.missing}</p>}
           <div className="x14-actions">
             <Button onClick={() => setStep(1)}>{t.back}</Button>
             <Button
               variant="primary"
-              disabled={busy || !complete(columns, fields)}
+              disabled={busy || !complete(columns, fields, target)}
               onClick={() => void run(preview)}
             >
               {t.preview}
@@ -791,6 +804,9 @@ export default function Wizard({
                   />
                 )}
                 {target === "warehouse" && <p>{t.stockWarning}</p>}
+                {target === "procurement" && error instanceof ApiError && error.status === 409 && (
+                  <Button disabled={busy} onClick={() => void run(preview)}>{quickInput.retryImport}</Button>
+                )}
                 <label className="x14-confirm">
                   <Checkbox
                     label={t.confirm}
@@ -804,6 +820,7 @@ export default function Wizard({
                   disabled={
                     busy ||
                     !confirmed ||
+                    (target === "procurement" && error instanceof ApiError && error.status === 409) ||
                     (target === "costs" && note.trim().length < 3)
                   }
                   onClick={() => void run(apply)}
@@ -827,7 +844,7 @@ export default function Wizard({
       {step === 4 && (
         <Card title={t.saved}>
           <FormSection>
-            <a href={review?.history}>{t.history}</a>
+            <a href={review?.history}>{target === "procurement" ? quickInput.returnParameters : t.history}</a>
             <Input
               label={t.templateName}
               value={templateName}

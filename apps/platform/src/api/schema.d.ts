@@ -13729,6 +13729,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/supply/procurement/parameters/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parameter Workspace */
+        get: operations["parameter_workspace_v3_supply_procurement_parameters_workspace_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supply/procurement/parameters/bulk/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Parameters */
+        post: operations["preview_parameters_v3_supply_procurement_parameters_bulk_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supply/procurement/parameters/bulk/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Parameters */
+        post: operations["apply_parameters_v3_supply_procurement_parameters_bulk_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/imports/procurement/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Procurement Import */
+        post: operations["apply_procurement_import_v3_imports_procurement_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/imports/templates/missing-procurement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Procurement Template */
+        get: operations["procurement_template_v3_imports_templates_missing_procurement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/imports/templates/missing-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Costs Template */
+        get: operations["costs_template_v3_imports_templates_missing_costs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -17251,6 +17353,23 @@ export interface components {
             name: string;
             /** Photo Url */
             photo_url: string;
+        };
+        /** MyDayInputs */
+        MyDayInputs: {
+            /** Items */
+            items: components["schemas"]["MyDayInput"][];
+        };
+        /** MyDayInput */
+        MyDayInput: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "overdue_tasks" | "task_approvals" | "expense_review" | "source_review" | "missing_costs" | "month_close" | "expense_approvals" | "order_approvals" | "procurement_parameters" | "fulfillment_articles" | "unanswered_feedback" | "autopilot_queue" | "unlinked_cards";
+            /** Count */
+            count: number;
+            /** Href */
+            href: string;
         };
         /** TaskApprovalTemplateView */
         TaskApprovalTemplateView: {
@@ -22467,23 +22586,6 @@ export interface components {
              */
             media_type: string;
         };
-        /** MyDayInput */
-        MyDayInput: {
-            /**
-             * Key
-             * @enum {string}
-             */
-            key: "overdue_tasks" | "task_approvals" | "expense_review" | "source_review" | "missing_costs" | "month_close" | "expense_approvals" | "order_approvals" | "procurement_parameters" | "fulfillment_articles" | "unanswered_feedback" | "autopilot_queue" | "unlinked_cards";
-            /** Count */
-            count: number;
-            /** Href */
-            href: string;
-        };
-        /** MyDayInputs */
-        MyDayInputs: {
-            /** Items */
-            items: components["schemas"]["MyDayInput"][];
-        };
         /** NewApproval */
         NewApproval: {
             /** Title */
@@ -26221,13 +26323,6 @@ export interface components {
             /** Managed Separately */
             managed_separately: boolean;
         };
-        /** TaskSettings */
-        TaskSettings: {
-            /** Enabled */
-            enabled: boolean;
-            /** Version */
-            version: number;
-        };
         /** GlobalSettings */
         GlobalSettings: {
             /**
@@ -26246,6 +26341,13 @@ export interface components {
             changed_at?: string | null;
             /** Saved Task Codes */
             saved_task_codes?: string[];
+        };
+        /** TaskSettings */
+        TaskSettings: {
+            /** Enabled */
+            enabled: boolean;
+            /** Version */
+            version: number;
         };
         /** WarehouseFile */
         WarehouseFile: {
@@ -31066,7 +31168,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "products" | "costs" | "cash" | "warehouse" | "tables";
+            key: "products" | "costs" | "cash" | "warehouse" | "tables" | "procurement";
             /** Label */
             label: string;
             /** Permission */
@@ -31103,7 +31205,7 @@ export interface components {
             /** Header Row */
             header_row?: number | null;
             /** Target */
-            target?: ("products" | "costs" | "cash" | "warehouse" | "tables") | null;
+            target?: ("products" | "costs" | "cash" | "warehouse" | "tables" | "procurement") | null;
         };
         /** ImportInspection */
         ImportInspection: {
@@ -31122,7 +31224,7 @@ export interface components {
             /** Columns */
             columns: components["schemas"]["ImportSourceColumn"][];
             /** Suggested Target */
-            suggested_target: ("products" | "costs" | "cash" | "warehouse" | "tables") | null;
+            suggested_target: ("products" | "costs" | "cash" | "warehouse" | "tables" | "procurement") | null;
             /** Mapping */
             mapping: components["schemas"]["ImportColumn"][];
             /** Template */
@@ -31200,7 +31302,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            target: "products" | "costs" | "cash" | "warehouse" | "tables" | "procurement";
             /** As Of */
             as_of?: string | null;
             /** Resolutions */
@@ -31216,7 +31318,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            target: "products" | "costs" | "cash" | "warehouse" | "tables" | "procurement";
             /** Filename */
             filename: string;
             /** Content */
@@ -31262,7 +31364,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            target: "products" | "costs" | "cash" | "warehouse" | "tables" | "procurement";
             /** As Of */
             as_of?: string | null;
             /** Resolutions */
@@ -31300,7 +31402,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            target: "products" | "costs" | "cash" | "warehouse" | "tables" | "procurement";
             /** Name */
             name: string;
             /** Header Signature */
@@ -31328,7 +31430,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            target: "products" | "costs" | "cash" | "warehouse" | "tables" | "procurement";
             /** Name */
             name: string;
             /** Header Signature */
@@ -35001,6 +35103,199 @@ export interface components {
             p256dh: string;
             /** Auth */
             auth: string;
+        };
+        /** ParameterWorkspace */
+        ParameterWorkspace: {
+            /** Items */
+            items: components["schemas"]["ParameterRow"][];
+            /** Suppliers */
+            suppliers: components["schemas"]["ParameterSupplier"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Can Bulk Write */
+            can_bulk_write: boolean;
+            /** Can Write */
+            can_write: boolean;
+        };
+        /** ParameterRow */
+        ParameterRow: {
+            /** Sku Id */
+            sku_id: string;
+            /** Version */
+            version: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Ean */
+            ean: string | null;
+            /** Category */
+            category: string;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Missing */
+            missing: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Lead Days */
+            lead_days: number | null;
+            /** Moq */
+            moq: number | null;
+            /** Pack Units */
+            pack_units: number | null;
+            /** Effective On */
+            effective_on: string | null;
+            /** Saved */
+            saved: {
+                [key: string]: unknown;
+            };
+        };
+        /** ParameterSupplier */
+        ParameterSupplier: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Has Defaults */
+            has_defaults: boolean;
+        };
+        /** SelectedParameters */
+        SelectedParameters: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "selected";
+            /** Items */
+            items: components["schemas"]["ParameterSelection"][];
+            patch: components["schemas"]["ParameterPatch"];
+        };
+        /** ParameterSelection */
+        ParameterSelection: {
+            /** Sku Id */
+            sku_id: string;
+            /** Version */
+            version: number;
+        };
+        /** ParameterPatch */
+        ParameterPatch: {
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Lead Days */
+            lead_days?: number | null;
+            /** Moq */
+            moq?: number | null;
+            /** Pack Units */
+            pack_units?: number | null;
+        };
+        /** SupplierParameters */
+        SupplierParameters: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "supplier";
+            /** Supplier Id */
+            supplier_id: string;
+        };
+        /** ParameterPreview */
+        ParameterPreview: {
+            /** Changed */
+            changed: number;
+            /** Overwritten */
+            overwritten: number;
+            /** Rows */
+            rows: components["schemas"]["PlannedParameterRow"][];
+            /** Expected */
+            expected: components["schemas"]["ParameterToken"][];
+        };
+        /** PlannedParameterRow */
+        PlannedParameterRow: {
+            /** Sku Id */
+            sku_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Changes */
+            changes: components["schemas"]["ParameterChange"][];
+            /** Warning */
+            warning: string | null;
+        };
+        /** ParameterChange */
+        ParameterChange: {
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "supplier_id" | "lead_days" | "moq" | "pack_units";
+            /** Before */
+            before: string | number | null;
+            /** After */
+            after: string | number;
+        };
+        /** ParameterToken */
+        ParameterToken: {
+            /** Sku Id */
+            sku_id: string;
+            /** Code */
+            code: string;
+            /** Fingerprint */
+            fingerprint: string;
+        };
+        /** ApplyParameters */
+        ApplyParameters: {
+            /** Intent */
+            intent: components["schemas"]["SelectedParameters"] | components["schemas"]["SupplierParameters"];
+            /** Expected */
+            expected: components["schemas"]["ParameterToken"][];
+        };
+        /** ParameterApplied */
+        ParameterApplied: {
+            /** Changed */
+            changed: number;
+            /** Items */
+            items: components["schemas"]["ParameterSelection"][];
+        };
+        /** ProcurementImportApply */
+        ProcurementImportApply: {
+            /** Columns */
+            columns: components["schemas"]["ImportColumn"][];
+            /** Filename */
+            filename: string;
+            /** Content */
+            content: string;
+            /** Sheet */
+            sheet?: string | null;
+            /** Header Row */
+            header_row?: number | null;
+            /**
+             * Target
+             * @constant
+             */
+            target: "procurement";
+            /** As Of */
+            as_of?: string | null;
+            /** Resolutions */
+            resolutions?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** Expected */
+            expected: components["schemas"]["ParameterToken"][];
+        };
+        /** MissingInputWorkbook */
+        MissingInputWorkbook: {
+            /** Filename */
+            filename: string;
+            /** Content Base64 */
+            content_base64: string;
         };
     };
     responses: never;
@@ -64596,6 +64891,165 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    parameter_workspace_v3_supply_procurement_parameters_workspace_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParameterWorkspace"];
+                };
+            };
+        };
+    };
+    preview_parameters_v3_supply_procurement_parameters_bulk_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelectedParameters"] | components["schemas"]["SupplierParameters"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParameterPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_parameters_v3_supply_procurement_parameters_bulk_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyParameters"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParameterApplied"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_procurement_import_v3_imports_procurement_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProcurementImportApply"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParameterApplied"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    procurement_template_v3_imports_templates_missing_procurement_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingInputWorkbook"];
+                };
+            };
+        };
+    };
+    costs_template_v3_imports_templates_missing_costs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingInputWorkbook"];
                 };
             };
         };

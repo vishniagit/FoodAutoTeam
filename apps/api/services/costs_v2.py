@@ -15,12 +15,16 @@ def can_edit(user):
     return 'catalog.write' in permissions(user) or 'finance' in effective_roles(user)
 
 
-def missing_count(db, user):
-    return db.scalar(select(func.count(SKU.id)).where(
+def missing_products(db, user):
+    return select(SKU).where(
         *sku_predicates(db, context_for_actor(user)),
         SKU.status != 'archived', SKU.code.not_in(DEMO_CODES),
         or_(SKU.cost.is_(None), SKU.cost == 0),
-    ))
+    )
+
+
+def missing_count(db, user):
+    return db.scalar(missing_products(db, user).with_only_columns(func.count(SKU.id)))
 
 
 def listing(db, user):

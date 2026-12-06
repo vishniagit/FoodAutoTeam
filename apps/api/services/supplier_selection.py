@@ -65,6 +65,13 @@ class Source:
         return self.plan.id if self.plan else self.idea.id
 
 
+def registration_numbers(db, tenant, supplier_ids):
+    """Read locally registered identifiers for the specified suppliers."""
+    profiles = db.execute(select(ManufacturerProfile.supplier_id, ManufacturerProfile.details).where(
+        ManufacturerProfile.tenant_id == tenant, ManufacturerProfile.supplier_id.in_(supplier_ids)))
+    return {identity: ''.join(str((details or {}).get('legal_id') or '').split()) for identity, details in profiles}
+
+
 def source(db, user, offer_id, *, lock=False):
     tenant = user['tenant_id']
     # PP2 edits use the same tenant lock. Lock SKU before the launch plan,

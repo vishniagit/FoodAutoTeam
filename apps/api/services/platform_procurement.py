@@ -183,22 +183,9 @@ def can_approve_orders(user):
 
 
 def missing_parameters(db, user, day):
-    from . import procurement_conditions
-    from .access_scope_guard import context_for_actor, sku_predicates
+    from .batch_procurement_parameters import missing_products
 
-    products = db.scalars(select(SKU.id).where(
-        *sku_predicates(db, context_for_actor(user)),
-        SKU.status.not_in(('paused', 'archived')), SKU.is_component.is_(False),
-    )).all()
-    if not products:
-        return 0
-    source = procurement_conditions.Context(db, user['tenant_id'], day)
-    missing = 0
-    for sku in products:
-        supplier = source.primary(sku)
-        if not supplier or source.resolve(sku, supplier)['missing']:
-            missing += 1
-    return missing
+    return len(missing_products(db, user, day))
 
 
 def pending_article_counts(db, user):

@@ -6,7 +6,7 @@ import { ProcurementForm } from "./ProcurementForm";
 import { number } from "./procurement-model";
 import { type Tab } from "./ProcurementOperations";
 import { ShipmentForm, ShipmentDetail } from "./ProcurementShipments";
-import { ParameterForm, ConditionForm } from "./ProcurementConditions";
+import { ConditionForm } from "./ProcurementConditions";
 import { RiskForm, IssueForm } from "./ProcurementRisk";
 
 export function Operation({
@@ -30,8 +30,6 @@ export function Operation({
     );
   if (tab === "conditions")
     return <ConditionForm row={row} can={can} done={done} />;
-  if (tab === "parameters")
-    return <ParameterForm row={row} can={can} done={done} />;
   if (tab === "risks") return <RiskForm row={row} can={can} done={done} />;
   if (tab === "issues")
     return action === "create" ? (

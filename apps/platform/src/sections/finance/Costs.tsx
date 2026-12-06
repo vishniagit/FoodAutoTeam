@@ -1,4 +1,7 @@
 import { FieldHelp } from "../../help/FieldHelp";
+import { useScreenParams } from "../../experience/Navigation";
+import { quickInput as t } from "../../i18n/in1-copy";
+import { InputAction, InputTemplate } from "../../ui/QuickInputActions";
 import { fieldHelp } from "../../help/field-copy";
 import { effectiveRoles } from "../../shell/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
@@ -16,7 +19,6 @@ import {
   Checkbox,
   Input,
   Select,
-  Toolbar,
 } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
 import { date } from "../../lib/format";
@@ -41,28 +43,34 @@ export default function Costs({ me }: { me: Me }) {
     queryKey: [...financeKey, "costs"],
     queryFn: () => response(api.GET("/v3/costs")),
   });
+  const initialMissing = useScreenParams().get("missing") === "true";
+  const [missingOverride, setMissing] = useState<{ initial: boolean; value: boolean }>();
+  const missing = missingOverride?.initial === initialMissing ? missingOverride.value : initialMissing;
+  const writable = me.permissions.includes("finance.write");
   const [search, setSearch] = useState("");
   const rows = query.data?.items.filter((r) =>
-    `${r.code} ${r.name}`
+    (!missing || r.state === "missing") && `${r.code} ${r.name}`
       .toLocaleLowerCase("ru")
       .includes(search.toLocaleLowerCase("ru")),
   );
   return (
     <ScreenLayout page="finance:costs">
       <>
-      <Toolbar>
+      <div className="toolbar in1-controls">
         <Input
           label={f.search}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        <Checkbox showLabel label={t.missingCosts} checked={missing} onChange={(value) => setMissing({ initial: initialMissing, value })} />
         <span className="grow" />
         {query.data && (
           <Badge tone={query.data.missing ? "warning" : "success"}>
             {f.missing}: {query.data.missing}
           </Badge>
         )}
-      </Toolbar>
+      </div>
+      {writable && <div className="toolbar in1-controls"><InputTemplate target="costs" /><InputAction target="costs" /></div>}
       <State query={query} />
       {query.data && (
           <ScreenBlock
@@ -119,7 +127,7 @@ export default function Costs({ me }: { me: Me }) {
               ))}
             </Table>
           ) : (
-            <NoData reason="По запросу нет товаров. Сбросьте поиск или добавьте товар в реестре." />
+            <NoData reason={missing && query.data.missing === 0 ? "У всех товаров указана себестоимость. Снимите фильтр, чтобы увидеть значения." : "По запросу нет товаров. Сбросьте поиск или измените фильтр."} />
           )}
         </Card>
           </ScreenBlock>

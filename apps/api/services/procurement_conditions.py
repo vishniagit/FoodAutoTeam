@@ -116,11 +116,15 @@ class Context:
         return identity
 
 
-def locked(db, tenant, sku_id, supplier_id, day=None):
-    """Serialize with both source writers before capturing or accepting terms."""
+def lock_writes(db):
     if db.get_bind().dialect.name == 'sqlite':
         from .catalog_code_reservation import writer_lease
         writer_lease(db)
+
+
+def locked(db, tenant, sku_id, supplier_id, day=None):
+    """Serialize with both source writers before capturing or accepting terms."""
+    lock_writes(db)
     sku = db.scalar(select(SKU).where(SKU.tenant_id == tenant, SKU.id == sku_id).with_for_update().execution_options(populate_existing=True))
     if sku is None: raise HTTPException(404, 'Товар недоступен')
     supplier = conditions.source_lock(db, select(Supplier).where(Supplier.tenant_id == tenant, Supplier.id == supplier_id).execution_options(populate_existing=True)).scalar_one_or_none()

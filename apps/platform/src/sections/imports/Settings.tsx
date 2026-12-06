@@ -1,6 +1,7 @@
 import { ProductTags } from "../settings/ProductTags";
 import LifecycleReasons from "../settings/LifecycleReasons";
 import { DataTable } from "../../ui/data";
+import { useScreenParams } from "../../experience/Navigation";
 import { t15 } from "../tasks/t15-copy";
 import "../tasks/t15.css";
 import { useState } from "react";
@@ -28,8 +29,7 @@ type Kind = "cash" | "brands" | "categories";
 
 export function ImportSettings({ me }: { me: Me }) {
   const [tab, setTab] = useState("wizard");
-  const target = new URLSearchParams(location.search).get("target") as
-    Target | undefined;
+  const target = useScreenParams().get("target") as Target | null;
   return (
     <div className="stack dashboard-gap x14-settings">
       <div className="x14-actions">
@@ -47,7 +47,7 @@ export function ImportSettings({ me }: { me: Me }) {
         </Button>
       </div>
       {tab === "wizard" ? (
-        <Wizard me={me} initialTarget={target} />
+        <Wizard key={target} me={me} initialTarget={target ?? undefined} />
       ) : (
         <Templates />
       )}

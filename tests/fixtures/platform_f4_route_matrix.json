@@ -847,6 +847,20 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.imports.templates"
   },
+  "GET /v3/imports/templates/missing-costs": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.imports.costs_template"
+  },
+  "GET /v3/imports/templates/missing-procurement": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.imports.procurement_template"
+  },
   "GET /v3/insights": {
     "actor": true,
     "permissions": [
@@ -1932,6 +1946,13 @@
       "procurement.read"
     ],
     "handler": "apps.api.domains.suppliers_parameters.listing"
+  },
+  "GET /v3/supply/procurement/parameters/workspace": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement_ops.parameter_workspace"
   },
   "GET /v3/supply/procurement/parameters/stock-check": {
     "actor": true,
@@ -3307,6 +3328,13 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.imports.preview"
   },
+  "POST /v3/imports/procurement/apply": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.imports.apply_procurement_import"
+  },
   "POST /v3/imports/templates": {
     "actor": true,
     "permissions": [],
@@ -4052,6 +4080,20 @@
       "suppliers.write"
     ],
     "handler": "apps.api.domains.suppliers_parameters.save"
+  },
+  "POST /v3/supply/procurement/parameters/bulk/apply": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement_ops.apply_parameters"
+  },
+  "POST /v3/supply/procurement/parameters/bulk/preview": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement_ops.preview_parameters"
   },
   "POST /v3/supply/procurement/receipts/{identity}/attachments": {
     "actor": true,

@@ -2,11 +2,12 @@
 import base64
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.exc import IntegrityError
-from ...security import actor, db_session, permissions
+from ...security import actor, db_session, permissions, require
 from ...services import import_wizard as service, import_mapping as ai, import_dictionaries as dictionaries
 from ...services import ai_jobs
 from ...services.audit import log
 from . import import_schemas as s
+from .parameter_schemas import MissingInputWorkbook, ParameterApplied
 from .ops_common import private_response, whole_assortment
 
 router = APIRouter(tags=['platform-imports'],dependencies=[Depends(private_response)])
@@ -110,3 +111,31 @@ def merge_preview(kind:s.DictionaryKind,identity:str,body:s.DictionaryMerge,user
 @router.post('/dictionaries/{kind}/{identity}/merge',response_model=s.DictionaryImpact)
 def merge(kind:s.DictionaryKind,identity:str,body:s.DictionaryMerge,user=Depends(actor),db=Depends(db_session)):
     result=dictionaries.merge(db,user,kind,identity,body); commit(db); return result
+
+
+@router.post('/imports/procurement/apply', response_model=ParameterApplied, dependencies=[Depends(whole_assortment)])
+def apply_procurement_import(body: s.ProcurementImportApply, user=Depends(require('procurement.write')), db=Depends(db_session)):
+    from ...services import import_procurement
+    return import_procurement.apply(db, user, body)
+
+
+def missing_workbook(filename, products, fields):
+    from ...services.xlsx_export import check_rows
+    check_rows(len(products), limit=1000)
+    rows = [['Код товара', 'Название', 'Штрихкод', *fields]]
+    rows.extend([sku.code, sku.name, sku.ean, *[''] * len(fields)] for sku in products)
+    return {'filename': filename, 'content_base64': base64.b64encode(service.workbook(rows, 'Заполните данные')).decode()}
+
+
+@router.get('/imports/templates/missing-procurement', response_model=MissingInputWorkbook, dependencies=[Depends(whole_assortment)])
+def procurement_template(user=Depends(require('procurement.write')), db=Depends(db_session)):
+    from ...services.batch_procurement_parameters import LABELS, missing_products
+    return missing_workbook('параметры-закупок.xlsx', missing_products(db, user), LABELS.values())
+
+
+@router.get('/imports/templates/missing-costs', response_model=MissingInputWorkbook, dependencies=[Depends(whole_assortment)])
+def costs_template(user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ...models import SKU
+    from ...services.costs_v2 import missing_products
+    products = list(db.scalars(missing_products(db, user).order_by(SKU.name, SKU.id).limit(1001)))
+    return missing_workbook('себестоимость.xlsx', products, ['Себестоимость'])

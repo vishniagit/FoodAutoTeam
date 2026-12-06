@@ -123,6 +123,17 @@
     padding: var(--s1) 0 var(--s1) 8rem;
     border: 0;
   }
+  .mx-row-actions {
+    padding: var(--s1) var(--s2);
+  }
+  .mx-row-actions .button {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    block-size: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
   .mx-table td::before {
     content: attr(data-label);
     float: left;

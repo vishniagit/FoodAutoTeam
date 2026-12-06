@@ -258,7 +258,7 @@
   display: block;
 }
 
-.day-input-list a {
+.day-input-list .p23-drill a {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -268,7 +268,7 @@
   border-bottom: 1px solid var(--border);
 }
 
-.day-input-list a:hover {
+.day-input-list .p23-drill a:hover {
   text-decoration: underline;
 }
 
@@ -277,4 +277,13 @@
   align-items: center;
   gap: var(--s2);
   flex-shrink: 0;
+}
+
+.day-input-actions {
+  justify-content: flex-start;
+  margin-block: var(--s2);
+}
+
+.p3-day [role="status"].muted a {
+  text-decoration: underline;
 }

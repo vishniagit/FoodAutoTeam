@@ -6,6 +6,7 @@ import { DrillLink } from "../../experience/Navigation";
 import { result } from "../../api/result";
 import { QueryState } from "../../shell/Screens";
 import { Card } from "../../ui/primitives";
+import { InputAction, InputTemplate } from "../../ui/QuickInputActions";
 
 const inputsTitle = "Нужно заполнить";
 
@@ -27,32 +28,55 @@ const labels: Record<components["schemas"]["MyDayInput"]["key"], string> = {
   unlinked_cards: "Карточки площадок без товара",
 };
 
-export default function Inputs({ me }: {
+export default function Inputs({
+  me,
+}: {
   me: Pick<components["schemas"]["Me"], "tenant_id" | "id" | "permissions">;
 }) {
   const query = useQuery({
-    queryKey: ["platform", "myday", "inputs", me.tenant_id, me.id, me.permissions],
+    queryKey: [
+      "platform",
+      "myday",
+      "inputs",
+      me.tenant_id,
+      me.id,
+      me.permissions,
+    ],
     queryFn: ({ signal }) => result(api.GET("/v3/myday/inputs", { signal })),
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
   return (
-    <Card title={inputsTitle} className="day-inputs">
+    <Card title={inputsTitle} className="day-inputs" blockMenu={{ align: "end" }}>
       <QueryState query={query} />
       {query.data?.items.length === 0 && <p className="muted">Всё заполнено</p>}
       {!!query.data?.items.length && (
         <ul className="day-input-list">
-          {query.data.items.map((item) => (
-            <li key={item.key}>
-              <DrillLink href={item.href} title={labels[item.key]}>
-                <span>{labels[item.key]}</span>
-                <span className="number-ink day-input-count">
-                  {format.format(item.count)}
-                  <ChevronRight size={16} aria-hidden="true" />
-                </span>
-              </DrillLink>
-            </li>
-          ))}
+          {query.data.items.map((item) => {
+            const target =
+              item.key === "procurement_parameters"
+                ? "procurement"
+                : item.key === "missing_costs"
+                  ? "costs"
+                  : undefined;
+            return (
+              <li key={item.key}>
+                <DrillLink href={item.href} title={labels[item.key]}>
+                  <span>{labels[item.key]}</span>
+                  <span className="number-ink day-input-count">
+                    {format.format(item.count)}
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </span>
+                </DrillLink>
+                {target && (
+                  <div className="toolbar in1-controls day-input-actions">
+                    <InputTemplate target={target} />
+                    <InputAction target={target} fromHome />
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </Card>

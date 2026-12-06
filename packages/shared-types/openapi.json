@@ -48401,6 +48401,213 @@
           }
         }
       }
+    },
+    "/v3/supply/procurement/parameters/workspace": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-procurement-operations"
+        ],
+        "summary": "Parameter Workspace",
+        "operationId": "parameter_workspace_v3_supply_procurement_parameters_workspace_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterWorkspace"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supply/procurement/parameters/bulk/preview": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-procurement-operations"
+        ],
+        "summary": "Preview Parameters",
+        "operationId": "preview_parameters_v3_supply_procurement_parameters_bulk_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SelectedParameters"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SupplierParameters"
+                  }
+                ],
+                "title": "Body",
+                "discriminator": {
+                  "propertyName": "mode",
+                  "mapping": {
+                    "selected": "#/components/schemas/SelectedParameters",
+                    "supplier": "#/components/schemas/SupplierParameters"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supply/procurement/parameters/bulk/apply": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-procurement-operations"
+        ],
+        "summary": "Apply Parameters",
+        "operationId": "apply_parameters_v3_supply_procurement_parameters_bulk_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyParameters"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterApplied"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/imports/procurement/apply": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Apply Procurement Import",
+        "operationId": "apply_procurement_import_v3_imports_procurement_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcurementImportApply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterApplied"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/imports/templates/missing-procurement": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Procurement Template",
+        "operationId": "procurement_template_v3_imports_templates_missing_procurement_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingInputWorkbook"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/imports/templates/missing-costs": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Costs Template",
+        "operationId": "costs_template_v3_imports_templates_missing_costs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingInputWorkbook"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -68381,7 +68588,8 @@
                   "costs",
                   "cash",
                   "warehouse",
-                  "tables"
+                  "tables",
+                  "procurement"
                 ]
               },
               {
@@ -68483,7 +68691,8 @@
                   "costs",
                   "cash",
                   "warehouse",
-                  "tables"
+                  "tables",
+                  "procurement"
                 ]
               },
               {
@@ -68604,7 +68813,8 @@
               "costs",
               "cash",
               "warehouse",
-              "tables"
+              "tables",
+              "procurement"
             ],
             "title": "Target"
           },
@@ -68717,7 +68927,8 @@
               "costs",
               "cash",
               "warehouse",
-              "tables"
+              "tables",
+              "procurement"
             ],
             "title": "Target"
           },
@@ -68886,7 +69097,8 @@
               "costs",
               "cash",
               "warehouse",
-              "tables"
+              "tables",
+              "procurement"
             ],
             "title": "Key"
           },
@@ -72522,7 +72734,8 @@
               "costs",
               "cash",
               "warehouse",
-              "tables"
+              "tables",
+              "procurement"
             ],
             "title": "Target"
           },
@@ -105560,7 +105773,8 @@
               "costs",
               "cash",
               "warehouse",
-              "tables"
+              "tables",
+              "procurement"
             ],
             "title": "Target"
           },
@@ -105671,7 +105885,8 @@
               "costs",
               "cash",
               "warehouse",
-              "tables"
+              "tables",
+              "procurement"
             ],
             "title": "Target"
           },
@@ -114980,6 +115195,663 @@
           "token"
         ],
         "title": "TokenIssued"
+      },
+      "ApplyParameters": {
+        "properties": {
+          "intent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SelectedParameters"
+              },
+              {
+                "$ref": "#/components/schemas/SupplierParameters"
+              }
+            ],
+            "title": "Intent",
+            "discriminator": {
+              "propertyName": "mode",
+              "mapping": {
+                "selected": "#/components/schemas/SelectedParameters",
+                "supplier": "#/components/schemas/SupplierParameters"
+              }
+            }
+          },
+          "expected": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterToken"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Expected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intent",
+          "expected"
+        ],
+        "title": "ApplyParameters"
+      },
+      "MissingInputWorkbook": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content_base64": {
+            "type": "string",
+            "title": "Content Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "content_base64"
+        ],
+        "title": "MissingInputWorkbook"
+      },
+      "ParameterApplied": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterSelection"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed",
+          "items"
+        ],
+        "title": "ParameterApplied"
+      },
+      "ParameterChange": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "supplier_id",
+              "lead_days",
+              "moq",
+              "pack_units"
+            ],
+            "title": "Field"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "title": "ParameterChange"
+      },
+      "ParameterPatch": {
+        "properties": {
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "lead_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 730.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Days"
+          },
+          "moq": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq"
+          },
+          "pack_units": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack Units"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ParameterPatch"
+      },
+      "ParameterPreview": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "overwritten": {
+            "type": "integer",
+            "title": "Overwritten"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedParameterRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "expected": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterToken"
+            },
+            "type": "array",
+            "title": "Expected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed",
+          "overwritten",
+          "rows",
+          "expected"
+        ],
+        "title": "ParameterPreview"
+      },
+      "ParameterRow": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ean": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ean"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "missing": {
+            "type": "boolean",
+            "title": "Missing"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Days"
+          },
+          "moq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq"
+          },
+          "pack_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack Units"
+          },
+          "effective_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective On"
+          },
+          "saved": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Saved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku_id",
+          "version",
+          "code",
+          "name",
+          "ean",
+          "category",
+          "supplier_id",
+          "supplier_name",
+          "missing",
+          "reason",
+          "lead_days",
+          "moq",
+          "pack_units",
+          "effective_on",
+          "saved"
+        ],
+        "title": "ParameterRow"
+      },
+      "ParameterSelection": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku_id",
+          "version"
+        ],
+        "title": "ParameterSelection"
+      },
+      "ParameterSupplier": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "has_defaults": {
+            "type": "boolean",
+            "title": "Has Defaults"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "has_defaults"
+        ],
+        "title": "ParameterSupplier"
+      },
+      "ParameterToken": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Code"
+          },
+          "fingerprint": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Fingerprint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku_id",
+          "code",
+          "fingerprint"
+        ],
+        "title": "ParameterToken"
+      },
+      "ParameterWorkspace": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterSupplier"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "can_bulk_write": {
+            "type": "boolean",
+            "title": "Can Bulk Write"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "suppliers",
+          "today",
+          "can_bulk_write",
+          "can_write"
+        ],
+        "title": "ParameterWorkspace"
+      },
+      "PlannedParameterRow": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku_id",
+          "code",
+          "name",
+          "changes",
+          "warning"
+        ],
+        "title": "PlannedParameterRow"
+      },
+      "ProcurementImportApply": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ImportColumn"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Columns"
+          },
+          "filename": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Filename"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 14000000,
+            "minLength": 1,
+            "title": "Content"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "header_row": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Row"
+          },
+          "target": {
+            "type": "string",
+            "const": "procurement",
+            "title": "Target"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "resolutions": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Resolutions"
+          },
+          "expected": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterToken"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Expected"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "columns",
+          "filename",
+          "content",
+          "target",
+          "expected"
+        ],
+        "title": "ProcurementImportApply"
+      },
+      "SelectedParameters": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "const": "selected",
+            "title": "Mode"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterSelection"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "patch": {
+            "$ref": "#/components/schemas/ParameterPatch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "items",
+          "patch"
+        ],
+        "title": "SelectedParameters"
+      },
+      "SupplierParameters": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "const": "supplier",
+            "title": "Mode"
+          },
+          "supplier_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Supplier Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "supplier_id"
+        ],
+        "title": "SupplierParameters"
       }
     }
   }

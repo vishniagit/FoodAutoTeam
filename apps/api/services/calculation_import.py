@@ -43,11 +43,13 @@ def bounded_xml(raw):
     return ET.fromstring(raw)
 
 
-def read_file(content, filename):
+def read_file(content, filename, *, csv_delimiter=None):
     if len(content) > 10 * 1024 * 1024: raise ValueError('Файл больше 10 МБ. Экспортируйте нужные листы без изображений')
     if filename.lower().endswith('.csv'):
         text = content.decode('utf-8-sig')
-        delimiter = ';' if text.splitlines() and text.splitlines()[0].count(';') > text.splitlines()[0].count(',') else ','
+        delimiter = csv_delimiter
+        if delimiter is None:
+            delimiter = ';' if text.splitlines() and text.splitlines()[0].count(';') > text.splitlines()[0].count(',') else ','
         result = []
         for index, values in enumerate(csv.reader(io.StringIO(text), delimiter=delimiter), 1):
             if index > MAX_ROWS or len(values) > 200: raise ValueError('Слишком много строк или колонок')

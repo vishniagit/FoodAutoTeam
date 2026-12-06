@@ -33,7 +33,7 @@ export const historyAction = (value: unknown) =>
     }) as Record<string, string>
   )[text(value)] ?? procurementStatus(value);
 
-export type Tab = Exclude<ProcurementTab, "orders" | "suppliers">;
+export type Tab = Exclude<ProcurementTab, "orders" | "suppliers" | "parameters">;
 
 const load = async (
   tab: Tab,
@@ -48,10 +48,6 @@ const load = async (
   if (tab === "conditions")
     return record(
       await result(api.GET("/v3/supply/procurement/conditions", init)),
-    );
-  if (tab === "parameters")
-    return record(
-      await result(api.GET("/v3/supply/procurement/parameters", { signal })),
     );
   if (tab === "risks")
     return record(
@@ -185,7 +181,7 @@ export default function ProcurementOperations({
               title={blockTitle(procurementTabs[tab], layoutCopy.details)}
             >
               <Card title={procurementTabs[tab]}>
-              {["conditions", "parameters"].includes(tab) && <p className="muted">{ux.productTerms}</p>}
+              {tab === "conditions" && <p className="muted">{ux.productTerms}</p>}
               <div className="p20-table">
                 <TableRows
                     emptyState={
@@ -245,8 +241,6 @@ export default function ProcurementOperations({
                                 {lotStatus(r)}
                               </Badge>
                             </>
-                          ) : tab === "parameters" ? (
-                            r.supplier_name ? text(r.supplier_name) : <span>{ux.unassignedImpact}</span>
                           ) : tab === "risks" ? (
                             <span>{ux.risk(r.risk_reason)}<small>{text(r.supplier_name)}</small></span>
                           ) : (
@@ -280,7 +274,7 @@ export default function ProcurementOperations({
                             />
                           )}
                         </td>
-                        {["parameters", "conditions"].includes(tab) && (
+                        {tab === "conditions" && (
                           <td>{r.pack_units == null ? <Value value={null} reason={ux.unassignedImpact} /> : (
                             <FieldHelp title={terms.orderMultiple.label} text={terms.orderMultiple.help} inline={<Value value={r.pack_units} />} />
                           )}</td>
@@ -316,16 +310,6 @@ export default function ProcurementOperations({
                                 {p20.copy243}
                               </Button>
                             )}
-                            {tab === "parameters" &&
-                              can.parameters_write === true && (
-                                <Button
-                                  onClick={() =>
-                                    setAsk({ action: "edit", row: r })
-                                  }
-                                >
-                                  {p20.copy137}
-                                </Button>
-                              )}
                             {tab === "risks" && (
                               <Button
                                 onClick={() =>

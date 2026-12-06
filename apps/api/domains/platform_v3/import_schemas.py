@@ -2,7 +2,9 @@ from datetime import date
 from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
-Target = Literal['products', 'costs', 'cash', 'warehouse', 'tables']
+from .parameter_schemas import ParameterToken
+
+Target = Literal['products', 'costs', 'cash', 'warehouse', 'tables', 'procurement']
 DictionaryKind = Literal['cash', 'brands', 'categories']
 
 
@@ -172,3 +174,8 @@ class DictionaryImpact(Input):
     count: int
     tables: dict[str, int]
     preview_hash: str
+
+
+class ProcurementImportApply(ImportNormalize):
+    target: Literal['procurement']
+    expected: list[ParameterToken] = Field(min_length=1, max_length=1000)

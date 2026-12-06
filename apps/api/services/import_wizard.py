@@ -1,4 +1,4 @@
-"""Bounded normalization into existing destination contracts. No apply path."""
+"""Bounded normalization into destination contracts."""
 import base64
 import csv
 import hashlib
@@ -14,13 +14,14 @@ from ..security import permissions
 from . import calculation_import as reader
 from .sku_matrix import digest
 from .audit import log
+from .batch_procurement_parameters import LABELS as PARAMETER_LABELS
 from .operations import claim
 from ..domains.platform_v3.import_schemas import ColumnTransform
 
 RIGHTS = {'products': 'catalog.write', 'costs': 'finance.write', 'cash': 'finance.write',
-          'warehouse': 'procurement.write', 'tables': 'tables.write'}
+          'warehouse': 'procurement.write', 'tables': 'tables.write', 'procurement': 'procurement.write'}
 LABELS = {'products': 'Товары', 'costs': 'Себестоимость', 'cash': 'Расходы и ДДС',
-          'warehouse': 'Остатки склада', 'tables': 'ИИ-таблица'}
+          'warehouse': 'Остатки склада', 'tables': 'ИИ-таблица', 'procurement': 'Параметры закупок'}
 
 
 def field(key, label, kind='text', required=False, aliases=(), dictionary=None):
@@ -39,8 +40,15 @@ def fields(target):
                        'category': ['группа'], 'cost': ['закупочная цена']}.get(k, []),
                       {'brand': 'brands', 'category': 'categories'}.get(k)) for k, label, _ in COLUMNS]
     if target == 'costs':
-        return [field('sku', 'SKU', required=True, aliases=['артикул', 'код', 'код sku']),
+        return [field('sku', 'SKU', required=True, aliases=['артикул', 'код', 'код sku', 'код товара']),
                 field('cost', 'Себестоимость', 'number', True, ['себестоимость тыс ₽', 'цена закупки', 'стоимость', 'с фантиком'])]
+    if target == 'procurement':
+        return [field('code', 'Код товара', aliases=['sku', 'артикул', 'код']),
+                field('ean', 'Штрихкод', aliases=['ean']),
+                field('supplier_id', PARAMETER_LABELS['supplier_id'], aliases=['инн', 'инн поставщика', 'название поставщика']),
+                field('lead_days', PARAMETER_LABELS['lead_days'], 'number', aliases=['срок поставки', 'срок, дней']),
+                field('moq', PARAMETER_LABELS['moq'], 'number', aliases=['минимальная партия, шт.', 'минимальный заказ']),
+                field('pack_units', PARAMETER_LABELS['pack_units'], 'number', aliases=['кратность, шт.', 'кратность упаковки'])]
     if target == 'cash':
         return [field('date', 'Дата платежа', 'date', True, ['дата', 'дата операции']),
                 field('amount', 'Сумма', 'number', True, ['расход', 'сумма тыс ₽', 'сумма платежа']),
@@ -93,7 +101,7 @@ def source(body):
             if any(len(v) > 2000 for v in row): raise HTTPException(422, 'Ячейка превышает 2000 символов')
             writer.writerow(row)
         data = output.getvalue().encode('utf-8')
-    try: book = reader.read_file(data, body.filename)
+    try: book = reader.read_file(data, body.filename, csv_delimiter=';' if delimiter else None)
     except (ValueError, UnicodeError) as exc: raise HTTPException(422, str(exc)) from None
     selected = next((s for s in book['sheets'] if s['name'] == body.sheet), None) if body.sheet else max(book['sheets'], key=lambda s: len(s['rows']), default=None)
     if not selected: raise HTTPException(422, 'Нет данных: лист не найден')
@@ -192,6 +200,10 @@ def validate_mapping(target, columns, headers):
         seen.add(c.field)
     missing = [f['label'] for f in specs.values() if f['required'] and f['key'] not in seen]
     if missing: raise HTTPException(422, 'Сопоставьте обязательные поля: '+', '.join(missing))
+    if target == 'procurement' and not seen.intersection(('code', 'ean')):
+        raise HTTPException(422, 'Сопоставьте код товара или штрихкод')
+    if target == 'procurement' and not seen.intersection(PARAMETER_LABELS):
+        raise HTTPException(422, 'Сопоставьте хотя бы один параметр закупки')
 
 
 def convert(value, spec, transform):
@@ -253,6 +265,8 @@ def normalize(db, user, body):
         rows.append(row)
     if len(rows) > reader.MAX_ROWS: raise HTTPException(422, 'Слишком много строк')
     order = [c.field for c in mapped]
+    if body.target == 'procurement':
+        return '', errors, [], [(n, row) for (n, _), row in zip(data['rows'], rows)], '', order
     if body.target == 'tables':
         labels = [specs.get(c.field, field(c.field, headers[c.column]))['label'] for c in mapped]
         normalized_rows = [labels]+[[r.get(k, '') for k in order] for r in rows]
@@ -299,6 +313,9 @@ def preview(db, user, body):
     content, errors, unknown, rows, title, order = normalize(db, user, body)
     filename = 'normalized-'+hashlib.sha256(body.filename.encode()).hexdigest()[:12]+'.xlsx'
     result, destination, display = {}, {}, []
+    if body.target == 'procurement':
+        from . import import_procurement
+        return import_procurement.review(db, user, filename, rows, errors)
     if not errors and not unknown:
         from ..domains.platform_v3 import catalog, finance_input, admin_knowledge
         if body.target == 'products':
@@ -315,8 +332,8 @@ def preview(db, user, body):
         elif body.target == 'costs':
             destination = dict(filename=filename, content=content)
             result = finance_input.cost_preview(finance_input.FinanceFile(**destination), user, db)
-            display = [dict(row=r['line'], status='errors' if r['error'] else 'unchanged' if Decimal(r['before']) == Decimal(r['amount']) else 'changed',
-                            values={'SKU':r['code'], 'Было, ₽':r['before'], 'Станет, ₽':r['amount']}, reasons=[r['error']] if r['error'] else []) for r in result['items']]
+            display = [dict(row=r['line'], status='errors' if r['error'] else 'unchanged' if r['before'] is not None and Decimal(r['before']) == Decimal(r['amount']) else 'changed',
+                            values={'SKU':r['code'], 'Было, ₽':r['before'] if r['before'] and Decimal(r['before']) else None, 'Станет, ₽':r['amount']}, reasons=[r['error']] if r['error'] else []) for r in result['items']]
         elif body.target == 'cash':
             destination = dict(filename=filename, content=content)
             result = finance_input.import_preview(finance_input.FinanceFile(**destination), user, db)

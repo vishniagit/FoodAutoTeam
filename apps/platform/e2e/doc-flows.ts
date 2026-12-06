@@ -447,16 +447,17 @@ async function closeMonth(page: Page) {
 async function importWorkbook(
   page: Page,
   preview = false,
-  file = "import.csv",
+  file: string | { name: string; mimeType: string; buffer: Buffer } = "import.csv",
+  target = "Товары",
 ) {
   await main(page)
     .locator('input[type="file"]')
     .first()
-    .setInputFiles(join(work, file));
+    .setInputFiles(typeof file === "string" ? join(work, file) : file);
   await click(button(main(page), "Прочитать файл"));
   await check(field(main(page), "Строка заголовков"));
   await check(text(main(page), "Куда загружаем"));
-  await filter(page, "Куда загружаем", "Товары");
+  await filter(page, "Куда загружаем", target);
   await click(button(main(page), "Далее"));
   await check(text(main(page), "Сопоставление колонок"));
   if (preview) await click(button(main(page), "Предпросмотр"));
@@ -498,6 +499,26 @@ async function layoutEditor(page: Page) {
 }
 
 const stepFlows: Record<string, Flow> = {
+  "in1-bulk-parameters-preview": async (page) => {
+    await main(page).getByRole("checkbox", { name: "Без параметров", exact: true }).click();
+    await main(page).getByRole("checkbox", { name: "Выбрать все отфильтрованные" }).click();
+    await button(main(page), "Задать для выбранных…").click();
+    await field(dialog(page), "Срок поставки, дней").fill("12");
+    await field(dialog(page), "Минимальная партия, шт.").fill("24");
+    await field(dialog(page), "Кратность, шт.").fill("6");
+    await button(dialog(page), "Проверить изменения").click();
+    return check(dialog(page).getByRole("heading", { name: "Предпросмотр изменений" }));
+  },
+  "in1-import-parameters-preview": async (page) => {
+    await importWorkbook(page, true, { name: "Параметры закупок.csv", mimeType: "text/csv",
+      buffer: Buffer.from("Код товара;Срок поставки, дней;Минимальная партия;Кратность\nTO-155;12;24;6") }, "Параметры закупок");
+    return check(main(page).getByRole("table", { name: "Предпросмотр" }));
+  },
+  "in1-missing-costs-preview": async (page) => {
+    await importWorkbook(page, true, { name: "Себестоимость.csv", mimeType: "text/csv",
+      buffer: Buffer.from("Код товара;Себестоимость\nTO-155;184,50") }, "Себестоимость");
+    return check(main(page).getByRole("table", { name: "Предпросмотр" }));
+  },
   "settings-external-access-webhook-result": async (page) => {
     await main(page).getByLabel(ext.name, { exact: true }).last().fill("Учебный приёмник SlimTeam");
     await field(main(page), ext.webhookUrl).fill("https://receiver.ext1.test/notify");

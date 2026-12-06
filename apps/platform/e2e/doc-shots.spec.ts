@@ -36,6 +36,7 @@ const localChanges = new Set([
   "/api/v3/imports/preview",
   "/api/v3/products/catalog/import/apply",
   "/api/v3/supply/procurement/orders/preview",
+  "/api/v3/supply/procurement/parameters/bulk/preview",
   "/api/v3/settings/site/clients/check",
   "/api/v3/settings/site/clients/profile-preview",
   "/api/v3/settings/calendar/preview",

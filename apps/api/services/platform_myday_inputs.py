@@ -70,8 +70,8 @@ def collect(db, user, day):
             pending.update(db.scalars(select(PurchaseOrder.id).where(
                 PurchaseOrder.tenant_id == tenant, PurchaseOrder.status == 'draft')))
         add('order_approvals', len(pending), '/supply?tab=orders')
-    if {'procurement.read', 'suppliers.write'} <= grants:
-        add('procurement_parameters', platform_procurement.missing_parameters(db, user, day), '/supply?tab=parameters')
+    if whole and {'procurement.read', 'procurement.write'} <= grants:
+        add('procurement_parameters', platform_procurement.missing_parameters(db, user, day), '/supply?tab=parameters&missing=true')
     if whole and {'procurement.read', 'procurement.write'} <= grants:
         total, has_unmatched = platform_procurement.pending_article_counts(db, user)
         href = '/supply?tab=warehouse#warehouse-article-matching' if has_unmatched else '/supply?tab=fulfillment'

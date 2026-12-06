@@ -16,6 +16,7 @@ import { availableTabs, legacyMarketplaceTabs, type Tab } from "./model";
 import { ProcurementOrders } from "./ProcurementOrders";
 import { ProcurementSuppliers } from "./ProcurementSuppliers";
 import ProcurementOperations from "./ProcurementOperations";
+import ProcurementParameters from "./ProcurementParameters";
 import { procurementTabs } from "./procurement-model";
 import "./supply.css";
 import MarketplaceStock from "./MarketplaceStock";
@@ -53,7 +54,7 @@ export default function Supply({
   const legacy = legacyMarketplaceTabs[params.get("tab") ?? ""];
   const [tab, setTab] = useAddressTab(allTabs, legacy ? "marketplace" : allowed[0] ?? "stock");
   const changeTab = (next: SupplyTab) => {
-    setTab(next, { selected: null });
+    setTab(next, { selected: null, missing: null, bulk: null });
     setFocus("");
   };
   const [group, setGroup] = useScreenState<MarketplaceGroup>("group", () =>
@@ -170,8 +171,11 @@ export default function Supply({
           <ProcurementOrders me={me} search={search} select={select} />
         ) : tab === "suppliers" ? (
           <ProcurementSuppliers me={me} search={search} />
+        ) : tab === "parameters" ? (
+          <ProcurementParameters key={`${params.get("missing")}-${params.get("bulk")}`} search={search}
+            initiallyMissing={params.get("missing") === "true"} launchBulk={params.get("bulk") === "true"} />
         ) : tab in procurementTabs ? (
-          <ProcurementOperations key={tab} tab={tab as keyof typeof procurementTabs} search={search} />
+          <ProcurementOperations key={tab} tab={tab as Exclude<keyof typeof procurementTabs, "orders" | "suppliers" | "parameters">} search={search} />
         ) : (
           <SupplyView key={tab} tab={tab as Tab} me={me} search={search} provider={provider}
             days={Number(days)} focus={focus} select={select} />

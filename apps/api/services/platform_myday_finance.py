@@ -57,8 +57,7 @@ def pending_inputs(db, user, day):
     if cash_ledger.can_payroll(db, user):
         total, href = source_review(db, user)
         yield 'source_review', total, href
-    if costs_v2.can_edit(user):
-        yield 'missing_costs', costs_v2.missing_count(db, user), '/finance?tab=costs'
+    yield 'missing_costs', costs_v2.missing_count(db, user), '/finance?tab=costs&missing=true'
     if 'head' in effective_roles(user) and pnl_management.can_transition(user):
         month = due_month(db, user, day)
         if month:

@@ -1,0 +1,52 @@
+.in1-controls {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.in1-controls .button {
+  white-space: normal;
+  text-align: center;
+  height: auto;
+  min-height: var(--control);
+  max-width: 100%;
+}
+
+.in1-controls .p17-output {
+  max-width: 100%;
+}
+
+.in1-preview-scroll {
+  max-block-size: 44dvh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-group);
+}
+
+.in1-preview {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.in1-preview :is(th, td) {
+  padding: var(--s2);
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+  white-space: normal;
+}
+
+.in1-preview thead th:first-child {
+  width: 44%;
+}
+
+.in1-preview th[scope="rowgroup"] {
+  background: var(--surface);
+}
+
+.in1-preview-warning {
+  display: block;
+  margin-top: var(--s1);
+}

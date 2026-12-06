@@ -80,6 +80,7 @@ export type BlockMenuProps = {
   download?: () => unknown;
   copyTable?: () => string;
   hide?: () => void;
+  align?: "start" | "end";
   /** Extra block actions that do not fit in the header (rules §1–2). */
   actions?: {
     label: string;
@@ -107,6 +108,7 @@ export function BlockMenu({
   download,
   copyTable,
   hide: suppliedHide,
+  align = "start",
   actions = [],
 }: BlockMenuProps) {
   const parent = useContext(BlockScope),
@@ -484,7 +486,7 @@ export function BlockMenu({
         <Menu.Content
           className="menu block-menu-content"
           aria-label={`${t.menu}: ${block.title}`}
-          align="start"
+          align={point ? "start" : align}
           sideOffset={4}
           // F21 (R19 leftover a): the panel flips up or is capped and scrolls
           // inside the visible area — above the fixed phone tab bar too.
