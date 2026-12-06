@@ -14,10 +14,8 @@ import { SectionHelp } from "../help/Help";
 import { p23 } from "../i18n/p23";
 import { Suspense } from "react";
 import { Search, Sparkles, PanelLeftOpen, PanelRightOpen, Layers, Pin, Ellipsis, Palette } from "lucide-react";
-import { AccentOptions } from "../ui/AccentOptions";
-import { copy3 } from "../i18n/iteration3";
 import { shell as s } from "../i18n/shell";
-import { Button, IconButton, PageHeader, Skeleton } from "../ui/primitives";
+import { AccentOptions, accentPaletteTitle, Button, IconButton, PageHeader, Skeleton } from "../ui/primitives";
 import { Dialog, Inspector, Popover } from "../ui/overlays";
 import { JobQueuePanel } from "./JobQueue";
 import { jobCopy } from "./jobs-model";
@@ -139,10 +137,10 @@ export function Workspace({
                   <span className="workspace-connection-dot" aria-hidden="true" />
                   <span className="workspace-connection-label">{s[connection]}</span>
                 </span>
-                <Popover title={copy3.accent} contentClassName="workspace-palette-popover"
+                <Popover title={accentPaletteTitle} contentClassName="workspace-palette-popover"
                   trigger={
                     <Button variant="ghost" size="icon" className="workspace-palette-trigger"
-                      aria-label={copy3.accent} title={copy3.accent}>
+                      aria-label={accentPaletteTitle} title={accentPaletteTitle}>
                       <Palette size={18} aria-hidden="true" />
                     </Button>
                   }>

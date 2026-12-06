@@ -1,3 +1,4 @@
+@import "./palette-refinement.tokens.css";
 /* D11: shared application typography, shapes and materials. */
 body {
   font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line)

@@ -106,3 +106,5 @@ export { Tooltip, Badge, MarketplaceTag, Money, Delta, Avatar, ProductThumb } fr
 export { CardTitleScope, Card, ButtonGroup, RowActions, Segmented } from "./cards";
 export { Sparkline, Kpi } from "./metrics";
 export { EmptyState, Skeleton, JobProgress, PeriodPicker, DatePicker, Separator, Metric, FilterChip, PageHeader, Toolbar, AddButton, TokenSwatch } from "./layout-controls";
+
+export { AccentOptions, accentPaletteTitle } from "./AccentOptions";

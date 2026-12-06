@@ -1426,6 +1426,7 @@
         "apps/platform/src/shell/notification-worker.test.ts",
         "apps/platform/src/shell/preferences.test.tsx",
         "apps/platform/src/shell/preferences.ts",
+        "apps/platform/src/shell/refinement.css",
         "apps/platform/src/shell/shell.css",
         "apps/platform/src/shell/useWorkspaceShell.tsx",
         "apps/platform/src/shell/v6.css",

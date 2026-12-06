@@ -3,6 +3,8 @@ import { copy3 } from "../i18n/iteration3";
 import type { Accent } from "../lib/preferences";
 import { displayAccent, safeAccents } from "./safe-accents";
 
+export const accentPaletteTitle = copy3.accent;
+
 export function AccentOptions({
   value,
   onChange,

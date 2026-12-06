@@ -1,7 +1,6 @@
 import type { Task } from "../sections/tasks/model";
 import { v6 } from "../i18n/v6";
 import { navPins, type NavPin } from "./nav-prefs";
-import { AccentOptions } from "../ui/AccentOptions";
 import { p23 } from "../i18n/p23";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +9,7 @@ import { toast } from "sonner";
 import { api } from "../api/client";
 import { shell as s } from "../i18n/shell";
 import { copy3 } from "../i18n/iteration3";
-import { Button, Select, Switch } from "../ui/primitives";
+import { AccentOptions, Button, Select, Switch } from "../ui/primitives";
 import { useJobs } from "./JobQueue";
 import { useLiveEvents } from "./events";
 import { usePrefs } from "./preferences";
