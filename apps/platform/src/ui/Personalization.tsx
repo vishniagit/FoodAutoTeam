@@ -1,8 +1,8 @@
-import { safeAccents } from "./safe-accents";
+import { AccentOptions } from "./AccentOptions";
 import { Rows2, Rows3, Rows4 } from "lucide-react";
 import { copy3 } from "../i18n/iteration3";
 import { useLab } from "../lab/context";
-import type { Accent, Density } from "../lib/preferences";
+import type { Density } from "../lib/preferences";
 const densities = { compact: Rows4, comfort: Rows3, spacious: Rows2 };
 export function DensityPicker() {
   const { density, preference } = useLab();
@@ -25,28 +25,5 @@ export function DensityPicker() {
 }
 export function AccentPicker() {
   const { accent, preference } = useLab();
-  return (
-    <fieldset className="accent-picker">
-      <legend>{copy3.accent}</legend>
-      <div className="accent-options">
-        {Object.entries(copy3.accents)
-          .filter(([id]) => safeAccents.has(id))
-          .map(([id, label]) => (
-            <button
-              type="button"
-              className="accent-option"
-              key={id}
-              aria-pressed={accent === id}
-              onClick={() => preference({ accent: id as Accent })}
-            >
-              <span
-                className={`accent-swatch swatch-${id}`}
-                aria-hidden="true"
-              />
-              <span>{label}</span>
-            </button>
-          ))}
-      </div>
-    </fieldset>
-  );
+  return <AccentOptions value={accent} onChange={(next) => preference({ accent: next })} />;
 }

@@ -285,3 +285,207 @@
     transform: none;
   }
 }
+
+
+/* Follow-up: warnings get a deliberate 16px inset from their status stripe.
+   Do not rely on the generic list padding, which differs by density. */
+:root .live-shell .ai-anomalies > .ai-anomaly-item {
+  padding: var(--s3) var(--s2) var(--s3) var(--s4);
+  gap: var(--s4);
+}
+:root .live-shell .ai-anomaly-item > .block-row-text {
+  gap: var(--s1);
+}
+:root .live-shell .ai-anomaly-item .field-label-with-help {
+  gap: var(--s2);
+}
+@container (max-width: 560px) {
+  :root .live-shell .ai-anomalies > .ai-anomaly-item {
+    flex-wrap: wrap;
+  }
+  :root .live-shell .ai-anomaly-item > .block-row-text {
+    flex-basis: 100%;
+  }
+  :root .live-shell .ai-anomaly-item > .row-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--s2);
+    max-width: 100%;
+  }
+}
+
+/* Workspace command bar: neutral material, quiet connection status,
+   grouped utility actions and a clearly identifiable assistant. */
+:root .live-shell .topbar {
+  background: linear-gradient(180deg,
+    var(--surface-elevated), var(--material-background));
+  border-block-end: 1px solid var(--border);
+  box-shadow: var(--elevation-card);
+  gap: var(--s3);
+}
+:root .live-shell .topbar .workspace-tools {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  gap: var(--s2);
+  min-width: 0;
+}
+:root .live-shell .workspace-connection {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s1) var(--s2);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+:root .live-shell .workspace-connection-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--muted);
+}
+:root .live-shell .workspace-connection[data-connection="connected"] .workspace-connection-dot {
+  background: var(--success);
+  box-shadow: 0 0 0 3px var(--success-soft);
+}
+:root .live-shell .workspace-connection[data-connection="offline"] .workspace-connection-dot {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
+}
+:root .live-shell .workspace-tools :is(.workspace-queue, .notification-trigger, .workspace-palette-trigger) {
+  min-height: 36px;
+  min-width: 36px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--elevation-control);
+  padding-inline: var(--s2);
+  gap: var(--s2);
+}
+:root .live-shell .workspace-tools :is(.workspace-queue, .notification-trigger, .workspace-palette-trigger):hover,
+:root .live-shell .workspace-tools :is(.workspace-queue, .notification-trigger, .workspace-palette-trigger)[aria-expanded="true"] {
+  color: var(--accent);
+  background: var(--surface-hover);
+  border-color: var(--accent);
+}
+:root .live-shell .workspace-tools :is(.workspace-count, .notice-count) {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+}
+:root .live-shell .workspace-tools .notice-count {
+  padding: var(--s1);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+:root .live-shell .workspace-tools .workspace-assistant {
+  display: inline-flex;
+  min-height: 36px;
+  white-space: nowrap;
+  box-shadow: var(--elevation-control);
+}
+:root .live-shell .workspace-tools .workspace-assistant[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 2px var(--on-accent), var(--elevation-control);
+}
+:root .live-shell .topbar .object-tabs:empty {
+  min-width: 0;
+}
+/* The popover is rendered in a portal outside live-shell. */
+.workspace-palette-popover {
+  width: min(360px, calc(100vw - 32px));
+  padding: var(--s4);
+}
+.workspace-palette-popover .accent-picker > legend {
+  display: none;
+}
+.palette-hint {
+  margin: 0 0 var(--s3);
+}
+:root :is(.workspace-palette-popover, .profile-settings) .accent-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--s2);
+}
+:root :is(.workspace-palette-popover, .profile-settings) .accent-option {
+  min-width: 0;
+  min-height: 40px;
+  padding: var(--s2);
+  text-align: start;
+  box-shadow: var(--elevation-control);
+  transition: background-color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease), box-shadow var(--normal) var(--ease);
+}
+:root :is(.workspace-palette-popover, .profile-settings) .accent-option > span:not(.accent-swatch) {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+:root :is(.workspace-palette-popover, .profile-settings) .accent-swatch {
+  width: 20px;
+  height: 20px;
+  box-shadow: var(--elevation-control);
+}
+:root :is(.workspace-palette-popover, .profile-settings) .accent-option[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+:root :is(.workspace-palette-popover, .profile-settings) .accent-option:hover {
+  border-color: var(--accent);
+}
+:root :is(.workspace-palette-popover, .profile-settings) .accent-option:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (max-width: 1100px) {
+  :root .live-shell .workspace-connection {
+    display: inline-flex;
+  }
+  :root .live-shell .workspace-connection-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 767px) {
+  :root .live-shell .topbar {
+    gap: var(--s1);
+  }
+  :root .live-shell .topbar .workspace-tools {
+    gap: var(--s1);
+  }
+  :root .live-shell .workspace-connection {
+    display: none;
+  }
+  :root .live-shell .workspace-tools :is(.workspace-queue, .notification-trigger, .workspace-palette-trigger, .workspace-assistant) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  :root .live-shell .workspace-tools .workspace-assistant {
+    width: 44px;
+    padding-inline: 0;
+  }
+  :root .live-shell .workspace-assistant-label {
+    display: none;
+  }
+  :root .live-shell .topbar .object-tabs {
+    min-width: 0;
+  }
+}
+/* On very small phones the palette is still available in Profile. */
+@media (max-width: 400px) {
+  :root .live-shell .workspace-palette-trigger {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root :is(.workspace-palette-popover, .profile-settings) .accent-option {
+    transition: none;
+  }
+}

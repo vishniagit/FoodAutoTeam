@@ -84,7 +84,7 @@ textarea {
   color: var(--background);
 }
 :root .button.primary:active:not(:disabled) {
-  background: var(--accent-10, var(--accent-hover));
+  background: var(--accent-hover);
 }
 :root .button.size-compact {
   min-height: var(--control-compact);

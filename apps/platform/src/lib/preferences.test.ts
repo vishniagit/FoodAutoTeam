@@ -54,3 +54,12 @@ it("migrates legacy green once, ignores direction A, and permits an explicit gre
   savePreferences({...defaults, accent: "green", direction: "a"});
   expect(readPreferences()).toMatchObject({accent: "green", direction: "b"});
 });
+
+it("round-trips every available accent in both themes", () => {
+  for (const theme of ["light", "dark"] as const) {
+    for (const accent of ["graphite", "green", "teal", "blue", "indigo", "violet", "pink", "orange"] as const) {
+      savePreferences({ ...defaults, theme, accent });
+      expect(readPreferences()).toMatchObject({ theme, accent });
+    }
+  }
+});

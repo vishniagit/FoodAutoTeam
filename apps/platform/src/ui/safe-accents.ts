@@ -1,5 +1,8 @@
 import type { Accent } from "../lib/preferences";
-export const safeAccents = new Set(["green", "teal", "graphite"]);
+// The eight existing token scales share the same preference API contract.
+export const safeAccents = new Set([
+  "graphite", "teal", "green", "blue", "indigo", "violet", "pink", "orange",
+]);
 export const displayAccent = (accent: string) =>
   safeAccents.has(accent) ? accent : "graphite";
 const key = (subject: string) => `slimteam:v6:accent:${subject}`;
