@@ -1,5 +1,6 @@
 import { downloadBlockWorkbook } from "../../ui/BlockMenu-export";
 import { MoreHorizontal } from "lucide-react";
+import type { Ref } from "react";
 import { api } from "../../api/client";
 import { Button, Badge } from "../../ui/primitives";
 import { Menu } from "../../ui/overlays";
@@ -19,9 +20,11 @@ export function renderTableToolbar({
   setCellOnly,
   setSettings,
   viewControls,
+  deleteTable,
+  actionsTrigger,
 }: Pick<ReturnType<typeof useTableContent>,
   "table" | "workspace" | "id" | "writable" | "action" | "setColumn" | "setMobileTools" | "setHistory" | "setCellOnly" | "setSettings" | "viewControls"
->) {
+> & { deleteTable?: () => void; actionsTrigger: Ref<HTMLButtonElement> }) {
   return (
     <div className="toolbar p1089-table-toolbar">
       {!workspace.narrow && viewControls}
@@ -50,7 +53,7 @@ export function renderTableToolbar({
       )}
       <Menu
         trigger={
-          <Button>
+          <Button ref={actionsTrigger}>
             <MoreHorizontal size={16} />
             {t.actions}
           </Button>
@@ -88,6 +91,13 @@ export function renderTableToolbar({
             action: () =>
               void action.run(() => downloadBlockWorkbook(id, table.name)),
           },
+          ...(deleteTable
+            ? [{
+                label: t.deleteTable,
+                danger: true,
+                action: () => requestAnimationFrame(deleteTable),
+              }]
+            : []),
         ]}
       />
     </div>

@@ -12,6 +12,7 @@ export type Sort = components["schemas"]["Sort"];
 export type Run = components["schemas"]["RunOut"];
 export type Edit = { row_id: string; key: string; value: unknown };
 export const tableKey = ["platform", "tables"] as const;
+export const tableListKey = [...tableKey, "list"] as const;
 export function photoUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
   if (value.startsWith("/") && !value.startsWith("//")) return value;
@@ -166,5 +167,19 @@ export function canWrite(
     (table.owner === user.id ||
       effectiveRoles(user).includes("admin") ||
       effectiveRoles(user).some((r) => table.acl?.write?.includes(r)))
+  );
+}
+export function canDelete(
+  table: Table,
+  user: { id: string; roles: string[]; effective_roles?: string[]; permissions: string[] },
+) {
+  const roles = effectiveRoles(user);
+  return (
+    table.source_kind !== "system" &&
+    user.permissions.includes("tables.write") &&
+    (table.owner === user.id || roles.includes("admin")) &&
+    (table.binding?.target !== "product_costs" ||
+      (user.permissions.includes("finance.write") &&
+        roles.some((role) => ["finance", "head", "admin"].includes(role))))
   );
 }

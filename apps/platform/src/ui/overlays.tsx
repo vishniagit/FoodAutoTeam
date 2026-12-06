@@ -2,7 +2,7 @@ import { SidePanel } from "./SidePanel";
 import { useScreenActive } from "../experience/address";
 import { useMotionDisabled } from "../experience/Motion";
 import { msg } from "../i18n/ru";
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { useState, useRef, useEffect, type ReactNode, type RefObject } from "react";
 import * as Modal from "@radix-ui/react-dialog";
 import * as Pops from "@radix-ui/react-popover";
 import * as Menus from "@radix-ui/react-dropdown-menu";
@@ -22,7 +22,7 @@ function isOpener(target: unknown): target is HTMLElement {
     !target.closest('[role="dialog"],[data-radix-focus-guard]')
   );
 }
-export function useReturnFocus(open: boolean) {
+export function useReturnFocus(open: boolean, returnFocus?: RefObject<HTMLElement | null>) {
   const previous = useRef<HTMLElement | null>(
     isOpener(document.activeElement) ? document.activeElement : null,
   );
@@ -52,7 +52,8 @@ export function useReturnFocus(open: boolean) {
   return {
     onOpenAutoFocus: (event: Event) => {
       const opener = document.activeElement;
-      if (!previous.current?.isConnected && isOpener(opener)) remember(opener);
+      if (isOpener(returnFocus?.current)) remember(returnFocus.current);
+      else if (!previous.current?.isConnected && isOpener(opener)) remember(opener);
       const field = (event.target as HTMLElement).querySelector<HTMLElement>(
         "input,textarea,[cmdk-input]",
       );
@@ -85,15 +86,17 @@ export function Dialog({
   title,
   description,
   children,
+  returnFocus,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   title: string;
   description: string;
   children: ReactNode;
+  returnFocus?: RefObject<HTMLElement | null>;
 }) {
   const visible = useScreenActive();
-  const focus = useReturnFocus(open && visible);
+  const focus = useReturnFocus(open && visible, returnFocus);
   const disabled = useMotionDisabled();
   return (
     <Modal.Root open={open && visible} onOpenChange={onOpenChange}>
@@ -203,6 +206,7 @@ export function Menu({
     label: string;
     action: () => void;
     disabled?: boolean;
+    danger?: boolean;
   }[];
 }) {
   const [open, setOpen] = useState(false);
@@ -237,6 +241,7 @@ export function Menu({
               className="menu-item"
               key={i.id ?? i.label}
               disabled={i.disabled}
+              data-danger={i.danger || undefined}
               onSelect={i.action}
             >
               {i.label}

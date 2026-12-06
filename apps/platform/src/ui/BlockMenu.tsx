@@ -81,7 +81,12 @@ export type BlockMenuProps = {
   copyTable?: () => string;
   hide?: () => void;
   /** Extra block actions that do not fit in the header (rules §1–2). */
-  actions?: { label: string; run: () => unknown; icon?: typeof Pin }[];
+  actions?: {
+    label: string;
+    run?: (trigger: HTMLButtonElement | null) => unknown;
+    icon?: typeof Pin;
+    danger?: boolean;
+  }[];
 };
 function editable(target: EventTarget | null) {
   return (
@@ -230,8 +235,10 @@ export function BlockMenu({
       values: root.current ? shownText(root.current).slice(0, 6000) : "",
     });
   };
+  const menuAction = (action: NonNullable<BlockMenuProps["actions"]>[number]) =>
+    ({ ...action, icon: action.icon ?? ArrowUpRight });
   const groups = [
-    [...moved, ...actions].map((action) => ({ icon: ArrowUpRight, ...action })),
+    [...moved, ...actions.filter((action) => !action.danger)].map(menuAction),
     [
       ...(destination
         ? [{ label: t.detail, icon: ArrowUpRight, run: () => go(destination) }]
@@ -304,6 +311,7 @@ export function BlockMenu({
         : []),
       ...(hide ? [{ label: t.hide, icon: EyeOff, run: hide }] : []),
     ],
+    actions.filter((action) => action.danger).map(menuAction),
   ].filter((group) => group.length);
   return (
     <Menu.Root
@@ -493,18 +501,22 @@ export function BlockMenu({
           {groups.map((group, index) => (
             <Menu.Group key={index}>
               {index > 0 && <Menu.Separator className="block-menu-separator" />}
-              {group.map((action) => action.run === ai ? (
-                <BlockAIAction key={action.label} run={() => run(action.run)} />
-              ) : (
-                <Menu.Item
-                  className="menu-item"
-                  key={action.label}
-                  onSelect={() => run(action.run)}
-                >
-                  <action.icon size={16} aria-hidden="true" />
-                  <span>{action.label}</span>
-                </Menu.Item>
-              ))}
+              {group.map(({ run: handler, icon: Icon, label, ...rest }) =>
+                handler === ai ? (
+                  <BlockAIAction key={label} run={() => run(ai)} />
+                ) : (
+                  <Menu.Item
+                    className="menu-item"
+                    key={label}
+                    disabled={!handler}
+                    data-danger={("danger" in rest && rest.danger) || undefined}
+                    onSelect={handler ? () => run(() => handler(trigger.current)) : undefined}
+                  >
+                    {handler && <Icon size={16} aria-hidden="true" />}
+                    <span>{label}</span>
+                  </Menu.Item>
+                ),
+              )}
             </Menu.Group>
           ))}
         </Menu.Content>

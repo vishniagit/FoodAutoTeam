@@ -86,6 +86,12 @@ export const shotTargets: Readonly<Record<string, readonly string[]>> = {
     ">История таблицы",
     "История таблицы",
   ],
+  "tables-own-delete": [
+    ">Действия блока: Себестоимость упаковки",
+    ">Удалить",
+    "Удалить таблицу «Себестоимость упаковки»?",
+    "!",
+  ],
   "tables-shared-list": ["Обратная связь о вкусах"],
   "tables-system-source": ["Сделать рабочую таблицу"],
   "factory-queue-filters": ["~Исполнитель", "~Этап"],
@@ -319,7 +325,7 @@ export const shotTargets: Readonly<Record<string, readonly string[]>> = {
   "tables-shared-access": [
     ">План промо на четыре недели",
     ">Ещё",
-    ">Настройки таблицы",
+    ">Переименовать",
     "Доступ",
     "!",
   ],

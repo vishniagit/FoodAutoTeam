@@ -6,16 +6,17 @@ import type { Me } from "../../shell/model";
 import { Button, Input, Select } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
 import { t } from "./copy";
-import { canWrite, tableKey, type Detail } from "./model";
+import { canWrite, tableKey, type Table } from "./model";
 import { response, useAction } from "./shared";
-import { roles } from "./TableScreen";
+
+const roles = ["head", "marketplace_manager", "designer", "viewer"];
 
 export function TableSettings({
   table,
   me,
   close,
 }: {
-  table: Detail;
+  table: Table;
   me: Me;
   close: () => void;
 }) {
@@ -32,7 +33,7 @@ export function TableSettings({
       onOpenChange={(value) => {
         if (!value) close();
       }}
-      title={t.rename}
+      title={t.settings}
       description={table.name}
     >
       <form
@@ -92,30 +93,6 @@ export function TableSettings({
           <Button disabled={action.busy || !canWrite(table, me)}>
             {t.save}
           </Button>
-          {owner && table.source_kind !== "system" && (
-            <Button
-              type="button"
-              variant="danger"
-              disabled={action.busy}
-              onClick={() => {
-                if (window.confirm(t.confirmDelete))
-                  void action.run(
-                    () =>
-                      response(
-                        api.DELETE("/v3/tables/{identity}", {
-                          params: { path: { identity: table.id } },
-                          body: { version: table.version },
-                        }),
-                      ),
-                    () => {
-                      location.assign("/tables");
-                    },
-                  );
-              }}
-            >
-              {t.remove}
-            </Button>
-          )}
         </FormSection>
       </form>
     </Dialog>

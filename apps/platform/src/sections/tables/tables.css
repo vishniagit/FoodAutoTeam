@@ -377,6 +377,12 @@ body:has(.p26-fullscreen) {
     overflow-y: auto;
   }
 }
+.p26-screen .t24-review {
+  padding-inline: var(--s3);
+}
+.p26-screen .a9-ai-tools [role="status"] a {
+  text-decoration: underline;
+}
 
 /* L1: breathing room for list cards and column settings. */
 .live-shell .p89-table-list .card { padding: 20px; }
@@ -893,13 +899,29 @@ body:has(.p26-fullscreen) {
   align-self: flex-start;
 }
 /* T24 + prod 390 sweep: the block «⋯» trigger (absolute, top-right) never sits on the card title or the page explainer. */
+.p89-table-list .card > .block-menu-trigger {
+  opacity: 1;
+}
 .p89-table-list .card.block-menu-host .t24-card-main {
   width: calc(100% - var(--block-trigger, 32px) - var(--s2));
-  min-width: 0;
+}
+.p89-table-list .t24-card-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.p89-table-list .t24-card-main > .checkbox {
+  flex: none;
+  margin-block-start: var(--s1);
 }
 .p89-table-list .t24-card-main > .p89-open {
-  width: 100%;
+  min-width: 0;
   padding-inline-end: 0;
+  overflow-wrap: anywhere;
+}
+.dialog:has(> .p89-delete-actions) h2,
+.p89-delete-result {
+  overflow-wrap: anywhere;
 }
 .block-menu-host:not(.card):has(> .block-menu-trigger) > :is(.t24-intro, .t24-empty):first-child {
   margin-inline-end: calc(var(--block-trigger, 32px) + var(--s3));

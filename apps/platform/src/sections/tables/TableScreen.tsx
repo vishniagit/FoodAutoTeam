@@ -14,8 +14,6 @@ export const TableChart = lazy(() => import("./TableChart"));
 
 export const Grid = lazy(() => import("./LiveGrid"));
 
-export const roles = ["head", "marketplace_manager", "designer", "viewer"];
-
 export default function TableScreen({
   id,
   me,
@@ -48,7 +46,13 @@ export default function TableScreen({
         </Toolbar>
         <State query={query} />
         {query.data && (
-          <Content key={id} table={query.data} me={me} workspace={workspace} />
+          <Content
+            key={id}
+            table={query.data}
+            me={me}
+            workspace={workspace}
+            onDeleted={() => go("/tables")}
+          />
         )}
       </div>
     </BlockMenu>

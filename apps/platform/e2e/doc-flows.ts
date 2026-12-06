@@ -930,10 +930,15 @@ const stepFlows: Record<string, Flow> = {
     await check(dialog(page).getByText("Стоимость, ₽", { exact: true }));
     return dialog(page);
   },
+  "tables-own-delete": async (page) => {
+    await click(button(main(page), "Действия блока: Себестоимость упаковки"));
+    await click(page.getByRole("menuitem", { name: "Удалить", exact: true }));
+    return check(dialog(page));
+  },
   "tables-shared-access": async (page) => {
     await openWork(page, "/tables/doc-table-2");
     await click(button(main(page), "Ещё"));
-    await click(page.getByRole("menuitem", { name: "Настройки таблицы" }));
+    await click(page.getByRole("menuitem", { name: "Переименовать", exact: true }));
     return check(dialog(page));
   },
   "imports-stock-as-of": async (page) => {

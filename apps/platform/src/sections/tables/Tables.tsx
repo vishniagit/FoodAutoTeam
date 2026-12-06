@@ -6,10 +6,11 @@ import { tableTemplates } from "./templates";
 import { aiResponse } from "../ai-data/job";
 import { system } from "../../i18n/system";
 import { Toolbar } from "../../ui/primitives";
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
+import { Trash2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import type { Me, SearchItem } from "../../shell/model";
+import { effectiveRoles, type Me, type SearchItem } from "../../shell/model";
 import {
   Button,
   Card,
@@ -18,13 +19,16 @@ import {
   Select,
   Skeleton,
   Badge,
+  Checkbox,
 } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
 import { useAddressTab } from "../../experience/Navigation";
 import { Tabs } from "../../ui/ContentTabs";
 import { t } from "./copy";
-import { tableKey, type Table } from "./model";
+import { canDelete, canWrite, tableKey, tableListKey, type Table } from "./model";
 import { response, State, useAction } from "./shared";
+import { DeleteTablesDialog } from "./DeleteTablesDialog";
+import { TableSettings } from "./TableSettings";
 import "./tables.css";
 import TablesIntro from "./TablesIntro";
 import TemplateGallery from "./TemplateGallery";
@@ -43,7 +47,7 @@ export default function Tables({
   go: (path: string) => void;
 }) {
   const query = useQuery({
-    queryKey: [...tableKey, "list"],
+    queryKey: tableListKey,
     queryFn: () => response(api.GET("/v3/tables")),
     staleTime: 30_000,
   });
@@ -51,6 +55,10 @@ export default function Tables({
   const [creating, setCreating] = useState(false),
     [name, setName] = useState("");
   const [template, setTemplate] = useState("blank");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState<Table[]>([]);
+  const deleteTrigger = useRef<HTMLButtonElement>(null);
+  const [settings, setSettings] = useState<Table>();
   const action = useAction(tableKey);
   const open = (table: Table) =>
     select({ id: table.id, kind: "table", title: table.name });
@@ -70,6 +78,10 @@ export default function Tables({
         : table.source_kind !== "system" &&
           (scope === "own" ? table.owner === me.id : table.owner !== me.id)),
   );
+  const selected = scope === "own"
+    ? rows?.filter((table) => selectedIds.includes(table.id) && canDelete(table, me)) ?? []
+    : [];
+  const admin = effectiveRoles(me).includes("admin");
   return (
     <BlockMenu kind="table"><div className="stack p89-tables" data-testid="tables-list">
       <Toolbar>
@@ -78,11 +90,22 @@ export default function Tables({
           label={t.scope}
           onChange={(value) => {
             const next = scopes.find((tab) => tab === value);
-            if (next) setScope(next);
+            if (next && next !== scope) {
+              setSelectedIds([]);
+              setScope(next);
+            }
           }}
           items={scopes.map((value) => ({ value, label: t[value] }))}
         />
         <span className="grow" />
+        {selected.length > 0 && (
+          <Button variant="danger" onClick={(event) => {
+            deleteTrigger.current = event.currentTarget;
+            setDeleting(selected);
+          }}>
+            {t.deleteSelected(selected.length)}
+          </Button>
+        )}
         {me.permissions.includes("tables.write") && (
           <>
             <Button onClick={() => go("/settings?tab=import&target=tables")}>{t.import}</Button>
@@ -97,35 +120,66 @@ export default function Tables({
       {action.error && <p role="alert">{action.error}</p>}
       {rows?.length === 0 && <EmptyState title={t.noTables} reason={t.scopeEmpty[scope]} />}
       <ul className="p89-table-list">
-        {rows?.map((table) => (
-          <li key={table.id}>
-            <Card>
-              {/* Own wrapper: the block «⋯» trigger is not in the title's button group (block rules §9). */}
-              <div className="t24-card-main">
-              <button className="p89-open" onClick={() => open(table)}>
-                <strong title={table.name}>{table.name}</strong>
-                <span className="muted small">
-                  {table.source_kind === "system"
-                    ? system.automaticSource
-                    : table.description}
-                </span>
-              </button>
-              </div>
-              <Badge>
-                {table.source_kind === "system"
-                  ? t.system
-                  : table.owner === me.id
-                    ? t.own
-                    : t.shared}
-              </Badge>
-              {table.binding?.target === "product_costs" && (
-                <Badge tone="info">{t.binding}</Badge>
-              )}
-              {table.binding?.target === "source_sync" && (
-                <Badge tone="info">{t24.source.label}: {String(table.binding.source_title ?? "")}</Badge>
-              )}
-              {table.source_kind === "system" &&
-                me.permissions.includes("tables.write") && (
+        {rows?.map((table) => {
+          const removable = canDelete(table, me);
+          const systemTable = table.source_kind === "system";
+          const deleteAction = removable
+            ? {
+                label: t.remove,
+                icon: Trash2,
+                danger: true,
+                run: (trigger: HTMLButtonElement | null) => {
+                  deleteTrigger.current = trigger;
+                  requestAnimationFrame(() => setDeleting([table]));
+                },
+              }
+            : {
+                label: systemTable
+                  ? t.deleteSystem
+                  : table.owner === me.id || admin
+                    ? t.deleteWritePermission
+                    : t.deletePermission,
+              };
+
+          return (
+            <li key={table.id}>
+              <Card blockMenu={{
+                title: table.name,
+                actions: [
+                  { label: t.openTable, run: () => open(table) },
+                  ...(canWrite(table, me)
+                    ? [{ label: t.rename, run: () => requestAnimationFrame(() => setSettings(table)) }]
+                    : []),
+                  deleteAction,
+                ],
+              }}>
+                <div className="t24-card-main">
+                  {scope === "own" && removable && (
+                    <Checkbox
+                      label={t.selectTable(table.name)}
+                      checked={selectedIds.includes(table.id)}
+                      onChange={(checked) => setSelectedIds((ids) =>
+                        checked ? [...ids, table.id] : ids.filter((id) => id !== table.id),
+                      )}
+                    />
+                  )}
+                  <button className="p89-open" onClick={() => open(table)}>
+                    <strong title={table.name}>{table.name}</strong>
+                    <span className="muted small">
+                      {systemTable ? system.automaticSource : table.description}
+                    </span>
+                  </button>
+                </div>
+                <Badge>
+                  {systemTable ? t.system : table.owner === me.id ? t.own : t.shared}
+                </Badge>
+                {table.binding?.target === "product_costs" && (
+                  <Badge tone="info">{t.binding}</Badge>
+                )}
+                {table.binding?.target === "source_sync" && (
+                  <Badge tone="info">{t24.source.label}: {String(table.binding.source_title ?? "")}</Badge>
+                )}
+                {systemTable && me.permissions.includes("tables.write") && (
                   <Button
                     disabled={action.busy}
                     title={t24.copyHint}
@@ -145,10 +199,18 @@ export default function Tables({
                     {t24.copy}
                   </Button>
                 )}
-            </Card>
-          </li>
-        ))}
+              </Card>
+            </li>
+          );
+        })}
       </ul>
+      {settings && <TableSettings table={settings} me={me} close={() => setSettings(undefined)} />}
+      <DeleteTablesDialog
+        tables={deleting}
+        returnFocus={deleteTrigger}
+        close={() => setDeleting([])}
+        onDeleted={(deleted) => setSelectedIds((ids) => ids.filter((id) => !deleted.includes(id)))}
+      />
       {scope === "all" && me.permissions.includes("tables.write") && <TemplateGallery open={open} />}
       <Dialog
         open={creating}

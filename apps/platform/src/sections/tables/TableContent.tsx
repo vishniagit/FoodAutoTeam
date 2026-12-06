@@ -1,5 +1,6 @@
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { downloadBlockWorkbook } from "../../ui/BlockMenu-export";
+import { useRef, useState } from "react";
 import { BlockMenu } from "../../ui/BlockMenu";
 import { api } from "../../api/client";
 import type { Me } from "../../shell/model";
@@ -8,7 +9,7 @@ import { Dialog } from "../../ui/overlays";
 import { t } from "./copy";
 import { BulkBar, BulkConfirm } from "../../ui/BulkBar";
 import { p24 } from "../../i18n/p24";
-import { display, tableKey, type Detail } from "./model";
+import { canDelete, display, tableKey, type Detail } from "./model";
 import { Failure, response, State } from "./shared";
 import ColumnDialog from "./ColumnDialog";
 import AIReview from "./AIReview";
@@ -22,16 +23,21 @@ import { renderTableFilters } from "./TableFilters";
 import { renderTableData } from "./TableData";
 import { renderTableHistory } from "./TableHistory";
 import { TableSettings } from "./TableSettings";
+import { DeleteTablesDialog } from "./DeleteTablesDialog";
 
 export function Content({
   table,
   me,
   workspace,
+  onDeleted,
 }: {
   table: Detail;
   me: Me;
   workspace: ReturnType<typeof useWorkspace>;
+  onDeleted: () => void;
 }) {
+  const [deleting, setDeleting] = useState<Detail>();
+  const actionsTrigger = useRef<HTMLButtonElement>(null);
   const screenState = useTableContent({ table, me, workspace });
   const {
     id, writable, client, action, viewsWritable, savedView, screen, setScreen, template,
@@ -64,7 +70,11 @@ export function Content({
       }
     >
       <div ref={setScreen}>
-        {renderTableToolbar(screenState)}
+        {renderTableToolbar({
+          ...screenState,
+          actionsTrigger,
+          deleteTable: canDelete(table, me) ? () => setDeleting(table) : undefined,
+        })}
         {!workspace.narrow && layoutTools}
         <SourceBar table={table} writable={writable} />
         {writable && template && aiColumns.length > 0 && <CoachMarks root={screen} />}
@@ -225,6 +235,12 @@ export function Content({
             close={() => setSettings(false)}
           />
         )}
+        <DeleteTablesDialog
+          tables={deleting ? [deleting] : []}
+          returnFocus={actionsTrigger}
+          close={() => setDeleting(undefined)}
+          onDeleted={(ids) => { if (ids.length) onDeleted(); }}
+        />
       </div>
     </BlockMenu>
   );
