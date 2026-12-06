@@ -201,6 +201,7 @@ export default function ImagesHome({ me }: { me: Me }) {
                       )}
                       <span className="e26-shot-status">
                         <Badge
+                          title={job.status === "done" && job.saved ? t.savedHint : undefined}
                           tone={
                             job.status === "failed"
                               ? "danger"
@@ -227,6 +228,7 @@ export default function ImagesHome({ me }: { me: Me }) {
                         {job.status === "done" && (
                           <Button
                             size="compact"
+                            title={job.saved ? t.savedHint : undefined}
                             disabled={job.saved || !!saving}
                             busy={saving === job.id}
                             onClick={() => void save(job)}

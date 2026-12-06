@@ -90,17 +90,23 @@
   white-space: normal;
 }
 
-@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
-  .p18-connection-request {
-    padding: var(--s1);
-  }
+.p18-stream-account,
+.p18-stream-account .p12-table,
+.p18-stream-status,
+.p18-connection-request,
+.p18-connection-request > .button {
+  min-inline-size: 0;
+}
 
-  .p18-connection-request > .button {
-    align-self: flex-start;
-    max-inline-size: min(100%, 12rem);
-    block-size: auto;
-    white-space: normal;
-  }
+.p18-connection-request {
+  overflow-wrap: anywhere;
+}
+
+.p18-stream-status .p18-connection-request > .button {
+  max-inline-size: 100%;
+  block-size: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .p18-stream-account tr[data-linked-stream] {
@@ -147,5 +153,45 @@
     max-inline-size: 100%;
     block-size: auto;
     white-space: normal;
+  }
+}
+
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+  .p18-stream-account .p12-table:has(.p18-connection-request) {
+    table {
+      table-layout: fixed;
+      inline-size: max(100%, 64rem);
+      min-inline-size: 0;
+    }
+
+    th {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    /* Keep the stream name and status with its request inside the initial scrollport. */
+    thead th:first-child {
+      inline-size: min(34cqi, 11rem);
+    }
+
+    thead th:nth-child(2) {
+      inline-size: min(64cqi, 15rem);
+    }
+
+    thead th:nth-child(6) {
+      inline-size: 26%;
+    }
+
+    thead th:last-child {
+      inline-size: 10rem;
+    }
+  }
+
+  .p18-connection-request {
+    padding: var(--s1);
+  }
+
+  .p18-stream-status .p18-connection-request > .button {
+    inline-size: 100%;
   }
 }

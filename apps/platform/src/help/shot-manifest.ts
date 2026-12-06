@@ -38,7 +38,7 @@ export const shotManifest: Readonly<Record<string, ShotSize>> = {
   "editor-editor-canvas": {"w":720,"h":591,"bytes":23794},
   "editor-editor-export-panel": {"w":720,"h":499,"bytes":30258},
   "editor-editor-factory-check": {"w":856,"h":703,"bytes":23386},
-  "editor-editor-overview": {"w":1192,"h":844,"bytes":56894},
+  "editor-editor-overview": {"w":1192,"h":844,"bytes":63646},
   "editor-packaging-overview": {"w":1192,"h":844,"bytes":50354},
   "editor-packaging-project": {"w":1192,"h":582,"bytes":36534},
   "editor-packaging-review-ready": {"w":720,"h":900,"bytes":29318},

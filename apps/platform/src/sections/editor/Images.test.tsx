@@ -198,7 +198,12 @@ it("without a product shows the picker, recent gallery, templates and actions", 
   expect(within(grid).getByText(t.needs)).toBeTruthy();
   expect(within(grid).getByText(t.inProduct(2))).toBeTruthy();
   const gallery = await screen.findByRole("list", { name: t.recentTitle });
-  expect(within(gallery).getAllByText(t.savedShort).length).toBeGreaterThan(0);
+  const savedButton = within(gallery).getByRole("button", { name: t.savedShort });
+  expect(savedButton.hasAttribute("disabled")).toBe(true);
+  expect(within(gallery).getAllByTitle(t.savedHint)).toEqual([
+    within(gallery).getByText(t.savedShort, { selector: ".badge" }),
+    savedButton,
+  ]);
   expect(within(gallery).getByText(t.status.failed)).toBeTruthy();
   for (const kind of ["hero", "features", "lifestyle"] as const)
     expect(screen.getByText(t.kindText[kind])).toBeTruthy();

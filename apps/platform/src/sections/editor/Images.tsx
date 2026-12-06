@@ -455,6 +455,7 @@ function ProductImages({ me, sku }: { me: Me; sku: string }) {
           aside={
             current ? (
               <Badge
+                title={current.status === "done" && isSaved ? t.savedHint : undefined}
                 tone={
                   current.status === "failed"
                     ? "danger"

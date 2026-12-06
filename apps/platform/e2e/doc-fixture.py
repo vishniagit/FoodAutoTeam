@@ -1013,6 +1013,10 @@ def seed_content(db, products, photos):
                width=480, height=480, sha256=sha256(candidate).hexdigest(), creator=HEAD))
     db.add(row(Audit, actor=HEAD, action="editor.exported",
                detail={"asset_id": "doc-candidate-export", "format": "ozon_square", "encoding": "png"}))
+    db.add(row(DesignProject, id="doc-saved-image", sku_id="doc-candidate", preset_id="doc-brand",
+               source_asset_id="doc-candidate-export", result_asset_id="doc-candidate-export",
+               title="Учебная обложка",
+               brief=f"AI карточка · запуск {uuid5(NAMESPACE_URL, 'doc-saved-image')}", settings={}))
     db.add(row(AutopilotPolicy, id="doc-reply-rule", provider="wb", kind="reply", mode="observe",
                observed_since=AT-timedelta(days=6), creator=HEAD,
                settings={"reply_triggers": [{"template_code": "doc_quality", "kind": "review", "min_rating": 4}]}))

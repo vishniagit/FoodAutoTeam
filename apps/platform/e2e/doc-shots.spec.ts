@@ -1338,41 +1338,87 @@ test("FIX62 — исключённые кабинеты помещаются в 
   await expect(page.getByRole("tooltip")).toHaveText("Без учёта: Ozon, Ozon · основной кабинет");
 });
 
-test("FIX62 — рамка фокуса запроса подключения видна в тёмной теме на телефоне", async ({ page, context }) => {
-  await signIn(context);
-  const me = await (await context.request.get("/api/v3/me")).json();
-  const prefs = await context.request.put("/api/v3/me/prefs", {
-    headers: { Origin: origin }, data: { ...me.prefs, theme: "dark" },
-  });
-  expect(prefs.ok()).toBe(true);
-  try {
-    await page.setViewportSize(mobile);
-    await openPage(page, "/settings?tab=integrations");
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    const button = screen(page).getByRole("button", { name: "Попросить подключить" }).first();
-    await expect(button).toBeEnabled();
-    await button.focus();
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Shift+Tab");
-    await expect(button).toBeFocused();
-    await expect.poll(() => button.evaluate((el) => {
-      const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(el);
-      if (!el.matches(":focus-visible") || outlineStyle === "none") return false;
-      const ring = Math.max(0, parseFloat(outlineWidth) + parseFloat(outlineOffset));
-      const bounds = el.getBoundingClientRect();
-      if (bounds.left - ring < -1 || bounds.right + ring > innerWidth + 1 ||
-        bounds.top - ring < -1 || bounds.bottom + ring > innerHeight + 1) return false;
-      for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-        const { overflowX, overflowY } = getComputedStyle(parent);
-        const box = parent.getBoundingClientRect();
-        const left = box.left + parent.clientLeft;
-        const top = box.top + parent.clientTop;
-        if (overflowX !== "visible" && (bounds.left - ring < left - 1 || bounds.right + ring > left + parent.clientWidth + 1)) return false;
-        if (overflowY !== "visible" && (bounds.top - ring < top - 1 || bounds.bottom + ring > top + parent.clientHeight + 1)) return false;
+for (const role of ["head", "manager"]) {
+  for (const theme of ["light", "dark"]) {
+    test(`FIX65 — галерея изображений и запрос подключения (${role}, ${theme})`, async ({ page, context }) => {
+      await signIn(context, role);
+      const { permissions } = await (await context.request.get("/api/v3/me")).json();
+      expect(permissions).toContain("integrations.request");
+      await page.route("**/api/v3/me", async (route) => {
+        const response = await route.fetch();
+        const me = await response.json();
+        await route.fulfill({ response, json: { ...me, prefs: { ...me.prefs, theme } } });
+      });
+
+      for (const viewport of [desktop, mobile]) {
+        await test.step(`Галерея при ${viewport.width} px`, async () => {
+          await page.setViewportSize(viewport);
+          await openPage(page, "/editor");
+          await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+          const shot = screen(page).locator(".e26-shot").filter({ hasText: "Батончик · учебный выпуск" });
+          const hint = "Изображение сохранено в карточку товара";
+          await expect(shot.locator(".badge")).toHaveText("В карточке");
+          await expect(shot.locator(".badge")).toHaveAttribute("title", hint);
+          if (permissions.includes("content.write")) {
+            const saved = shot.getByRole("button", { name: "В карточке", exact: true });
+            await expect(saved).toBeDisabled();
+            await expect(saved).toHaveAttribute("title", hint);
+            await expect(shot.getByRole("button", { name: "Повторить", exact: true })).toBeEnabled();
+            await expect.poll(() => shot.locator(".e26-shot-actions button").evaluateAll((buttons) =>
+              buttons.every((button) => {
+                const card = button.closest(".e26-shot")!.getBoundingClientRect();
+                const bounds = button.getBoundingClientRect();
+                return button.scrollWidth <= button.clientWidth + 1 &&
+                  bounds.left >= card.left - 1 && bounds.right <= card.right + 1;
+              }),
+            )).toBe(true);
+          }
+        });
+
+        await test.step(`Запрос подключения при ${viewport.width} px`, async () => {
+          await openPage(page, "/settings?tab=integrations");
+          await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+          const row = screen(page).locator(".p18-stream-accounts").getByRole("row", { name: /^Кампании Ozon Performance/ });
+          await expect(row.getByText("Нужен ключ API", { exact: true })).toBeVisible();
+          await expect(row.getByText(/В кабинете Ozon Performance .* создайте Client ID и секрет/)).toBeVisible();
+          const button = row.getByRole("button", { name: "Попросить подключить" });
+          await expect(button).toBeEnabled();
+          await expect.poll(() => button.evaluate((el) => {
+            const { left, right, width } = el.getBoundingClientRect();
+            const block = el.parentElement!;
+            const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(block);
+            const available = block.clientWidth - parseFloat(paddingInlineStart) - parseFloat(paddingInlineEnd);
+            const cell = el.closest("td")!.getBoundingClientRect();
+            const scrollport = el.closest(".table-scroll")!;
+            const start = scrollport.getBoundingClientRect().left + scrollport.clientLeft;
+            return block.scrollWidth <= block.clientWidth + 1 &&
+              el.scrollWidth <= el.clientWidth + 1 && width <= available + 1 &&
+              (innerWidth > 767 || Math.abs(width - available) <= 1) &&
+              left >= Math.max(cell.left, start) - 1 && right <= Math.min(cell.right, start + scrollport.clientWidth) + 1;
+          })).toBe(true);
+
+          await row.focus();
+          await page.keyboard.press("Tab");
+          await expect(button).toBeFocused();
+          await expect.poll(() => button.evaluate((el) => {
+            const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(el);
+            if (!el.matches(":focus-visible") || outlineStyle === "none" || parseFloat(outlineWidth) <= 0) return false;
+            const ring = Math.max(0, parseFloat(outlineWidth) + parseFloat(outlineOffset));
+            const bounds = el.getBoundingClientRect();
+            if (bounds.left - ring < -1 || bounds.right + ring > innerWidth + 1 ||
+              bounds.top - ring < -1 || bounds.bottom + ring > innerHeight + 1) return false;
+            for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+              const { overflowX, overflowY } = getComputedStyle(parent);
+              const box = parent.getBoundingClientRect();
+              const left = box.left + parent.clientLeft;
+              const top = box.top + parent.clientTop;
+              if (overflowX !== "visible" && (bounds.left - ring < left - 1 || bounds.right + ring > left + parent.clientWidth + 1)) return false;
+              if (overflowY !== "visible" && (bounds.top - ring < top - 1 || bounds.bottom + ring > top + parent.clientHeight + 1)) return false;
+            }
+            return true;
+          })).toBe(true);
+        });
       }
-      return true;
-    })).toBe(true);
-  } finally {
-    await context.request.put("/api/v3/me/prefs", { headers: { Origin: origin }, data: me.prefs });
+    });
   }
-});
+}

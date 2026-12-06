@@ -51,9 +51,11 @@ export function Tooltip({
 export function Badge({
   children,
   tone = "neutral",
+  title,
 }: {
   children: ReactNode;
   tone?: Tone;
+  title?: string;
 }) {
   const StatusIcon = {
     neutral: null,
@@ -64,7 +66,7 @@ export function Badge({
     info: Info,
   }[tone];
   return (
-    <span className={badgeVariants({ tone })}>
+    <span className={badgeVariants({ tone })} title={title}>
       {StatusIcon && <StatusIcon size={12} aria-hidden="true" />}
       {children}
     </span>

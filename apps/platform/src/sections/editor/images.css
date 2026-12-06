@@ -253,15 +253,16 @@
   box-shadow: var(--shadow-card);
 }
 .e26-shot-actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--s2);
   margin-top: auto;
   padding-top: var(--s1);
 }
 .e26-shot-actions > .button {
-  width: 100%;
-  min-width: 0;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   padding-inline: var(--s2);
 }
 .e26-template-grid {
@@ -656,8 +657,8 @@
   .e26-result-actions {
     flex-direction: column;
   }
-  .e26-shot-actions {
-    grid-template-columns: minmax(0, 1fr);
+  .e26-shot-actions > .button {
+    flex-basis: 100%;
   }
   /* Touch has no hover title: gallery names are shown in full; product names use a smaller size to keep words whole. */
   .e26-shot .e26-clamp {

@@ -150,7 +150,7 @@ export default function Streams({ me, integrations }: {
                         {t.kinds[text(stream.kind) as keyof typeof t.kinds] ??
                           text(stream.kind)}
                       </th>
-                      <td>
+                      <td className="p18-stream-status">
                         <StreamState state={stream.state} stale={stream.stale} />
                         {connection?.connection_need && <RequestConnection stream={connection} owner={integrations?.connection_owner} me={me} />}
                       </td>
