@@ -1614,7 +1614,6 @@
     ["tests/test_autopilot_postgres.py", "tests/test_postgres.py"],
     ["tests/test_b2b_orders_postgres.py", "tests/test_postgres.py"],
     ["tests/test_b2b_orders_review.py", "apps/api/main.py"],
-    ["tests/test_bank1_statements.py", "apps/api/domains/platform_v3/imports.py"],
     ["tests/test_bank1_statements.py", "apps/api/marketplace_work_models.py"],
     ["tests/test_bank1_statements.py", "apps/api/services/import_wizard.py"],
     ["tests/test_bank1_statements.py", "apps/api/services/platform_myday_inputs.py"],
