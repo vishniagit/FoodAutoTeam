@@ -23,7 +23,7 @@ def myday(role: Literal['head', 'marketplace_manager', 'designer', 'admin'] | No
     return {**data, 'lost_revenue': lost_revenue.home(db, user), **live_state(db, user, role), 'committee': [*launch_day(db, user), *committee_day(db, user)]}
 
 
-@router.get('/myday/inputs', response_model=MyDayInputs)
+@router.get('/myday/inputs', response_model=MyDayInputs, response_model_exclude_none=True)
 def inputs(response: Response, user=Depends(require('tasks.read')), db=Depends(read_session)):
     response.headers['Cache-Control'] = 'no-store'
     return platform_myday_inputs.read(db, user)

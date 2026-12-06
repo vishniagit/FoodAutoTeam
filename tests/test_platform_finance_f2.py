@@ -163,7 +163,7 @@ def test_payouts_and_cash_forecast_share_bank_state_and_dates(api, monkeypatch):
                         options[(key, provider)] if (key, provider) in options else cfg_get(db, tenant, key, provider))
     register = api.get('/v3/finance/payouts').json()
     assert register == api.get(ROOT+'/payouts').json()
-    assert register['bank_data_missing'] is False
+    assert register['bank_data_missing'] is True  # A ledger account alone has no applied statement.
     assert register['summary'] == {
         'waiting': 4, 'expected_open': '1200.12', 'mismatch': 0, 'unreconciled': 1,
         'unreconciled_amount': '300.03', 'unreconciled_since': '2026-11-15',

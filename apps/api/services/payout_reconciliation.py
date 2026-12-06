@@ -119,7 +119,7 @@ def source_pair(db,user,body,lock=False):
     return expected,receipt
 
 
-def calculation(db,user,body,expected,receipt,lock=False):
+def calculation(db,user,body,expected,receipt,lock=False,*,statement_group=False):
     blockers=[];linked_current=True
     if expected.import_association is not None:
         try:
@@ -131,7 +131,9 @@ def calculation(db,user,body,expected,receipt,lock=False):
     elif (expected.channel,expected.account)!=(receipt.channel,receipt.account):blockers.append('manual_account_scope_mismatch')
     offset=(receipt.received_on-expected.expected_on).days
     if abs(offset)>body['date_window_days']:blockers.append('date_outside_declared_window')
-    if expected.reference!=receipt.reference:blockers.append('payment_reference_mismatch')
+    if expected.reference!=receipt.reference and not (
+            statement_group and receipt.channel == 'WB' and receipt.reference.startswith('bank-statement:')):
+        blockers.append('payment_reference_mismatch')
     expected_remaining=expected.amount_minor-expected.allocated_minor;receipt_remaining=receipt.amount_minor-receipt.allocated_minor
     if expected_remaining==0:blockers.append('expected_already_fully_allocated')
     if receipt_remaining==0:blockers.append('receipt_already_fully_allocated')
@@ -146,12 +148,12 @@ def calculation(db,user,body,expected,receipt,lock=False):
     return value
 
 
-def preview(db,user,body):
+def preview(db,user,body,*,statement_group=False):
     expected,receipt=source_pair(db,user,body)
-    return calculation(db,user,body,expected,receipt)
+    return calculation(db,user,body,expected,receipt,statement_group=statement_group)
 
 
-def record(db,user,body):
+def record(db,user,body,*,statement_group=False):
     if 'finance.write' not in permissions(user):raise HTTPException(403,'Нет доступа к записи сверки')
     lease(db)
     expected=owned(db,Expected,user['tenant_id'],body['expected_id'],True)
@@ -167,7 +169,7 @@ def record(db,user,body):
         return previous,True
     if max(expected.reconciliation_version,receipt.reconciliation_version)>=1000000000:raise HTTPException(422,'Достигнут предел версий сверки')
     source_pair(db,user,body,True)
-    frozen=calculation(db,user,body,expected,receipt,True)
+    frozen=calculation(db,user,body,expected,receipt,True,statement_group=statement_group)
     if frozen['preview_hash']!=body['preview_hash']:raise HTTPException(409,'Предпросмотр сверки изменился; перечитайте текущие источники')
     allocation=minor(body['allocation']);tolerance=minor(body['tolerance']);shortfall=0
     if body['action']=='allocate':

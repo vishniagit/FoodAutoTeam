@@ -2,7 +2,7 @@ from datetime import date
 from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
-Target = Literal['products', 'costs', 'cash', 'warehouse', 'tables']
+Target = Literal['products', 'costs', 'cash', 'warehouse', 'tables', 'bank_statement']
 DictionaryKind = Literal['cash', 'brands', 'categories']
 
 

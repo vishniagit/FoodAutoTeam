@@ -91,7 +91,7 @@ def history(identity: str, user=Depends(require('finance.read')), db=Depends(db_
 
 
 def imports(user=Depends(require('finance.read')), db=Depends(db_session)):
-    rows = db.scalars(select(CashImport).where(CashImport.tenant_id == user['tenant_id']).order_by(CashImport.created_at.desc()).limit(30))
+    rows = db.scalars(service.workbook_imports(user['tenant_id']).order_by(CashImport.created_at.desc()).limit(30))
     return {'items': [service.preview_summary(db, user, r) for r in rows]}
 
 
@@ -140,6 +140,10 @@ def label_rule(body: LabelRule, user=Depends(require('finance.write')), db=Depen
 
 
 def payout_channel(row):
+    from ..services.bank_statements import PROVIDERS
+    bank_provider = (row.source or {}).get('bank_provider')
+    if bank_provider:
+        return PROVIDERS.get(bank_provider)
     text = reader.normalize(row.counterparty)
     if 'рвб' in text or 'вайлдберриз' in text: return 'WB'
     if 'озон' in text or 'инт решения' in text or 'интернет решения' in text: return 'Ozon'

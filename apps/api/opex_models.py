@@ -39,13 +39,20 @@ class OpexEntry(Entity, Base):
 
 class CashAccount(Entity, Base):
     __tablename__ = 'cash_accounts'
-    __table_args__ = (UniqueConstraint('tenant_id', 'code'),)
+    __table_args__ = (UniqueConstraint('tenant_id', 'code'),
+                      UniqueConstraint('tenant_id', 'bank_number', name='uq_cash_account_bank_number'))
     code: Mapped[str] = mapped_column(String(100))
     name: Mapped[str] = mapped_column(String(120))
     opening_on: Mapped[date] = mapped_column(Date)
     opening_balance: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=0)
     version: Mapped[int] = mapped_column(Integer, default=1)
     opening_verified: Mapped[bool] = mapped_column(Boolean, default=True)
+    bank_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    bank_number: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    bank_bic: Mapped[str | None] = mapped_column(String(9), nullable=True)
+    currency: Mapped[str] = mapped_column(String(3), default='RUB', server_default='RUB')
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text('false'))
+    statement_through: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class CashCategory(Entity, Base):

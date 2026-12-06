@@ -80,15 +80,21 @@ def orders(db, tenant):
         Entry.direction == 'in', Entry.review.is_(False), Entry.planned.is_(False)))
     for entry in entries:
         item = by_id.get(entry.links.get('payout_id'))
-        if (item and entry.links.get('ym_source_hash') == proof(item) and not item['conflict']
-                and entry.amount == item['amount'] and abs((entry.day-day(item['key'][2])).days) <= 5
-                and ('яндекс' in entry.counterparty.lower() or 'yandex' in entry.counterparty.lower())):
+        statement_confirmed = entry.source.get('bank_provider') == 'ym' and entry.links.get('bank_payout_confirmed')
+        legacy_confirmed = (item and entry.amount == item['amount']
+                            and abs((entry.day-day(item['key'][2])).days) <= 5 and market_payer(entry))
+        if item and entry.links.get('ym_source_hash') == proof(item) and not item['conflict'] and (statement_confirmed or legacy_confirmed):
             item['received'] += entry.amount; item['receipt_ids'].append(entry.id)
     return result
 
 
 def proof(item):
     return digest([*item['key'], format(item['amount'], '.2f')])
+
+
+def market_payer(entry):
+    text = entry.counterparty.lower()
+    return entry.source.get('bank_provider') == 'ym' or 'яндекс' in text or 'yandex' in text
 
 
 def proposals(db, user, receipts, *, known_orders=None):
@@ -99,8 +105,7 @@ def proposals(db, user, receipts, *, known_orders=None):
         if item['conflict'] or item['received'] or item['amount'] <= 0: continue
         fact = item['fact']; expected_day = day(item['key'][2])
         for entry in receipts:
-            text = entry.counterparty.lower()
-            if entry.links.get('payout_id') or not ('яндекс' in text or 'yandex' in text): continue
+            if entry.links.get('payout_id') or entry.links.get('receipt_id') or not market_payer(entry): continue
             if entry.links.get('marketplace_account_id', fact.account_id) != fact.account_id: continue
             if entry.amount != item['amount'] or abs((entry.day-expected_day).days) > 5: continue
             result.append({'receipt': {'id': entry.id, 'version': entry.version, 'day': str(entry.day), 'amount': str(entry.amount), 'account': entry.account, 'channel': 'Яндекс Маркет'},
@@ -108,7 +113,7 @@ def proposals(db, user, receipts, *, known_orders=None):
     return result
 
 
-def confirm(db, user, body):
+def confirm(db, user, body, *, automatic=False):
     from . import cash_ledger
     from .cash_audit import save_revision
     from .operations import claim
@@ -124,6 +129,8 @@ def confirm(db, user, body):
     entry = cash_ledger.owned(db, user, body.operation_id)
     item = next((o for o in orders(db, user['tenant_id']).values() if fact.id in o['ids']), None)
     if not item or item['conflict']: raise HTTPException(409, 'Данные поручения неполные или противоречивые')
+    if entry.links.get('receipt_id'):
+        raise HTTPException(409, 'Поступление уже связано с выплатой')
     if entry.links.get('payout_id'):
         if entry.links['payout_id'] == fact.id and entry.links.get('payout_request') == str(body.request_key) and entry.links.get('ym_source_hash') == proof(item):
             return {'id': entry.id, 'unchanged': True}
@@ -134,12 +141,24 @@ def confirm(db, user, body):
         raise HTTPException(422, 'Выберите подтверждённое банковское поступление площадки')
     if entry.links.get('marketplace_account_id', fact.account_id) != fact.account_id:
         raise HTTPException(422, 'Поступление относится к другому кабинету')
-    if entry.amount != item['amount'] or abs((entry.day-day(item['key'][2])).days) > 5:
+    bank_statement = entry.source.get('bank_provider') == 'ym'
+    if bank_statement:
+        from . import calc_settings
+        window = calc_settings.get(db, user['tenant_id'], 'channels.payout_days')
+    else:
+        window = 5
+    if (entry.amount != item['amount'] and (automatic or not bank_statement)) or abs((entry.day-day(item['key'][2])).days) > window:
         raise HTTPException(422, 'Сумма или дата не соответствует поручению')
-    if not ('яндекс' in entry.counterparty.lower() or 'yandex' in entry.counterparty.lower()):
+    if not market_payer(entry):
         raise HTTPException(422, 'Поступление не относится к Яндекс Маркету')
+    from .bank_statements import AUTOMATIC
     save_revision(db, user, entry); claim(db, entry, body.operation_version)
     entry.links = {**entry.links, 'payout_id': fact.id, 'payout_request': str(body.request_key), 'ym_source_hash': proof(item)}
+    if bank_statement:
+        entry.links = {**entry.links, 'bank_payout_confirmed': True}
+    if automatic:
+        entry.links = {**entry.links, 'bank_payout_method': AUTOMATIC}
     save_revision(db, user, entry)
-    log(db, user, 'cash.yandex_payout_matched', {'id': entry.id, 'fact_id': fact.id, 'source_hash': proof(item)})
+    log(db, user, 'cash.yandex_payout_matched', {'id': entry.id, 'fact_id': fact.id, 'source_hash': proof(item),
+        **({'method': AUTOMATIC} if automatic else {})})
     return {'id': entry.id, 'unchanged': False}

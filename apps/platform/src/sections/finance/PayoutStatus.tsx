@@ -4,13 +4,14 @@ import { DataWarning } from "../../ui/DataWarning";
 import { f } from "./copy";
 import { text, type Data } from "./model";
 import { Value } from "./shared";
+import { bank } from "../../i18n/bank";
 
 export const payoutCopy = {
   waitingTotal: "Ждём от площадок",
   expectedOn: "Ожидаемая дата",
   unreconciled: "Не сверено",
-  bankMissing: "Поступления из банка в платформу не загружаются",
-  bankImpact: "Сверка выплат по банковским данным пока невозможна.",
+  bankMissing: "Банковская выписка ещё не загружена",
+  bankImpact: "Ожидаемые выплаты пока не подтверждены банковскими операциями из выписки.",
   bankAction: "Добавить счёт и загрузить выписку в «Импорте и источниках»",
   forecast: "Ожидается от площадок",
   forecastBasis: "По графику выплат, не подтверждено банком.",
@@ -35,7 +36,7 @@ export function payoutTotals(rows: Data[]) {
 export function PayoutBankWarning({ missing }: { missing: boolean }) {
   return missing && (
     <DataWarning title={payoutCopy.bankMissing} impact={payoutCopy.bankImpact}
-      action={<DrillLink href="/finance?tab=expenses&expenseTab=imports" title={payoutCopy.bankAction} />} />
+      action={<DrillLink href={bank.href} title={payoutCopy.bankAction} />} />
   );
 }
 

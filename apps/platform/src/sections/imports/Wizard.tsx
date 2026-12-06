@@ -2,7 +2,7 @@ import { AIAvailabilityNotice, useAIAvailability } from "../../ui/AIAvailability
 import { useState, type ReactNode } from "react";
 import { AiProgress, aiPhase } from "../../ui/AiProgress";
 import { u22 } from "../../i18n/u22";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { type Me } from "../../shell/model";
@@ -29,6 +29,7 @@ import {
 } from "./model";
 import "./imports.css";
 import CatalogHistory from "./CatalogHistory";
+import { bank } from "../../i18n/bank";
 
 type Source = Pick<
   components["schemas"]["ImportNormalize"],
@@ -65,12 +66,14 @@ export default function Wizard({
   initialTarget?: Target;
   fileNote?: ReactNode;
 }) {
-  const availability = useAIAvailability("import_mapping", t.ai, !!initialTarget || !!me.id);
+  const client = useQueryClient();
   const [step, setStep] = useState(0),
     [file, setFile] = useState<File>(),
     [source, setSource] = useState<Source>();
   const [inspection, setInspection] = useState<Inspection>();
   const [target, setTarget] = useState<Target>(initialTarget ?? "products");
+  const bankTarget = target === "bank_statement";
+  const availability = useAIAvailability("import_mapping", t.ai, !bankTarget && (!!initialTarget || !!me.id));
   const [columns, setColumns] = useState<Mapping[]>([]),
     [review, setReview] = useState<Review>();
   const [busy, setBusy] = useState(false),
@@ -86,6 +89,7 @@ export default function Wizard({
   const [templateName, setTemplateName] = useState(""),
     [templateSaved, setTemplateSaved] = useState(false);
   const [mappingStarted, setMappingStarted] = useState<number | null>(null);
+  const [bankOutcome, setBankOutcome] = useState<components["schemas"]["BankStatementResult"]>();
   const catalog = useQuery({
     queryKey: ["platform", "imports", "catalog"],
     queryFn: () => response(api.GET("/v3/imports/catalog")),
@@ -237,7 +241,19 @@ export default function Wizard({
           body: { version: Number(data.preview.version) },
         }),
       );
-    else if (target === "warehouse")
+    else if (bankTarget) {
+      const outcome = await response(
+        api.POST("/v3/finance/bank-statements/{identity}/apply", {
+          params: { path: { identity: text(data.preview.id) } },
+          body: { version: Number(data.preview.version) },
+        }),
+      );
+      setBankOutcome(outcome);
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["platform", "finance"] }),
+        client.invalidateQueries({ queryKey: ["platform", "myday"] }),
+      ]);
+    } else if (target === "warehouse")
       await response(
         api.POST("/v3/supply/warehouse/file", {
           body: {
@@ -388,14 +404,15 @@ export default function Wizard({
         <>
           <Card title={t.steps[2]}>
             <FormSection>
-              <AIAvailabilityNotice availability={availability} />
-              <p>{t.aiHint}</p>
+              {bankTarget
+                ? <p>Сопоставьте дату, сумму, счёт компании, номер документа и контрагента. Если направления нет в отдельной колонке, положительная сумма считается приходом, отрицательная — расходом.</p>
+                : <><AIAvailabilityNotice availability={availability} /><p>{t.aiHint}</p></>}
               {inspection.template && (
                 <p>
                   <Badge>{inspection.template}</Badge>
                 </p>
               )}
-              <div className="x14-actions">
+              {!bankTarget && <div className="x14-actions">
                 <Button
                   busy={!!jobId && ["queued", "running"].includes(job.data?.status ?? "queued")}
                   disabled={busy || !availability.available || !columns.some((c) => !c.field)}
@@ -428,7 +445,7 @@ export default function Wizard({
                     {t.aiUse}
                   </Button>
                 )}
-              </div>
+              </div>}
               {jobId &&
                 ["queued", "running"].includes(
                   job.data?.status ?? "queued",
@@ -605,13 +622,26 @@ export default function Wizard({
           <Card title={t.preview}>
             <FormSection>
               <div className="x14-actions">
+                {bankTarget ? (
+                  <>
+                    <Badge>{bank.new}: {text(review.preview.new)}</Badge>
+                    <Badge>{bank.existing}: {text(review.preview.existing)}</Badge>
+                    <Badge>{bank.unclear}: {text(review.preview.unclear)}</Badge>
+                  </>
+                ) : (
+                  <>
                 {Object.entries(t.states).map(([value, label]) => (
                   <Badge key={value}>
                     {label}:{" "}
                     {review.rows.filter((r) => r.status === value).length}
                   </Badge>
                 ))}
+                  </>
+                )}
               </div>
+              {bankTarget && review.preview.applied === true && <p>{bank.applied}</p>}
+              {bankTarget && review.rows.length === 0 && <p>{bank.empty}</p>}
+              {bankTarget && review.errors.length > 0 && <p>{bank.skipped}</p>}
               {review.rows.length > 0 && (
                 <Table
                   label={t.preview}
@@ -636,7 +666,7 @@ export default function Wizard({
                                             key,
                                           )
                                         ? money(Number(value))
-                                        : field?.type === "date"
+                                        : field?.type === "date" || key === "Дата операции"
                                           ? date(String(value))
                                           : text(value)}
                                   </dd>
@@ -647,8 +677,9 @@ export default function Wizard({
                         </dl>
                       </td>
                       <td>
-                        {t.states[r.status as keyof typeof t.states] ??
-                          text(r.status)}
+                        {bankTarget
+                          ? r.status === "unchanged" ? bank.existing : r.status === "errors" ? bank.unclear : bank.new
+                          : t.states[r.status as keyof typeof t.states] ?? text(r.status)}
                       </td>
                       <td>
                         {reasons(r.reasons)
@@ -661,13 +692,13 @@ export default function Wizard({
                   ))}
                 </Table>
               )}
-              {review.errors.map((r, i) => (
+              {!bankTarget && review.errors.map((r, i) => (
                 <p key={i} role="alert">
                   {r.row ? `${t.row} ${text(r.row)}: ` : ""}
                   {text(r.reason)}
                 </p>
               ))}
-              {(review.errors.length > 0 ||
+              {!bankTarget && (review.errors.length > 0 ||
                 review.dictionary_values.length > 0) && (
                 <Button
                   disabled={busy}
@@ -827,6 +858,9 @@ export default function Wizard({
       {step === 4 && (
         <Card title={t.saved}>
           <FormSection>
+            {bankTarget && bankOutcome && <p role="status">
+              Проведено операций: {bankOutcome.created}. Выплат сверено: {bankOutcome.matched}. Требуют проверки: {bankOutcome.unclear}.
+            </p>}
             <a href={review?.history}>{t.history}</a>
             <Input
               label={t.templateName}

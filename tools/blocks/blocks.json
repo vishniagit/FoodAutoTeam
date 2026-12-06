@@ -442,6 +442,7 @@
       "title": "Финансы",
       "server": [
         "apps/api/allocation_models.py",
+        "apps/api/domains/platform_v3/bank_statements.py",
         "apps/api/calculation_models.py",
         "apps/api/calculation_schemas.py",
         "apps/api/cash_*.py",
@@ -468,6 +469,7 @@
         "apps/api/order_payment_models.py",
         "apps/api/payout_reconciliation_models.py",
         "apps/api/pnl_*.py",
+        "apps/api/services/bank_*.py",
         "apps/api/services/b2b_orders.py",
         "apps/api/services/business_accrual.py",
         "apps/api/services/calculation_center.py",
@@ -515,6 +517,7 @@
       ],
       "tests": [
         "tests/contracts/workspace-finance.json",
+        "tests/test_bank1_statements.py",
         "tests/test_business_accrual.py",
         "tests/test_calculation_bulk_costs.py",
         "tests/test_calculation_center.py",
@@ -565,6 +568,7 @@
       ],
       "public": [
         "apps/api/domains/platform_v3/finance.py",
+        "apps/api/services/bank_statements.py",
         "apps/api/services/business_accrual.py",
         "apps/api/services/lot_costs.py",
         "apps/api/services/money_v2.py",
@@ -1651,6 +1655,7 @@
         "apps/platform/src/experience/context.tsx",
         "apps/platform/src/i18n/ru.ts",
         "apps/platform/src/i18n/data-notices.ts",
+        "apps/platform/src/i18n/bank.ts",
         "apps/platform/src/i18n/charts.ts",
         "apps/platform/src/i18n/terms.ts",
         "apps/platform/src/i18n/p12.ts",

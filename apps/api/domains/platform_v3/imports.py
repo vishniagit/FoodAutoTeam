@@ -1,15 +1,15 @@
 """X14: normalization/preview and metadata. Applications use existing endpoints."""
 import base64
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.exc import IntegrityError
 from ...security import actor, db_session, permissions
 from ...services import import_wizard as service, import_mapping as ai, import_dictionaries as dictionaries
 from ...services import ai_jobs
 from ...services.audit import log
 from . import import_schemas as s
-from .ops_common import private_response, whole_assortment
+from .ops_common import PrivateUploadRoute, private_response, whole_assortment
 
-router = APIRouter(tags=['platform-imports'],dependencies=[Depends(private_response)])
+router = APIRouter(tags=['platform-imports'],dependencies=[Depends(private_response)], route_class=PrivateUploadRoute)
 
 
 def commit(db):
@@ -34,11 +34,16 @@ def inspect(body:s.ImportInspect,user=Depends(actor),db=Depends(db_session)):
 
 @router.post('/imports/preview',response_model=s.ImportReview,dependencies=[Depends(whole_assortment)])
 def preview(body:s.ImportNormalize,user=Depends(actor),db=Depends(db_session)):
-    return service.preview(db,user,body)
+    result = service.preview(db,user,body)
+    if body.target == 'bank_statement':
+        commit(db)
+    return result
 
 
 @router.post('/imports/errors',response_model=dict[str,str],dependencies=[Depends(whole_assortment)])
 def errors(body:s.ImportNormalize,user=Depends(actor),db=Depends(db_session)):
+    if body.target == 'bank_statement':
+        raise HTTPException(422, 'Строки банковской выписки доступны для проверки в предпросмотре')
     review = service.preview(db,user,body)
     items, unknown = review['errors'], review['dictionary_values']
     rows = [['Строка','Колонка','Причина']]+[[str(i.get('row','')),str(i.get('column','')),str(i.get('reason',''))] for i in items]
@@ -53,6 +58,8 @@ def mapping(body:s.MappingJob,user=Depends(actor),db=Depends(db_session)):
     from sqlalchemy import select
     from fastapi import HTTPException
     service.allowed(user,body.target)
+    if body.target == 'bank_statement':
+        raise HTTPException(422, 'Сопоставьте колонки выписки в мастере')
     existing = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'],AIJob.idempotency_key == body.idempotency_key))
     if existing:
         job = ai_jobs.visible(db,user,existing.id)

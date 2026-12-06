@@ -62,6 +62,13 @@ def collect(db, user, day):
     if finance:
         for key, total, href in platform_myday_finance.pending_inputs(db, user, day):
             add(key, total, href)
+        from . import bank_statements, calc_settings
+        threshold = calc_settings.get(db, tenant, 'channels.bank_statement_stale_days')
+        for account in bank_statements.accounts(db, user):
+            last = account['statement_through']
+            if last and (age := (day - last).days) >= threshold:
+                items.append({'key': 'bank_statement_stale', 'count': age, 'detail': account['name'],
+                              'href': bank_statements.HREF})
     add('expense_approvals', len(decisions.get('expense_request', ())), '/finance?tab=requests')
 
     if orders:

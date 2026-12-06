@@ -10,6 +10,8 @@ import { Card } from "../../ui/primitives";
 const inputsTitle = "Нужно заполнить";
 
 const format = new Intl.NumberFormat("ru-RU");
+const days = new Intl.PluralRules("ru-RU");
+const dayLabels = { one: "день", few: "дня", many: "дней", other: "дня", zero: "дней", two: "дня" };
 
 const labels: Record<components["schemas"]["MyDayInput"]["key"], string> = {
   overdue_tasks: "Мои просроченные задачи",
@@ -25,6 +27,7 @@ const labels: Record<components["schemas"]["MyDayInput"]["key"], string> = {
   unanswered_feedback: "Отзывы и вопросы без ответа",
   autopilot_queue: "Очередь решений Автопилота",
   unlinked_cards: "Карточки площадок без товара",
+  bank_statement_stale: "Выписка не загружалась",
 };
 
 export default function Inputs({ me }: {
@@ -42,12 +45,14 @@ export default function Inputs({ me }: {
       {query.data?.items.length === 0 && <p className="muted">Всё заполнено</p>}
       {!!query.data?.items.length && (
         <ul className="day-input-list">
-          {query.data.items.map((item) => (
-            <li key={item.key}>
+          {query.data.items.map((item, index) => (
+            <li key={item.key + index}>
               <DrillLink href={item.href} title={labels[item.key]}>
-                <span>{labels[item.key]}</span>
+                <span>{labels[item.key]}{item.key === "bank_statement_stale"
+                  ? ` ${format.format(item.count)} ${dayLabels[days.select(item.count)]} · ${item.detail}`
+                  : ""}</span>
                 <span className="number-ink day-input-count">
-                  {format.format(item.count)}
+                  {item.key !== "bank_statement_stale" && format.format(item.count)}
                   <ChevronRight size={16} aria-hidden="true" />
                 </span>
               </DrillLink>

@@ -13729,6 +13729,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/finance/bank-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bank Accounts */
+        get: operations["bank_accounts_v3_finance_bank_accounts_get"];
+        put?: never;
+        /** Create Bank Account */
+        post: operations["create_bank_account_v3_finance_bank_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/finance/bank-accounts/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Bank Account */
+        patch: operations["edit_bank_account_v3_finance_bank_accounts__code__patch"];
+        trace?: never;
+    };
+    "/v3/finance/bank-statements/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Bank Statement */
+        post: operations["preview_bank_statement_v3_finance_bank_statements_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/finance/bank-statements/{identity}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Bank Statement */
+        post: operations["apply_bank_statement_v3_finance_bank_statements__identity__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -17251,6 +17320,25 @@ export interface components {
             name: string;
             /** Photo Url */
             photo_url: string;
+        };
+        /** MyDayInputs */
+        MyDayInputs: {
+            /** Items */
+            items: components["schemas"]["MyDayInput"][];
+        };
+        /** MyDayInput */
+        MyDayInput: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "overdue_tasks" | "task_approvals" | "expense_review" | "source_review" | "missing_costs" | "month_close" | "expense_approvals" | "order_approvals" | "procurement_parameters" | "bank_statement_stale" | "fulfillment_articles" | "unanswered_feedback" | "autopilot_queue" | "unlinked_cards";
+            /** Count */
+            count: number;
+            /** Href */
+            href: string;
+            /** Detail */
+            detail?: string | null;
         };
         /** TaskApprovalTemplateView */
         TaskApprovalTemplateView: {
@@ -21848,6 +21936,8 @@ export interface components {
             request_key: string;
             /** Expected Version */
             expected_version?: number | null;
+            /** Periods */
+            periods?: string[] | null;
         };
         /** FeedbackPage */
         FeedbackPage: {
@@ -22466,23 +22556,6 @@ export interface components {
              * @default application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
              */
             media_type: string;
-        };
-        /** MyDayInput */
-        MyDayInput: {
-            /**
-             * Key
-             * @enum {string}
-             */
-            key: "overdue_tasks" | "task_approvals" | "expense_review" | "source_review" | "missing_costs" | "month_close" | "expense_approvals" | "order_approvals" | "procurement_parameters" | "fulfillment_articles" | "unanswered_feedback" | "autopilot_queue" | "unlinked_cards";
-            /** Count */
-            count: number;
-            /** Href */
-            href: string;
-        };
-        /** MyDayInputs */
-        MyDayInputs: {
-            /** Items */
-            items: components["schemas"]["MyDayInput"][];
         };
         /** NewApproval */
         NewApproval: {
@@ -26221,13 +26294,6 @@ export interface components {
             /** Managed Separately */
             managed_separately: boolean;
         };
-        /** TaskSettings */
-        TaskSettings: {
-            /** Enabled */
-            enabled: boolean;
-            /** Version */
-            version: number;
-        };
         /** GlobalSettings */
         GlobalSettings: {
             /**
@@ -26246,6 +26312,13 @@ export interface components {
             changed_at?: string | null;
             /** Saved Task Codes */
             saved_task_codes?: string[];
+        };
+        /** TaskSettings */
+        TaskSettings: {
+            /** Enabled */
+            enabled: boolean;
+            /** Version */
+            version: number;
         };
         /** WarehouseFile */
         WarehouseFile: {
@@ -31066,7 +31139,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "products" | "costs" | "cash" | "warehouse" | "tables";
+            key: "products" | "costs" | "cash" | "warehouse" | "tables" | "bank_statement";
             /** Label */
             label: string;
             /** Permission */
@@ -31103,7 +31176,7 @@ export interface components {
             /** Header Row */
             header_row?: number | null;
             /** Target */
-            target?: ("products" | "costs" | "cash" | "warehouse" | "tables") | null;
+            target?: ("products" | "costs" | "cash" | "warehouse" | "tables" | "bank_statement") | null;
         };
         /** ImportInspection */
         ImportInspection: {
@@ -31122,7 +31195,7 @@ export interface components {
             /** Columns */
             columns: components["schemas"]["ImportSourceColumn"][];
             /** Suggested Target */
-            suggested_target: ("products" | "costs" | "cash" | "warehouse" | "tables") | null;
+            suggested_target: ("products" | "costs" | "cash" | "warehouse" | "tables" | "bank_statement") | null;
             /** Mapping */
             mapping: components["schemas"]["ImportColumn"][];
             /** Template */
@@ -31200,7 +31273,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            target: "products" | "costs" | "cash" | "warehouse" | "tables" | "bank_statement";
             /** As Of */
             as_of?: string | null;
             /** Resolutions */
@@ -31216,7 +31289,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            target: "products" | "costs" | "cash" | "warehouse" | "tables" | "bank_statement";
             /** Filename */
             filename: string;
             /** Content */
@@ -31262,7 +31335,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            target: "products" | "costs" | "cash" | "warehouse" | "tables" | "bank_statement";
             /** As Of */
             as_of?: string | null;
             /** Resolutions */
@@ -31300,7 +31373,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            target: "products" | "costs" | "cash" | "warehouse" | "tables" | "bank_statement";
             /** Name */
             name: string;
             /** Header Signature */
@@ -31328,7 +31401,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            target: "products" | "costs" | "cash" | "warehouse" | "tables" | "bank_statement";
             /** Name */
             name: string;
             /** Header Signature */
@@ -35001,6 +35074,144 @@ export interface components {
             p256dh: string;
             /** Auth */
             auth: string;
+        };
+        /** BankAccountList */
+        BankAccountList: {
+            /** Items */
+            items: components["schemas"]["BankAccountOut"][];
+        };
+        /** BankAccountOut */
+        BankAccountOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Bank Name */
+            bank_name: string;
+            /** Number */
+            number: string | null;
+            /** Bic */
+            bic: string;
+            /** Currency */
+            currency: string;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Version */
+            version: number;
+            /** Statement Through */
+            statement_through: string | null;
+        };
+        /** BankAccountWrite */
+        BankAccountWrite: {
+            /** Name */
+            name: string;
+            /** Bank Name */
+            bank_name: string;
+            /** Number */
+            number?: string | null;
+            /** Bank Bic */
+            bank_bic: string;
+            /**
+             * Currency
+             * @default RUB
+             */
+            currency: string;
+            /**
+             * Is Primary
+             * @default false
+             */
+            is_primary: boolean;
+        };
+        /** BankAccountEdit */
+        BankAccountEdit: {
+            /** Name */
+            name: string;
+            /** Bank Name */
+            bank_name: string;
+            /** Number */
+            number?: string | null;
+            /** Bank Bic */
+            bank_bic: string;
+            /**
+             * Currency
+             * @default RUB
+             */
+            currency: string;
+            /**
+             * Is Primary
+             * @default false
+             */
+            is_primary: boolean;
+            /** Version */
+            version: number;
+        };
+        /** BankStatementFile */
+        BankStatementFile: {
+            /** Content */
+            content: string;
+        };
+        /** BankStatementPreview */
+        BankStatementPreview: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: number;
+            /** Applied */
+            applied: boolean;
+            /** New */
+            new: number;
+            /** Existing */
+            existing: number;
+            /** Unclear */
+            unclear: number;
+            /** Rows */
+            rows: components["schemas"]["BankStatementRow"][];
+        };
+        /** BankStatementRow */
+        BankStatementRow: {
+            /** Line */
+            line: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "existing" | "unclear";
+            /** Day */
+            day?: string | null;
+            /** Amount */
+            amount?: string | null;
+            /** Direction */
+            direction?: ("in" | "out") | null;
+            /** Account */
+            account?: string | null;
+            /** Counterparty */
+            counterparty?: string | null;
+            /** Counter Account */
+            counter_account?: string | null;
+            /** Number */
+            number?: string | null;
+            /** Provider */
+            provider?: ("wb" | "ozon" | "ym") | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** BankStatementApply */
+        BankStatementApply: {
+            /** Version */
+            version: number;
+        };
+        /** BankStatementResult */
+        BankStatementResult: {
+            /** Created */
+            created: number;
+            /** Existing */
+            existing: number;
+            /** Unclear */
+            unclear: number;
+            /** Matched */
+            matched: number;
+            /** Unchanged */
+            unchanged: boolean;
         };
     };
     responses: never;
@@ -64588,6 +64799,162 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bank_accounts_v3_finance_bank_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountList"];
+                };
+            };
+        };
+    };
+    create_bank_account_v3_finance_bank_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankAccountWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_bank_account_v3_finance_bank_accounts__code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankAccountEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_bank_statement_v3_finance_bank_statements_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankStatementFile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_bank_statement_v3_finance_bank_statements__identity__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankStatementApply"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementResult"];
+                };
             };
             /** @description Validation Error */
             422: {
