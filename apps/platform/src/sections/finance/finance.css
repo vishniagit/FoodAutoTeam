@@ -1,6 +1,14 @@
 .p6-finance {
   min-width: 0;
 }
+.live-shell .p6-payment-calendar {
+  --elevation-card: none;
+}
+@media (hover: hover) {
+  .live-shell .p6-payment-calendar:hover {
+    --elevation-card: inset 0 0 0 1px var(--border-strong);
+  }
+}
 .p6-finance .toolbar {
   flex-wrap: wrap;
   align-items: end;

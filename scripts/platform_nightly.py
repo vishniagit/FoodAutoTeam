@@ -1,4 +1,5 @@
 """Run the nightly suite with an isolated worktree and local PostgreSQL."""
+import argparse
 from collections import Counter, deque
 from contextlib import ExitStack, contextmanager
 from datetime import timedelta
@@ -17,11 +18,15 @@ from urllib.parse import quote
 from scripts.platform_operations import OperationsError, git, lock, run, utc
 
 HELP_COVERAGE = ('pnpm', '--dir', 'apps/platform', '-s', 'help:coverage', '--strict')
+DOC_PROFILES = ('docs', 'shop')
+DOC_WORK_PREFIX = 'codex-NIGHT1-browser'
+DOC_WALK_TIMEOUT = 55 * 60  # Port and memory waits, stand startup and the Playwright timeout.
 PYTEST_TIMEOUT = 4 * 60 * 60
 PYTEST_BATCH_FILES = 32
 PYTEST_BATCH_SECONDS = 15 * 60
 STAMP = '%Y%m%dT%H%M%S.%fZ'
 PYTEST_LOG = re.compile(r'\d{8}T\d{6}\.\d{6}Z-pytest\.log')
+ANSI_COLOR = re.compile(r'\x1b\[[\d;]*m')
 
 
 class NightlyInterrupted(Exception):
@@ -131,6 +136,7 @@ def postgres(layout, tmp, env, *, for_migrations=False):
 
 
 def redact(line):
+    line = ANSI_COLOR.sub('', line)
     line = re.sub(r'[a-zA-Z][\w+.-]*://[^\s\'"]+', '[URL]', line)
     return re.sub(r'(?i)(\b[\w-]*(?:password|secret|token|api_key|authorization)[\w-]*\s*[:=]).*',
                   r'\1 [скрыто]', line)
@@ -190,13 +196,19 @@ def pytest_batches(files, previous_seconds):
 
 
 @contextmanager
-def logged_process(tree, command, env, output):
+def logged_process(tree, command, env, output, *, stop_grace=0):
     with output.open('w', encoding='utf-8') as stream:
         proc = subprocess.Popen(['nice', '-n', '10', *map(str, command)], cwd=tree, env=env,
                                 stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
         try:
             yield proc
         finally:
+            if stop_grace and proc.poll() is None:
+                try:
+                    os.killpg(proc.pid, signal.SIGTERM)
+                    proc.wait(timeout=stop_grace)
+                except (ProcessLookupError, subprocess.TimeoutExpired):
+                    pass
             if proc.poll() is None:
                 try:
                     os.killpg(proc.pid, signal.SIGKILL)
@@ -249,7 +261,7 @@ def pytest_shards(tree, python, tmp, directory, envs, report, *, check_stop):
             collect = launch(stack, 'collect', envs[0], ('--collect-only',))
             statuses['collect'] = wait_for_process(collect, deadline, check_stop)
         if statuses['collect'] == 0:
-            collection = next((entry for entry in pytest_results(results[0]) if 'files' in entry), {})
+            collection = next((entry for entry in json_lines(results[0]) if 'files' in entry), {})
             collected = collection.get('files', [])
             collected_tests = collection.get('test_count', 0)
             if not collected:
@@ -305,7 +317,7 @@ def pytest_shards(tree, python, tmp, directory, envs, report, *, check_stop):
         file_seconds = {}
         outcomes = Counter()
         for result in results:
-            for entry in pytest_results(result):
+            for entry in json_lines(result):
                 if 'failure' in entry:
                     failure = entry['failure']
                     failure['error'] = redact(failure['error'])[:2000]
@@ -328,7 +340,7 @@ def pytest_shards(tree, python, tmp, directory, envs, report, *, check_stop):
         print('pytest: ' + status, flush=True)
 
 
-def pytest_results(path):
+def json_lines(path):
     if not path.is_file():
         return
     with path.open(encoding='utf-8') as stream:
@@ -338,6 +350,104 @@ def pytest_results(path):
             except ValueError:
                 # A process killed mid-write may leave a partial last record.
                 continue
+
+
+def doc_command(step, tree, command, env, output, timeout, check_stop, *, stop_grace=0):
+    started = time.monotonic()
+    step.update(status='failed', errors=[])
+    try:
+        check_stop()
+        with logged_process(tree, command, env, output, stop_grace=stop_grace) as proc:
+            code = wait_for_process(proc, started + timeout, check_stop)
+        if code == 0:
+            step['status'] = 'ok'
+        elif code == 75:
+            with output.open(encoding='utf-8', errors='replace') as stream:
+                reason = next((line.removeprefix('DOC_SKIP: ').strip() for line in stream
+                               if line.startswith('DOC_SKIP: ')), '')
+            if reason:
+                step.update(status='skipped', reason=reason)
+        if step['status'] == 'failed':
+            step['errors'] = error_lines(output) or [f'Код выхода {code}.']
+    except subprocess.TimeoutExpired:
+        step['errors'] = ['Превышен лимит времени учебной проверки.', *error_lines(output)]
+    except OSError as error:
+        step['errors'] = [f'Не удалось выполнить учебную проверку ({type(error).__name__}).']
+    except NightlyInterrupted as error:
+        step['errors'] = [str(error)]
+        raise
+    finally:
+        step['duration_seconds'] = round(time.monotonic() - started, 2)
+
+
+def doc_shot_results(step, journal):
+    frames = {}
+    total = None
+    for event in json_lines(journal):
+        if 'total' in event:
+            total = event['total']
+        if 'id' in event:
+            frames[event['id']] = event.get('error')
+    failures = [{'id': key, 'error': redact(error)[:320]} for key, error in frames.items() if error]
+    passed = len(frames) - len(failures)
+    step.update(shots_passed=passed, shots_total=total, failures=failures)
+    if step['status'] == 'ok' and (not total or passed != total or failures):
+        step['status'] = 'failed'
+        step['errors'].append('Съёмка не подтвердила прохождение всех выбранных кадров.')
+
+
+def doc_walks(tree, tools, tmp, env, steps, check_stop):
+    dist = tmp / 'doc-dist'
+    doc_env = dict(env, DOC_TOOLS_DIR=str(tools), DOC_BUILD_DIR=str(dist),
+                   TMPDIR=str(tmp), P4_CACHE_DIR=str(tmp / 'doc-vite'),
+                   XDG_CACHE_HOME=str(tmp / 'doc-cache'), DOC_NIGHTLY='1')
+    build = steps['doc_walk_build'] = {}
+    doc_command(build, tree / 'apps/platform',
+                (tools / 'node/bin/node', 'node_modules/vite/bin/vite.js', 'build', '--configLoader', 'runner'),
+                dict(doc_env, P2_DIST_DIR=str(dist)), tmp / 'doc_walk_build.log', 900, check_stop)
+    for profile in DOC_PROFILES:
+        key = f'doc_walk_{profile}'
+        step = steps[key] = {}
+        journal = tmp / (key + '.jsonl')
+        if build['status'] != 'ok':
+            step.update(status='skipped', duration_seconds=0, reason='Сборка для учебного стенда не готова.', errors=[])
+            doc_shot_results(step, journal)
+            continue
+        with tempfile.TemporaryDirectory(prefix=DOC_WORK_PREFIX + '-', dir='/tmp') as work:
+            step_env = dict(doc_env, DOC_PROFILE=profile, DOC_WORK_PREFIX=DOC_WORK_PREFIX,
+                            DOC_WORK_DIR=work, DOC_SHOTS=str(tmp / key), DOC_SHOTS_RESULT=str(journal),
+                            DOC_BROWSER_GREP='учебные иллюстрации и обход справки')
+            try:
+                doc_command(step, tree, (tree / 'apps/platform/e2e/doc-run.sh', 'shots'), step_env,
+                            tmp / (key + '.log'), DOC_WALK_TIMEOUT, check_stop, stop_grace=25)
+            finally:
+                doc_shot_results(step, journal)
+
+
+def check_environment(source):
+    # Market credentials, AI providers and all existing database URLs stay outside the checks.
+    env = {k: v for k, v in source.items() if k in ('HOME', 'PATH', 'LANG', 'LC_ALL', 'USER', 'XDG_RUNTIME_DIR')}
+    return dict(env, PYTHONDONTWRITEBYTECODE='1', CI='true', UV_THREADPOOL_SIZE='2',
+                DATABASE_URL='sqlite://', PERF_BUDGET_FACTOR='2')
+
+
+def result_status(steps):
+    return 'ok' if all(entry['status'] in ('ok', 'skipped') for entry in steps.values()) else 'failed'
+
+
+def manual_doc_walk():
+    tree = Path(__file__).resolve().parents[1]
+    steps = {}
+    with stop_on_signal() as check_stop:
+        try:
+            with tempfile.TemporaryDirectory(prefix='codex-NIGHT1-walk-', dir='/tmp') as tmp:
+                doc_walks(tree, tree / '.tools', Path(tmp), check_environment(os.environ), steps, check_stop)
+                check_stop()
+        except NightlyInterrupted as error:
+            steps['runner'] = {'status': 'failed', 'duration_seconds': 0, 'errors': [str(error)]}
+    status = result_status(steps)
+    print(json.dumps({'status': status, 'steps': steps}, ensure_ascii=False, indent=2))
+    return int(status == 'failed')
 
 
 @contextmanager
@@ -425,10 +535,7 @@ def do_checks(layout, report, check_stop):
     report['steps']['worktree'] = {'status': 'ok', 'duration_seconds': round(time.monotonic()-started, 2), 'errors': []}
     work = layout.nightly / 'artifacts/nightly-work'
     work.mkdir(parents=True, exist_ok=True)
-    # Only these environment variables pass through; market credentials, AI
-    # providers and any existing database URLs are never inherited.
-    env = {k: v for k, v in layout.env.items() if k in ('HOME', 'PATH', 'LANG', 'LC_ALL', 'USER', 'XDG_RUNTIME_DIR')}
-    env.update(PYTHONDONTWRITEBYTECODE='1', CI='true', UV_THREADPOOL_SIZE='2', DATABASE_URL='sqlite://', PERF_BUDGET_FACTOR='2')
+    env = check_environment(layout.env)
     python = layout.nightly / '.venv/bin/python'
     with tempfile.TemporaryDirectory(prefix='run-', dir=work) as name:
         tmp = Path(name)
@@ -475,5 +582,15 @@ def do_checks(layout, report, check_stop):
         step('help_coverage', HELP_COVERAGE, 600)
         step('smoke', (layout.nightly / 'scripts/smoke.sh', '--read-only'), 240,
              dict(env, SLIMTEAM_DEV_DIR=str(layout.dev)))
+        doc_walks(layout.nightly, layout.dev / '.tools', tmp, env, report['steps'], check_stop)
+        for key in ('doc_walk_build', 'doc_walk_docs', 'doc_walk_shop'):
+            print(key + ': ' + report['steps'][key]['status'], flush=True)
     check_stop()
-    report['status'] = 'ok' if all(entry['status'] == 'ok' for entry in report['steps'].values()) else 'failed'
+    report['status'] = result_status(report['steps'])
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description='Ручная проверка сценариев справки в текущем дереве SlimTeam.')
+    parser.add_argument('--doc-walk', action='store_true', required=True, help='Снять кадры профилей docs и shop.')
+    parser.parse_args()
+    raise SystemExit(manual_doc_walk())

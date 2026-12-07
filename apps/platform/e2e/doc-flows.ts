@@ -1,7 +1,9 @@
 import { join } from "node:path";
 import { expect, type Locator, type Page, type Route } from "@playwright/test";
 import type { Shot } from "../src/help/article";
+import { dataNotices } from "../src/i18n/data-notices";
 import { externalAccess as ext } from "../src/i18n/terms";
+import { t as autopilot } from "../src/sections/autopilot/copy";
 import { shotTargets } from "./doc-shot-targets";
 
 const work = process.env.TMPDIR!;
@@ -837,9 +839,13 @@ const stepFlows: Record<string, Flow> = {
     check(text(main(page), "Чат не привязан")),
   "settings-ai-route-result": (page) =>
     check(main(page).getByRole("article", { name: "Объяснение блока («Почему?»)" })),
+  "settings-automation-result": async (page) => {
+    await check(main(page).getByRole("tab", { name: autopilot.rules, exact: true }));
+    return check(text(main(page), dataNotices.dryRun));
+  },
   "settings-automation-rule-result": async (page) => {
-    await click(main(page).getByRole("tab", { name: "Журнал", exact: true }));
-    return check(row(page, "Проверка без публикации завершена"));
+    await click(main(page).getByRole("tab", { name: autopilot.journal, exact: true }));
+    return check(row(page, dataNotices.checked));
   },
   "ai-saved-answer-panel": async (page) => {
     await click(button(page, /^Фоновая очередь:/));
@@ -1068,7 +1074,15 @@ const stepFlows: Record<string, Flow> = {
     await click(
       card.getByRole("button", { name: "Продажи по дням", exact: true }),
     );
-    return check(card.locator('[data-chart-id^="report."]').first());
+    const closedMonth = monthOffset(-2);
+    const until = new Date(Date.parse(`${monthOffset(-1)}-01`) - 86_400_000).toISOString().slice(0, 10);
+    await filter(page, "Правило периода", "Свои даты");
+    await field(card, "С даты").fill(`${closedMonth}-01`);
+    await field(card, "По дату").fill(until);
+    await click(card.getByRole("tab", { name: "Линия", exact: true }));
+    const chart = card.locator('[data-chart-id="report.preview.line"]');
+    await check(chart.locator(".chart svg"));
+    return chart;
   },
   "reports-builder-builder-table": async (page) => {
     await click(button(main(page), "Продажи по товарам"));
@@ -1221,6 +1235,11 @@ const stepFlows: Record<string, Flow> = {
     await click(button(picker, "Диапазон"));
     await check(picker.locator("input").first());
     return check(picker);
+  },
+  "sales-overview-explain-drop": async (page) => {
+    await openWork(page, `/sales?tab=overview&period=${monthOffset(-2)}`);
+    await click(button(main(page), /^Почему так · Выручка без возвратов/));
+    return check(dialog(page));
   },
   "sales-trends-trends-season": async (page) => {
     const chart = main(page).locator('[data-chart-id="sales.trends.weekly"] .chart');

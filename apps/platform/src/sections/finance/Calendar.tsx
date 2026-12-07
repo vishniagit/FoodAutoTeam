@@ -198,7 +198,7 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
               id="details-1"
               title={blockTitle(t.calendar, layoutCopy.details)}
             >
-              <Card title={t.calendar}>
+              <Card title={t.calendar} className="p6-payment-calendar">
             <p className="muted">{t.planHint}</p>
             {list(query.data.matrix).length ? (
               <Table tableId="finance.calendar.2"

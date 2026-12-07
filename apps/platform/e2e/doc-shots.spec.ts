@@ -1,6 +1,7 @@
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { stripVTControlCharacters } from "node:util";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import {
@@ -25,6 +26,8 @@ import {
 
 const origin = process.env.DOC_ORIGIN!;
 const output = join(process.env.TMPDIR!, "shots");
+const shotResult = process.env.DOC_SHOTS_RESULT;
+const externalAccess = process.env.DOC_EXT1_SCENARIOS === "1";
 const desktop = { width: 1440, height: 900 };
 const mobile = { width: 390, height: 844 };
 const localChanges = new Set([
@@ -66,7 +69,7 @@ if (process.env.DOC_PROFILE === "shop") {
   localChanges.add("/api/v3/settings/site/clients");
   localChanges.add("/api/v3/settings/site/shop/products");
 }
-if (process.env.DOC_PROFILE === "ext1") {
+if (externalAccess) {
   localChanges.add("/api/v3/settings/api-tokens");
   localChanges.add("/api/v3/settings/webhooks");
 }
@@ -83,7 +86,7 @@ async function signIn(context: BrowserContext, role = "head") {
     if (
       !["GET", "HEAD"].includes(request.method()) &&
       !localChanges.has(url.pathname) &&
-      !(process.env.DOC_PROFILE === "ext1" && request.method() === "POST" &&
+      !(externalAccess && request.method() === "POST" &&
         /^\/api\/v3\/settings\/webhooks\/[a-f0-9-]+\/test$/.test(url.pathname)) &&
       !(["docs", "ux4"].includes(process.env.DOC_PROFILE ?? "") &&
         request.method() === "POST" &&
@@ -278,13 +281,17 @@ async function inspect(page: Page, failure: unknown, id?: string) {
   );
 }
 
-test("учебные иллюстрации и обход справки", async ({ page, context }) => {
-  await signIn(context);
+function recordShot(event: { total: number } | { id: string; error?: string }) {
+  if (shotResult) appendFileSync(shotResult, JSON.stringify(event) + "\n");
+}
+
+test("учебные иллюстрации и обход справки", async ({ page, context, browser }) => {
   const errors = monitor(page);
   const failures: string[] = [];
   const shots = frames();
   const overview = shots.filter((frame) => frame.overview);
   if (process.env.DOC_MODE === "check") {
+    await signIn(context);
     const routes = new Set(overview.map(({ topic }) => topic.href));
     for (const [section, tabs] of Object.entries(sectionTabs)) {
       for (const tab of tabs) routes.add(`/${section}?tab=${tab}`);
@@ -334,7 +341,7 @@ test("учебные иллюстрации и обход справки", async
   } else {
     const filter = process.env.DOC_FILTER?.split(",").filter(Boolean);
     const matches = (id: string) => {
-      if (id.startsWith("settings-external-access-") && process.env.DOC_PROFILE !== "ext1") return false;
+      if (id.startsWith("settings-external-access-") && !externalAccess) return false;
       if (filter?.length) return filter.some((token) =>
         token.endsWith("*") ? id.startsWith(token.slice(0, -1)) : id === token,
       );
@@ -343,14 +350,17 @@ test("учебные иллюстрации и обход справки", async
       if (process.env.DOC_PROFILE === "docs") return !shopShot;
       return true;
     };
-    const pending = shots.filter(
-      ({ shot, overview }) =>
-        (overview && filter?.includes("overviews")) ||
-        matches(shot.id) || (shot.mobile && matches(shot.id + "-m")),
-    );
-    expect(pending.length, "Фильтр не нашёл ни одного кадра").toBeGreaterThan(
+    const pending = shots.map((frame) => ({
+      ...frame,
+      ids: [frame.shot.id, ...(frame.shot.mobile ? [frame.shot.id + "-m"] : [])]
+        .filter((id) => matches(id) || (frame.overview && filter?.includes("overviews"))),
+    }));
+    const total = pending.reduce((sum, frame) => sum + frame.ids.length, 0);
+    recordShot({ total });
+    expect(total, "Фильтр не нашёл ни одного кадра").toBeGreaterThan(
       0,
     );
+    await signIn(context);
     mkdirSync(output, { recursive: true });
     const captured: Record<string, ShotSize> = {};
     const original = await context.request.get(origin + "/api/v3/me", {
@@ -370,9 +380,8 @@ test("учебные иллюстрации и обход справки", async
         changedPrefs = true;
     });
 
-    for (const { topic, scenario, shot, step, overview } of pending) {
-      for (const id of [shot.id, ...(shot.mobile ? [shot.id + "-m"] : [])]) {
-        if (!matches(id) && !(overview && filter?.includes("overviews"))) continue;
+    for (const { topic, scenario, shot, step, overview, ids } of pending) {
+      for (const id of ids) {
         try {
           if (usedScreen) {
             if (new URL(page.url()).origin === origin) {
@@ -429,9 +438,14 @@ test("учебные иллюстрации и обход справки", async
           );
           expect(errors).toEqual([]);
           captured[id] = size;
+          recordShot({ id });
           console.log(`OK ${id} ${size.w}×${size.h} ${size.bytes} Б`);
         } catch (error) {
-          failures.push(id + " — " + (await inspect(page, error, id)));
+          if (page.isClosed() || !browser.isConnected()) throw error;
+          const detail = await inspect(page, error, id);
+          const firstLine = stripVTControlCharacters(detail).split("\n").find((line) => line.trim());
+          recordShot({ id, error: firstLine?.trim() ?? "Ошибка съёмки" });
+          failures.push(id + " — " + detail);
           console.warn(failures.at(-1));
         } finally {
           if (/^settings-(?:ai-|system-|platform-health-)/.test(shot.id)) {
@@ -468,6 +482,40 @@ async function downloadHandover(page: Page, button: string) {
 }
 
 if (process.env.DOC_MODE === "check") {
+  if (process.env.DOC_PROFILE === "docs") {
+    test("NIGHT1 — подсветка календаря и фокус кнопки закупок помещаются внутри элементов", async ({ page, context }) => {
+      await signIn(context);
+      const { prefs } = await (await context.request.get(origin + "/api/v3/me")).json();
+      try {
+        for (const theme of ["light", "dark"]) {
+          const result = await context.request.put(origin + "/api/v3/me/prefs", {
+            headers: { Origin: origin }, data: { ...prefs, theme },
+          });
+          expect(result.ok()).toBe(true);
+          await page.setViewportSize(desktop);
+          await openPage(page, "/finance?tab=calendar");
+          await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+          const calendar = screen(page).locator(".p6-payment-calendar");
+          await calendar.hover();
+          await expect(calendar).toHaveCSS("box-shadow", /\binset\b/);
+
+          await page.setViewportSize(mobile);
+          await openPage(page, "/supply?tab=parameters");
+          const more = screen(page).getByRole("button", { name: /^Показать ещё \(\d+\)$/ });
+          await more.press("Shift+Tab");
+          await page.keyboard.press("Tab");
+          await expect(more).toBeFocused();
+          await expect(more).toHaveCSS("outline-style", "solid");
+          await expect(more).toHaveCSS("outline-offset", "-3px");
+        }
+      } finally {
+        const restored = await context.request.put(origin + "/api/v3/me/prefs", {
+          headers: { Origin: origin }, data: prefs,
+        });
+        expect(restored.ok()).toBe(true);
+      }
+    });
+  }
   if (process.env.DOC_PROFILE === "shop") {
     test("Интернет-магазин на учебном стенде сохраняет адреса вкладок", async ({ page, context }) => {
       await signIn(context);

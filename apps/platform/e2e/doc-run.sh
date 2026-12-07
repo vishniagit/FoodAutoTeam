@@ -36,15 +36,35 @@ if [[ ! "$work_prefix" =~ ^codex-[A-Z0-9]+-browser$ ]]; then
   echo 'Недопустимый префикс учебного стенда.' >&2
   exit 2
 fi
-work=$(mktemp -d "/tmp/$work_prefix-XXXXXXXX")
+work=${DOC_WORK_DIR:-}
+if [[ -z "$work" ]]; then
+  work=$(mktemp -d "/tmp/$work_prefix-XXXXXXXX")
+elif [[ ! "$work" =~ ^/tmp/$work_prefix-[a-zA-Z0-9_]+$ || ! -d "$work" || -L "$work" ||
+        ! -O "$work" || -n $(find "$work" -mindepth 1 -maxdepth 1 -print -quit) ]]; then
+  echo 'Недопустимый временный каталог учебного стенда.' >&2
+  exit 2
+fi
 port_filter="( sport = :$preview_port or sport = :$api_port )"
 api_pid= preview_pid= browser_pid= pg_pid=
 cleanup() {
-  local status=$? pid
-  trap '' INT TERM
+  local status=$? pid active deadline=$((SECONDS + 10))
+  trap '' INT TERM HUP
   for pid in "$browser_pid" "$preview_pid" "$api_pid" "$pg_pid"; do
     if [[ -n "$pid" ]]; then
       kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+    fi
+  done
+  while (( SECONDS < deadline )); do
+    active=0
+    for pid in "$browser_pid" "$preview_pid" "$api_pid" "$pg_pid"; do
+      if [[ -n "$pid" ]] && { kill -0 -- "-$pid" 2>/dev/null || kill -0 "$pid" 2>/dev/null; }; then active=1; fi
+    done
+    if (( ! active )); then break; fi
+    sleep 0.1
+  done
+  for pid in "$browser_pid" "$preview_pid" "$api_pid" "$pg_pid"; do
+    if [[ -n "$pid" ]]; then
+      kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
       wait "$pid" 2>/dev/null || true
     fi
   done
@@ -56,10 +76,22 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-if [[ -n $(ss -H -ltn "$port_filter") ]]; then
-  echo 'Порты учебного стенда уже заняты.' >&2
-  exit 1
-fi
+trap 'exit 129' HUP
+port_deadline=$((SECONDS + 600))
+while :; do
+  listeners=$(ss -H -ltn "$port_filter")
+  if [[ -z "$listeners" ]]; then break; fi
+  if [[ "${DOC_NIGHTLY:-}" != 1 ]]; then
+    echo 'Порты учебного стенда уже заняты.' >&2
+    exit 1
+  fi
+  if (( SECONDS >= port_deadline )); then
+    echo 'DOC_SKIP: порты учебного стенда заняты'
+    exit 75
+  fi
+  echo 'Ожидание свободных портов учебного стенда.'
+  sleep 15
+done
 
 runtime_tools=${DOC_TOOLS_DIR:-$repo/.tools}
 export PATH="$runtime_tools/node/bin:$runtime_tools/pnpm/node_modules/.bin:$PATH"
@@ -67,6 +99,10 @@ export TMPDIR="$work" XDG_CACHE_HOME="$work/cache" XDG_CONFIG_HOME="$work/config
 export PYTHONDONTWRITEBYTECODE=1 NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 export P2_API_ORIGIN="http://127.0.0.1:$api_port" P4_API_ORIGIN="http://127.0.0.1:$api_port" P4_CACHE_DIR="$work/vite" P2_DIST_DIR="${DOC_BUILD_DIR:-$work/dist}"
 export DOC_PROFILE="$profile" DOC_WORK_PREFIX="$work_prefix" DOC_MODE="$mode" DOC_FILTER="${2:-}" DOC_ORIGIN="http://127.0.0.1:$preview_port"
+export DOC_EXT1_SCENARIOS=0
+if [[ "$profile" == ext1 || ( "$profile" == docs && "$mode" == shots && "${DOC_NIGHTLY:-}" == 1 ) ]]; then
+  DOC_EXT1_SCENARIOS=1
+fi
 export DOC_SHOTS="${DOC_SHOTS:-$repo/apps/platform/public/help}"
 if [[ "$DOC_SHOTS" != /* ]]; then DOC_SHOTS="$caller/$DOC_SHOTS"; fi
 browser_libs="$runtime_tools/browser-libs/root"
@@ -112,7 +148,9 @@ for attempt in {1..30}; do
 done
 
 setsid setpriv --pdeathsig TERM env -i PATH=/usr/bin:/bin LANG=C.UTF-8 TMPDIR="$work" \
-  PYTHONDONTWRITEBYTECODE=1 DOC_PROFILE="$profile" DOC_WORK_PREFIX="$work_prefix" DOC_SCHEMA_CHECK="${DOC_SCHEMA_CHECK:-0}" "$repo/.venv/bin/python" apps/platform/e2e/doc-fixture.py >"$work/api.log" 2>&1 &
+  PYTHONDONTWRITEBYTECODE=1 DOC_PROFILE="$profile" DOC_WORK_PREFIX="$work_prefix" \
+  DOC_EXT1_SCENARIOS="$DOC_EXT1_SCENARIOS" DOC_SCHEMA_CHECK="${DOC_SCHEMA_CHECK:-0}" \
+  "$repo/.venv/bin/python" apps/platform/e2e/doc-fixture.py >"$work/api.log" 2>&1 &
 api_pid=$!
 (cd apps/platform && exec setsid setpriv --pdeathsig TERM node node_modules/vite/bin/vite.js preview \
   --configLoader runner --host 127.0.0.1 --port "$preview_port" --strictPort) >"$work/preview.log" 2>&1 &
@@ -123,7 +161,12 @@ for attempt in {1..90}; do
   sleep 1
 done
 free -g
+memory_deadline=$((SECONDS + 900))
 while (( $(free -g | awk '/^Mem:/ { print $7 }') < 6 )); do
+  if [[ "${DOC_NIGHTLY:-}" == 1 ]] && (( SECONDS >= memory_deadline )); then
+    echo 'DOC_SKIP: доступно меньше 6 ГиБ памяти для браузера'
+    exit 75
+  fi
   echo 'Ожидание 6 ГБ доступной памяти перед запуском браузера.'
   sleep 15
 done
@@ -214,7 +257,6 @@ fi
 browser_pid=$!
 status=0
 wait "$browser_pid" || status=$?
-browser_pid=
 if [[ "$mode" == sweep && -f "$OUT/defects.json" ]]; then
   node -e 'const fs = require("node:fs"); const file = (name) => JSON.parse(fs.readFileSync(process.argv[1] + "/" + name + ".json")); const defects = file("defects"); console.log("Проверено состояний:", file("coverage").length); console.log("Дефектов:", defects.length); for (const item of defects) console.log(JSON.stringify(item)); if (defects.length) process.exitCode = 1;' "$OUT" || status=1
 fi

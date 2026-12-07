@@ -1445,9 +1445,9 @@ def run():
             snapshot_engine.dispose()
 
     ext1_worker = None
-    if os.getenv("DOC_PROFILE") == "ext1":
+    if os.getenv("DOC_EXT1_SCENARIOS") == "1":
         from ext1_fixture import prepare
-        ext1_worker = prepare(app, stop)
+        ext1_worker = prepare(app, stop, with_push=os.getenv("DOC_PROFILE") == "ext1")
         ext1_worker.start()
 
     worker = Thread(target=refresh_snapshots, daemon=True)

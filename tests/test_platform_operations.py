@@ -421,6 +421,138 @@ def test_nightly_batches_bound_file_count_and_estimated_runtime(monkeypatch):
     assert not list(nightly.pytest_batches([], timing))
 
 
+@pytest.mark.parametrize(('profile_error', 'expected'), [
+    (None, 'ok'),
+    ('порты учебного стенда заняты', 'skipped'),
+    ('доступно меньше 6 ГиБ памяти для браузера', 'skipped'),
+    ('broken frame', 'failed'),
+])
+def test_nightly_doc_walks_follow_smoke_and_save_results(tmp_path, monkeypatch, profile_error, expected):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    from scripts import platform_nightly as nightly
+
+    layout = SimpleNamespace(dev=tmp_path, nightly=tmp_path / 'tree', nightlies=tmp_path / 'report',
+                             env={'PATH': os.defpath, 'WB_API_TOKEN': 'fake'})
+    calls = []
+    scratch = []
+
+    @contextmanager
+    def fake_databases(*_):
+        calls.append('pytest start')
+        yield [{'TEST_DATABASE_URL': 'postgresql:///postgres?host=/fake'}]
+        calls.append('pytest closed')
+
+    @contextmanager
+    def fake_process(tree, command, env, output, *, stop_grace=0):
+        code = 0
+        calls.append(output.stem)
+        output.touch()
+        if output.stem == 'doc_walk_build':
+            assert tree == layout.nightly / 'apps/platform'
+            assert env['DOC_BUILD_DIR'] == env['P2_DIST_DIR']
+            dist = Path(env['DOC_BUILD_DIR'])
+            dist.mkdir()
+            (dist / 'index.html').touch()
+            scratch.append(dist)
+        if output.stem in ('doc_walk_docs', 'doc_walk_shop'):
+            assert command == (layout.nightly / 'apps/platform/e2e/doc-run.sh', 'shots')
+            assert env['DOC_NIGHTLY'] == '1'
+            assert env['DOC_TOOLS_DIR'] == str(layout.dev / '.tools')
+            assert 'WB_API_TOKEN' not in env
+            assert stop_grace > 0
+            assert (Path(env['DOC_BUILD_DIR']) / 'index.html').exists()
+            browser = Path(env['DOC_WORK_DIR'])
+            shots = Path(env['DOC_SHOTS'])
+            assert browser not in scratch and shots not in scratch
+            scratch.extend((browser, shots))
+            shots.mkdir()
+            if env['DOC_PROFILE'] == 'shop' and expected == 'skipped':
+                output.write_text(f'DOC_SKIP: {profile_error}\n')
+                code = 75
+            else:
+                events = [{'total': 2}, {'id': 'example'}]
+                if env['DOC_PROFILE'] == 'shop' and expected == 'failed':
+                    events.append({'id': 'example-m', 'error': f'{profile_error} at http://fixture.local'})
+                    output.write_text('Some frames failed\n')
+                    code = 1
+                else:
+                    events.append({'id': 'example-m'})
+                Path(env['DOC_SHOTS_RESULT']).write_text(''.join(json.dumps(event) + '\n' for event in events))
+        yield SimpleNamespace(returncode=code)
+
+    monkeypatch.setattr(nightly, 'git', lambda *_: SHA0)
+    monkeypatch.setattr(nightly, 'prepare', lambda *_: layout.nightly.mkdir())
+    monkeypatch.setattr(nightly, 'pytest_databases', fake_databases)
+    monkeypatch.setattr(nightly, 'pytest_shards', lambda *_, **__: calls.append('pytest'))
+    monkeypatch.setattr(nightly, 'logged_process', fake_process)
+    monkeypatch.setattr(nightly, 'wait_for_process', lambda proc, *_: proc.returncode)
+
+    assert nightly.nightly(layout) == int(expected == 'failed')
+    report = json.loads((layout.nightlies / 'latest.json').read_text())
+    assert report['status'] == report['last_run']['status'] == ('failed' if expected == 'failed' else 'ok')
+    assert calls[:3] == ['pytest start', 'pytest', 'alembic_upgrade']
+    assert calls.index('pytest closed') < calls.index('doc_walk_build')
+    assert calls[-5:] == ['help_coverage', 'smoke', 'doc_walk_build', 'doc_walk_docs', 'doc_walk_shop']
+    docs, shop = (report['steps'][f'doc_walk_{profile}'] for profile in ('docs', 'shop'))
+    assert (docs['status'], docs['shots_passed'], docs['shots_total'], docs['failures']) == ('ok', 2, 2, [])
+    assert shop['status'] == expected
+    assert shop['duration_seconds'] >= 0
+    if expected == 'skipped':
+        assert shop['reason'] == profile_error
+        assert (shop['shots_passed'], shop['shots_total'], shop['failures']) == (0, None, [])
+    elif expected == 'failed':
+        assert (shop['shots_passed'], shop['shots_total']) == (1, 2)
+        assert shop['failures'] == [{'id': 'example-m', 'error': 'broken frame at [URL]'}]
+    else:
+        assert (shop['shots_passed'], shop['shots_total'], shop['failures']) == (2, 2, [])
+    assert all(not path.exists() for path in scratch)
+
+
+def test_nightly_doc_walk_sigterm_allows_stand_cleanup_and_keeps_partial_counts(tmp_path):
+    import signal
+    from tempfile import TemporaryDirectory
+    import time
+    from scripts import platform_nightly as nightly
+
+    tree = tmp_path / 'tree'
+    stand = tree / 'apps/platform/e2e/doc-run.sh'
+    stand.parent.mkdir(parents=True)
+    stand.write_text('''#!/bin/sh
+trap 'echo stopped >> "$MARKER"; exit 143' TERM
+mkdir "$DOC_SHOTS"
+printf '%s\n' '{"total":2}' '{"id":"first"}' > "$DOC_SHOTS_RESULT"
+printf '%s\n' "$DOC_WORK_DIR" "$DOC_SHOTS" > "$MARKER"
+while :; do sleep 1; done
+''')
+    stand.chmod(0o700)
+    node = tmp_path / 'tools/node/bin/node'
+    node.parent.mkdir(parents=True)
+    node.symlink_to('/bin/true')
+    marker = tmp_path / 'signal-marker'
+    env = dict(nightly.check_environment(os.environ), MARKER=str(marker))
+    steps = {}
+    deadline = time.monotonic() + 10
+    with nightly.stop_on_signal() as check_stop:
+        def stop_when_stand_is_ready():
+            if marker.exists() and len(marker.read_text().splitlines()) == 2:
+                os.kill(os.getpid(), signal.SIGTERM)
+            assert time.monotonic() < deadline, 'Макет учебного стенда не запустился.'
+            check_stop()
+
+        with pytest.raises(nightly.NightlyInterrupted, match='SIGTERM'):
+            with TemporaryDirectory(dir=tmp_path) as scratch:
+                nightly.doc_walks(tree, tmp_path / 'tools', Path(scratch), env, steps, stop_when_stand_is_ready)
+
+    browser, shots, stopped = marker.read_text().splitlines()
+    assert stopped == 'stopped'
+    assert not Path(browser).exists() and not Path(shots).exists()
+    assert 'doc_walk_shop' not in steps
+    docs = steps['doc_walk_docs']
+    assert (docs['status'], docs['shots_passed'], docs['shots_total']) == ('failed', 1, 2)
+    assert 'SIGTERM' in docs['errors'][0]
+
+
 def test_warmup_waits_for_503_and_checks_query_parameters(monkeypatch):
     import httpx
     from scripts import smoke

@@ -1,4 +1,4 @@
-"""Loopback-only verification for the dedicated EXT1 teaching profile."""
+"""Isolated webhook and push verification for the teaching stand."""
 from hashlib import sha256
 import hmac
 import ipaddress
@@ -28,13 +28,14 @@ def resolve(url):
     return [ipaddress.ip_address('1.1.1.1')]
 
 
-def prepare(app, stop):
-    key = ec.generate_private_key(ec.SECP256R1())
-    os.environ.update(
-        WEB_PUSH_VAPID_PUBLIC=external_push.public_key(key),
-        WEB_PUSH_VAPID_PRIVATE=external_push.encode(key.private_numbers().private_value.to_bytes(32, 'big')),
-        WEB_PUSH_SUBJECT='mailto:ext1@example.test',
-    )
+def prepare(app, stop, *, with_push):
+    if with_push:
+        key = ec.generate_private_key(ec.SECP256R1())
+        os.environ.update(
+            WEB_PUSH_VAPID_PUBLIC=external_push.public_key(key),
+            WEB_PUSH_VAPID_PRIVATE=external_push.encode(key.private_numbers().private_value.to_bytes(32, 'big')),
+            WEB_PUSH_SUBJECT='mailto:ext1@example.test',
+        )
     external_http.resolve = resolve
     engine = create_engine(os.environ['DATABASE_URL'])
 
@@ -69,7 +70,8 @@ def prepare(app, stop):
             with httpx.MockTransport(receiver) as transport:
                 while not stop.wait(1):
                     external_webhooks.tick(engine, transport=transport)
-                    external_push.tick(engine, transport=transport)
+                    if with_push:
+                        external_push.tick(engine, transport=transport)
         finally:
             engine.dispose()
 

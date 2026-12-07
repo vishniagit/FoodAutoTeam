@@ -2,6 +2,11 @@
 .p12-settings {
   min-width: 0;
 }
+:root .live-shell [data-table-id="supply.procurement.parameters"] .data-cards-more:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+  box-shadow: none;
+}
 .p12-tabs .tabs {
   flex-wrap: wrap;
   height: auto;

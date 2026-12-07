@@ -139,7 +139,6 @@ export const shotTargets: Readonly<Record<string, readonly string[]>> = {
   "settings-audit-background-result": ["Только действия людей"],
   "settings-sessions-result": ["Этот браузер"],
   "settings-ai-route-result": ["Виды ИИ-задач"],
-  "settings-automation-result": ["Правила"],
   "settings-system-result": ["Событий остановлено"],
   "settings-system-metrics-result": ["Среднее время, мс"],
   "settings-calculations-result": ["На что влияет"],
@@ -180,7 +179,6 @@ export const shotTargets: Readonly<Record<string, readonly string[]>> = {
     "Исполнитель",
     "Переназначить",
   ],
-  "sales-overview-explain-drop": [">@.kpi button[title='Почему так']", "!"],
   "sales-elasticity-elasticity": [">~Почему так · Эластичность", "!"],
   "sales-elasticity-elasticity-missing": [
     "@.p17-elasticity tbody tr:first-child",
@@ -387,9 +385,6 @@ export const shotTargets: Readonly<Record<string, readonly string[]>> = {
   "settings-audit-result": ["~Изменены настройки отображения"],
   "settings-sessions-after-revoke": ["Этот браузер"],
   "settings-ai-result": ["Очередь задач", "~Готов"],
-  "settings-automation-rule-result": [
-    "~Ждёт подтверждения",
-  ],
   "settings-calendar-result": ["~Нерабочие дни"],
   "settings-calendar-deadline-result": [">Проверить срок", "~Расчётный срок"],
   "settings-attention-result": ["~Пороги внимания"],
