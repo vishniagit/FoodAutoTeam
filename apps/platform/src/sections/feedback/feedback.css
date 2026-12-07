@@ -138,11 +138,7 @@
   align-items: center;
 }
 
-/* H17: the screen-wide table menu opens from the context menu (Shift+F10); its corner
-   trigger would sit on the page help button. */
-.live-shell .p11-feedback.block-menu-host > .block-menu-trigger {
-  display: none;
-}
+/* Screen-level menus use the shared header rail in shell/refinement.css. */
 
 /* «Загрузить ещё» is the footer of the feed frame, not a loose button under it. */
 .p11-feed:has(+ .p11-feed-more) {
@@ -164,7 +160,88 @@
   overflow-wrap: anywhere;
 }
 
-.p11-workflow { list-style: none; padding: 0; }
+.p11-batch-guide {
+  container: feedback-guide / inline-size;
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.p11-workflow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.p11-workflow > li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-inline-size: 0;
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+.p11-workflow > li[data-state="current"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+.p11-workflow > li[data-state="complete"] {
+  color: var(--text);
+}
+.p11-step-marker {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-hover);
+  color: var(--muted);
+  border-radius: var(--radius-pill);
+  font-variant-numeric: tabular-nums;
+}
+.p11-workflow > li[data-state="current"] .p11-step-marker {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.p11-workflow > li[data-state="complete"] .p11-step-marker {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.p11-batch-limit, .p11-batch-rules p {
+  margin: 0;
+}
+.p11-batch-rules {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--s2);
+}
+.p11-batch-rules > summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.p11-batch-rules[open] > summary {
+  margin-block-end: var(--s2);
+}
+@container feedback-guide (max-width: 38rem) {
+  .p11-workflow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .p11-workflow > li { transition: none; }
+}
 
 .p11-rating-plot { min-height: 16rem; }
 .p11-rating-legend { display: flex; flex-wrap: wrap; gap: 12px; padding: 0; margin: 0; list-style: none; }

@@ -2,21 +2,21 @@
    tokens. Loaded after shell styles. Surface depth must never hide status or focus. */
 :root {
   --elevation-control: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 1px 2px rgb(20 24 32 / 0.08);
-  --elevation-card: 0 1px 2px rgb(20 24 32 / 0.04), 0 4px 16px rgb(20 24 32 / 0.05);
+  --elevation-card: var(--shadow-card);
   --elevation-raised: 0 2px 6px rgb(20 24 32 / 0.08), 0 8px 24px rgb(20 24 32 / 0.09);
 }
 :root[data-theme="dark"] {
   --elevation-control: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 3px rgb(0 0 0 / 0.18);
-  --elevation-card: 0 1px 3px rgb(0 0 0 / 0.16), 0 6px 20px rgb(0 0 0 / 0.14);
+  --elevation-card: var(--shadow-card);
   --elevation-raised: 0 2px 8px rgb(0 0 0 / 0.24), 0 12px 28px rgb(0 0 0 / 0.24);
 }
 
 /* Low, layered shadows; stronger depth only on raised surfaces. */
-:root .live-shell :is(.card, .section-card, .product-tile, .p31-board-card):not([data-attention]) {
+:root .live-shell :is(.card, .section-card, .product-tile, .p31-board-card, .data-card, .p26-row-card, .t24-review-card, .t24-intro, .u22-intro, .p11-batch-guide):not([data-attention]) {
   box-shadow: var(--elevation-card);
 }
 :root .live-shell .card .card:not([data-attention]) {
-  box-shadow: none;
+  box-shadow: var(--elevation-control);
 }
 :root .live-shell .card[data-attention] {
   box-shadow: inset 3px 0 0 var(--danger), var(--elevation-card);
@@ -488,4 +488,54 @@
   :root :is(.workspace-palette-popover, .profile-settings) .accent-option {
     transition: none;
   }
+}
+
+
+/* One outline family in the desktop sidebar, mobile navigation and headings. */
+:root :is(.live-shell, .mobile-navigation) .nav-icon[data-appearance="outline"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+:root :is(.live-shell, .mobile-navigation) .nav-icon[data-appearance="outline"] > svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.75;
+}
+:root :is(.live-shell, .mobile-navigation) .nav-item:is(.active, [aria-current="page"]) > .nav-icon {
+  color: var(--accent);
+}
+
+/* Header help and screen-wide block actions are separate controls.
+   ScreenLayout wraps the latter in a static slot; do not move nested card menus
+   or the fixed, zero-size anchor used by keyboard/context-menu invocation. */
+:root .live-shell main#content:has(> .p23-help-trigger)
+  .p23-layout-root.block-menu-host:has(> .p23-static > .page-header[data-level="1"])
+  > .p23-static > .page-header[data-level="1"] {
+  padding-inline-end: calc(var(--control) + var(--block-trigger) + var(--s4));
+}
+:root .live-shell main#content:has(> .p23-help-trigger)
+  .p23-layout-root.block-menu-host:has(> .p23-static > .page-header[data-level="1"])
+  > .p23-static > .block-menu-trigger:not([style]),
+:root .live-shell main#content:has(> .p23-help-trigger)
+  .p23-layout-root.block-menu-host:has(> .p23-static > .page-header[data-level="1"])
+  > .block-menu-trigger:not([style]) {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: calc(var(--control) + var(--s3));
+  opacity: 1;
+  display: inline-flex;
+}
+:root .live-shell .p23-help-trigger .button {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  box-shadow: var(--elevation-control);
+}
+:root .live-shell .p23-help-trigger .button:hover,
+:root .live-shell .p23-help-trigger .button[data-state="open"] {
+  color: var(--accent);
+  border-color: var(--accent);
 }

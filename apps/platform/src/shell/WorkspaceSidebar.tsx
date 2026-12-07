@@ -94,7 +94,7 @@ export function renderSidebar({
                         go(pin.path);
                       }}
                     >
-                      <NavIcon
+                      <NavIcon appearance="outline"
                         id={pin.section}
                         size={me.prefs.collapsed ? 24 : 20}
                       />
@@ -160,7 +160,7 @@ export function renderSidebar({
                         title={s.sections[id]}
                         onClick={() => setMobile(false)}
                       >
-                        <NavIcon
+                        <NavIcon appearance="outline"
                           id={id}
                           size={me.prefs.collapsed ? 24 : 20}
                         />
@@ -194,7 +194,7 @@ export function renderSidebar({
                             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                             event.preventDefault(); setMobile(false); go("/insights?tab=seo");
                           }}>
-                          <Search size={me.prefs.collapsed ? 24 : 20} />
+                          <NavIcon id="seo" appearance="outline" size={me.prefs.collapsed ? 24 : 20} />
                           {!me.prefs.collapsed && <span>{adSearchCopy.seo}</span>}
                         </a>
                       </div>
@@ -213,7 +213,7 @@ export function renderSidebar({
             aria-label={p23.help}
             onClick={() => go("/help")}
           >
-            <NavIcon id="help" size={me.prefs.collapsed ? 24 : 20} />
+            <NavIcon appearance="outline" id="help" size={me.prefs.collapsed ? 24 : 20} />
             {!me.prefs.collapsed && p23.help}
           </Button>
           {sections.includes("settings") && (
@@ -226,7 +226,7 @@ export function renderSidebar({
               title={s.sections.settings}
               onClick={() => setMobile(false)}
             >
-              <NavIcon
+              <NavIcon appearance="outline"
                 id="settings"
                 size={me.prefs.collapsed ? 24 : 20}
               />

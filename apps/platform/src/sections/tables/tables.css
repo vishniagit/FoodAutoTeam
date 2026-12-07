@@ -34,10 +34,10 @@
   }
 }
 .p89-table-list {
-  align-items: start;
+  align-items: stretch;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: var(--space-4, 16px);
+  gap: var(--s4);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -925,4 +925,66 @@ body:has(.p26-fullscreen) {
 }
 .block-menu-host:not(.card):has(> .block-menu-trigger) > :is(.t24-intro, .t24-empty):first-child {
   margin-inline-end: calc(var(--block-trigger, 32px) + var(--s3));
+}
+
+
+/* Equal-height table cards per grid row; titles and actions have their own rails. */
+:root .live-shell .p89-table-list > li {
+  display: flex;
+  min-width: 0;
+}
+:root .live-shell .p89-table-list > li > .p89-table-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 144px;
+  padding: var(--block-pad);
+  border-radius: var(--radius-card);
+  gap: var(--s4);
+  transition: box-shadow var(--normal) var(--ease), border-color var(--fast) var(--ease);
+}
+:root .live-shell .p89-table-card > .t24-card-main {
+  width: 100%;
+  padding-inline-end: calc(var(--block-trigger) + var(--s2));
+  min-width: 0;
+}
+:root .live-shell .p89-table-card .p89-open {
+  margin: 0;
+  gap: var(--s2);
+}
+:root .live-shell .p89-table-card .p89-open strong {
+  display: block;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+:root .live-shell .p89-table-card .p89-open > .small:empty {
+  display: none;
+}
+:root .live-shell .p89-table-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-block-start: auto;
+  min-inline-size: 0;
+}
+:root .live-shell .p89-table-card-meta > :is(.button, .badge) {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+:root .live-shell .p89-table-card > .block-menu-trigger:not([style]) {
+  inset-block-start: var(--block-pad);
+  inset-inline-end: var(--block-pad);
+}
+@media (hover: hover) {
+  :root .live-shell .p89-table-card:hover {
+    box-shadow: var(--shadow-raised);
+    border-color: var(--border-strong);
+  }
+}
+:root .live-shell .p89-table-card:focus-within {
+  border-color: var(--focus);
 }

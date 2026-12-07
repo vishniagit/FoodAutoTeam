@@ -53,3 +53,15 @@ it("uses the consistent local outline icon by default without requesting a manif
   expect(container.querySelector("img")).toBeNull();
   expect(fetcher).not.toHaveBeenCalled();
 });
+
+
+it("uses a distinct outline icon for SEO and analytics without loading old image assets", () => {
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  const { container } = render(<><NavIcon id="seo" /><NavIcon id="insights" /><NavIcon id="new-products" /></>);
+  const icons = Array.from(container.querySelectorAll("svg"));
+  expect(icons).toHaveLength(3);
+  expect(new Set(icons.map(icon => icon.getAttribute("class"))).size).toBe(3);
+  expect(container.querySelector("img")).toBeNull();
+  expect(fetcher).not.toHaveBeenCalled();
+});

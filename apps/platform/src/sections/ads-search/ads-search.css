@@ -136,3 +136,65 @@
 .ms3-detail > h3 {
   scroll-margin-block-start: var(--s4);
 }
+
+
+/* SEO: all three controls use one label/control grid. Long selected product names
+   keep the trigger height; their full value remains available in the dropdown/title. */
+:root .live-shell .ms3-seo-fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--s4);
+  max-inline-size: none;
+  padding: var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+:root .live-shell .ms3-seo-fields > .field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s2);
+  margin: 0;
+  min-inline-size: 0;
+}
+:root .live-shell .ms3-seo-fields :is(.field > label, .ms3-filter-label) {
+  color: var(--text);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-line);
+  font-weight: 600;
+  margin: 0;
+}
+:root .live-shell .ms3-seo-fields .select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--form-control);
+  min-height: var(--form-control);
+  inline-size: 100%;
+  gap: var(--s2);
+  text-align: start;
+}
+:root .live-shell .ms3-seo-fields .select > :is([data-select-value], .select-value) {
+  min-inline-size: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: start;
+}
+@container ms3 (max-width: 46rem) {
+  :root .live-shell .ms3-seo-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :root .live-shell .ms3-seo-fields > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+@container ms3 (max-width: 30rem) {
+  :root .live-shell .ms3-seo-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+  }
+}

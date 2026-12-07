@@ -71,7 +71,10 @@ export default function SearchSeo({ period, setPeriod }: { period: string; setPe
   return <div className="ms3-screen stack">
     <p className="muted">{c.seoSource}</p>
     <div className="ms3-fields ms3-seo-fields">
-      <PeriodPicker label={c.period} mode="period" value={period} onChange={value => { setPeriod(value); reset(); }} />
+      <div className="field ms3-period-field">
+        <span className="ms3-filter-label" aria-hidden="true">{c.period}</span>
+        <PeriodPicker label={c.period} mode="period" value={period} onChange={value => { setPeriod(value); reset(); }} />
+      </div>
       <Select label={c.subject} value={subject || "__all"} options={[{ value: "__all", label: c.all }, ...subjects.map(value => ({ value, label: value }))]}
         onChange={value => { setSubject(value === "__all" ? "" : value); setSelection({ account: "", sku: "" }); reset(); }} />
       <Select label={c.sku} value={selection.sku ? productKey(selection.account, selection.sku) : "__all"} options={[

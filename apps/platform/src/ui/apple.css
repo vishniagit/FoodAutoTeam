@@ -37,7 +37,7 @@ textarea {
 }
 :root :is(.card, .kpi, .section-card, .product-tile, .p31-board-card) {
   border-radius: var(--radius-card);
-  box-shadow: none;
+  box-shadow: var(--shadow-card);
 }
 :root
   :is(
