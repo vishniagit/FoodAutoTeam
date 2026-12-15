@@ -1,3 +1,4 @@
+import { OverviewStrip } from "../../ui/primitives";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { AttentionFilter } from "../../explain/AttentionFilter";
 import { CustomTaskFields } from "./CustomTaskFields";
@@ -10,7 +11,7 @@ import { Dialog } from "../../ui/overlays";
 import { p3 as t } from "../../i18n/p3";
 import { compactCopy as c } from "./copy";
 import { defaultFilters, shiftMonth } from "./model";
-import { nextTask } from "./compact-model";
+import { nextTask, taskOverview } from "./compact-model";
 import { TaskBulkActions } from "./interactions";
 import { TaskStatusConfirm } from "./TaskRow";
 import { QuickCreate } from "./QuickCreate";
@@ -46,6 +47,7 @@ export default function Tasks({
     setBusy, root, actions, filterOptions, calendar, filterCount, data, items,
     customValues, totalRequest, stageBoard, ordered, selection, set, navigate, close,
   } = view;
+  const { working, reviewing, overdue } = taskOverview(items);
   if (tools)
     return (
       <div className="stack p3-tasks">
@@ -70,6 +72,14 @@ export default function Tasks({
         data-reduced-motion={reduced}
       >
         {renderTaskToolbar(view)}
+        {data.data && items.length > 0 && (
+          <OverviewStrip label="Сводка по загруженным задачам" metrics={[
+            { label: "Загружено задач", value: items.length, note: "из " + data.data.pages[0].total + " по фильтру" },
+            { label: "В работе", value: working },
+            { label: "На согласовании", value: reviewing },
+            { label: "Просрочено", value: overdue, attention: overdue > 0 },
+          ]} />
+        )}
         {renderTaskViewOptions(view)}
         {me.permissions.includes("tasks.write") && (
           <QuickCreate

@@ -1,3 +1,4 @@
+import { OverviewStrip } from "../../ui/primitives";
 import { x14 } from "../../i18n/x14";
 import { TagAssignment } from "../settings/ProductTags";
 import { AttentionMark } from "../../ui/Attention";
@@ -96,15 +97,16 @@ export default function Products({
               <SwitchOffCandidates me={me} />
             </ScreenBlock>
             {renderRegistryToolbar(view)}
-          <div className="row-between">
-            <small className="muted">
-              {p.loaded}: {rows.length} · {p.found}:{" "}
-              {pages?.[0].total ?? p.noData}
-            </small>
-            <span role="status">
-              {selected.length > 0 && `${p.selected}: ${selected.length}`}
-            </span>
-          </div>
+          {pages?.[0] && (
+            <OverviewStrip label="Сводка по загруженным товарам" metrics={[
+              { label: p.loaded, value: rows.length, note: p.found + " · " + pages[0].total },
+              { label: "Категорий", value: new Set(rows.map(row => row.category).filter(Boolean)).size },
+              { label: "Без фото", value: rows.filter(row => !row.photo_url).length },
+              { label: "Требуют внимания", value: rows.filter(row => row.attention).length,
+                attention: rows.some(row => row.attention) },
+            ]} />
+          )}
+          {selected.length > 0 && <span role="status">{p.selected} · {selected.length}</span>}
           {selected.length > 0 && (
             <BulkBar count={selected.length} clear={() => setSelected([])}>
               {me.permissions.includes("catalog.write") && <TagAssignment ids={selected} />}

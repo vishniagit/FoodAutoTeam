@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { date, moneyWithoutKopecks } from "../../lib/format";
-import type { Me, SearchItem } from "../../shell/model";
-import { Button, Input, MarketplaceTag } from "../../ui/primitives";
+import type { components } from "../../api/schema";
+type Me = components["schemas"]["Me"];
+type SearchItem = components["schemas"]["SearchItem"];
+import { Button, Input, MarketplaceTag, marketplaceLabel as providerName } from "../../ui/primitives";
 
 import { Dialog } from "../../ui/overlays";
 import { DrillLink } from "../../experience/Navigation";
 import { taskRef } from "../tasks/model";
-import { providerName } from "../sales/model";
 import { pulse, type Targets } from "./pulse";
 import type { Day } from "./model";
 import "./pulse.css";

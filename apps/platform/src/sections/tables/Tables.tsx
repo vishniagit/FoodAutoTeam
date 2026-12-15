@@ -1,3 +1,4 @@
+import { OverviewStrip } from "../../ui/primitives";
 import { BlockMenu } from "../../ui/BlockMenu";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { FormSection } from "../../ui/primitives";
@@ -115,6 +116,14 @@ export default function Tables({
           </>
         )}
       </Toolbar>
+      {scope === "all" && query.data && !firstTime && (
+        <OverviewStrip label="Доступные таблицы" metrics={[
+          { label: "Всего таблиц", value: query.data.items.length },
+          { label: "Личные", value: query.data.items.filter(row => row.source_kind !== "system" && row.owner === me.id).length },
+          { label: "Общие", value: query.data.items.filter(row => row.source_kind !== "system" && row.owner !== me.id).length },
+          { label: "Системные", value: query.data.items.filter(row => row.source_kind === "system").length },
+        ]} />
+      )}
       {scope === "all" && <TablesIntro go={go} empty={firstTime} />}
       <State query={query} />
       {action.error && <p role="alert">{action.error}</p>}

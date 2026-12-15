@@ -59,7 +59,7 @@ export default function Packaging({ me, skuId }: { me: Me; skuId?: string }) {
       {!skuId && (
         <PageHeader
           level={2}
-          title={n11.packaging}
+          title="Подготовка макета"
           subtitle={n11.packagingHint}
         />
       )}

@@ -8,7 +8,7 @@ import { ScreenBlock } from "../../experience/ScreenLayout";
 import { date } from "../../lib/format";
 import { result } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
-import { Badge, Button, Card, EmptyState, Select } from "../../ui/primitives";
+import { Badge, Button, Card, EmptyState, OverviewStrip, Select } from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { TableRows } from "../../ui/TableRows";
 import Chart from "../sales/Chart";
@@ -63,6 +63,11 @@ export default function SearchSeo({ period, setPeriod }: { period: string; setPe
     staleTime: 60_000,
   });
   const shown = overview.data;
+  const pageSum = (key: "views" | "clicks" | "orders") => {
+    const values = shown?.rows.map(row => row[key]);
+    if (!values?.length || values.some(value => value == null)) return "—";
+    return showNumber(values.reduce<number>((sum, value) => sum + Number(value), 0));
+  };
   const products = allProducts.data?.products ?? shown?.products ?? [];
   const subjects = [...new Set(products.flatMap(row => row.subject ? [row.subject] : []))].sort((a, b) => a.localeCompare(b, "ru"));
   const headings = [c.cluster, c.sku, c.campaign, c.adViews, c.clicks, c.ctr, c.carts, c.orders, c.position,
@@ -87,6 +92,13 @@ export default function SearchSeo({ period, setPeriod }: { period: string; setPe
     {shown?.last_success && <p className="muted">{c.updated} · {date(shown.last_success)}</p>}
     {shown?.reason && <EmptyState title={c.noData} reason={shown.reason} />}
     {!!shown?.rows.length && <>
+      <h2>Реклама WB на этой странице</h2>
+      <OverviewStrip label="Реклама WB на текущей странице" metrics={[
+        { label: "Строк на странице", value: shown.rows.length, note: "из " + shown.total },
+        { label: "Показы", value: pageSum("views") },
+        { label: "Клики", value: pageSum("clicks") },
+        { label: "Заказы", value: pageSum("orders") },
+      ]} />
       <ScreenBlock id="search-clusters" title={c.searchClusters}>
         <Card className="stack">
           <TableRows tableId="seo.clusters" caption={c.searchClusters}

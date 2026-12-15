@@ -1442,6 +1442,8 @@
         "apps/platform/src/shell/shell.css",
         "apps/platform/src/shell/useWorkspaceShell.tsx",
         "apps/platform/src/shell/v6.css",
+        "apps/platform/src/shell/workspace.css",
+        "apps/platform/src/shell/workspace.tokens.css",
         "apps/platform/src/v25.test.tsx"
       ],
       "tests": [
@@ -1676,6 +1678,7 @@
         "apps/platform/src/i18n/p12.ts",
         "apps/platform/src/i18n/x14.ts",
         "apps/platform/src/ui/Operations.tsx",
+        "apps/platform/src/ui/object-task.ts",
         "apps/platform/src/ui/AIAvailability.tsx",
         "apps/platform/src/ui/BulkBar.tsx",
         "apps/platform/src/ui/ContextMenu.tsx",

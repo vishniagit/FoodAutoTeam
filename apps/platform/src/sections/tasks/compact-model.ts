@@ -15,6 +15,14 @@ export type Grouping = keyof typeof t.groups | "stage";
 export function dueDay(task: Task) {
   return task.due_at ? todayMoscow(new Date(task.due_at)) : "";
 }
+export function taskOverview(items: Task[], today = todayMoscow()) {
+  const active = items.filter(item => item.status !== "cancelled" && item.status !== "done");
+  return {
+    working: active.filter(item => item.status === "in_progress").length,
+    reviewing: active.filter(item => item.approval_state === "in_review").length,
+    overdue: active.filter(item => item.due_at && dueDay(item) < today).length,
+  };
+}
 export function visibleTasks(
   tasks: Task[],
   view: TaskView,

@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../api/client";
 import { shell as s } from "../i18n/shell";
-import { Button, Input } from "../ui/primitives";
+import { Button, Input, NavIcon } from "../ui/primitives";
 import { ApiError, getMe, result, sessionKey } from "./model";
 
 export function Auth({
@@ -83,7 +83,7 @@ export function Auth({
       <form className="auth-card" onSubmit={(event) => void submit(event)}>
         <div className="brand">
           <span className="brand-symbol">
-            s<span>·</span>
+            <NavIcon id="brand" size={32} />
           </span>
           <strong>{s.brand}</strong>
         </div>

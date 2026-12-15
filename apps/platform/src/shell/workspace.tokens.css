@@ -30,3 +30,19 @@
   --st-muted: #b6bfd4;
   --st-rule: #303b50;
 }
+:root {
+  --st-inset: #f3f5fc;
+  --st-keyline: #cdd5ea;
+  --st-on-action: #fff;
+  --st-inverse-rule: rgb(202 211 243 / 0.28);
+  --st-glow: rgb(124 150 255 / 0.18);
+  --st-action-hover: #2641cb;
+  --st-night: #111933;
+  --st-sheet: 0 2px 6px rgb(22 38 92 / 0.03), 0 8px 24px rgb(22 38 92 / 0.04);
+}
+:root[data-theme="dark"] {
+  --st-inset: #202940;
+  --st-keyline: #424e6b;
+  --st-on-action: #121b39;
+  --st-sheet: 0 4px 16px rgb(0 0 0 / 0.16);
+}

@@ -16,7 +16,7 @@ import { ff } from "../supply/fulfillment-copy";
 import { p27 } from "../../i18n/p27";
 import { designIssue } from "../factory/queue-view";
 import { system } from "../../i18n/system";
-import { MarketplaceTag } from "../../ui/primitives";
+import { MarketplaceTag, NavIcon } from "../../ui/primitives";
 import MarketingWeek from "../marketing/MarketingWeek";
 import { m as marketingCopy } from "../marketing/copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -59,7 +59,7 @@ import {
 import Actions from "./Actions";
 import Inputs from "./Inputs";
 import { SalesPulse, Today } from "./Pulse";
-import { NavIcon } from "../../ui/NavIcon";
+
 import { ProductThumb } from "./ProductThumb";
 import "./day.css";
 import { AttentionIcon, AttentionMark, attentionProps, type AttentionLevel } from "../../ui/Attention";

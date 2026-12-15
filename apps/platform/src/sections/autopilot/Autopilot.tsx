@@ -1,3 +1,4 @@
+import { OverviewStrip } from "../../ui/primitives";
 import TaskRules from "./TaskRules";
 import Automations from "../automation/Automations";
 import { DryRunBanner } from "../../ui/DataWarning";
@@ -73,6 +74,14 @@ export default function Autopilot({
             )}
           </Toolbar>
           <State query={rules} />
+          {!!visibleRules.length && (
+            <OverviewStrip label="Показанные правила" metrics={[
+              { label: "Всего правил", value: visibleRules.length },
+              { label: "Включено", value: visibleRules.filter(rule => rule.enabled).length },
+              { label: "Отключено", value: visibleRules.filter(rule => !rule.enabled).length },
+              { label: "Площадок", value: new Set(visibleRules.map(rule => rule.provider).filter(Boolean)).size },
+            ]} />
+          )}
           {rules.data &&
             (rules.data.items.length ? (
               <RuleList items={visibleRules} trial={setTrial} editBids={rules.data.can_configure_bids}

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { groupTasks, nextTask, taskKey, visibleTasks } from "./compact-model";
+import { groupTasks, nextTask, taskKey, taskOverview, visibleTasks } from "./compact-model";
 import type { Task } from "./model";
 const row = (id: string, due_at: string | null, priority = "normal") =>
   ({ id, due_at, priority, status: "open", assignee_id: "me" }) as Task;
@@ -99,4 +99,17 @@ it("groups due dates into six ordered buckets and groups rules by source", async
     ruleGroups([...rules, { ...rows[2], source: "manual" }])[0].items,
   ).toHaveLength(2);
   expect(groupTasks(rules, "source")).toHaveLength(1);
+});
+
+it("counts active tasks by the same Moscow day as the due-date groups", () => {
+  const yesterday = row("before", "2026-12-15T20:59:59Z");
+  const midnight = row("today", "2026-12-15T21:00:00Z");
+  const items: Task[] = [
+    { ...yesterday, status: "in_progress" },
+    { ...midnight, approval_state: "in_review" },
+    { ...yesterday, id: "closed", status: "done" },
+    { ...yesterday, id: "void", status: "cancelled" },
+    row("unscheduled", null),
+  ];
+  expect(taskOverview(items, "2026-12-16")).toEqual({ working: 1, reviewing: 1, overdue: 1 });
 });

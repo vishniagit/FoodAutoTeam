@@ -26,7 +26,7 @@ import {
 import { type QueueEntry } from "./queue";
 import { AiProgress } from "../../ui/AiProgress";
 import { u22 } from "../../i18n/u22";
-import { requestObjectTask } from "../../ui/InteractionHost";
+import { requestObjectTask } from "../../ui/object-task";
 import { Excerpt } from "../../ui/Excerpt";
 
 export function Photo({ item }: { item: Item }) {

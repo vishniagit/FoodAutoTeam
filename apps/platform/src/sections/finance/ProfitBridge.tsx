@@ -2,7 +2,7 @@ import { useId } from "react";
 import { ArrowDown, TriangleAlert } from "lucide-react";
 import { DrillLink } from "../../experience/Navigation";
 import { formatPct } from "../../lib/format";
-import { useDisplaySettings } from "../settings/display-model";
+import { useRoundedRubles } from "./shared";
 import { f } from "./copy";
 import { comparisonMonth, monthLabel, type PnlMonth } from "./model";
 import { profitBridge, rate, waterfall, type Bridge } from "./profit-bridge";
@@ -268,7 +268,7 @@ export function ProfitBridge({
   const bridge = profitBridge(current, previous);
   const id = useId();
   const titleId = useId();
-  const round = useDisplaySettings()["display.money"] === "До рубля";
+  const round = useRoundedRubles();
   if (!bridge) return null;
   const { start, end, change } = bridge;
   const delta = change !== null && start ? rate(change, start.profit) : null;

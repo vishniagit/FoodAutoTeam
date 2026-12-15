@@ -1,3 +1,4 @@
+import { OverviewStrip } from "../../ui/primitives";
 import { SourceFreshness } from "../../explain/SourceFreshness";
 import { AttentionLabel } from "../../explain/AttentionLabel";
 import { ExplainValue } from "../../explain/ExplainValue";
@@ -376,13 +377,12 @@ export default function Actions({
           </Button>
         }
       />
-      <div className="row">
-        {stages.map((stage) => <span key={stage}>{t.stages[stage]}{" "}
-          <ExplainValue request={filters.stage && filters.stage !== stage ? undefined : count({ stage })}>
-            {query.data?.stage_counts?.[stage] ?? "—"}
-          </ExplainValue>
-        </span>)}
-      </div>
+      <OverviewStrip label="Карточки по этапам" metrics={stages.map(stage => ({
+        label: t.stages[stage],
+        value: <ExplainValue request={filters.stage && filters.stage !== stage ? undefined : count({ stage })}>
+          {query.data?.stage_counts?.[stage] ?? "—"}
+        </ExplainValue>,
+      }))} />
       <SourceFreshness kinds={["content"]} providers={filters.provider ? [filters.provider] : undefined} />
       <div className="factory-queue-counts" aria-label={f.queueMarket}>
         {f.markets.map((m) => (
