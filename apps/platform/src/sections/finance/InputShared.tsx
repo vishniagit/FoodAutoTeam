@@ -15,12 +15,14 @@ export async function readFile(file: File) {
 type ExportInput = components["schemas"]["FinanceExport"];
 export function ExportButton({
   body,
+  label = t.export,
 }: {
+  label?: string;
   body: Pick<ExportInput, "kind" | "months"> & Partial<ExportInput>;
 }) {
   return (
     <WorkbookButton
-      label={t.export}
+      label={label}
       run={async () => {
         const result = await api.POST("/v3/finance/export", {
           params: { query: { view: "table" } },

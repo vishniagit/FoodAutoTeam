@@ -4,7 +4,7 @@ import { p23 } from "../i18n/p23";
 import { adSearchCopy } from "../sections/ads-search/copy";
 import { Fragment } from "react";
 import { Link } from "@tanstack/react-router";
-import { Search, ChevronsLeft, ChevronsRight, Bookmark, ChevronDown } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, Bookmark, ChevronDown } from "lucide-react";
 import { shell as s } from "../i18n/shell";
 import { Button, IconButton, Avatar } from "../ui/primitives";
 import { Popover } from "../ui/overlays";
@@ -34,7 +34,7 @@ export function renderSidebar({
       <div className="sidebar-inner">
         <div className="brand">
           <span className="brand-symbol">
-            s<span>·</span>
+            <NavIcon id="brand" size={28} />
           </span>
           {!me.prefs.collapsed && (
             <Popover
@@ -64,7 +64,7 @@ export function renderSidebar({
           title={s.search}
           onClick={() => setCommand(true)}
         >
-          <Search size={18} />
+          <NavIcon id="search" size={18} />
           {!me.prefs.collapsed && (
             <>
               <span>{s.search}</span> <kbd aria-hidden="true">Ctrl K</kbd>
@@ -194,7 +194,7 @@ export function renderSidebar({
                             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                             event.preventDefault(); setMobile(false); go("/insights?tab=seo");
                           }}>
-                          <Search size={me.prefs.collapsed ? 24 : 20} />
+                          <NavIcon id="seo" size={me.prefs.collapsed ? 24 : 20} />
                           {!me.prefs.collapsed && <span>{adSearchCopy.seo}</span>}
                         </a>
                       </div>

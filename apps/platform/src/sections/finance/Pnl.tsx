@@ -15,6 +15,8 @@ import { p23 as motionCopy } from "../../i18n/p23";
 import { useChartGuidance } from "../../ui/use-chart-guidance";
 import { formatPct } from "../../lib/format";
 import PnlArticles from "./PnlArticles";
+import { ProfitBridge } from "./ProfitBridge";
+import { useBlockProjection } from "../../experience/block-context";
 import { pnlRows } from "./n8-model";
 import { n8 } from "./n8-copy";
 import { PrintArea } from "../reports/ExportPrint";
@@ -89,6 +91,7 @@ export default function Pnl({
       ),
     staleTime: 60_000,
   });
+  const projection = useBlockProjection();
   const drill = useDrillDown();
   const explain = useExplain();
   const [editing, setEditing] = useState<Edit | null>(null);
@@ -136,6 +139,12 @@ export default function Pnl({
           period={months.map(monthLabel).join("; ")}
           calculatedAt={data.computed_at ?? query.dataUpdatedAt}
         >
+          {!projection && (
+            <ProfitBridge
+              current={latest}
+              previous={data.months.find(item => item.month === months.at(-2))}
+            />
+          )}
           <ScreenLayout page="finance" evidence={responseEvidence(latest, latest?.month)}>
             {latest.status === "draft" &&
               (latest.excluded?.length ?? 0) > 0 && (

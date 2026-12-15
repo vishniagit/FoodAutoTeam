@@ -13,7 +13,7 @@ import { Breadcrumbs, ScrollMemory } from "../experience/Navigation";
 import { SectionHelp } from "../help/Help";
 import { p23 } from "../i18n/p23";
 import { Suspense } from "react";
-import { Search, Sparkles, PanelLeftOpen, PanelRightOpen, Layers, Pin, Ellipsis, Palette } from "lucide-react";
+import { PanelLeftOpen, PanelRightOpen, Layers, Pin, Ellipsis, Palette } from "lucide-react";
 import { shell as s } from "../i18n/shell";
 import { AccentOptions, accentPaletteTitle, Button, IconButton, PageHeader, Skeleton } from "../ui/primitives";
 import { Dialog, Inspector, Popover } from "../ui/overlays";
@@ -91,7 +91,7 @@ export function Workspace({
                 title={s.search}
                 onClick={() => setCommand(true)}
               >
-                <Search size={16} />
+                <NavIcon id="search" size={16} />
                 <span>{s.search}</span> <kbd aria-hidden="true">Ctrl K</kbd>
               </button>
               <ObjectTabs
@@ -181,7 +181,7 @@ export function Workspace({
                     setNotifications(false);
                   }}
                 >
-                  <Sparkles size={18} aria-hidden="true" />
+                  <NavIcon id="ai" size={18} />
                   <span className="workspace-assistant-label">{s.assistant}</span>
                 </Button>
               </div>
@@ -266,8 +266,9 @@ export function Workspace({
           </div>
         </div>
         <nav className="mobile-tabbar" aria-label={v6.workspace}>
-          {(["home", "tasks", "products", "sales"] as const)
+          {(["home", "feedback", "finance", "tasks", "products", "sales"] as const)
             .filter((id) => sections.includes(id))
+            .slice(0, 4)
             .map((id) => (
               <button
                 key={id}
@@ -278,7 +279,7 @@ export function Workspace({
                 }}
               >
                 <NavIcon id={id} />
-                <span>{s.sections[id]}</span>
+                <span>{id === "feedback" ? "Отзывы" : s.sections[id]}</span>
               </button>
             ))}
           <button aria-expanded={mobile} onClick={() => setMobile(!mobile)}>
@@ -375,7 +376,7 @@ export function Workspace({
                         <Button className={`nav-item ${view.seoSelected ? "active" : ""}`}
                           aria-current={view.seoSelected ? "page" : undefined}
                           onClick={() => { go("/insights?tab=seo"); setMobile(false); }}>
-                          <Search size={18} />
+                          <NavIcon id="seo" size={18} />
                           {adSearchCopy.seo}
                         </Button>
                       )}

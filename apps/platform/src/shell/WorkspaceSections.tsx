@@ -99,7 +99,7 @@ export function renderSection({
       </section>
     ) : section === "home" ? (
       <Suspense fallback={<SlowRequest />}>
-        <Day me={me} select={openObject} go={go} />
+        <Day me={me} select={openObject} go={go} createTask={me.permissions.includes("tasks.write") ? () => setCreate(true) : undefined} />
       </Suspense>
     ) : section === "tasks" ? (
       <Suspense fallback={<SlowRequest />}>
