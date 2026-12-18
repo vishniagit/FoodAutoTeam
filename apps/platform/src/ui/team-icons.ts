@@ -80,6 +80,10 @@ export const teamIcons: Readonly<Record<string, readonly [string, string]>> = {
     "M2 3H6V7H2Z M2 10H6V14H2Z M2 17H6V21H2Z",
     "M9 4H22V7H9Z M9 11H22V14H9Z M9 18H19V21H9Z",
   ],
+  tiles: [
+    "M2 2H10V10H2Z M14 14H22V22H14Z",
+    "M14 2H22V10H14Z M2 14H10V22H2Z",
+  ],
   kanban: [
     "M2 3H22V21H2Z",
     "M4 5H8V13H4Z M10 5H14V18H10Z M16 5H20V10H16Z",

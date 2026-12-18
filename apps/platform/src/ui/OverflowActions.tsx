@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { MoreHorizontal } from "lucide-react";
-import { IconButton } from "./primitives";
+import { IconButton, NavIcon } from "./primitives";
 import { Popover } from "./overlays";
 import { system } from "../i18n/system";
 export function OverflowActions({ children }: { children: ReactNode }) {
@@ -9,7 +8,7 @@ export function OverflowActions({ children }: { children: ReactNode }) {
       title={system.actions}
       trigger={
         <IconButton label={system.actions}>
-          <MoreHorizontal size={18} />
+          <NavIcon id="more" size={18} />
         </IconButton>
       }
     >

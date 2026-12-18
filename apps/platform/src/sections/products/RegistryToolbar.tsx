@@ -2,11 +2,10 @@ import { ms1 } from "../../i18n/ms1";
 import { SavedViews } from "../../ui/SavedViews";
 import { OverflowActions } from "../../ui/OverflowActions";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
-import { LayoutGrid, List, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
-import { Badge, Button, Checkbox, Input, Select } from "../../ui/primitives";
+import { Badge, Button, Checkbox, Input, NavIcon, Select } from "../../ui/primitives";
 import { Popover } from "../../ui/overlays";
 import { p } from "./copy";
 import { defaultFilters, defaultView, type Filters, type View } from "./model";
@@ -96,7 +95,8 @@ export function renderRegistryToolbar({
     />
     <Button
       size="compact"
-      icon={<List size={16} />}
+      icon={<NavIcon id="list" size={16} />}
+      aria-pressed={prefs.layout === "table"}
       variant={prefs.layout === "table" ? "secondary" : "ghost"}
       onClick={() =>
         update({ products: { ...prefs, layout: "table" } })
@@ -106,7 +106,8 @@ export function renderRegistryToolbar({
     </Button>
     <Button
       size="compact"
-      icon={<LayoutGrid size={16} />}
+      icon={<NavIcon id="tiles" size={16} />}
+      aria-pressed={prefs.layout === "tiles"}
       variant={prefs.layout === "tiles" ? "secondary" : "ghost"}
       onClick={() =>
         update({ products: { ...prefs, layout: "tiles" } })
@@ -197,7 +198,7 @@ export function renderRegistryToolbar({
         <Button
           size="compact"
           variant="ghost"
-          icon={<SlidersHorizontal size={16} />}
+          icon={<NavIcon id="filter" size={16} />}
         >
           {p.filters}
           {activeFilters > 0 && <Badge>{activeFilters}</Badge>}

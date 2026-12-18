@@ -1,8 +1,7 @@
 import { SidePanel } from "./SidePanel";
 import { Children, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { SlidersHorizontal } from "lucide-react";
-import { Button } from "./primitives";
+import { Button, NavIcon } from "./primitives";
 import { Popover } from "./overlays";
 import { usePhoneLayout } from "./usePhoneLayout";
 import { system as t } from "../i18n/system";
@@ -31,14 +30,14 @@ export function FilterBar({
             aria-expanded={open}
             aria-controls={id}
             onClick={() => setOpen(true)}
-            icon={<SlidersHorizontal size={16} />}
+            icon={<NavIcon id="filter" size={16} />}
           >
             {t.filters} ({count})
           </Button>
           <SidePanel
             open={open}
             close={() => setOpen(false)}
-            icon={<SlidersHorizontal size={20} />}
+            icon={<NavIcon id="filter" size={20} />}
             title={`${t.filters} (${count})`}
             description={t.filterHint}
           >

@@ -398,3 +398,36 @@
 .p4-products .filter-bar-search input {
   transition-property: color, background-color, border-color, box-shadow;
 }
+
+/* Keep the saved view, layout switch and overflow menu reachable at 320px. */
+.live-shell .p4-products .filter-bar-actions {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.live-shell .p4-products .filter-bar-actions > .button[aria-pressed="true"] {
+  background: var(--st-soft);
+  color: var(--st-action);
+  border-color: transparent;
+  --st-icon-front: currentColor;
+}
+@container page-content (max-width: 32rem) {
+  .live-shell .p4-products .filter-bar-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    gap: 8px;
+    width: 100%;
+  }
+  .live-shell .p4-products .filter-bar-actions > .q9-saved-views {
+    grid-column: 1 / -1;
+  }
+  .live-shell .p4-products .filter-bar-actions > .q9-saved-views > button {
+    display: block;
+    width: 100%;
+  }
+  .live-shell .p4-products .filter-bar-actions > button[aria-pressed] {
+    min-width: 0;
+    padding-inline: 4px;
+    gap: 4px;
+    font-size: var(--type-subhead-size);
+  }
+}
