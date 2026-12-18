@@ -1,4 +1,5 @@
 /** One Chromium sweep for MS5 on the loopback-only synthetic stand. */
+const { fixturePassword } = require('./fixture-password.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -13,7 +14,7 @@ const base = 'http://127.0.0.1:13254';
 const rules = '/autopilot?tab=rules';
 const queue = `/autopilot?tab=queue&action=${identity}`;
 const ads = `/sales?tab=ads&marketing=campaigns&provider=wb&period=${start}%3A${day}&compare=none`;
-const password = 'MS5-local-fixture';
+const password = fixturePassword();
 const widths = process.env.MS5_WIDTHS ?? '1440,390';
 const routes = (process.env.MS5_SCENARIOS ?? 'rules,ads,queue').split(',').map(name => ({rules, ads, queue})[name]);
 assert.ok(routes.every(Boolean), 'MS5_SCENARIOS accepts rules,ads,queue');

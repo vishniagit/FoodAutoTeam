@@ -76,7 +76,7 @@ with Session(engine) as db, db.begin():
         identity = 'ms3-' + login
         subject = 'local:' + identity
         db.add(LocalAccount(id=identity, tenant_id=tenant, login=identity,
-                            password_hash=hash_password('MS3-only-fixture-pass'), roles=[role], active=True))
+                            password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"]), roles=[role], active=True))
         db.add(Employee(tenant_id=tenant, subject=subject, name=name, roles=[role], active=True))
         db.add(PlatformUserPrefs(tenant_id=tenant, subject=subject,
             prefs={'theme': 'light', 'reduced_motion': True, 'onboarding': {'dismissed': True}}))

@@ -53,7 +53,7 @@ def seed(db):
     author = 'local:mp2-head'
     sections = ('shell', 'home', 'settings', 'sales', 'products', 'finance', 'insights')
     db.add_all([LocalAccount(id='mp2-head', tenant_id=TENANT, login='mp2-head', roles=['head'],
-                             password_hash=hash_password('mp2-local-fixture-only')),
+                             password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"])),
                 Employee(tenant_id=TENANT, subject=author, name='Руководитель стенда', roles=['head']),
                 PlatformUserPrefs(tenant_id=TENANT, subject=author, prefs={'onboarding': {'dismissed': True},
                     'help_progress': {f'{name}-v{version}': 'skipped' for name in sections for version in (1, 2, 3)}}),

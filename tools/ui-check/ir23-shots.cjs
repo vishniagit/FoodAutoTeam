@@ -1,5 +1,6 @@
 // IR23 screenshots: the «Исследование» tab and the market research report of ideas in the inspector.
 // env: BASE, LOGIN, PASSWORD, IDEAS (comma ids), WIDTHS, THEMES, OUT, SLICES, PREFIX, ROUTES (extra routes)
+const { fixturePassword } = require('./fixture-password.cjs');
 const {chromium} = require(process.env.PW);
 const fs = require('fs');
 const path = require('path');
@@ -32,7 +33,7 @@ async function quiet(page) {
       if (body && body.prefs) body = {...body, prefs: {...body.prefs, theme, reduced_motion: true, open_tabs: [], help_progress: Object.fromEntries(['shell','home','new-products'].flatMap(s => [[s+'-v1','skipped'],[s+'-v2','skipped'],[s+'-v3','skipped']])), onboarding: {...(body.prefs.onboarding || {}), dismissed: true}}};
       await r.fulfill({response: res, json: body});
     });
-    const login = await page.request.post(BASE + '/api/auth/local/login', {headers: {origin: BASE}, data: {login: process.env.LOGIN || 'l12-head', password: process.env.PASSWORD || 'L12-fixture-only'}});
+    const login = await page.request.post(BASE + '/api/auth/local/login', {headers: {origin: BASE}, data: {login: process.env.LOGIN || 'l12-head', password: process.env.PASSWORD || fixturePassword()}});
     if (!login.ok()) throw new Error('login ' + login.status());
     for (const route of ROUTES) {
       await page.goto(BASE + route, {waitUntil: 'domcontentloaded'});

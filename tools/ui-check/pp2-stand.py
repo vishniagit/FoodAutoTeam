@@ -105,7 +105,7 @@ with sessions.begin() as db:
     ):
         login = f'pp2-{identity}'
         db.add(LocalAccount(id=login, tenant_id=tenant, login=login, roles=roles,
-                            password_hash=hash_password('pp2-fixture-only'), active=True))
+                            password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"]), active=True))
         db.add(Employee(tenant_id=tenant, subject=f'local:{login}', name=login, roles=roles))
         db.add(PlatformUserPrefs(tenant_id=tenant, subject=f'local:{login}', prefs={'panel_width': 560, 'theme': 'dark'}))
     seed(db, 'pp2-visual', 'pp2-visual')

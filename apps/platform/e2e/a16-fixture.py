@@ -50,7 +50,7 @@ with Session(engine) as db:
     if not db.get(LocalAccount, 'a16-head'):
         for role, name in [('head', 'Анна Руководитель'), ('marketplace_manager', 'Мария Менеджер')]:
             db.add(LocalAccount(id='a16-'+role, tenant_id='a16', login='a16-'+role, roles=[role],
-                                password_hash=hash_password('A16-fixture-password')))
+                                password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"])))
             db.add(Employee(tenant_id='a16', subject='local:a16-'+role, name=name, roles=[role]))
         for provider in ('wb', 'ozon'):
             db.add(MarketplaceAccount(tenant_id='a16', provider=provider, label=provider, account_key=provider,

@@ -73,11 +73,15 @@ export function Badge({
   );
 }
 
+export function marketplaceLabel(market: string) {
+  return { wb: "WB", ozon: "Ozon", ym: msg("yam") }[market] ?? market;
+}
+
 export function MarketplaceTag({ market }: { market: string }) {
   return (
     <span className={`market ${market}`}>
       <span className="market-key" aria-hidden="true" />
-      {{ wb: "WB", ozon: "Ozon", ym: msg("yam") }[market] ?? market}
+      {marketplaceLabel(market)}
     </span>
   );
 }

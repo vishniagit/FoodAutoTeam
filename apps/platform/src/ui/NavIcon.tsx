@@ -18,6 +18,7 @@ import {
   CircleHelp,
   Circle,
 } from "lucide-react";
+import { teamIcons } from "./team-icons";
 import { shell } from "../i18n/shell";
 export type NavId = keyof typeof shell.sections | "help";
 const fallback = {
@@ -64,11 +65,11 @@ function readManifest() {
 export function NavIcon({
   id,
   size = 20,
-  appearance = "outline",
+  appearance = "duotone",
 }: {
   id: string;
-  size?: 20 | 24 | 28;
-  appearance?: "outline" | "illustrated";
+  size?: 16 | 18 | 20 | 24 | 28 | 32;
+  appearance?: "duotone" | "outline" | "illustrated";
 }) {
   const [manifest, setManifest] = useState<Record<string, Entry>>({});
   useEffect(() => {
@@ -85,7 +86,11 @@ export function NavIcon({
   const [failed, setFailed] = useState("");
   const [loaded, setLoaded] = useState("");
   const src = entry && localAsset(entry.src) ? entry.src : "";
-  const Icon = fallback[id as NavId] ?? Circle;
+  const Icon = Object.hasOwn(fallback, id) ? fallback[id as NavId] : Circle;
+  const paths =
+    appearance === "duotone" && Object.hasOwn(teamIcons, id)
+      ? teamIcons[id]
+      : null;
   return (
     <span
       className="nav-icon"
@@ -93,8 +98,21 @@ export function NavIcon({
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      {(!src || failed === src || loaded !== src) && (
-        <Icon size={size} strokeWidth={1.75} />
+      {paths ? (
+        <svg
+          viewBox="0 0 24 24"
+          width={size}
+          height={size}
+          fillRule="evenodd"
+          focusable="false"
+        >
+          <path d={paths[0]} fill="var(--st-icon-back, currentColor)" />
+          <path d={paths[1]} fill="var(--st-icon-front, currentColor)" />
+        </svg>
+      ) : (
+        (!src || failed === src || loaded !== src) && (
+          <Icon size={size} strokeWidth={1.75} />
+        )
       )}
       {src && failed !== src && (
         <img

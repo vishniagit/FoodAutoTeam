@@ -112,7 +112,7 @@ with Session(engine) as db, db.begin():
     ):
         login = 'pp3-' + suffix
         db.add(LocalAccount(id=login, tenant_id=head['tenant_id'], login=login, roles=roles,
-                            password_hash=hash_password('PP3-local-fixture'), active=True))
+                            password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"]), active=True))
         db.add(Employee(id=login, tenant_id=head['tenant_id'], subject=f'local:{login}', name=name, roles=roles))
         db.add(PlatformUserPrefs(tenant_id=head['tenant_id'], subject=f'local:{login}',
                                  prefs={'panel_width': 580, 'theme': 'dark', 'reduced_motion': True}))

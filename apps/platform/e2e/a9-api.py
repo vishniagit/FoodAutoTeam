@@ -64,7 +64,7 @@ def main():
     with Session(engine) as db:
         cash_ledger.seed(db,'pa1')
         for role in ('head','marketplace_manager','designer','admin'):
-            account = LocalAccount(tenant_id='pa1', login='a9-'+role, roles=[role], password_hash=local_auth.hash_password('A9-fixture-password-2026'))
+            account = LocalAccount(tenant_id='pa1', login='a9-'+role, roles=[role], password_hash=local_auth.hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"]))
             db.add(account);db.flush()
             db.add(Employee(tenant_id='pa1',name='A9 '+role,subject='local:'+account.id,roles=[role]))
         for task in ('nl_report_query','expense_classify','table_ai_cell'):

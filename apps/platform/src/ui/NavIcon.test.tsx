@@ -44,11 +44,12 @@ it("keeps lucide when a G6 file is missing, fades a local srcset in, and recover
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
 
-it("uses the consistent local outline icon by default without requesting a manifest", () => {
+it("uses the local two-layer icon by default without requesting a manifest", () => {
   const fetcher = vi.fn();
   vi.stubGlobal("fetch", fetcher);
   const { container } = render(<NavIcon id="home" />);
-  expect(container.querySelector(".nav-icon")?.getAttribute("data-appearance")).toBe("outline");
+  expect(container.querySelector(".nav-icon")?.getAttribute("data-appearance")).toBe("duotone");
+  expect(container.querySelectorAll("svg path")).toHaveLength(2);
   expect(container.querySelector("svg")).not.toBeNull();
   expect(container.querySelector("img")).toBeNull();
   expect(fetcher).not.toHaveBeenCalled();

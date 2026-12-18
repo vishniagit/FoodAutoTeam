@@ -1,4 +1,5 @@
 /** PP3 feature flow and dark-theme sweep in one Chromium instance. */
+const { fixturePassword } = require('./fixture-password.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -13,8 +14,8 @@ fs.mkdirSync(shots, { recursive: true });
 Object.assign(process.env, {
   BASE: base, ROLES: 'head,manager', WIDTHS: '1440,390', THEMES: 'dark', ROUTES: visual.idea,
   MATRIX: '0', REDUCED_MOTION: 'reduce', MAX_TABS: '0', EVIDENCE: 'none',
-  OUT: path.join(stand, 'sweep'), HEAD_LOGIN: 'pp3-head', HEAD_PASSWORD: 'PP3-local-fixture',
-  MANAGER_LOGIN: 'pp3-manager', MANAGER_PASSWORD: 'PP3-local-fixture',
+  OUT: path.join(stand, 'sweep'), HEAD_LOGIN: 'pp3-head', HEAD_PASSWORD: fixturePassword(),
+  MANAGER_LOGIN: 'pp3-manager', MANAGER_PASSWORD: fixturePassword(),
   CHECKS: 'legacy,content,hover,focus,axe,layout-rhythm,block-rules,table-text-cut,menu-offscreen,v20',
 });
 const scope = (page) => page.locator('[data-pp2="comparison"]').last();
@@ -82,7 +83,7 @@ async function flow(browser) {
       await route.fulfill({response, json: me});
     });
     const session = await page.request.post(base + '/api/auth/local/login', {headers: {origin: base},
-      data: {login: 'pp3-head', password: 'PP3-local-fixture'}});
+      data: {login: 'pp3-head', password: fixturePassword()}});
     assert.ok(session.ok());
     await page.goto(base + fixtures.flow.idea, {waitUntil: 'domcontentloaded'});
     await compare(page);

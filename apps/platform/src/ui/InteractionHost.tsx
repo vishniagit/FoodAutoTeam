@@ -7,12 +7,8 @@ import { Dialog } from "./overlays";
 import { Button, Input, Select } from "./primitives";
 import { p24 as t } from "../i18n/p24";
 import { hasProduct, productTransfer } from "./DragDrop";
-type ObjectTask = { title: string; href: string; sku?: string };
-export function requestObjectTask(object: ObjectTask) {
-  window.dispatchEvent(
-    new CustomEvent("platform:object-task", { detail: object }),
-  );
-}
+import type { ObjectTask } from "./object-task";
+export { requestObjectTask } from "./object-task";
 export function InteractionHost({
   me,
   go,

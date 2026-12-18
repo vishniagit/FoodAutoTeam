@@ -1,4 +1,5 @@
 /** One Playwright Chromium instance for the MS7 role, width, and theme matrix. */
+const { fixturePassword } = require('./fixture-password.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -29,7 +30,7 @@ async function pageFor(browser, role, width, theme, logs) {
     return request.abort();
   });
   const login = await page.request.post(base + '/api/auth/local/login', {
-    headers: {origin: base}, data: {login: `ms7-${role}-${theme}`, password: 'MS7-local-fixture'},
+    headers: {origin: base}, data: {login: `ms7-${role}-${theme}`, password: fixturePassword()},
   });
   assert.equal(login.status(), 200);
   return page;

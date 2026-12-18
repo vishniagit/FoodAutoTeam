@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -17,7 +18,7 @@ async function setup(context: BrowserContext, role: string) {
     
     return route.continue();
   });
-  expect((await context.request.post("/api/auth/local/login", { headers: { Origin: origin }, data: { login: "stand-"+role, password: "H13-fixture-only" } })).status()).toBe(200);
+  expect((await context.request.post("/api/auth/local/login", { headers: { Origin: origin }, data: { login: "stand-"+role, password: fixturePassword() } })).status()).toBe(200);
   const me = await (await context.request.get("/api/v3/me")).json();
   expect((await context.request.put("/api/v3/me/prefs", { headers: { Origin: origin }, data: { ...me.prefs, theme: "light", density: "comfort", reduced_motion: true, open_tabs: [], screen_layouts: {}, help_progress: Object.fromEntries(["shell", "home", "insights"].map(id => [id+"-v1", "skipped"])) } })).status()).toBe(200);
 }

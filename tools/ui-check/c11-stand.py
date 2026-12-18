@@ -57,7 +57,7 @@ if not database.exists() or not inspect(engine).has_table('skus'):
             action.kind = "price"
         for short, role in [('head', 'head'), ('manager', 'marketplace_manager')]:
             db.add(LocalAccount(id='c11-' + short, tenant_id='pa1', login='c11-' + short, roles=[role],
-                                password_hash=hash_password('C11-fixture-only'), active=True))
+                                password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"]), active=True))
             db.add(Employee(id='c11-employee-' + short, tenant_id='pa1', subject='local:c11-' + short,
                             name='Проверка C11 ' + short, roles=[role], active=True))
         task = db.get(Task, 'task')

@@ -57,7 +57,7 @@ if not inspect(engine).has_table('marketing_creators'):
         for role, base, name in [('head', 'head', 'Руководитель'), ('manager', 'product_manager', 'Менеджер')]:
             identity = 'm19-'+role
             db.add(LocalAccount(id=identity, tenant_id='pa1', login=identity, roles=[base],
-                                password_hash=hash_password('M19-fixture-only')))
+                                password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"])))
             db.add(Employee(tenant_id='pa1', subject='local:'+identity, name=name, roles=[base]))
         db.add(MarketingCreator(id='seed-creator', tenant_id='pa1', name='Вкусный канал', platform='telegram',
                                 aliases=['ИП Ежик']))

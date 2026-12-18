@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import {
   test,
   expect,
@@ -15,7 +16,7 @@ async function login(context: BrowserContext, role = "head", theme = "light") {
     origin + "/api/auth/local/login",
     {
       headers: { Origin: origin },
-      data: { login: "k10-" + role, password: "K10-fixture-password" },
+      data: { login: "k10-" + role, password: fixturePassword() },
     },
   );
   expect(response.status()).toBe(200);

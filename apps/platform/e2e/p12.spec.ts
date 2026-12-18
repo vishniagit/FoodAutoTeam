@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import {
   test,
   expect,
@@ -185,6 +186,8 @@ test("head: invitation, acceptance, login, role change, password reset and disab
 }) => {
   await login(context, "head");
   const userLogin = `p12-${Date.now()}`;
+  const initialPassword = randomBytes(24).toString("base64url");
+  const changedPassword = randomBytes(24).toString("base64url");
   let userId: string | undefined;
   let newcomer: BrowserContext | undefined;
   try {
@@ -228,7 +231,7 @@ test("head: invitation, acceptance, login, role change, password reset and disab
     await userPage.goto(link);
     await userPage
       .getByLabel(s.newPassword, { exact: true })
-      .fill("P12-stand-only-pass-2026");
+      .fill(initialPassword);
     await userPage.getByRole("button", { name: s.accept, exact: true }).click();
     await expect(
       userPage.getByRole("link", { name: s.sections.settings, exact: true }),
@@ -238,7 +241,7 @@ test("head: invitation, acceptance, login, role change, password reset and disab
       `${origin}/api/auth/local/login`,
       {
         headers: { Origin: origin },
-        data: { login: userLogin, password: "P12-stand-only-pass-2026" },
+        data: { login: userLogin, password: initialPassword },
       },
     );
     expect(newSession.status()).toBe(200);
@@ -273,10 +276,10 @@ test("head: invitation, acceptance, login, role change, password reset and disab
       .click();
     await userPage
       .getByLabel(s.oldPassword, { exact: true })
-      .fill("P12-stand-only-pass-2026");
+      .fill(initialPassword);
     await userPage
       .getByLabel(s.newPassword, { exact: true })
-      .fill("P12-changed-stand-pass-2026");
+      .fill(changedPassword);
     const passwordChanged = userPage.waitForResponse(
       (r) =>
         r.url().endsWith("/v3/auth/password") &&
@@ -290,7 +293,7 @@ test("head: invitation, acceptance, login, role change, password reset and disab
       (
         await newcomer.request.post(`${origin}/api/auth/local/login`, {
           headers: { Origin: origin },
-          data: { login: userLogin, password: "P12-changed-stand-pass-2026" },
+          data: { login: userLogin, password: changedPassword },
         })
       ).status(),
     ).toBe(200);
@@ -328,7 +331,7 @@ test("head: invitation, acceptance, login, role change, password reset and disab
       `${origin}/api/auth/local/login`,
       {
         headers: { Origin: origin },
-        data: { login: userLogin, password: "P12-stand-only-pass-2026" },
+        data: { login: userLogin, password: changedPassword },
       },
     );
     expect(disabled.status()).toBe(401);

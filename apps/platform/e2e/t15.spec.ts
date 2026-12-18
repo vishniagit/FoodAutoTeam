@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -7,7 +8,7 @@ mkdirSync(shots, { recursive: true });
 async function login(context: BrowserContext, role = "head") {
   const r = await context.request.post(origin + "/api/auth/local/login", {
     headers: { Origin: origin },
-    data: { login: "t15-" + role, password: "T15-local-fixture-pass" },
+    data: { login: "t15-" + role, password: fixturePassword() },
   });
   expect(r.status()).toBe(200);
 }

@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import { expect, test, type BrowserContext } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 const origin = "http://127.0.0.1:13174";
@@ -6,7 +7,7 @@ async function login(context: BrowserContext, role = "head", theme = "light") {
     (
       await context.request.post(origin + "/api/auth/local/login", {
         headers: { Origin: origin },
-        data: { login: "t1-" + role, password: "U7-fixture-password" },
+        data: { login: "t1-" + role, password: fixturePassword() },
       })
     ).status(),
   ).toBe(200);

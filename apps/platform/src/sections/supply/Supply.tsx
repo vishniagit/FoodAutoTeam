@@ -74,6 +74,7 @@ export default function Supply({
     [...t.daysOptions, { value: customDays, label: parameters.horizon(Number(customDays)) }];
   const days = daysOptions.some(option => option.value === selectedDays) ? selectedDays : customDays;
   const paired = supplyPairs[tab];
+  const [expanded, setExpanded] = useState(false);
   return (
     <div className="p12-supply stack dashboard-gap">
       <PageHeader
@@ -82,12 +83,17 @@ export default function Supply({
         action={<SectionPurpose purpose={tabPurpose<SupplyTab>(supplyGroups, tab)} />}
       />
       {!allowed.includes("replenishment") && <p className="muted">{t.noSupply}</p>}
+      <button type="button" className="st-supply-toggle" aria-expanded={expanded}
+        onClick={() => setExpanded(open => !open)}>
+        <span>{supplyTabs[tab]}</span>
+        <span>{expanded ? "Свернуть разделы" : "Все разделы"}</span>
+      </button>
       <PurposeTabs
         groups={supplyGroups}
         labels={supplyTabs}
         allowed={allTabs}
         tab={tab}
-        onChange={changeTab}
+        onChange={(next: SupplyTab) => { changeTab(next); setExpanded(false); }}
         label={t.supply}
         afterList={
           <>

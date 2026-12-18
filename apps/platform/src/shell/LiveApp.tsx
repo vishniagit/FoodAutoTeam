@@ -21,6 +21,8 @@ import "./mobile.css";
 import { InteractionHost } from "../ui/InteractionHost";
 import "./v6.css";
 import "./refinement.css";
+import "./workspace.tokens.css";
+import "./workspace.css";
 import { Workspace } from "./WorkspaceShell";
 
 export default function LiveApp() {

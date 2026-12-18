@@ -2,6 +2,7 @@
 // env: BASE, LOGIN, PASSWORD, ROUTES (comma), WIDTHS, THEMES, OUT, SLICES (max slices, default 3),
 //      SCROLL_TO (css selector to start the first slice at), PREFIX
 // Prints per state: page height, every table's scrollWidth/clientWidth and clamped cells.
+const { fixturePassword } = require('./fixture-password.cjs');
 const {chromium} = require(process.env.PW);
 const fs = require('fs');
 const path = require('path');
@@ -27,7 +28,7 @@ const slug = s => s.replace(/^\//, '').replace(/[^\wа-яё-]+/gi, '-').replace(
       if (body && body.prefs) body = {...body, prefs: {...body.prefs, theme, reduced_motion: true, open_tabs: [], help_progress: Object.fromEntries(['shell','home','products','tasks','sales','reports','tables','supply','finance','team','factory','editor','settings','feedback','autopilot','new-products','insights'].flatMap(s => [[s+'-v1','skipped'],[s+'-v2','skipped'],[s+'-v3','skipped']])), onboarding: {...(body.prefs.onboarding || {}), dismissed: true}}};
       await r.fulfill({response: res, json: body});
     });
-    const login = await page.request.post(BASE + '/api/auth/local/login', {headers: {origin: process.env.AUTH_ORIGIN || BASE}, data: {login: process.env.LOGIN || 'l12-head', password: process.env.PASSWORD || 'L12-fixture-only'}});
+    const login = await page.request.post(BASE + '/api/auth/local/login', {headers: {origin: process.env.AUTH_ORIGIN || BASE}, data: {login: process.env.LOGIN || 'l12-head', password: process.env.PASSWORD || fixturePassword()}});
     if (!login.ok()) throw new Error('login ' + login.status());
     for (const route of ROUTES) {
       await page.goto(BASE + route, {waitUntil: 'domcontentloaded'});

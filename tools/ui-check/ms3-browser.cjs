@@ -1,4 +1,5 @@
 /** Run one Playwright browser for MS3 interactions and visual coverage. */
+const { fixturePassword } = require('./fixture-password.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -15,7 +16,7 @@ const routes = {
   sync: '/settings?tab=synchronizations',
 };
 const phrase = 'фруктовый мармелад без сахара с лимоном и апельсином для большой подарочной коробки к празднику';
-const password = 'MS3-only-fixture-pass';
+const password = fixturePassword();
 const shots = path.join(directory, 'screens');
 fs.mkdirSync(shots, {recursive: true});
 Object.assign(process.env, {

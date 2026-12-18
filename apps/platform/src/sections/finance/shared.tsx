@@ -1,4 +1,4 @@
-import { useMoneyFormat } from "../settings/display-model";
+import { useMoneyFormat, useDisplaySettings } from "../settings/display-model";
 import { TableRows } from "../../ui/TableRows";
 import { AnimatedNumber } from "../../ui/AnimatedNumber";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -10,6 +10,10 @@ import { date, formatPct } from "../../lib/format";
 import { f } from "./copy";
 import { errorMessage, list, number, record, response, text, type Data } from "./model";
 import { QueryState, type RequestQuery } from "../../ui/RequestState";
+
+export function useRoundedRubles() {
+  return useDisplaySettings()["display.money"] === "До рубля";
+}
 
 export const financeKey = ["platform", "finance"] as const;
 export const financeDictionary = queryOptions({

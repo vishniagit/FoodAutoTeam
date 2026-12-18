@@ -160,11 +160,11 @@
   main:has(
     > .p23-screen-cache
       > .p23-route:not([hidden])
-      > .block-menu-host
+      > .block-menu-host:has(> .page-header)
       > .block-menu-trigger
   )
   > .p23-help-trigger {
-  inset-inline-end: calc(var(--page-inset) + var(--s12));
+  inset-inline-end: calc(var(--page-inset) + var(--s7));
 }
 
 .live-shell
@@ -173,5 +173,5 @@
   > .p23-route:not([hidden])
   > .block-menu-host:has(> .block-menu-trigger)
   > .page-header {
-  padding-inline-end: calc(2 * var(--s12));
+  padding-inline-end: calc(2 * var(--s7));
 }

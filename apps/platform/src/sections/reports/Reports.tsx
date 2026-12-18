@@ -1,3 +1,4 @@
+import { NavIcon } from "../../ui/primitives";
 import { effectiveRoles } from "../../shell/model";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -57,6 +58,10 @@ export default function Reports({
     staleTime: 30_000,
   });
   const action = useAction(reportKey);
+  const recent = reports.data?.items.reduce<(typeof reports.data.items)[number] | undefined>(
+    (latest, doc) => !latest || (doc.updated_at ?? "") > (latest.updated_at ?? "") ? doc : latest,
+    undefined,
+  );
   const open = (doc: { id: string; name: string }) =>
     select({ id: doc.id, kind: "report", title: doc.name });
   return (
@@ -149,6 +154,32 @@ export default function Reports({
                 />
               )}
               <ScreenBlock id="registry" title={layoutCopy.registry}>
+                {recent && (
+                  <section className="st-recent" aria-label="Последний изменённый отчёт">
+                    <div className="st-recent-body">
+                      <small>{recent.updated_at ? "Последнее изменение · " + date(recent.updated_at) : r.saved}</small>
+                      <h2>{recent.name}</h2>
+                      <p>{r.kinds[recent.kind as keyof typeof r.kinds] ?? r.kinds.table}
+                        {recent.query && " · " + periodSummary(recent.query.period)}
+                      </p>
+                    </div>
+                    <Button onClick={() => open(recent)} icon={<NavIcon id="arrow" size={18} />}>Перейти к отчёту</Button>
+                  </section>
+                )}
+                {recent && me.permissions.includes("reports.write") && (
+                  <div className="st-starters">
+                    <h2>Собрать по шаблону</h2>
+                    <div>
+                      {starterReports.map(starter => (
+                        <Button key={starter.id} icon={<NavIcon id={starter.dimension === "day" ? "calendar" : starter.dimension === "sku" ? "products" : "sales"} />}
+                          onClick={() => go("/reports?tab=builder&template=" + starter.id)}>
+                          {starter.label}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {recent && <h2 className="st-saved-title">{r.saved} · {reports.data?.items.length}</h2>}
                 <ul className="p89-report-list">
                   {reports.data?.items.map((doc) => (
                     <li key={doc.id}>
@@ -194,6 +225,7 @@ export default function Reports({
                           ]}
                         >
                           <div data-interaction-row>
+                            <NavIcon id={doc.kind === "table" || doc.kind === "pivot" ? "tables" : "sales"} size={24} />
                             <div className="p89-report-open">
                               <strong>{doc.name}</strong>
                               <span className="small muted">

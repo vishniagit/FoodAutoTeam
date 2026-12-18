@@ -75,7 +75,7 @@ with Session(engine) as db:
     for key, roles in STAFF.items():
         db.get(Employee, key).subject = f'local:{key}'
         db.add(LocalAccount(id=key, tenant_id='test', login=f'ak3-{key}', roles=roles,
-                            password_hash=hash_password('AK3-local-fixture'), active=True))
+                            password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"]), active=True))
     db.commit()
 
 seed_app = FastAPI()

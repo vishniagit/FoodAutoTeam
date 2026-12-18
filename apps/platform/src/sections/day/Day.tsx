@@ -16,7 +16,7 @@ import { ff } from "../supply/fulfillment-copy";
 import { p27 } from "../../i18n/p27";
 import { designIssue } from "../factory/queue-view";
 import { system } from "../../i18n/system";
-import { MarketplaceTag } from "../../ui/primitives";
+import { MarketplaceTag, NavIcon } from "../../ui/primitives";
 import MarketingWeek from "../marketing/MarketingWeek";
 import { m as marketingCopy } from "../marketing/copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -58,6 +58,8 @@ import {
 } from "./model";
 import Actions from "./Actions";
 import Inputs from "./Inputs";
+import { SalesPulse, Today } from "./Pulse";
+
 import { ProductThumb } from "./ProductThumb";
 import "./day.css";
 import { AttentionIcon, AttentionMark, attentionProps, type AttentionLevel } from "../../ui/Attention";
@@ -105,11 +107,13 @@ function Amount({
   );
 }
 export default function Day({
+  createTask,
   me,
   select,
   go,
 }: {
   me: Me;
+  createTask?: () => void;
   select: (item: SearchItem) => void;
   go: (path: string) => void;
 }) {
@@ -198,10 +202,13 @@ export default function Day({
 
   return (
     <>
-      <PageHeader title={t.day} subtitle={day ? `${date(day.generated_at)} · ${system.dayHints[day.role as keyof typeof system.dayHints] ?? t.dayHint}` : ""} action={day && <div className="row">
-        <Button onClick={() => go("/tasks?scope=mine")}>{t.myTasks}</Button>
+      <PageHeader title={t.day} subtitle={day && !allowed("sales") ? `${date(day.generated_at)} · ${system.dayHints[day.role as keyof typeof system.dayHints] ?? t.dayHint}` : ""} action={day && <div className="row st-day-actions">
+        {createTask && <Button variant="primary" icon={<NavIcon id="plus" size={16}/>} onClick={createTask}>Новая задача</Button>}
+        <Button className="st-mine" onClick={() => go("/tasks?scope=mine")}>{t.myTasks}</Button>
         {day.decisions.length > 0 && <Button onClick={() => document.querySelector('[data-block="decisions"]')?.scrollIntoView({behavior: "smooth"})}>{t.decisionsShort} · {day.decisions.length}</Button>}
       </div>}/>
+      {day && allowed("sales") && me.permissions.includes("sales.read") && <SalesPulse day={day} me={me} />}
+      {day && allowed("tasks") && <Today day={day} select={select} />}
       <Inputs me={me} />
     <ScreenLayout evidence={responseEvidence(day)} page="home" className="stack dashboard-gap p3-day">
       <SourceFreshness kinds={financial ? ["sales", "finance", "tonya", "fulfillment"] : ["sales", "fulfillment"]} />

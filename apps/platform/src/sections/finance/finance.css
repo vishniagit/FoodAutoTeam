@@ -197,3 +197,108 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Keep both financial workflows and Radix keyboard navigation accessible.
+   Each group has its own horizontal strip and expands to the full labelled list. */
+.p6-finance > .stack:has(> .purpose-tabs) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2);
+}
+.p6-finance > .stack > [role="tabpanel"] {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.p6-finance .purpose-tabs { min-width: 0; background: var(--surface); }
+.p6-finance[data-expanded="false"] .purpose-row {
+  grid-template-columns: 5.5rem minmax(0,1fr);
+  align-items: center;
+  padding: 0 var(--s2);
+  font-size: var(--type-subhead-size);
+}
+.p6-finance[data-expanded="false"] .purpose-subgroups {
+  display: flex;
+  gap: var(--s1);
+  align-items: center;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scroll-padding-inline-end: 32px;
+  padding-inline-end: 32px;
+  mask-image: linear-gradient(to right, currentColor calc(100% - 32px), transparent);
+}
+.p6-finance[data-expanded="false"] .purpose-subgroups:focus-within {
+  mask-image: none;
+}
+.p6-finance[data-expanded="false"] .purpose-subgroup { display: contents; }
+.p6-finance[data-expanded="false"] .purpose-subgroup-name { display: none; }
+.p6-finance[data-expanded="false"] .purpose-choices {
+  flex-wrap: nowrap;
+  padding: var(--s1);
+}
+.p6-finance[data-expanded="false"] .purpose-choices .tab {
+  white-space: nowrap;
+  font-size: var(--type-subhead-size);
+  padding-block: var(--s1);
+  min-height: 28px;
+  height: auto;
+}
+.p6-finance .purpose-choices .tab[aria-selected="true"] {
+  background: var(--st-soft);
+  color: var(--st-action);
+  border-radius: var(--radius-compact);
+}
+.p6-finance .p6-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  font-size: var(--type-footnote-size);
+}
+.p6-finance .p6-context p { margin: 0; }
+.p6-finance .page-header-actions .period-trigger { max-width: 20rem; }
+.p6-finance .page-header-actions .p17-output > .button {
+  background: var(--st-action);
+  color: var(--on-accent);
+}
+.p6-finance[data-finance-tab="pnl"] #finance-panel,
+.p6-finance[data-finance-tab="pnl"] #finance-panel > .stack,
+:root .live-shell .p23-route > .p6-finance { gap: var(--s2); }
+@container page-content (max-width: 44rem) {
+  .p6-finance > .stack:has(> .purpose-tabs) { grid-template-columns: minmax(0, 1fr); }
+  .p6-finance .p6-more { justify-self: start; }
+  .p6-finance .page-header-actions .filter-bar { max-width: 100%; }
+  .p6-finance .page-header-actions .period-trigger { max-width: 100%; }
+  .p6-finance[data-expanded="false"] .purpose-choices .tab { min-height: 36px; }
+}
+.p6-finance[data-finance-tab="pnl"][data-expanded="false"] .p6-context[data-close-step="false"] {
+  display: none;
+}
+.p6-finance[data-finance-tab="pnl"] .page-header-actions > .filter-bar { min-inline-size: 0; }
+@container page-content (max-width: 44rem) {
+  .p6-finance[data-finance-tab="pnl"][data-expanded="false"] .purpose-tabs { display: none; }
+  .p6-finance[data-finance-tab="pnl"] .page-header-actions .filter-bar-actions .p17-output { display: none; }
+  .p6-finance[data-finance-tab="pnl"] .page-header-actions > .filter-bar { order: 2; }
+  :root .live-shell .p6-finance[data-finance-tab="pnl"] .page-header { padding-inline-end: 0; gap: var(--s2); }
+  :root .live-shell .p6-finance[data-finance-tab="pnl"] .page-header h1 { padding-inline-end: 48px; }
+  :root .live-shell .p6-finance[data-finance-tab="pnl"] .page-header-actions { gap: var(--s2); }
+  :root .live-shell .p6-finance[data-finance-tab="pnl"] .page-header-actions > [data-layout-slot]:not(:empty) { order: 3; }
+}
+@container page-content (min-width: 45rem) and (max-width: 56rem) {
+  :root .live-shell .p6-finance[data-finance-tab="pnl"] .page-header {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--s2);
+  }
+  :root .live-shell .p6-finance[data-finance-tab="pnl"] .page-header-actions {
+    inline-size: auto;
+    align-self: center;
+    justify-content: flex-end;
+    gap: var(--s2);
+  }
+  :root .live-shell .p6-finance[data-finance-tab="pnl"] .p23-layout-toolbar .p23-toolbar-label {
+    display: none;
+  }
+  .p6-finance[data-finance-tab="pnl"] .period-trigger { max-width: 12rem; }
+}

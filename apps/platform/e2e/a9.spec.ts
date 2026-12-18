@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import { execFileSync } from "node:child_process";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -18,7 +19,7 @@ async function login(
 ) {
   const response = await page.request.post("/api/auth/local/login", {
     headers: { origin: "http://127.0.0.1:13182" },
-    data: { login: "a9-" + role, password: "A9-fixture-password-2026" },
+    data: { login: "a9-" + role, password: fixturePassword() },
   });
   expect(response.status()).toBe(200);
   const me = await (await page.request.get("/api/v3/me")).json();

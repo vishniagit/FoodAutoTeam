@@ -167,3 +167,28 @@ node --test tools/ui-check/*.test.cjs
 подписей графиков и состояний внимания в обеих темах. `run.sh uxa-states` с теми
 же `BASE`, `AUTH_ORIGIN`, `OUT` и переменными ролей, что у `sweep.sh`, проверяет
 открытые состояния выпусков 34–36. Запускайте его последовательно с основным обходом.
+
+## Одноразовые стенды с тестовыми пользователями
+
+Перед запуском локального стенда и его браузерного сценария создайте один
+временный пароль в общей оболочке. Например, из корня проекта для T1 в Bash
+
+```bash
+(
+  set -eu
+  export SLIMTEAM_FIXTURE_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+  export TMPDIR="$(mktemp -d /tmp/codex-T1-XXXXXX)"
+  trap 'touch "$TMPDIR/stop-api" "$TMPDIR/stop-vite"' EXIT
+  python3 apps/platform/e2e/t1-fixture.py &
+  node apps/platform/e2e/t1-vite.mjs &
+  for port in 13191 13190; do
+    curl -sS --retry 20 --retry-delay 1 --retry-connrefused -o /dev/null "http://127.0.0.1:$port/"
+  done
+  (cd apps/platform && pnpm exec playwright test -c playwright.t1.config.ts)
+)
+```
+
+Используйте новую базу для каждого запуска. Если скрипт очищает окружение,
+передайте переменную обоим процессам явно. Не сохраняйте значение в репозитории,
+журнале или скриншотах. Для обхода действующего стенда через `sweep.sh`
+сохраняются отдельные переменные каждой роли.

@@ -40,7 +40,7 @@ Base.metadata.create_all(engine)
 with Session(engine) as db:
     if not db.get(LocalAccount, 't1-head'):
         for role, name in [('head','Анна Руководитель'), ('marketplace_manager','Мария Менеджер'), ('designer','Денис Дизайнер'), ('admin','Администратор')]:
-            db.add(LocalAccount(id='t1-'+role, tenant_id='t1', login='t1-'+role, roles=[role], password_hash=hash_password('V6-fixture-password')))
+            db.add(LocalAccount(id='t1-'+role, tenant_id='t1', login='t1-'+role, roles=[role], password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"])))
             db.add(Employee(id='employee-'+role, tenant_id='t1', subject='local:t1-'+role, name=name, roles=[role]))
         db.add(SKU(id='t1-sku', tenant_id='t1', code='SLIM-01', name='Протеиновый батончик', category='Еда', stock=10, price=120, cost=50))
         for identity, role, title, due in [('t1-review','marketplace_manager','Проверить карточку товара',now()+timedelta(days=1)),

@@ -2,9 +2,9 @@ import { SavedViews } from "../../ui/SavedViews";
 import { CustomFieldFilters } from "../../ui/CustomFields";
 import { copy3 } from "../../i18n/iteration3";
 import { v6 } from "../../i18n/v6";
-import { Ellipsis, Plus } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import { type Prefs } from "../../shell/model";
-import { Button, IconButton, Select } from "../../ui/primitives";
+import { Button, IconButton, NavIcon, Select } from "../../ui/primitives";
 import { Tabs, Popover } from "../../ui/overlays";
 import { ExportButton } from "../../ui/WorkbookExport";
 import { p3 as t } from "../../i18n/p3";
@@ -57,9 +57,9 @@ export function renderTaskToolbar({
           value={filters.view}
           onChange={(value) => set({ view: value as Filters["view"] })}
           items={[
-            { value: "list", label: t.list },
-            { value: "kanban", label: t1.board },
-            { value: "calendar", label: t.calendar },
+            { value: "list", label: t.list, icon: <NavIcon id="list" size={16} /> },
+            { value: "kanban", label: t1.board, icon: <NavIcon id="kanban" size={16} /> },
+            { value: "calendar", label: t.calendar, icon: <NavIcon id="calendar" size={16} /> },
           ]}
         />
       </div>
@@ -171,7 +171,7 @@ export function renderTaskToolbar({
         </Button>
         {me.permissions.includes("tasks.write") && (
           <Button variant="primary" onClick={create}>
-            <Plus size={16} />
+            <NavIcon id="plus" size={16} />
             {v6.newTask}
           </Button>
         )}

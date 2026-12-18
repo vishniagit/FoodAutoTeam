@@ -1,4 +1,5 @@
 // Synthetic U7 stand only. External requests are blocked.
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -41,7 +42,7 @@ const out = path.resolve(
         origin + "/api/auth/local/login",
         {
           headers: { Origin: origin },
-          data: { login: "t1-head", password: "U7-fixture-password" },
+          data: { login: "t1-head", password: fixturePassword() },
         },
       );
       if (!login.ok()) throw Error(await login.text());

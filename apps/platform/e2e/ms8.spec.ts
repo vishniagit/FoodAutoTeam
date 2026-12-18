@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
@@ -26,7 +27,7 @@ for (const role of ["head", "manager"]) {
           ? route.continue() : route.abort());
         await page.setViewportSize({ width, height: width === 390 ? 900 : 1100 });
         const login = await context.request.post(origin + "/api/auth/local/login", {
-          headers: { Origin: origin }, data: { login: "ms8-" + role, password: "ms8-local-fixture-only" },
+          headers: { Origin: origin }, data: { login: "ms8-" + role, password: fixturePassword() },
         });
         expect(login.status()).toBe(200);
         const prefs = await context.request.put(origin + "/api/v3/me/prefs", {

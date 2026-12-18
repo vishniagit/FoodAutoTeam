@@ -1,4 +1,5 @@
 // Interaction and computed-style acceptance on the isolated D11 API.
+const { fixturePassword } = require('./fixture-password.cjs');
 const {chromium} = require(process.env.PW);
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -27,7 +28,7 @@ assert.ok(process.env.TMPDIR?.startsWith('/tmp/codex-D11-'));
         if(!['GET','HEAD','OPTIONS'].includes(req.method()))return route.fulfill({json:{}});
         return route.continue();
       });
-      assert.equal((await context.request.post(base+'/api/auth/local/login',{headers:{origin:base},data:{login:'d11-controls',password:'D11-fixture-only'}})).status(),200);
+      assert.equal((await context.request.post(base+'/api/auth/local/login',{headers:{origin:base},data:{login:'d11-controls',password:fixturePassword()}})).status(),200);
       const page=await context.newPage();
       await page.goto(base+'/settings?tab=profile');
       const toggle=page.getByRole('switch').first();

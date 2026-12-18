@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import { expect, test } from "@playwright/test";
 
 const origin = process.env.MP2_BROWSER_ORIGIN;
@@ -7,7 +8,7 @@ test.beforeEach(async ({ context }) => {
   await context.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   const login = await context.request.post(`${origin}/api/auth/local/login`, {
     headers: { Origin: origin! },
-    data: { login: "mp2-head", password: "mp2-local-fixture-only" },
+    data: { login: "mp2-head", password: fixturePassword() },
   });
   expect(login.ok()).toBe(true);
 });

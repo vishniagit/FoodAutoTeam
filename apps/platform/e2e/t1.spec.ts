@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -9,7 +10,7 @@ async function login(context: BrowserContext, role: string) {
     origin + "/api/auth/local/login",
     {
       headers: { Origin: origin },
-      data: { login: "t1-" + role, password: "T1-fixture-password" },
+      data: { login: "t1-" + role, password: fixturePassword() },
     },
   );
   expect(response.status()).toBe(200);

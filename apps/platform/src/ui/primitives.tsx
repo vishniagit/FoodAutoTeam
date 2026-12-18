@@ -102,9 +102,11 @@ export function IconButton({
 }
 
 export { Field, FormSection, Input, Textarea, FileInput, type Option, Select, Checkbox, Switch } from "./form-fields";
-export { Tooltip, Badge, MarketplaceTag, Money, Delta, Avatar, ProductThumb } from "./indicators";
+export { NavIcon } from "./NavIcon";
+export { Tooltip, Badge, marketplaceLabel, MarketplaceTag, Money, Delta, Avatar, ProductThumb } from "./indicators";
 export { CardTitleScope, Card, ButtonGroup, RowActions, Segmented } from "./cards";
 export { Sparkline, Kpi } from "./metrics";
 export { EmptyState, Skeleton, JobProgress, PeriodPicker, DatePicker, Separator, Metric, FilterChip, PageHeader, Toolbar, AddButton, TokenSwatch } from "./layout-controls";
 
 export { AccentOptions, accentPaletteTitle } from "./AccentOptions";
+export { OverviewStrip } from "./OverviewStrip";
