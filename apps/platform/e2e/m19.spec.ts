@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -10,7 +11,7 @@ async function visit(context: BrowserContext, page: Page, role: string, path: st
   await context.route("**/*", route => route.request().url().startsWith(origin + "/") ? route.continue() : route.abort());
   const auth = await context.request.post(origin + "/api/auth/local/login", {
     headers: { Origin: origin },
-    data: { login: "m19-" + role, password: "M19-fixture-only" },
+    data: { login: "m19-" + role, password: fixturePassword() },
   });
   expect(auth.ok()).toBeTruthy();
   await page.route("**/api/v3/me", async route => {

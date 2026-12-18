@@ -40,7 +40,7 @@ with Session(engine) as db:
         identity = 'ms8-' + name
         subject = 'local:' + identity
         db.add(LocalAccount(id=identity, tenant_id=TENANT, login=identity, roles=[role],
-                            password_hash=hash_password('ms8-local-fixture-only')))
+                            password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"])))
         db.add(Employee(tenant_id=TENANT, subject=subject, name='Тестовый сотрудник ' + name, roles=[role]))
         db.add(PlatformUserPrefs(tenant_id=TENANT, subject=subject, prefs={
             'onboarding': {'dismissed': True},

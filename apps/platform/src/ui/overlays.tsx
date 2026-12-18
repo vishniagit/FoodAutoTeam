@@ -262,7 +262,7 @@ export function Tabs({
 }: {
   value: string;
   onChange: (v: string) => void;
-  items: { value: string; label: string; content?: ReactNode }[];
+  items: { value: string; label: string; icon?: ReactNode; content?: ReactNode }[];
   label?: string;
   afterList?: ReactNode;
   layout?: "grid";
@@ -275,6 +275,7 @@ export function Tabs({
       >
         {items.map((i) => (
           <Tab.Trigger className="tab" key={i.value} value={i.value}>
+            {i.icon}
             {i.label}
           </Tab.Trigger>
         ))}

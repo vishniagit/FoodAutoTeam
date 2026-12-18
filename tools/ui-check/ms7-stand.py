@@ -66,7 +66,7 @@ with Session(engine) as db, db.begin():
         for login, role, name in (('head', 'head', 'Руководитель'), ('manager', 'marketplace_manager', 'Менеджер')):
             identity = f'ms7-{login}-{theme}'
             db.add(LocalAccount(id=identity, tenant_id='pa1', login=identity, active=True, roles=[role],
-                                password_hash=hash_password('MS7-local-fixture')))
+                                password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"])))
             db.add(Employee(id=identity, tenant_id='pa1', subject='local:' + identity, name=name, roles=[role], active=True))
             db.add(PlatformUserPrefs(tenant_id='pa1', subject='local:' + identity,
                                     prefs={'theme': theme, 'reduced_motion': True, 'onboarding': {'dismissed': True},

@@ -67,7 +67,7 @@ def seed():
         for short, role in [('head', 'head'), ('manager', 'marketplace_manager')]:
             account = 'ff23-' + short
             db.add(LocalAccount(id=account, tenant_id='pa1', login=account, roles=[role],
-                                password_hash=hash_password('FF23-fixture-only'), active=True))
+                                password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"]), active=True))
             db.add(Employee(tenant_id='pa1', subject='local:' + account, name='Проверка ' + short,
                             roles=[role], active=True))
             if role == 'head':

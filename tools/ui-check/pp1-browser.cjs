@@ -1,4 +1,5 @@
 // Reuse the standard sweep's single browser for the dark-theme matrix and PP1 mutations.
+const { fixturePassword } = require('./fixture-password.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -55,7 +56,7 @@ async function session(browser, role, width = 1440) {
     await route.fulfill({response, json: me});
   });
   const login = await page.request.post(`${base}/api/auth/local/login`, {
-    headers: {origin: base}, data: {login: `pp1-${role}`, password: 'pp1-fixture-only'},
+    headers: {origin: base}, data: {login: `pp1-${role}`, password: fixturePassword()},
   });
   assert.ok(login.ok(), `Sign-in as ${role}: ${login.status()}`);
   return page;

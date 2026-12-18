@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
@@ -14,7 +15,7 @@ async function signIn(context: BrowserContext, role = "head", theme = "light") {
   );
   const auth = await context.request.post(origin + "/api/auth/local/login", {
     headers: { Origin: origin },
-    data: { login: "a16-" + role, password: "A16-fixture-password" },
+    data: { login: "a16-" + role, password: fixturePassword() },
   });
   expect(auth.ok()).toBeTruthy();
   const me = await (await context.request.get(origin + "/api/v3/me")).json();

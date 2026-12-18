@@ -27,7 +27,7 @@ def copy(destination):
     from sqlalchemy import create_engine, select
     from sqlalchemy.engine import make_url
     from sqlalchemy.orm import Session
-    from apps.api.main import app  # noqa: F401: register the domain models
+    from apps.api.main import app  # noqa: F401  # Register the domain models.
     from apps.api.database import migrate
     from apps.api.models import SKU
     from apps.api.report_models import FactSKUDay
@@ -67,7 +67,7 @@ def copy(destination):
         with Session(target) as db:
             for short, role in [('head', 'head'), ('manager', 'marketplace_manager'), ('designer', 'designer')]:
                 db.add(LocalAccount(id='h13-'+short, tenant_id='demo', login='stand-'+short, roles=[role],
-                    password_hash=hash_password('H13-fixture-only'), active=True))
+                    password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"]), active=True))
                 db.add(Employee(tenant_id='demo', subject='local:h13-'+short, name='Проверка H13 '+short, roles=[role], active=True))
             codes = dict(db.execute(select(SKU.id, SKU.code)).all())
             for row in db.scalars(select(WorkspaceProductDetail)):

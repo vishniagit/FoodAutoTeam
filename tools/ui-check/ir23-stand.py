@@ -142,7 +142,7 @@ if not inspect(engine).has_table('skus'):
         for short, roles in [('head', ['head']), ('manager', ['marketplace_manager']), ('admin', ['admin'])]:
             identity = 'l12-'+short
             db.add(LocalAccount(id=identity, tenant_id='pa1', login=identity, roles=roles,
-                password_hash=hash_password('L12-fixture-only'), active=True))
+                password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"]), active=True))
             db.add(Employee(id='l12-employee-'+short, tenant_id='pa1', subject='local:'+identity,
                 name={'head': 'Руководитель', 'manager': 'Менеджер', 'admin': 'Администратор'}[short], roles=roles, active=True))
             if short != 'manager':

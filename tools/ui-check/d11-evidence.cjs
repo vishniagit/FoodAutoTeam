@@ -1,4 +1,5 @@
 // Local D11 fixture only. Captures eight surfaces at both widths and themes.
+const { fixturePassword } = require('./fixture-password.cjs');
 const { chromium } = require(process.env.PW);
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
@@ -34,7 +35,7 @@ fs.mkdirSync(`${directory}/${phase}`, {recursive:true});
         if (!['GET','HEAD','OPTIONS'].includes(request.method()) && !['/api/v3/reports/query','/api/v3/reports/chart-guidance'].includes(url.pathname)) return route.fulfill({json:{}});
         return route.continue();
       });
-      const login = await context.request.post(base+'/api/auth/local/login', {headers:{origin:base},data:{login:'d11-shots',password:'D11-fixture-only'}});
+      const login = await context.request.post(base+'/api/auth/local/login', {headers:{origin:base},data:{login:'d11-shots',password:fixturePassword()}});
       assert.equal(login.status(),200);
       const page = await context.newPage();
       for (const [screen,route] of Object.entries({home:'/home',tasks:'/tasks?view=all',products:'/products',sales:'/sales?tab=overview',finance:'/finance',settings:'/settings?tab=profile',dialog:'/tasks?view=all',menu:'/tasks?view=all'})) {

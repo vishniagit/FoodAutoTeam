@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
@@ -25,7 +26,7 @@ async function signIn(context: BrowserContext, role: string, theme: string) {
   const headers = { Origin: origin };
   const login = await context.request.post(origin + "/api/auth/local/login", {
     headers,
-    data: { login: "mx2-" + role, password: "mx2-local-fixture-only" },
+    data: { login: "mx2-" + role, password: fixturePassword() },
   });
   expect(login.status()).toBe(200);
   const prefs = await context.request.put(origin + "/api/v3/me/prefs", {

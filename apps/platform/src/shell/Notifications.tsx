@@ -8,7 +8,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Bell, CheckCheck, CheckSquare, CircleCheck, Info } from "lucide-react";
+import { CheckCheck, CheckSquare, CircleCheck, Info } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../api/client";
 import { mobileCopy as t } from "../i18n/mobile";
@@ -16,6 +16,7 @@ import { webPush } from "../i18n/terms";
 import {
   Button,
   IconButton,
+  NavIcon,
   Select,
   EmptyState,
   Skeleton,
@@ -188,7 +189,7 @@ export default function Notifications({
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        <Bell size={18} />
+        <NavIcon id="bell" size={18} />
         {count !== undefined && count > 0 && (
           <span className="notice-count">{unreadLabel(count)}</span>
         )}
@@ -199,7 +200,7 @@ export default function Notifications({
         title={t.notifications}
         description={t.emptyReason}
         className="notification-panel"
-        icon={<Bell size={20} />}
+        icon={<NavIcon id="bell" size={20} />}
         tabs={
           <Tabs
             value={state}

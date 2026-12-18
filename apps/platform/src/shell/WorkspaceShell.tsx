@@ -13,7 +13,7 @@ import { Breadcrumbs, ScrollMemory } from "../experience/Navigation";
 import { SectionHelp } from "../help/Help";
 import { p23 } from "../i18n/p23";
 import { Suspense } from "react";
-import { PanelLeftOpen, PanelRightOpen, Layers, Pin, Ellipsis, Palette } from "lucide-react";
+import { PanelLeftOpen, PanelRightOpen, Pin, Palette } from "lucide-react";
 import { shell as s } from "../i18n/shell";
 import { AccentOptions, accentPaletteTitle, Button, IconButton, PageHeader, Skeleton } from "../ui/primitives";
 import { Dialog, Inspector, Popover } from "../ui/overlays";
@@ -153,7 +153,7 @@ export function Workspace({
                   title={s.queue}
                   onClick={() => setQueue(true)}
                 >
-                  <Layers size={18} aria-hidden="true" />
+                  <NavIcon id="queue" size={18} />
                   <span className="workspace-count">{jobs.data ? jobs.data.active : s.noData}</span>
                 </Button>
                 {canNotice && (
@@ -283,7 +283,7 @@ export function Workspace({
               </button>
             ))}
           <button aria-expanded={mobile} onClick={() => setMobile(!mobile)}>
-            <Ellipsis size={20} />
+            <NavIcon id="more" />
             <span>{v6.more}</span>
           </button>
         </nav>

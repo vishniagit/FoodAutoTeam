@@ -1,4 +1,5 @@
 /** The FF23 visual matrix and interactive acceptance share one Playwright browser. */
+const { fixturePassword } = require('./fixture-password.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -7,7 +8,7 @@ const origin = 'http://127.0.0.1:13216';
 const warehouse = '/supply?tab=warehouse';
 const settings = '/api/v3/settings/onec-stock';
 const fixtureKey = 'onec_ff23_fixture_only';
-const password = 'FF23-fixture-only';
+const password = fixturePassword();
 const output = process.env.OUT;
 if (path.dirname(output || '') !== '/tmp' || !path.basename(output).startsWith('codex-FF23-')) {
   throw new Error('Set OUT to an owned /tmp/codex-FF23-* directory');

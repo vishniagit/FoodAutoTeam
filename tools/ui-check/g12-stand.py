@@ -78,7 +78,7 @@ if not inspect(engine).has_table('skus'):
         for role in ('head', 'designer', 'manager'):
             roles = ['marketplace_manager' if role == 'manager' else role]
             db.add(LocalAccount(id='g12-'+role, tenant_id='pa1', login='g12-'+role, roles=roles,
-                password_hash=hash_password('G12-fixture-only'), active=True))
+                password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"]), active=True))
             db.add(Employee(id='g12-employee-'+role, tenant_id='pa1', subject='local:g12-'+role,
                 name='Проверка G12 '+role, roles=roles, active=True))
         db.get(SKU, 'sku').brand = 'SLIM TEAM'

@@ -38,7 +38,7 @@ engine = create_engine(os.environ['DATABASE_URL'], connect_args={'check_same_thr
 Base.metadata.create_all(engine)
 with Session(engine) as db:
     if not db.get(LocalAccount, 'x14-admin'):
-        password = hash_password('X14-fixture-password')
+        password = hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"])
         for key, role, name in [('admin', 'admin', 'Алексей Администратор'), ('head', 'head', 'Анна Руководитель'),
                                 ('manager', 'marketplace_manager', 'Мария Менеджер'), ('logistician', 'logistician', 'Лев Логист'),
                                 ('assistant', 'designer', 'София Ассистент')]:

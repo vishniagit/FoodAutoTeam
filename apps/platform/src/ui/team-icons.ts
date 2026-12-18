@@ -68,6 +68,22 @@ export const teamIcons: Readonly<Record<string, readonly [string, string]>> = {
     "M3 5h18q1 0 1 1v1q0 1 -1 1h-18q-1 0 -1 -1v-1q0 -1 1 -1ZM3 16h18q1 0 1 1v1q0 1 -1 1h-18q-1 0 -1 -1v-1q0 -1 1 -1Z",
     "M3.8 6.5a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0 -8.4 0ZM11.8 17.5a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0 -8.4 0Z",
   ],
+  more: [
+    "M5 2H19Q22 2 22 5V19Q22 22 19 22H5Q2 22 2 19V5Q2 2 5 2Z",
+    "M5 10H8V14H5Z M10.5 10H13.5V14H10.5Z M16 10H19V14H16Z",
+  ],
+  queue: [
+    "M2 12L12 17L22 12V15L12 20L2 15Z M2 17L12 22L22 17V19L12 24L2 19Z",
+    "M1 7L12 1L23 7L12 13Z",
+  ],
+  list: [
+    "M2 3H6V7H2Z M2 10H6V14H2Z M2 17H6V21H2Z",
+    "M9 4H22V7H9Z M9 11H22V14H9Z M9 18H19V21H9Z",
+  ],
+  kanban: [
+    "M2 3H22V21H2Z",
+    "M4 5H8V13H4Z M10 5H14V18H10Z M16 5H20V10H16Z",
+  ],
   calendar: [
     "M5 4h14q3 0 3 3v12q0 3 -3 3h-14q-3 0 -3 -3v-12q0 -3 3 -3Z",
     "M2 7Q2 4 5 4H19Q22 4 22 7V10H2Z M6 1H9V4H6Z M15 1H18V4H15Z M6 13H10V17H6Z",

@@ -1,5 +1,9 @@
 /* Dashboard pigments have fixed foreground/background pairs in both themes. */
 :root {
+  --st-panel-radius: 20px;
+  --st-panel-padding: 20px;
+  --st-metric-weight: 680;
+  --st-metric-tracking: -0.025em;
   --st-hero: linear-gradient(115deg, #111933, #243a82);
   --st-lime: #c6f868;
   --st-on-hero: #fff;

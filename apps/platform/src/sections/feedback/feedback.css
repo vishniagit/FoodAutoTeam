@@ -129,8 +129,9 @@
   display: grid;
   grid-template-columns: 1.15fr 1fr 1.15fr 1.75fr;
   gap: 12px;
-  padding: 16px 20px;
-  border-radius: 16px;
+  padding: var(--st-panel-padding);
+  border-radius: var(--st-panel-radius);
+  box-shadow: var(--st-sheet);
   background: var(--st-hero);
   color: var(--st-dim);
   font-size: var(--type-subhead-size);
@@ -145,18 +146,18 @@
   overflow-wrap: anywhere;
 }
 .p11-summary > div + div {
-  border-inline-start: 1px solid
-    color-mix(in srgb, var(--st-blue) 30%, transparent);
+  border-inline-start: 1px solid var(--st-inverse-rule);
   padding-inline-start: 16px;
 }
 .p11-summary span {
   flex-basis: 100%;
 }
 .p11-summary strong {
-  font-size: var(--type-large-title-size);
-  font-weight: 650;
+  font-size: var(--type-title1-size);
+  font-weight: var(--st-metric-weight);
+  letter-spacing: var(--st-metric-tracking);
   color: var(--st-on-hero);
-  line-height: 1.12;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 .p11-summary small {
@@ -613,9 +614,6 @@
 .p11-tools .p11-bulk-toggle {
   color: var(--st-action);
   min-height: 44px;
-}
-.p11-tools .explain-attention-legend {
-  flex-wrap: wrap;
 }
 .p11-tools .p11-limits {
   margin-left: auto;

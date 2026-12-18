@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -54,7 +55,7 @@ try {
         origin + "/api/auth/local/login",
         {
           headers: { Origin: origin },
-          data: { login: "t1-admin", password: "V6-fixture-password" },
+          data: { login: "t1-admin", password: fixturePassword() },
         },
       );
       if (!login.ok()) throw Error("Synthetic fixture login failed");

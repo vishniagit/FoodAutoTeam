@@ -1,4 +1,5 @@
 // Acceptance uses only l12-stand.py at 13196/13197; no external requests.
+const { fixturePassword } = require('./fixture-password.cjs');
 const {chromium}=require(process.env.PW);
 const {expect}=require('../../apps/platform/node_modules/@playwright/test');
 const fs=require('node:fs');
@@ -12,7 +13,7 @@ fs.mkdirSync(OUT,{recursive:true});
  const checks=[]; const errors=[];
  try {
   const context=await browser.newContext({viewport:{width:1440,height:1000},locale:'ru-RU',serviceWorkers:'block'});
-  const login=await context.request.post(BASE+'/api/auth/local/login',{headers:{origin:BASE},data:{login:'l12-head',password:'L12-fixture-only'}});expect(login.ok()).toBeTruthy();
+  const login=await context.request.post(BASE+'/api/auth/local/login',{headers:{origin:BASE},data:{login:'l12-head',password:fixturePassword()}});expect(login.ok()).toBeTruthy();
   const me=await (await context.request.get(BASE+'/api/v3/me')).json();
   await context.request.put(BASE+'/api/v3/me/prefs',{headers:{origin:BASE},data:{...me.prefs,pinned_blocks:[],screen_layouts:{},onboarding:{dismissed:true},help_progress:Object.fromEntries(['shell','home','products','tasks','settings','finance','supply','tables','reports','sales','feedback','autopilot','new-products','team','insights','factory','editor'].map(s=>[s+'-v1','skipped']))}});
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
@@ -79,7 +80,7 @@ fs.mkdirSync(OUT,{recursive:true});
   const abc=page.locator('[data-pinned-block="insights.analyses.abc"]');await abc.scrollIntoViewIfNeeded();await expect(abc.locator('[data-pinned-content] .analysis-card')).toHaveCount(1);
   await abc.getByRole('button',{name:'Снять с «Моего дня»',exact:true}).click();await persisted(p=>!p.pinned_blocks.some(block=>block.block_id==='insights.analyses.abc'));checks.push('pin-one-analysis-card');
   const admin=await browser.newContext({viewport:{width:1440,height:1000},serviceWorkers:'block'});
-  await admin.request.post(BASE+'/api/auth/local/login',{headers:{origin:BASE},data:{login:'l12-admin',password:'L12-fixture-only'}});
+  await admin.request.post(BASE+'/api/auth/local/login',{headers:{origin:BASE},data:{login:'l12-admin',password:fixturePassword()}});
   const adminMe=await(await admin.request.get(BASE+'/api/v3/me')).json();
   const fakePins=Array.from({length:12},(_,i)=>({block_id:'sales.chart-'+i,route:'/sales',tab:'overview',added_at:new Date().toISOString()}));
   await admin.request.put(BASE+'/api/v3/me/prefs',{headers:{origin:BASE},data:{...adminMe.prefs,pinned_blocks:fakePins,onboarding:{dismissed:true},help_progress:{'shell-v1':'skipped','sales-v1':'skipped'}}});
@@ -90,7 +91,7 @@ fs.mkdirSync(OUT,{recursive:true});
   expect((await(await admin.request.get(BASE+'/api/v3/me')).json()).prefs.pinned_blocks).toHaveLength(12);checks.push('12-pin-limit');
   await admin.request.put(BASE+'/api/v3/me/prefs',{headers:{origin:BASE},data:adminMe.prefs});
   const manager=await browser.newContext({viewport:{width:390,height:900},serviceWorkers:'block'});
-  await manager.request.post(BASE+'/api/auth/local/login',{headers:{origin:BASE},data:{login:'l12-manager',password:'L12-fixture-only'}});
+  await manager.request.post(BASE+'/api/auth/local/login',{headers:{origin:BASE},data:{login:'l12-manager',password:fixturePassword()}});
   const managerMe=await(await manager.request.get(BASE+'/api/v3/me')).json();
   await manager.request.put(BASE+'/api/v3/me/prefs',{headers:{origin:BASE},data:{...managerMe.prefs,pinned_blocks:[{block_id:'finance.summary',route:'/finance',tab:'pnl',added_at:new Date().toISOString()}],onboarding:{dismissed:true},help_progress:{'shell-v1':'skipped','home-v1':'skipped'}}});
   const managerPage=await manager.newPage();const financeRequests=[];

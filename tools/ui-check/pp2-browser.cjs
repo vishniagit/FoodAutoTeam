@@ -1,4 +1,5 @@
 /** PP2 visual matrix and manual RFQ/quote flow in one Chromium process. */
+const { fixturePassword } = require('./fixture-password.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -74,7 +75,7 @@ async function session(browser, role, width) {
     await route.fulfill({response, json: me});
   });
   const response = await page.request.post(base + '/api/auth/local/login', {
-    headers: { origin: base }, data: { login: 'pp2-' + role, password: 'pp2-fixture-only' },
+    headers: { origin: base }, data: { login: 'pp2-' + role, password: fixturePassword() },
   });
   assert.ok(response.ok(), `Login ${role} returned ${response.status()}`);
   await page.goto(base + flow, { waitUntil: 'domcontentloaded' });

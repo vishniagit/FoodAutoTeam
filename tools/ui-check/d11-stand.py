@@ -100,7 +100,7 @@ if not database.exists() or not inspect(engine).has_table('skus'):
             action.kind = "price"
         for short, role in [('head', 'head'), ('manager', 'marketplace_manager')]:
             db.add(LocalAccount(id='d11-' + short, tenant_id='pa1', login='d11-' + short, roles=[role],
-                                password_hash=hash_password('D11-fixture-only'), active=True))
+                                password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"]), active=True))
             db.add(Employee(id='d11-employee-' + short, tenant_id='pa1', subject='local:d11-' + short,
                             name='Проверка D11 ' + short, roles=[role], active=True))
         task = db.get(Task, 'task')
@@ -123,7 +123,7 @@ with Session(engine) as db:
         identity = 'd11-' + suffix
         if not db.get(LocalAccount, identity):
             db.add(LocalAccount(id=identity, tenant_id='pa1', login=identity, roles=['head'],
-                password_hash=hash_password('D11-fixture-only'), active=True))
+                password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"]), active=True))
             db.add(Employee(id='d11-employee-' + suffix, tenant_id='pa1', subject='local:' + identity,
                 name='Проверка D11 ' + suffix, roles=['head'], active=True))
     for suffix in ('head', 'shots', 'controls'):

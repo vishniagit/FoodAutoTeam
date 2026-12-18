@@ -56,11 +56,20 @@
   color: var(--st-on-hero);
   font-weight: 650;
 }
-:root .live-shell .mobile-tabbar [aria-current="page"] {
+/* The bottom bar is a sibling of the main shell. */
+:root .mobile-tabbar button {
+  justify-content: center;
+  min-width: 0;
+  padding-inline: 0;
+  border-radius: 12px;
+}
+:root .mobile-tabbar :is([aria-current="page"], [aria-expanded="true"]) {
+  background: var(--st-soft);
+  font-weight: 650;
   --st-icon-front: var(--st-action);
   color: var(--st-action);
 }
-:root .live-shell .button.primary {
+:root :is(.live-shell, .dialog, .unified-panel, .drawer, .sheet, .popover) .button.primary {
   --st-icon-front: currentColor;
   --st-icon-back: currentColor;
 }
@@ -80,7 +89,7 @@
   }
 }
 :root:is([data-accent="graphite"], :not([data-accent]))
-  .live-shell
+  :is(.live-shell, .dialog, .unified-panel, .drawer, .sheet, .popover)
   .button.primary:not(:disabled, [aria-disabled="true"]) {
   background: var(--st-selected);
   border-color: var(--st-selected);
@@ -100,7 +109,7 @@
 }
 
 /* These surfaces also render outside the shell through React portals. */
-:root :is(.live-shell, .auth-page, .dialog, .sheet, .drawer, .menu, .select-content, .popover, .mobile-navigation) {
+:root :is(.live-shell, .auth-page, .dialog, .sheet, .drawer, .menu, .select-content, .popover, .unified-panel, .mobile-tabbar) {
   --label: var(--st-ink);
   --label-secondary: var(--st-muted);
   --fill-tertiary: var(--st-inset);
@@ -114,7 +123,7 @@
   --elevation-card: var(--st-sheet);
 }
 :root:is([data-accent="graphite"], :not([data-accent]))
-  :is(.dialog, .auth-page, .sheet, .drawer, .popover, .menu, .select-content, .mobile-navigation) {
+  :is(.dialog, .auth-page, .sheet, .drawer, .popover, .menu, .select-content, .unified-panel, .mobile-tabbar) {
   --accent: var(--st-action);
   --on-accent: var(--st-on-action);
   --accent-soft: var(--st-soft);
@@ -124,17 +133,17 @@
   font-weight: 680;
   letter-spacing: -0.025em;
 }
-:root :is(.live-shell, .auth-page, .dialog, .drawer, .popover, .sheet)
+:root :is(.live-shell, .auth-page, .dialog, .drawer, .popover, .sheet, .unified-panel)
   :is(.button, .select, input.input, textarea.textarea) {
   border-radius: 10px;
 }
-:root :is(.live-shell, .auth-page, .dialog, .drawer, .popover, .sheet)
+:root :is(.live-shell, .auth-page, .dialog, .drawer, .popover, .sheet, .unified-panel)
   :is(.select, input.input, textarea.textarea):not([aria-invalid="true"], [aria-pressed="true"], :disabled, [data-state="open"]) {
   background: var(--st-inset);
   border: 1px solid var(--st-rule);
   box-shadow: none;
 }
-:root .live-shell .button.secondary:not(:disabled, [aria-pressed="true"], [data-state="open"], [aria-expanded="true"]) {
+:root :is(.live-shell, .dialog, .unified-panel, .drawer, .sheet, .popover) .button.secondary:not(:disabled, [aria-pressed="true"], [data-state="open"], [aria-expanded="true"]) {
   background: var(--st-side);
   color: var(--st-ink);
   border-color: var(--st-keyline);
@@ -148,12 +157,12 @@
 :root .live-shell .p6-finance .page-header-actions .p17-output > .button.secondary:not(:disabled):hover {
   background: var(--st-action-hover);
 }
-:root .live-shell .button.secondary:not(:disabled):hover {
+:root :is(.live-shell, .dialog, .unified-panel, .drawer, .sheet, .popover) .button.secondary:not(:disabled):hover {
   background: var(--st-soft);
   border-color: var(--st-action);
   color: var(--st-action);
 }
-:root .live-shell .button.primary:not(:disabled, [aria-disabled="true"]):hover {
+:root :is(.live-shell, .dialog, .unified-panel, .drawer, .sheet, .popover) .button.primary:not(:disabled, [aria-disabled="true"]):hover {
   filter: brightness(1.08);
 }
 :root :is(.menu, .popover, .select-content) {
@@ -161,8 +170,22 @@
   border-color: var(--st-rule);
 }
 :root .dialog {
-  border-radius: 20px;
+  border-radius: var(--st-panel-radius);
   border-color: var(--st-rule);
+  background: var(--st-side);
+  color: var(--st-ink);
+}
+:root .dialog > .row-between:first-child {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+:root .dialog > .row-between:first-child > h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:root .dialog > .row-between:first-child > button { flex-shrink: 0; }
+@media (max-width: 767px) {
+  :root .dialog { border: 0; border-radius: 0; }
 }
 :root .live-shell :is(.product-tile, .section-card, .p31-board-card, .p31-quick, .p31-list, .e26-product, .p23-help-article) {
   border-color: var(--st-rule);
@@ -189,6 +212,30 @@
   box-shadow: none;
   border-color: transparent;
   font-weight: 650;
+}
+:root .live-shell .tab:has(> .nav-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  --st-icon-front: currentColor;
+}
+@container page-content (max-width: 24rem) {
+  .v6-task-layout > div { width: 100%; min-width: 0; }
+  :root .live-shell .v6-task-layout .tabs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 4px;
+    padding: 4px;
+  }
+  :root .live-shell .v6-task-layout .tab {
+    flex-direction: column;
+    padding: 4px;
+    font-size: var(--type-subhead-size);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .st-overview dt { min-height: calc(2 * var(--type-subhead-line)); }
 }
 :root .live-shell .content-tab-list .tab {
   padding-inline: 12px;
@@ -247,7 +294,7 @@
   margin: 0;
   display: grid;
   min-width: 0;
-  border-radius: 20px;
+  border-radius: var(--st-panel-radius);
   background: var(--st-hero);
   color: var(--st-on-hero);
   --focus: var(--st-lime);
@@ -255,14 +302,14 @@
 }
 :root .live-shell .st-overview {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 20px 4px;
+  padding: var(--st-panel-padding) 4px;
   row-gap: 16px;
 }
 :root .live-shell .st-overview[data-columns="5"] {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .st-overview > div {
-  padding-inline: 20px;
+  padding-inline: var(--st-panel-padding);
   min-width: 0;
   display: flex;
   gap: 4px 8px;
@@ -288,9 +335,10 @@
 .st-overview dd {
   margin: 0;
   font-size: var(--type-title1-size);
-  font-weight: 680;
+  font-weight: var(--st-metric-weight);
+  font-variant-numeric: tabular-nums;
   line-height: 1.15;
-  letter-spacing: -0.025em;
+  letter-spacing: var(--st-metric-tracking);
 }
 .st-overview > div:first-child dd:not(.st-scope) { color: var(--st-lime); }
 .st-overview > div[data-attention] dd:not(.st-scope) { color: var(--st-coral); }
@@ -342,7 +390,7 @@
    colours legible and overlays outside of the inverse theme. */
 :root .live-shell :is(.p5-primary-kpis, .p13b-kpis, .p12-supply .kpi-grid, .np-root .kpi-grid, .insight-kpis) {
   background: var(--st-hero);
-  border-radius: 20px;
+  border-radius: var(--st-panel-radius);
   padding: 4px;
   gap: 4px;
   box-shadow: var(--st-sheet);

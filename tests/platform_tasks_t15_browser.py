@@ -29,7 +29,7 @@ def create_app():
     engine=create_engine(os.environ['DATABASE_URL'])
     migrate(engine)
     with Session(engine) as db:
-        encoded=hash_password('T15-local-fixture-pass')
+        encoded=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"])
         for short,role,name in [('head','head','Руководитель'),('manager','marketplace_manager','Мария Менеджер'),('designer','designer','Дарья Дизайнер'),('admin','admin','Администратор')]:
             identity='t15-'+short
             db.add(LocalAccount(id=identity,tenant_id='t15',login=identity,roles=[role],password_hash=encoded,active=True))

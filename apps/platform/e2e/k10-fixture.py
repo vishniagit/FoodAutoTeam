@@ -45,7 +45,7 @@ with Session(engine) as db:
     if not db.get(LocalAccount, 'k10-head'):
         for role, name in [('head', 'Анна Руководитель'), ('marketplace_manager', 'Мария Менеджер')]:
             db.add(LocalAccount(id='k10-' + role, tenant_id='k10', login='k10-' + role,
-                roles=[role], password_hash=hash_password('K10-fixture-password')))
+                roles=[role], password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"])))
             db.add(Employee(id='employee-' + role, tenant_id='k10', subject='local:k10-' + role, name=name, roles=[role]))
         db.add(SKU(id='k10-sku', tenant_id='k10', code='SLIM-01', name='Протеиновый батончик', category='Еда', stock=10, price=120, cost=50))
         db.add(CompanyTaskType(id='k10-type', tenant_id='k10', code='c_launch', name='Запуск акции', role='marketplace_manager',

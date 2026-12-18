@@ -96,7 +96,7 @@ def seed(db):
         login = 'mx2-' + name
         subject = 'local:' + login
         db.add(LocalAccount(id=login, tenant_id=TENANT, login=login, roles=[role],
-                            password_hash=hash_password('mx2-local-fixture-only')))
+                            password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"])))
         db.add(Employee(tenant_id=TENANT, subject=subject, name='Тестовый сотрудник ' + name, roles=[role]))
         db.add(PlatformUserPrefs(tenant_id=TENANT, subject=subject, prefs={'onboarding': {'dismissed': True}}))
     seed_activity(db)

@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
@@ -20,7 +21,7 @@ async function login(page: Page, role: string) {
     .poll(async () => {
       const response = await page.request.post("/api/auth/local/login", {
         headers: { origin: "http://127.0.0.1:13194" },
-        data: { login: "g12-" + role, password: "G12-fixture-only" },
+        data: { login: "g12-" + role, password: fixturePassword() },
       });
       return response.status();
     })

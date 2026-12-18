@@ -70,10 +70,10 @@
 .ebit-chart,
 .ebit-comparison,
 .ebit-factors {
-  border-radius: var(--radius-card);
+  border-radius: var(--st-panel-radius);
   background: var(--surface);
-  padding: var(--s4);
-  box-shadow: var(--elevation-card);
+  padding: var(--st-panel-padding);
+  box-shadow: var(--st-sheet);
   min-inline-size: 0;
 }
 .ebit .ebit-chart {
@@ -241,7 +241,8 @@
   }
   .ebit-intro {
     padding: var(--s4);
-    border-radius: var(--radius-card);
+    border-radius: var(--st-panel-radius);
+    box-shadow: var(--st-sheet);
     background: var(--st-hero);
   }
   .ebit .ebit-intro h2,
@@ -261,6 +262,9 @@
     display: block;
     color: var(--st-lime);
     font-size: var(--type-title1-size);
+    font-weight: var(--st-metric-weight);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--st-metric-tracking);
   }
   .ebit-warning {
     flex-wrap: wrap;

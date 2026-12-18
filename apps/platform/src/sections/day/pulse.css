@@ -39,7 +39,9 @@
   margin: 0;
   font-size: var(--type-title2-size);
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--st-metric-tracking);
+  font-weight: var(--st-metric-weight);
+  font-variant-numeric: tabular-nums;
 }
 .st-pulse p {
   margin: 4px 0 0;
@@ -54,10 +56,10 @@
 .st-channels,
 .st-today {
   background: var(--surface);
-  border-radius: 20px;
+  border-radius: var(--st-panel-radius);
   min-width: 0;
-  padding: 20px;
-  box-shadow: var(--elevation-card);
+  padding: var(--st-panel-padding);
+  box-shadow: var(--st-sheet);
 }
 .st-plot {
   background: var(--st-hero);
@@ -78,7 +80,9 @@
 }
 .st-plot > strong {
   font-size: var(--type-st-figure-size);
-  letter-spacing: -0.03em;
+  letter-spacing: var(--st-metric-tracking);
+  font-weight: var(--st-metric-weight);
+  font-variant-numeric: tabular-nums;
   line-height: 1.15;
 }
 .st-plot b {

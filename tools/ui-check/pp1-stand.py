@@ -97,7 +97,7 @@ def seed():
         ):
             identity = f'pp1-{code}'
             db.add(LocalAccount(id=identity, tenant_id=tenant, login=identity, roles=roles,
-                                password_hash=hash_password('pp1-fixture-only'), active=True))
+                                password_hash=hash_password(os.environ["SLIMTEAM_FIXTURE_PASSWORD"]), active=True))
             db.add(Employee(tenant_id=tenant, subject=f'local:{identity}', name=identity, roles=roles))
         for tenant in ('pp1-visual', 'pp1-flow'):
             db.add(AIRouteConfig(tenant_id=tenant, task_code=s.TASK, data_class='public', enabled=True,

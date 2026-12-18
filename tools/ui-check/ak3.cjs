@@ -1,4 +1,5 @@
 // AK3 feature assertions and visual detectors use one Chromium instance.
+const { fixturePassword } = require('./fixture-password.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -16,8 +17,8 @@ Object.assign(process.env, {
   BASE: base, ROLES: 'head,manager', WIDTHS: '1440,390', THEMES: 'dark',
   ROUTES: [...routes.keys()].join(','), MATRIX: '1', REDUCED_MOTION: 'reduce',
   MAX_TABS: '0', EVIDENCE: 'none', OUT: path.join(directory, 'sweep'),
-  HEAD_LOGIN: 'ak3-chair', HEAD_PASSWORD: 'AK3-local-fixture',
-  MANAGER_LOGIN: 'ak3-manager', MANAGER_PASSWORD: 'AK3-local-fixture',
+  HEAD_LOGIN: 'ak3-chair', HEAD_PASSWORD: fixturePassword(),
+  MANAGER_LOGIN: 'ak3-manager', MANAGER_PASSWORD: fixturePassword(),
   CHECKS: 'legacy,content,hover,focus,axe,layout-rhythm,block-rules,table-text-cut,menu-offscreen,v20',
 });
 const { main } = require('./sweep.cjs');
@@ -73,7 +74,7 @@ async function afterSweep(browser) {
       return route.fulfill({response, json: data});
     });
     const login = await page.request.post(base + '/api/auth/local/login', {
-      headers: {origin: base}, data: {login: 'ak3-manager', password: 'AK3-local-fixture'},
+      headers: {origin: base}, data: {login: 'ak3-manager', password: fixturePassword()},
     });
     assert.equal(login.status(), 200);
     await page.goto(base + item);

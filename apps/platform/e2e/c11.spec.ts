@@ -1,3 +1,4 @@
+import { fixturePassword } from "../../../tools/ui-check/fixture-password.cjs";
 import { test, expect, type BrowserContext } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
@@ -5,7 +6,7 @@ const origin = "http://127.0.0.1:13188";
 const shots = "../../docs/platform/reports/C11-shots";
 async function login(context: BrowserContext, role: string, theme: string) {
   const response = await context.request.post(origin + "/api/auth/local/login", {
-    headers: { Origin: origin }, data: { login: "c11-" + role, password: "C11-fixture-only" },
+    headers: { Origin: origin }, data: { login: "c11-" + role, password: fixturePassword() },
   });
   expect(response.status()).toBe(200);
   await context.route("**/api/v3/me", async route => {
